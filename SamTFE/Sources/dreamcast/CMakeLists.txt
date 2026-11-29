@@ -55,7 +55,7 @@ add_compile_options(
   -fno-strict-aliasing
   -Wno-format-security -Wno-switch -Wno-char-subscripts -Wno-unknown-pragmas
   -Wno-unused-variable -Wno-unused-value -Wno-missing-braces
-  -Wno-invalid-offsetof
+  $<$<COMPILE_LANGUAGE:CXX>:-Wno-invalid-offsetof>
   $<$<COMPILE_LANGUAGE:CXX>:-Wno-overloaded-virtual>
 )
 include_directories(
