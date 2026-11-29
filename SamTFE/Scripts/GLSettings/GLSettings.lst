@@ -73,5 +73,5 @@
 "*KYRO*"    "PowerVR Kyro"  "PVR-Kyro.ini"
 
 
-"*PowerVR2*GLdc*" "Dreamcast PowerVR2" "Dreamcast.ini"
+"*PowerVR2*" "Dreamcast PowerVR2" "Dreamcast.ini"
 "*" "unrecognized 3D accelerator" "Default.ini"
