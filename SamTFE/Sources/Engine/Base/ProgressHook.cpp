@@ -27,22 +27,28 @@ static BOOL  bTimeInitialized = FALSE;
 extern FLOAT net_fSendRetryWait;
 
 #ifdef PLATFORM_DREAMCAST
-#include <malloc.h>
-#include <kos/dbgio.h>
-// print loading progress and free RAM to the serial console, so a slow load
-// can be told apart from a hang and we can see where the 16 MB goes
+// print loading progress and memory use to the serial console, so a slow load
+// can be told apart from a hang and we can see where the 16 MB goes.
+// Kept to plain C on purpose: no heap calls, no C++ statics.
+extern "C" int dbgio_printf(const char *fmt, ...);
+extern "C" void *mm_sbrk(unsigned long increment);
 static void DCLogProgress(FLOAT fCompleted)
 {
-  static CTString strLast;
-  static INDEX iLastStep = -1;
-  INDEX iStep = (INDEX)(fCompleted*20.0f);  // every 5%
-  if (iStep==iLastStep && _phiLoadingInfo.phi_strDescription==strLast) return;
+  static char acLast[64] = "";
+  static int iLastStep = -1;
+  const char *strDesc = (const char *)_phiLoadingInfo.phi_strDescription;
+  if (strDesc==NULL) strDesc = "";
+  int iStep = (int)(fCompleted*20.0f);  // every 5%
+  if (iStep==iLastStep && strncmp(acLast, strDesc, sizeof(acLast)-1)==0) return;
   iLastStep = iStep;
-  strLast = _phiLoadingInfo.phi_strDescription;
-  struct mallinfo mi = mallinfo();
-  dbgio_printf("SSDC: loading '%s' %d%%  (heap used %d KB, free in heap %d KB)\n",
-    (const char *)strLast, (int)(fCompleted*100.0f),
-    (int)(mi.uordblks/1024), (int)(mi.fordblks/1024));
+  strncpy(acLast, strDesc, sizeof(acLast)-1);
+  acLast[sizeof(acLast)-1] = 0;
+  // the heap grows upward to the 16 MB end of RAM (0x8d000000); its top
+  // never moves back down, so this is the high-water mark
+  unsigned long ulTop = (unsigned long)mm_sbrk(0);
+  dbgio_printf("SSDC: loading '%s' %d%%  (heap top %lu KB of 16384, %lu KB left)\n",
+    acLast, (int)(fCompleted*100.0f),
+    (ulTop-0x8c000000UL)/1024, (0x8d000000UL-ulTop)/1024);
 }
 #endif
 
