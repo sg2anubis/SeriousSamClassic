@@ -75,6 +75,7 @@ done
 
 # 4. boot sector
 echo "== Making IP.BIN"
+rm -f "$BUILD/IP.BIN"   # makeip refuses to overwrite an existing file
 ( cd "$BUILD" && "$MAKEIP" -g "SERIOUS SAM" -c "PORT" IP.BIN >/dev/null 2>&1 ) \
   || ( cd "$BUILD" && "$MAKEIP" IP.BIN >/dev/null ) \
   || die "makeip failed"
