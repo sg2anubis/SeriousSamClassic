@@ -25,3 +25,13 @@ extern "C" int access(const char *path, int mode)
   }
   return 0;
 }
+
+// Startup beacon: runs before any other global constructor (priority 101 is
+// the earliest available to programs), so the serial log shows when the C++
+// constructor phase begins - crashes before main() happen in that phase.
+#include <kos/dbgio.h>
+static void DCConstructorsStarting(void) __attribute__((constructor(101)));
+static void DCConstructorsStarting(void)
+{
+  dbgio_printf("SSDC: global constructors starting\n");
+}

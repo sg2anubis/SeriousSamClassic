@@ -29,7 +29,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifdef PLATFORM_WIN32
 #include <intrin.h>
 #elif defined(PLATFORM_DREAMCAST)
-#include <stdio.h>  // messages go to the serial/dcload console
+#include <stdio.h>
+// fatal errors go straight to the serial port: they can happen before stdio
+// is usable (e.g. in a global constructor) and must never get lost
+extern "C" int dbgio_printf(const char *fmt, ...);
+extern "C" void arch_stk_trace(int n);
 #else
 #include "SDL.h"
 #endif
@@ -50,6 +54,13 @@ void FatalError(const char *strFormat, ...)
   // disable recursion
   if (_bInFatalError) return;
   _bInFatalError = TRUE;
+
+#ifdef PLATFORM_DREAMCAST
+  // raw format string first - formatting below allocates memory, which may be
+  // exactly what failed
+  dbgio_printf("\n*** SSDC FATAL ERROR (format: %s)\n", strFormat);
+  arch_stk_trace(0);
+#endif
 
   // reset default windows display mode first 
   // (this is a low overhead and shouldn't allocate memory)
@@ -92,8 +103,7 @@ void FatalError(const char *strFormat, ...)
   extern void EnableWindowsKeys(void);
   EnableWindowsKeys();
 #elif defined(PLATFORM_DREAMCAST)
-  printf("FATAL ERROR: %s\n", (const char *) strBuffer);
-  fflush(stdout);
+  dbgio_printf("*** SSDC FATAL ERROR: %s\n", (const char *) strBuffer);
 #else
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, TRANSV("Fatal Error"), strBuffer, NULL);
   SDL_Quit();

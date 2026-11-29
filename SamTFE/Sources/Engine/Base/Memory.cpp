@@ -87,6 +87,10 @@ CMemHandlerInit::CMemHandlerInit(void)
   #endif
 }
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_printf(const char *fmt, ...);  // straight to the serial port
+#endif
+
 #undef AllocMemory
 
 #if (defined _MSC_VER) && (defined  PLATFORM_64BIT)
@@ -103,6 +107,9 @@ void *AllocMemory( SLONG memsize)
   pmem = malloc( memsize);
   // memory handler asures no null results here?!
   if (pmem==NULL) {
+#ifdef PLATFORM_DREAMCAST
+    dbgio_printf("*** SSDC: malloc(%ld) failed\n", (long) memsize);
+#endif
     _CrtCheckMemory();
     FatalError(TRANS("Not enough memory (%d bytes needed)!"), memsize);
   }
