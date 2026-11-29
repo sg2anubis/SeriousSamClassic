@@ -442,7 +442,11 @@ static SLONG PrepareSoundBuffer_SDLaudio( CSoundLibrary &sl)
 {
   ASSERT(sdl_backbuffer_remain >= 0);
   ASSERT(sdl_backbuffer_remain <= sdl_backbuffer_allocation);
-  return(sdl_backbuffer_allocation - sdl_backbuffer_remain);
+  SLONG slFree = sdl_backbuffer_allocation - sdl_backbuffer_remain;
+  // never mix more than the mixer buffer holds (it is sl_slMixerBufferSize*2
+  // bytes of 32-bit samples). The SDL path gets away without this because its
+  // ring buffer happens to be smaller; the Dreamcast one isn't.
+  return Min(slFree, sl.sl_slMixerBufferSize);
 } // PrepareSoundBuffer_SDLaudio
 
 
