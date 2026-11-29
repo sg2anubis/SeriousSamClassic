@@ -56,10 +56,17 @@ static void APIENTRY dc_glBindTexture(GLenum target, GLuint texture)
   glBindTexture(target, texture);
 }
 
+/* Mipmaps: the engine uploads a full mip chain for every texture, but the
+   PowerVR can only mipmap square textures and GLdc rejects the rest (logging
+   an error per level). For now only level 0 is uploaded and mipmap filters are
+   turned into their plain equivalents. Saves ~25% of texture RAM as well. */
 static void APIENTRY dc_glTexImage2D(GLenum target, GLint level, GLint internalFormat,
                                      GLsizei width, GLsizei height, GLint border,
                                      GLenum format, GLenum type, const GLvoid *data)
 {
+  if (level > 0) {
+    return;
+  }
   if (target == GL_TEXTURE_2D && level == 0) {
     DCTexInfo *pti = FindTexInfo(_uiBoundTexture, 1);
     pti->width = width;
@@ -67,6 +74,30 @@ static void APIENTRY dc_glTexImage2D(GLenum target, GLint level, GLint internalF
     pti->internalFormat = internalFormat;
   }
   glTexImage2D(target, level, internalFormat, width, height, border, format, type, data);
+}
+
+static void APIENTRY dc_glTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset,
+                                        GLsizei width, GLsizei height, GLenum format, GLenum type,
+                                        const GLvoid *data)
+{
+  if (level > 0) {
+    return;  /* no mip levels exist, see dc_glTexImage2D */
+  }
+  glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, data);
+}
+
+static void APIENTRY dc_glTexParameteri(GLenum target, GLenum pname, GLint param)
+{
+  if (pname == GL_TEXTURE_MIN_FILTER) {
+    switch (param) {
+      case GL_NEAREST_MIPMAP_NEAREST:
+      case GL_NEAREST_MIPMAP_LINEAR: param = GL_NEAREST; break;
+      case GL_LINEAR_MIPMAP_NEAREST:
+      case GL_LINEAR_MIPMAP_LINEAR:  param = GL_LINEAR;  break;
+      default: break;
+    }
+  }
+  glTexParameteri(target, pname, param);
 }
 
 static void APIENTRY dc_glDeleteTextures(GLsizei n, const GLuint *textures)
@@ -197,8 +228,8 @@ static const DCGLEntry _aEntries[] = {
   E(glTexEnvf),
   E(glTexEnvi),
   S(glTexImage2D, dc_glTexImage2D),
-  E(glTexParameteri),
-  E(glTexSubImage2D),
+  S(glTexParameteri, dc_glTexParameteri),
+  S(glTexSubImage2D, dc_glTexSubImage2D),
   E(glTranslatef),
   E(glVertex2f),
   E(glVertex3f),
