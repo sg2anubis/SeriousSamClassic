@@ -27,7 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #else
 #include <Engine/Base/SDL/SDLEvents.h>
 #endif
-  #if !defined(PLATFORM_MACOSX) && !defined(PLATFORM_FREEBSD)
+  #if !defined(PLATFORM_MACOSX) && !defined(PLATFORM_FREEBSD) && !defined(PLATFORM_DREAMCAST)  // glibc-only header
     #include <mntent.h>
   #endif
 #include <unistd.h>
