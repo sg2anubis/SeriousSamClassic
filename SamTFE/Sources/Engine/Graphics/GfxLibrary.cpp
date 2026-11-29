@@ -53,7 +53,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 
 // !!! FIXME: rcg11052001  ... and I could get rid of this, too...
-#ifdef PLATFORM_UNIX
+#if defined(PLATFORM_DREAMCAST)
+extern "C" void DCGL_SwapBuffers(void);
+#elif defined(PLATFORM_UNIX)
 #include <SDL.h>
 #endif
 
@@ -616,6 +618,9 @@ static void GAPInfo(void)
           ASSERT( gliWaits==_pGfx->gl_iSwapInterval);
           CPrintF( "%d frame(s)\n", gliWaits);
         } else CPrintF( "not readable\n");
+        #elif defined(PLATFORM_DREAMCAST)
+        const int gliWaits = 1;  // GLdc always waits for vblank
+        CPrintF( "%d frame(s)\n", gliWaits);
         #else
         const int gliWaits = SDL_GL_GetSwapInterval();
         if( gliWaits>=0) {
@@ -1640,6 +1645,9 @@ void CGfxLibrary::CreateWindowCanvas(void *hWnd, CViewPort **ppvpNew, CDrawPort 
   GetClientRect( (HWND)hWnd, &rectWindow);
   const PIX pixWidth  = rectWindow.right  - rectWindow.left;
   const PIX pixHeight = rectWindow.bottom - rectWindow.top;
+#elif defined(PLATFORM_DREAMCAST)
+  const PIX pixWidth  = 640;  // TV output
+  const PIX pixHeight = 480;
 #else
   int w, h;
   SDL_GL_GetDrawableSize((SDL_Window *) hWnd, &w, &h);
@@ -1877,7 +1885,7 @@ void CGfxLibrary::SwapBuffers(CViewPort *pvp)
         gl_iSwapInterval = gap_iSwapInterval;
 #ifdef PLATFORM_WIN32
         pwglSwapIntervalEXT( gl_iSwapInterval);
-#else
+#elif !defined(PLATFORM_DREAMCAST)
         SDL_GL_SetSwapInterval( gl_iSwapInterval);
 #endif
       }
@@ -1888,6 +1896,8 @@ void CGfxLibrary::SwapBuffers(CViewPort *pvp)
 #ifdef PLATFORM_WIN32
     CTempDC tdc(pvp->vp_hWnd);
     pwglSwapBuffers(tdc.hdc);
+#elif defined(PLATFORM_DREAMCAST)
+    DCGL_SwapBuffers();
 #else
     SDL_GL_SwapWindow((SDL_Window *) pvp->vp_hWnd);
 #endif

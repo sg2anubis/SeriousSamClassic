@@ -74,6 +74,9 @@ void DispatchMessage(MSG *msg);
 #define VK_SPACE          0x20
 #define VK_DELETE         0x7F
 
+// console key; the shared front-end code checks it under its SDL name
+#define SDLK_BACKQUOTE    '`'
+
 #define VK_F1             DCK_SPECIAL(1)
 #define VK_F2             DCK_SPECIAL(2)
 #define VK_F3             DCK_SPECIAL(3)

@@ -26,7 +26,21 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #endif
 
 // !!! FIXME : Move all the SDL stuff to a different file...
-#ifdef PLATFORM_UNIX
+#if defined(PLATFORM_DREAMCAST)
+// The Unix build streams the mixer output through SDL audio. On Dreamcast the
+// same ring buffer is drained by a KallistiOS AICA stream instead. The engine
+// is single-threaded and snd_stream_poll() calls back synchronously, so the
+// SDL device locks become no-ops. (The *_SDLaudio function names are kept so
+// the shared code below doesn't need more #ifdefs.)
+#include <dc/sound/stream.h>
+#include <malloc.h>  // memalign
+typedef uint8_t Uint8;
+typedef int SDL_AudioDeviceID;
+#define SDL_LockAudioDevice(dev)   ((void)0)
+#define SDL_UnlockAudioDevice(dev) ((void)0)
+#define SDL_GetNumAudioDevices(x)  1
+#define SDL_GetAudioDeviceName(i, x) "Dreamcast AICA"
+#elif defined(PLATFORM_UNIX)
 #include "SDL.h"
 #endif
 
@@ -197,6 +211,98 @@ static void sdl_audio_callback(void *userdata, Uint8 *stream, int len)
 } // sdl_audio_callback
 
 
+#if defined(PLATFORM_DREAMCAST)
+
+#define DC_STREAM_BUFFER 8192   // bytes per channel handed to the AICA at a time
+static snd_stream_hnd_t dc_stream = SND_STREAM_INVALID;
+static Uint8 *dc_outbuf = NULL;
+static SLONG dc_outbuf_size = 0;
+
+// KOS asks for more data: give it whatever the mixer has queued, padded with silence
+static void *dc_stream_callback(snd_stream_hnd_t hnd, int bytes_req, int *bytes_recv)
+{
+  if (bytes_req > dc_outbuf_size) {
+    bytes_req = dc_outbuf_size;
+  }
+  sdl_audio_callback(NULL, dc_outbuf, bytes_req);
+  *bytes_recv = bytes_req;
+  return dc_outbuf;
+}
+
+// called once per mixing pass (single-threaded: this is where audio flows)
+static void DCAudioPoll(void)
+{
+  if (dc_stream != SND_STREAM_INVALID) {
+    snd_stream_poll(dc_stream);
+  }
+}
+
+static BOOL StartUp_SDLaudio( CSoundLibrary &sl, BOOL bReport=TRUE)
+{
+  sl.sl_bUsingDirectSound = FALSE;
+  sl.sl_bUsingEAX = FALSE;
+  snd_iDevice = 0;
+
+  if (sl.sl_SwfeFormat.wBitsPerSample != 16) {
+    CPrintF(TRANSV("Dreamcast audio needs 16-bit samples (got %d)\n"), sl.sl_SwfeFormat.wBitsPerSample);
+    return FALSE;
+  }
+  if (bReport) CPrintF(TRANSV("Dreamcast AICA audio initialization ...\n"));
+
+  if (snd_stream_init() < 0) {
+    CPrintF(TRANSV("  snd_stream_init() failed\n"));
+    return FALSE;
+  }
+  dc_stream = snd_stream_alloc(dc_stream_callback, DC_STREAM_BUFFER);
+  if (dc_stream == SND_STREAM_INVALID) {
+    CPrintF(TRANSV("  snd_stream_alloc() failed\n"));
+    snd_stream_shutdown();
+    return FALSE;
+  }
+
+  // a request covers both channels, so allow for twice the per-channel size
+  dc_outbuf_size = DC_STREAM_BUFFER * 2;
+  dc_outbuf = (Uint8 *) memalign(32, dc_outbuf_size);
+  sdl_silence = 0;
+  sdl_backbuffer_allocation = dc_outbuf_size * 4;
+  sdl_backbuffer = (Uint8 *) AllocMemory(sdl_backbuffer_allocation);
+  sdl_backbuffer_remain = 0;
+  sdl_backbuffer_pos = 0;
+
+  // same mixer buffer sizing as the SDL path
+  sl.sl_slMixerBufferSize = (SLONG)(ceil(snd_tmMixAhead*sl.sl_SwfeFormat.nSamplesPerSec) *
+                            sl.sl_SwfeFormat.wBitsPerSample/8 * sl.sl_SwfeFormat.nChannels);
+  sl.sl_slMixerBufferSize += WAVEOUTBLOCKSIZE - (sl.sl_slMixerBufferSize % WAVEOUTBLOCKSIZE);
+  sl.sl_slDecodeBufferSize = sl.sl_slMixerBufferSize *
+                           ((44100+sl.sl_SwfeFormat.nSamplesPerSec-1)/sl.sl_SwfeFormat.nSamplesPerSec);
+  if (bReport) {
+    CPrintF(TRANSV("  parameters: %d Hz, %d bit, %s, mix-ahead: %gs\n"),
+            sl.sl_SwfeFormat.nSamplesPerSec, sl.sl_SwfeFormat.wBitsPerSample,
+            sl.sl_SwfeFormat.nChannels == 2 ? "stereo" : "mono", snd_tmMixAhead);
+  }
+  sl.sl_pslMixerBuffer  = (SLONG*)AllocMemory( sl.sl_slMixerBufferSize *2);
+  sl.sl_pswDecodeBuffer = (SWORD*)AllocMemory( sl.sl_slDecodeBufferSize+4);
+
+  snd_stream_start(dc_stream, sl.sl_SwfeFormat.nSamplesPerSec, sl.sl_SwfeFormat.nChannels == 2);
+  return TRUE;
+}
+
+static void ShutDown_SDLaudio( CSoundLibrary &sl)
+{
+  if (dc_stream != SND_STREAM_INVALID) {
+    snd_stream_stop(dc_stream);
+    snd_stream_destroy(dc_stream);
+    snd_stream_shutdown();
+    dc_stream = SND_STREAM_INVALID;
+  }
+  if (dc_outbuf != NULL) { free(dc_outbuf); dc_outbuf = NULL; }
+  if (sdl_backbuffer != NULL) { FreeMemory(sdl_backbuffer); sdl_backbuffer = NULL; }
+  if (sl.sl_pslMixerBuffer != NULL) { FreeMemory(sl.sl_pslMixerBuffer); sl.sl_pslMixerBuffer = NULL; }
+  if (sl.sl_pswDecodeBuffer != NULL) { FreeMemory(sl.sl_pswDecodeBuffer); sl.sl_pswDecodeBuffer = NULL; }
+}
+
+#else  // SDL
+
 // initialize the SDL audio subsystem.
 
 static BOOL StartUp_SDLaudio( CSoundLibrary &sl, BOOL bReport=TRUE)
@@ -326,6 +432,8 @@ static void ShutDown_SDLaudio( CSoundLibrary &sl)
   SDL_CloseAudioDevice(sdl_audio_device);
   sdl_audio_device = 0;
 } // ShutDown_SDLaudio
+
+#endif  // PLATFORM_DREAMCAST / SDL
 
 
 // SDL_LockAudio() must be in effect when calling this!
@@ -1626,6 +1734,11 @@ void CSoundLibrary::MixSounds(void)
 
   // synchronize access to sounds
   CTSingleLock slSounds( &sl_csSound, TRUE);
+
+#ifdef PLATFORM_DREAMCAST
+  // hand queued audio to the AICA (calls dc_stream_callback)
+  DCAudioPoll();
+#endif
 
   // do nothing if no sound
   if( sl_EsfFormat==SF_NONE || _bMuted) return;

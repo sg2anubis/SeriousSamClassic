@@ -112,7 +112,7 @@ set(ENGINE_SRCS
   Engine/Network/ClientInterface.cpp
   Engine/Network/CommunicationInterface.cpp
   Engine/Network/Diff.cpp
-  Engine/GameAgent/GameAgent.cpp
+  # Engine/GameAgent/GameAgent.cpp  -> Engine/Base/Dreamcast/DCGameAgent.cpp (no online play)
   Engine/Terrain/ArrayHolder.cpp
   Engine/Terrain/Terrain.cpp
   Engine/Terrain/TerrainArchive.cpp

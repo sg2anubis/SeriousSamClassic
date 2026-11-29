@@ -18,7 +18,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "resource.h"
 
 // !!! FIXME : Make a clean abstraction, remove these #ifdefs.
-#ifdef PLATFORM_UNIX
+#if defined(PLATFORM_DREAMCAST)
+// No windows on the Dreamcast: the "main window" is the TV screen. The engine
+// only needs a non-NULL handle to hang viewports on, so use a dummy object.
+static char _dcScreenHandle;
+#define DC_SCREEN_HWND ((HWND) &_dcScreenHandle)
+// SplashScreen.cpp is SDL-only and left out of the Dreamcast build
+void ShowSplashScreen(HINSTANCE hInstance) {}
+void HideSplashScreen(void) {}
+#elif defined(PLATFORM_UNIX)
 #include "SDL.h"
 #endif
 
@@ -190,7 +198,7 @@ void CloseMainWindow(void)
     // destroy it
     #ifdef PLATFORM_WIN32
     DestroyWindow(_hwndMain);
-    #else
+    #elif !defined(PLATFORM_DREAMCAST)
     SDL_DestroyWindow((SDL_Window *) _hwndMain);
     #endif
     _hwndMain = NULL;
@@ -273,6 +281,11 @@ void OpenMainWindowNormal( PIX pixSizeI, PIX pixSizeJ)
   _pixLastSizeJ = pixSizeJ;
   ResetMainWindowNormal();
 
+#elif defined(PLATFORM_DREAMCAST)
+  _hwndMain = DC_SCREEN_HWND;
+  SE_UpdateWindowHandle( _hwndMain);
+  _pixLastSizeI = pixSizeI;
+  _pixLastSizeJ = pixSizeJ;
 #else
   SDL_snprintf( achWindowTitle, sizeof (achWindowTitle), TRANSV("Serious Sam (Window %dx%d)"), pixSizeI, pixSizeJ);
   //CPrintF((const char*)"--- %s ---\n",achWindowTitle);
@@ -313,6 +326,11 @@ void OpenMainWindowFullScreen( PIX pixSizeI, PIX pixSizeJ)
   SetWindowTextA( _hwndMain, achWindowTitle);
   ShowWindow(    _hwndMain, SW_SHOWNORMAL);
 
+#elif defined(PLATFORM_DREAMCAST)
+  _hwndMain = DC_SCREEN_HWND;
+  SE_UpdateWindowHandle( _hwndMain);
+  _pixLastSizeI = pixSizeI;
+  _pixLastSizeJ = pixSizeJ;
 #else
   SDL_snprintf( achWindowTitle, sizeof (achWindowTitle), TRANSV("Serious Sam (FullScreen %dx%d)"), pixSizeI, pixSizeJ);
   //CPrintF((const char*)"--- %s ---\n",achWindowTitle);
@@ -356,6 +374,9 @@ void OpenMainWindowInvisible(void)
   sprintf( achWindowTitle, "Serious Sam");
   SetWindowTextA( _hwndMain, achWindowTitle);
 
+#elif defined(PLATFORM_DREAMCAST)
+  _hwndMain = DC_SCREEN_HWND;
+  SE_UpdateWindowHandle( _hwndMain);
 #else
 
   STUBBED("Need SDL invisible window or something");

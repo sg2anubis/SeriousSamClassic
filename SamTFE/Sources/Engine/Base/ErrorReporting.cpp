@@ -28,6 +28,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #ifdef PLATFORM_WIN32
 #include <intrin.h>
+#elif defined(PLATFORM_DREAMCAST)
+#include <stdio.h>  // messages go to the serial/dcload console
 #else
 #include "SDL.h"
 #endif
@@ -60,6 +62,8 @@ void FatalError(const char *strFormat, ...)
     ShowWindow( _hwndMain, SW_MINIMIZE);
     ShowWindow( _hwndMain, SW_HIDE);
   }
+#elif defined(PLATFORM_DREAMCAST)
+  _hwndMain = NULL;
 #else
   SDL_DestroyWindow((SDL_Window *) _hwndMain);  // just get rid of it, it's all burning down anyhow.
   _hwndMain = NULL;
@@ -87,6 +91,9 @@ void FatalError(const char *strFormat, ...)
 
   extern void EnableWindowsKeys(void);
   EnableWindowsKeys();
+#elif defined(PLATFORM_DREAMCAST)
+  printf("FATAL ERROR: %s\n", (const char *) strBuffer);
+  fflush(stdout);
 #else
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, TRANSV("Fatal Error"), strBuffer, NULL);
   SDL_Quit();
@@ -116,6 +123,8 @@ void WarningMessage(const char *strFormat, ...)
     // create message box
     #ifdef PLATFORM_WIN32
     MessageBoxA(NULL, (const char *) strBuffer, TRANS("Warning"), MB_OK|MB_ICONEXCLAMATION|MB_SETFOREGROUND|MB_TASKMODAL);
+    #elif defined(PLATFORM_DREAMCAST)
+    // already printed to the console above
     #else
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, TRANSV("Warning"), strBuffer, (SDL_Window *) _hwndMain);
     #endif
@@ -137,6 +146,8 @@ void InfoMessage(const char *strFormat, ...)
   // create message box
   #ifdef PLATFORM_WIN32
   MessageBoxA(NULL, (const char *) strBuffer, TRANS("Information"), MB_OK|MB_ICONINFORMATION|MB_SETFOREGROUND|MB_TASKMODAL);
+  #elif defined(PLATFORM_DREAMCAST)
+  // already printed to the console above
   #else
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, TRANSV("Information"), strBuffer, (SDL_Window *) _hwndMain);
   #endif
@@ -158,6 +169,10 @@ BOOL YesNoMessage(const char *strFormat, ...)
   // create message box
   #ifdef PLATFORM_WIN32
   return MessageBoxA(NULL, strBuffer, TRANS("Question"), MB_YESNO|MB_ICONQUESTION|MB_SETFOREGROUND|MB_TASKMODAL)==IDYES;
+  #elif defined(PLATFORM_DREAMCAST)
+  // no dialog boxes on the console - answer "no" (the safe default)
+  CPrintF("  -> answering No\n");
+  return FALSE;
   #else
   const SDL_MessageBoxButtonData ynbuttons[] = {
     { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, TRANSV("No") },
@@ -256,6 +271,8 @@ extern void Breakpoint(void)
 #elif (defined _MSC_VER) && (defined  PLATFORM_64BIT)
   __debugbreak();
   //__asm int 0x03;
+#elif defined(PLATFORM_DREAMCAST)
+  printf("Breakpoint hit\n");
 #else
   SDL_TriggerBreakpoint();
 #endif

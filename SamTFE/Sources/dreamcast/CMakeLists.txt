@@ -8,9 +8,7 @@
 #   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolchain.cmake
 #   cmake --build build
 #
-# Status (Phase 1): the entities, game and shader libraries build. The engine
-# library still needs the Dreamcast platform layer (timer, input, OpenGL/GLdc,
-# sound, file system) before it - and the executable - will link.
+# Needs the GLdc OpenGL port (libGL) installed through kos-ports.
 
 cmake_minimum_required(VERSION 3.13)
 project(SeriousSamDC C CXX)
@@ -24,7 +22,7 @@ endif()
 get_filename_component(SRC "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 include(SourceLists.cmake)
 
-option(DC_BUILD_EXE "Build the game executable (needs the full platform layer)" OFF)
+option(DC_BUILD_EXE "Build the game executable (needs GLdc from kos-ports)" ON)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -64,6 +62,7 @@ include_directories(
   ${SRC}
   ${SRC}/External/libogg/include
   ${SRC}/External/libvorbis/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/gen   # ogg/config_types.h
 )
 
 # ---------------------------------------------------------------------------
@@ -144,11 +143,17 @@ list(TRANSFORM ENGINE_GENERATED_SRCS PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 set_source_files_properties(${ENGINE_GENERATED_SRCS} PROPERTIES
   INCLUDE_DIRECTORIES "${SRC}/Engine/Base;${SRC}/Engine/Ska")
 
+# Dreamcast replacements for the SDL platform files
 set(DC_PLATFORM_SRCS
-  ${SRC}/Engine/Base/Dreamcast/DCDynamicLoader.cpp
-  ${SRC}/Engine/Base/Dreamcast/DCEvents.cpp
-  # TODO (Phase 1, item 3): DCTimer, DCInput, DCOpenGL/DCAdapter (GLdc), DCSound
+  ${SRC}/Engine/Base/Dreamcast/DCDynamicLoader.cpp  # static symbol table instead of dlopen
+  ${SRC}/Engine/Base/Dreamcast/DCEvents.cpp         # controller -> menu key messages
+  ${SRC}/Engine/Base/Dreamcast/DCInput.cpp          # controllers as joysticks for gameplay
+  ${SRC}/Engine/Base/Dreamcast/DCTimer.cpp
+  ${SRC}/Engine/Base/Dreamcast/DCGameAgent.cpp      # no online server browsing
+  ${SRC}/Engine/Graphics/Dreamcast/DCOpenGL.cpp     # GL "context" on GLdc
+  ${SRC}/Engine/Graphics/Dreamcast/DCGLBridge.c     # engine GL function table -> GLdc
 )
+# (sound: the AICA backend lives in Engine/Sound/SoundLibrary.cpp)
 
 # collision/CSG code must keep strict IEEE math, like the Linux build
 add_library(engine_safemath STATIC ${ENGINE_SAFEMATH_SRCS})
@@ -196,8 +201,8 @@ add_dependencies(Game ParseEntities)
 file(GLOB SHADER_SRCS "${SRC}/Shaders/*.cpp")
 add_library(Shaders STATIC ${SHADER_SRCS})
 
-# what builds today - run "cmake --build build --target dc_libs"
-add_custom_target(dc_libs DEPENDS Entities Game Shaders)
+# all libraries - "cmake --build build --target dc_libs"
+add_custom_target(dc_libs DEPENDS Engine Entities Game Shaders)
 
 # ---------------------------------------------------------------------------
 # Executable (enable once the platform layer is written)

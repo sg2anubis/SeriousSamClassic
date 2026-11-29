@@ -24,7 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 
 // !!! FIXME : rcg11052001 move this somewhere.
-#ifdef PLATFORM_UNIX
+#if defined(PLATFORM_UNIX) && !defined(PLATFORM_DREAMCAST)
 #include "SDL.h"
 #endif
 
@@ -270,13 +270,27 @@ void CGfxLibrary::InitAPIs(void)
   pda->da_ctDisplayModes = 0;
   pda->da_iCurrentDisplayMode = -1;
 
+#ifdef PLATFORM_DREAMCAST
+  // one mode: the 640x480 TV output (16-bit framebuffer)
+  {
+    CDisplayMode &dm = pda->da_admDisplayModes[0];
+    dm.dm_pixSizeI = 640;
+    dm.dm_pixSizeJ = 480;
+    dm.dm_ddDepth  = DD_16BIT;
+    pda->da_ctDisplayModes = 1;
+  }
+  const int total = 0;
+  const int dpy = 0;
+#else
   const int dpy = 0;  // !!! FIXME: hook up a cvar?
   const int total = SDL_GetNumDisplayModes(dpy);
+#endif
   for (int i = 0; i < total; i++)
   {
     if (pda->da_ctDisplayModes >= static_cast<INDEX>(ARRAYCOUNT(pda->da_admDisplayModes)))
       break;
 
+#ifndef PLATFORM_DREAMCAST
     SDL_DisplayMode mode;
     if (SDL_GetDisplayMode(dpy, i, &mode) == 0)
     {
@@ -297,6 +311,7 @@ void CGfxLibrary::InitAPIs(void)
       dm.dm_ddDepth  = bits;
       pda->da_ctDisplayModes++;
     }
+#endif  // !PLATFORM_DREAMCAST
   }
 }
 #endif

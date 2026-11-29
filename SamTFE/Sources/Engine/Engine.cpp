@@ -46,7 +46,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/FileSystem.h>
 
 #if PLATFORM_UNIX
+#ifndef PLATFORM_DREAMCAST
 #include "SDL.h"
+#endif
 #include <limits.h>
 #include <pwd.h>
 #include <dirent.h>
@@ -630,7 +632,7 @@ static void InitSystemGammaSettings(void)
 // System specific platform init functions
 static void PlatformSpecificInit(void) 
 {
-  #if PLATFORM_UNIX
+  #if PLATFORM_UNIX && !defined(PLATFORM_DREAMCAST)  // DCEvents.h uses fixed message ids
   extern SDL_EventType WM_SYSKEYDOWN;
   extern SDL_EventType WM_LBUTTONDOWN;
   extern SDL_EventType WM_LBUTTONUP;

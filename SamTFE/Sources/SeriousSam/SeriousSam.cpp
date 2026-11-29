@@ -66,7 +66,7 @@ extern FLOAT _fGlobalOptionsAdjuster;
 extern FLOAT _fGlobalModAdjuster;
 extern FLOAT _fGlobalButtonAdjuster;
 extern FLOAT _fGlobalProfileFOVAdjuster;
-#ifdef PLATFORM_UNIX
+#if defined(PLATFORM_UNIX) && !defined(STATICALLY_LINKED)  // static build: the engine's definitions are the only ones
 ENGINE_API FLOAT _fWeaponFOVAdjuster;
 ENGINE_API FLOAT _fPlayerFOVAdjuster;
 ENGINE_API FLOAT _fArmorHeightAdjuster;
@@ -561,7 +561,7 @@ void InitializeGame(void)
 #endif
 }
 
-#ifdef PLATFORM_UNIX
+#if defined(PLATFORM_UNIX) && !defined(PLATFORM_DREAMCAST)
 static void atexit_sdlquit(void) { static bool firsttime = true; if (firsttime) { firsttime = false; SDL_Quit(); } }
 #endif
 
@@ -683,7 +683,7 @@ void SetAdjusters()
 
 BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 {
-#ifdef PLATFORM_UNIX
+#if defined(PLATFORM_UNIX) && !defined(PLATFORM_DREAMCAST)
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) == -1)
     FatalError("SDL_Init(VIDEO|AUDIO) failed. Reason: [%s].", SDL_GetError());
   atexit(atexit_sdlquit);
@@ -929,7 +929,7 @@ void End(void)
   DirectoryLockOff();
   SE_EndEngine();
 
-#if PLATFORM_UNIX
+#if PLATFORM_UNIX && !defined(PLATFORM_DREAMCAST)
   SDL_Quit();
 #endif
 }
@@ -1636,6 +1636,8 @@ void CheckModReload(void)
     _execl((const char *)argv[0],(const char *)argv[1],(const char *)argv[2],(const char *)argv[3], \
        (const char *)argv[4],(const char *)argv[5],(const char *)argv[6],(const char *)argv[7]);
     MessageBoxA(0, "Error launching the Mod!\n", "Serious Sam", MB_OK|MB_ICONERROR);
+#elif defined(PLATFORM_DREAMCAST)
+    CPrintF("Mods can't be launched on the Dreamcast\n");
 #else
     execl((const char *)argv[0],(const char *)argv[1],(const char *)argv[2],(const char *)argv[3], \
        (const char *)argv[4],(const char *)argv[5],(const char *)argv[6],(const char *)argv[7], nullptr);
