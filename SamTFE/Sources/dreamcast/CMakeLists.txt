@@ -22,7 +22,6 @@ endif()
 get_filename_component(SRC "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 include(SourceLists.cmake)
 
-option(DC_BUILD_EXE "Build the game executable (needs GLdc from kos-ports)" ON)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -205,25 +204,23 @@ add_library(Shaders STATIC ${SHADER_SRCS})
 add_custom_target(dc_libs DEPENDS Engine Entities Game Shaders)
 
 # ---------------------------------------------------------------------------
-# Executable (enable once the platform layer is written)
+# Executable
 # ---------------------------------------------------------------------------
-if(DC_BUILD_EXE)
   add_executable(serioussam.elf
-    ${SRC}/SeriousSam/LevelInfo.cpp
-    ${SRC}/SeriousSam/CmdLine.cpp
-    ${SRC}/SeriousSam/SeriousSam.cpp
-    ${SRC}/SeriousSam/VarList.cpp
-    ${SRC}/SeriousSam/Credits.cpp
-    ${SRC}/SeriousSam/GLSettings.cpp
-    ${SRC}/SeriousSam/LCDDrawing.cpp
-    ${SRC}/SeriousSam/MainWindow.cpp
-    ${SRC}/SeriousSam/Menu.cpp
-    ${SRC}/SeriousSam/MenuGadgets.cpp
-    ${SRC}/SeriousSam/MenuPrinting.cpp)
-  # The static symbol table references every entity class, shader and
-  # GAME_Create, which pulls those objects out of the archives. The archives
-  # reference each other, so let the linker rescan them as a group.
-  target_link_libraries(serioussam.elf
-    -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
-    GL m)  # GL = GLdc (install it with kos-ports)
-endif()
+  ${SRC}/SeriousSam/LevelInfo.cpp
+  ${SRC}/SeriousSam/CmdLine.cpp
+  ${SRC}/SeriousSam/SeriousSam.cpp
+  ${SRC}/SeriousSam/VarList.cpp
+  ${SRC}/SeriousSam/Credits.cpp
+  ${SRC}/SeriousSam/GLSettings.cpp
+  ${SRC}/SeriousSam/LCDDrawing.cpp
+  ${SRC}/SeriousSam/MainWindow.cpp
+  ${SRC}/SeriousSam/Menu.cpp
+  ${SRC}/SeriousSam/MenuGadgets.cpp
+  ${SRC}/SeriousSam/MenuPrinting.cpp)
+# The static symbol table references every entity class, shader and
+# GAME_Create, which pulls those objects out of the archives. The archives
+# reference each other, so let the linker rescan them as a group.
+target_link_libraries(serioussam.elf
+  -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
+  GL m)  # GL = GLdc (install it with kos-ports)

@@ -11,12 +11,11 @@ libGL, or `cd $KOS_PORTS/libGL && make install clean`), then:
 
 ```sh
 cd SamTFE/Sources/dreamcast
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolchain.cmake -DDC_BUILD_EXE=ON
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolchain.cmake
 cmake --build build
 ```
 
-That produces `build/serioussam.elf`. Without `-DDC_BUILD_EXE=ON` only the
-libraries are built (`--target dc_libs`).
+That produces `build/serioussam.elf` (`--target dc_libs` builds only the libraries).
 
 You need CMake 3.13+ and a host C++ compiler (`g++`), which is used once to
 build the Ecc entity compiler. If no host compiler is available, build Ecc
