@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // break KOS's sys/queue.h-based structs if it came first
 #include <kos/dbgio.h>
 #include <kos/thread.h>
+#include <arch/stack.h>
 #endif
 #include "SeriousSam/StdH.h"
 
@@ -1826,6 +1827,40 @@ static void *DCGameThread(void *pParam)
   return NULL;
 }
 
+// Watchdog: if the game stops presenting frames for a few seconds (a hang, or
+// a long load), print where the game thread is (its program counter, return
+// address and a stack trace). Sampling it every few seconds also shows where a
+// slow load spends its time. Addresses go through sh-elf-addr2line.
+extern "C" volatile unsigned int DCGL_ctFrames;
+static kthread_t *_dc_pthdGame = NULL;
+
+static void *DCWatchdogThread(void *pParam)
+{
+  unsigned int ctLastFrames = DCGL_ctFrames;
+  int ctStillSeconds = 0;
+  for (;;) {
+    thd_sleep(1000);
+    unsigned int ctFrames = DCGL_ctFrames;
+    if (ctFrames != ctLastFrames) {
+      ctLastFrames = ctFrames;
+      ctStillSeconds = 0;
+      continue;
+    }
+    ctStillSeconds++;
+    if (ctStillSeconds % 4 == 3 && _dc_pthdGame != NULL) {
+      irq_context_t *pctx = &_dc_pthdGame->context;
+      dbgio_printf("SSDC: watchdog: no new frame for %d s - game thread pc=%08lx pr=%08lx\n",
+                   ctStillSeconds, (unsigned long)pctx->pc, (unsigned long)pctx->pr);
+      // walk the saved frame pointer (r14) chain if it points into RAM
+      uint32_t fp = pctx->r[14];
+      if (fp >= 0x8c000000 && fp < 0x8d000000) {
+        arch_stk_trace_at(fp, 0);
+      }
+    }
+  }
+  return NULL;
+}
+
 int main(int argc, char **argv)
 {
   DC_TRACE("main: starting game thread");
@@ -1840,6 +1875,8 @@ int main(int argc, char **argv)
     DC_TRACE("main: could not create the game thread");
     return 1;
   }
+  _dc_pthdGame = pthd;
+  thd_create(1, DCWatchdogThread, NULL);  // detached
   thd_join(pthd, NULL);
   DC_TRACE("main: game thread finished");
   return _dc_iResult;

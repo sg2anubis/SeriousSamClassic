@@ -449,8 +449,12 @@ void DCGL_Init(void)
   }
 }
 
+/* frame counter, read by the watchdog thread in SeriousSam.cpp */
+volatile unsigned int DCGL_ctFrames = 0;
+
 void DCGL_SwapBuffers(void)
 {
+  DCGL_ctFrames++;
   if (_iFrame == DC_LOG_FRAME) printf("DCGL: ---- end of frame %d ----\n", _iFrame);
   _iFrame++;
   glKosSwapBuffers();
