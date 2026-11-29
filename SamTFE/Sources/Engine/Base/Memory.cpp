@@ -91,6 +91,10 @@ CMemHandlerInit::CMemHandlerInit(void)
 extern "C" int dbgio_printf(const char *fmt, ...);  // straight to the serial port
 #endif
 
+#ifdef DC_MEMGUARD
+extern "C" void *DCGuardAlloc(size_t size, void *pvCaller);  // DCMemGuard.cpp
+#endif
+
 #undef AllocMemory
 
 #if (defined _MSC_VER) && (defined  PLATFORM_64BIT)
@@ -104,7 +108,12 @@ void *AllocMemory( SLONG memsize)
   if (_bCheckAllAllocations) {
     _CrtCheckMemory();
   }
+#ifdef DC_MEMGUARD
+  // record who asked for the block (instead of just "AllocMemory")
+  pmem = DCGuardAlloc( memsize, __builtin_return_address(0));
+#else
   pmem = malloc( memsize);
+#endif
   // memory handler asures no null results here?!
   if (pmem==NULL) {
 #ifdef PLATFORM_DREAMCAST

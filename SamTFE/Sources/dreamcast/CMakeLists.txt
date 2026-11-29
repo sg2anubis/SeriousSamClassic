@@ -225,6 +225,16 @@ add_executable(serioussam
   ${SRC}/SeriousSam/Menu.cpp
   ${SRC}/SeriousSam/MenuGadgets.cpp
   ${SRC}/SeriousSam/MenuPrinting.cpp)
+
+# Heap guard: catches buffer overflows and use-after-free (see DCMemGuard.cpp).
+# Costs ~20 bytes per allocation and some speed; turn off with -DDC_MEMGUARD=OFF.
+option(DC_MEMGUARD "Wrap malloc/free/new/delete with corruption checks" ON)
+if(DC_MEMGUARD)
+  target_sources(serioussam PRIVATE ${SRC}/Engine/Base/Dreamcast/DCMemGuard.cpp)
+  target_compile_definitions(Engine PRIVATE DC_MEMGUARD)
+  target_link_options(serioussam PRIVATE
+    -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc)
+endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives
 # reference each other, so let the linker rescan them as a group.

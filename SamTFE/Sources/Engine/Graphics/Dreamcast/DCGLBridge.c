@@ -427,8 +427,15 @@ void DCGL_Init(void)
 /* frame counter, read by the watchdog thread in SeriousSam.cpp */
 volatile unsigned int DCGL_ctFrames = 0;
 
+#ifdef DC_MEMGUARD
+void DCGuardCheckQuarantine(void);
+#endif
+
 void DCGL_SwapBuffers(void)
 {
   DCGL_ctFrames++;
+#ifdef DC_MEMGUARD
+  DCGuardCheckQuarantine();   /* catch writes to freed memory once per frame */
+#endif
   glKosSwapBuffers();
 }
