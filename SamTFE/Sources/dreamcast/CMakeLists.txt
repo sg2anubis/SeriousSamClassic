@@ -35,8 +35,9 @@ endif()
 # -O2 instead of CMake's -O3: -O3 bloats code a lot and RAM is 16 MB
 set(CMAKE_C_FLAGS_RELEASE "-O2" CACHE STRING "" FORCE)
 set(CMAKE_CXX_FLAGS_RELEASE "-O2" CACHE STRING "" FORCE)
-set(CMAKE_C_FLAGS_RELWITHDEBINFO "-O2 -g" CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g" CACHE STRING "" FORCE)
+# frame pointers kept so crash reports can print a stack trace
+set(CMAKE_C_FLAGS_RELWITHDEBINFO "-O2 -g -fno-omit-frame-pointer" CACHE STRING "" FORCE)
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g -fno-omit-frame-pointer" CACHE STRING "" FORCE)
 
 # ---------------------------------------------------------------------------
 # Global flags

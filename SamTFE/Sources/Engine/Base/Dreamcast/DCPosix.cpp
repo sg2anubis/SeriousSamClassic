@@ -35,3 +35,56 @@ static void DCConstructorsStarting(void)
 {
   dbgio_printf("SSDC: global constructors starting\n");
 }
+
+// Crash reporting. A C++ exception nobody catches, or a call to abort() or
+// exit(), ends the program without a word, and on a Dreamcast without a
+// debugger attached that looks like a sudden reboot. Report it on the serial
+// console with a stack trace, then stop (instead of rebooting) so the screen
+// and log stay as they were.
+#include <exception>
+#include <stdlib.h>
+#include <arch/stack.h>
+#include <kos/thread.h>
+
+static void DCHalt(const char *strWhy)
+{
+  dbgio_printf("\n*** SSDC: %s - stack trace follows (addresses: use sh-elf-addr2line -e serioussam.elf)\n", strWhy);
+  arch_stk_trace(0);
+  dbgio_printf("*** SSDC: halted\n");
+  for (;;) thd_sleep(1000);
+}
+
+static void DCTerminate(void)
+{
+  // say what was thrown, if it was one of the engine's error strings
+  try {
+    std::exception_ptr pe = std::current_exception();
+    if (pe) std::rethrow_exception(pe);
+  } catch (const char *str) {
+    dbgio_printf("*** SSDC: uncaught exception: %s\n", str);
+  } catch (const std::exception &e) {
+    dbgio_printf("*** SSDC: uncaught exception: %s\n", e.what());
+  } catch (...) {
+    dbgio_printf("*** SSDC: uncaught exception of unknown type\n");
+  }
+  DCHalt("std::terminate called");
+}
+
+extern "C" void abort(void)
+{
+  DCHalt("abort() called");
+  for (;;) {}
+}
+
+static void DCAtExit(void)
+{
+  dbgio_printf("*** SSDC: exit() called - program is ending\n");
+  arch_stk_trace(0);
+}
+
+static void DCInstallCrashHandlers(void) __attribute__((constructor(102)));
+static void DCInstallCrashHandlers(void)
+{
+  std::set_terminate(DCTerminate);
+  atexit(DCAtExit);
+}
