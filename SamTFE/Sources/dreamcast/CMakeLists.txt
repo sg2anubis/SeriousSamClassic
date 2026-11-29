@@ -26,12 +26,17 @@ include(SourceLists.cmake)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# RelWithDebInfo by default while porting: the KOS toolchain then keeps frame
+# pointers (so crash stack traces are real) and -g lets sh-elf-addr2line name
+# the functions. Debug info doesn't end up in 1ST_READ.BIN, so it costs no RAM.
 if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "" FORCE)
 endif()
-# -O2 instead of CMake's default -O3: -O3 bloats code a lot and RAM is 16 MB
+# -O2 instead of CMake's -O3: -O3 bloats code a lot and RAM is 16 MB
 set(CMAKE_C_FLAGS_RELEASE "-O2" CACHE STRING "" FORCE)
 set(CMAKE_CXX_FLAGS_RELEASE "-O2" CACHE STRING "" FORCE)
+set(CMAKE_C_FLAGS_RELWITHDEBINFO "-O2 -g" CACHE STRING "" FORCE)
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g" CACHE STRING "" FORCE)
 
 # ---------------------------------------------------------------------------
 # Global flags
@@ -47,7 +52,7 @@ add_compile_definitions(
   FIRST_ENCOUNTER=1
   _REENTRANT=1
   _MT=1
-  $<$<CONFIG:Release,MinSizeRel>:NDEBUG=1>
+  $<$<CONFIG:Release,MinSizeRel,RelWithDebInfo>:NDEBUG=1>
 )
 add_compile_options(
   -fms-extensions
@@ -181,7 +186,7 @@ add_library(Entities STATIC
   ${SRC}/Entities/Common/HUD.cpp)
 add_dependencies(Entities ParseEntities)
 # entity logic is big and mostly not hot: optimize it for size to save RAM
-target_compile_options(Entities PRIVATE $<$<CONFIG:Release>:-Os>)
+target_compile_options(Entities PRIVATE $<$<CONFIG:Release,RelWithDebInfo>:-Os>)
 
 add_library(Game STATIC
   ${SRC}/GameMP/Camera.cpp

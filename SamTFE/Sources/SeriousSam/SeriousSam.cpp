@@ -13,6 +13,12 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
+#ifdef PLATFORM_DREAMCAST
+// KOS headers first: the engine defines its own LIST_HEAD macro, which would
+// break KOS's sys/queue.h-based structs if it came first
+#include <kos/dbgio.h>
+#include <kos/thread.h>
+#endif
 #include "SeriousSam/StdH.h"
 
 #ifdef PLATFORM_WIN32
@@ -35,6 +41,15 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <fcntl.h>
 #include <sys/stat.h>
+
+#ifdef PLATFORM_DREAMCAST
+// startup checkpoints written straight to the serial port (bypasses stdio, so
+// they still show up if something corrupts the C library's state)
+#define DC_TRACE(msg) dbgio_printf("SSDC: %s\n", msg)
+#else
+#define DC_TRACE(msg) ((void)0)
+#endif
+
 #include <Engine/CurrentVersion.h>
 #include <GameMP/Game.h>
 #define DECL_DLL
@@ -712,19 +727,24 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 #endif
 
   // prepare main window
+  DC_TRACE("Init: main window");
   MainWindow_Init();
   OpenMainWindowInvisible();
 
   // parse command line before initializing engine
+  DC_TRACE("Init: command line");
   ParseCommandLine(strCmdLine);
 
   // initialize engine
+  DC_TRACE("Init: SE_InitEngine");
 #ifdef PLATFORM_UNIX
   SE_InitEngine(argv0, sam_strGameName);
 #else
   SE_InitEngine(sam_strGameName);
 #endif
+  DC_TRACE("Init: fonts");
   SE_LoadDefaultFonts();
+  DC_TRACE("Init: engine up");
   // now print the output of command line parsing
   CPrintF("%s", (const char *) cmd_strOutput);
 
@@ -1772,8 +1792,47 @@ static inline void warn_profiling(void)
 
 
 
+#ifdef PLATFORM_DREAMCAST
+// KallistiOS gives the main thread only a 64 KB stack; Serious Engine was
+// written for PCs and needs far more. Overflowing it silently corrupts the
+// heap below, so run the real main() in a thread with a big stack instead.
+#define DC_GAME_STACK_SIZE (1024 * 1024)
+static int SamMain(int argc, char **argv);
+static int    _dc_argc;
+static char **_dc_argv;
+static int    _dc_iResult = 0;
+
+static void *DCGameThread(void *pParam)
+{
+  _dc_iResult = SamMain(_dc_argc, _dc_argv);
+  return NULL;
+}
+
 int main(int argc, char **argv)
 {
+  DC_TRACE("main: starting game thread");
+  _dc_argc = argc;
+  _dc_argv = argv;
+  kthread_attr_t attr;
+  memset(&attr, 0, sizeof(attr));
+  attr.stack_size = DC_GAME_STACK_SIZE;
+  attr.label = "serioussam";
+  kthread_t *pthd = thd_create_ex(&attr, DCGameThread, NULL);
+  if (pthd == NULL) {
+    DC_TRACE("main: could not create the game thread");
+    return 1;
+  }
+  thd_join(pthd, NULL);
+  DC_TRACE("main: game thread finished");
+  return _dc_iResult;
+}
+
+static int SamMain(int argc, char **argv)
+#else
+int main(int argc, char **argv)
+#endif
+{
+  DC_TRACE("SamMain: start");
   #ifdef BETAEXPIRE
     // !!! FIXME: This is Unix-centric (at least, non-win32) if put in main().
     check_beta();
