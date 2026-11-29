@@ -843,6 +843,7 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
 
   // load logo textures
+  DC_TRACE("Init: logo textures");
   LoadAndForceTexture(_toLogoCT,   _ptoLogoCT,   CTFILENAME("Textures\\Logo\\LogoCT.tex"));
   LoadAndForceTexture(_toLogoODI,  _ptoLogoODI,  CTFILENAME("Textures\\Logo\\GodGamesLogo.tex"));
   LoadAndForceTexture(_toLogoEAX,  _ptoLogoEAX,  CTFILENAME("Textures\\Logo\\LogoEAX.tex"));
@@ -851,6 +852,7 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   LoadStringVar(CTString("Data\\Var\\ModName.var"), sam_strModName);
   CPrintF(TRANSV("Serious Sam version: %s\n"), (const char *) sam_strVersion);
   CPrintF(TRANSV("Active mod: %s\n"), (const char *) sam_strModName);
+  DC_TRACE("Init: menus");
   InitializeMenus();
   
   // if there is a mod
@@ -863,10 +865,12 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   InitGLSettings();
 
   // init level-info subsystem
+  DC_TRACE("Init: levels list");
   LoadLevelsList();
   LoadDemosList();
 
   // apply application mode
+  DC_TRACE("Init: display mode");
   StartNewMode( (GfxAPIType)sam_iGfxAPI, sam_iDisplayAdapter, sam_iScreenSizeI, sam_iScreenSizeJ, sam_iAspectSizeI, sam_iAspectSizeJ, (enum DisplayDepth)sam_iDisplayDepth, sam_bFullScreenActive ,sam_bBorderLessActive);
 
   // set default mode reporting
@@ -921,8 +925,14 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
     }
   // if no relevant starting at command line
   } else {
+#ifdef PLATFORM_DREAMCAST
+    // first boots: go straight to the menu instead of loading the intro
+    // flyover level behind it (a whole level load at startup)
+    sam_bAutoPlayDemos = FALSE;
+#endif
     StartNextDemo();
   }
+  DC_TRACE("Init: done");
   return TRUE;
 }
 
@@ -1218,6 +1228,7 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
 #endif // PLATFORM_WIN32
 
   if( !Init( hInstance, nCmdShow, lpCmdLine )) return FALSE;
+  DC_TRACE("SubMain: entering main loop");
 
   // initialy, application is running and active, console and menu are off
   _bRunning    = TRUE;

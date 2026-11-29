@@ -189,6 +189,10 @@ void CConsole::ScrollBufferUp(INDEX ctLines)
 }
 
 // Add a line of text to console
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_write_str(const char *str);  // serial port
+#endif
+
 void CConsole::PutString(const char *strString)
 {
   ASSERT(this!=NULL);
@@ -206,6 +210,11 @@ void CConsole::PutString(const char *strString)
   if (con_bCapture) {
     con_strCapture+=strString;
   }
+
+#ifdef PLATFORM_DREAMCAST
+  // mirror the whole engine console to the serial port while porting
+  dbgio_write_str(strString);
+#endif
 
   // if dedicated server
   extern BOOL _bDedicatedServer;
