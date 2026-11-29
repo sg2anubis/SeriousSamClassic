@@ -21,6 +21,17 @@ You need CMake 3.13+ and a host C++ compiler (`g++`), which is used once to
 build the Ecc entity compiler. If no host compiler is available, build Ecc
 elsewhere and pass `-DECC=/path/to/ecc`.
 
+## Making a disc image
+
+```sh
+./make_disc.sh /d/DCprojects/SSData      # folder with your .gro files
+```
+
+Builds `build/serioussam.cdi`: the game as a scrambled `1ST_READ.BIN`, your
+`.gro` files and the small data folders from this repo. Load it in Flycast or
+burn it to a CD-R. Needs `scramble`, `makeip`, `mkisofs` and `cdi4dc`
+(DreamSDK ships them; the script says which one is missing).
+
 ## Game data
 
 Copy your own Serious Sam Classic: The First Encounter `.gro` files (Steam/GOG
