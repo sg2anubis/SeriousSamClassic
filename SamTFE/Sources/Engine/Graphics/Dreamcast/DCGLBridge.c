@@ -229,6 +229,123 @@ static void APIENTRY dc_glGetTexEnviv(GLenum target, GLenum pname, GLint *params
   *params = GL_MODULATE;
 }
 
+
+/* ------------------------------------------------------------------------ */
+/* Scissor + draw diagnostics                                                */
+/* ------------------------------------------------------------------------ */
+/* The engine keeps GL_SCISSOR_TEST on all the time, usually with a rect that
+   covers the whole screen. GLdc then clips every triangle in software
+   (apply_exact_scissor_clip) - slow, and our prime suspect for the clipped
+   menu text. So the test is only really enabled when the rect is smaller
+   than the screen. */
+static GLboolean _bScissorWanted = GL_FALSE;   /* what the engine asked for */
+static GLboolean _bScissorOn = GL_FALSE;       /* what GLdc currently has */
+static GLint _aiScissor[4] = {0, 0, 640, 480};
+
+static void UpdateScissor(void)
+{
+  GLboolean bFull = _aiScissor[0] <= 0 && _aiScissor[1] <= 0 &&
+                    _aiScissor[0] + _aiScissor[2] >= 640 &&
+                    _aiScissor[1] + _aiScissor[3] >= 480;
+  GLboolean bOn = _bScissorWanted && !bFull;
+  if (bOn != _bScissorOn) {
+    _bScissorOn = bOn;
+    if (bOn) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
+  }
+}
+
+static int _iFrame = 0;
+#define DC_LOG_FRAME 300   /* dump one frame's draw calls, ~10-20 s after start */
+static int Logging(void) { return _iFrame == DC_LOG_FRAME; }
+
+static void APIENTRY dc_glScissor(GLint x, GLint y, GLsizei w, GLsizei h)
+{
+  if (Logging()) printf("DCGL: scissor %d,%d %dx%d\n", (int) x, (int) y, (int) w, (int) h);
+  _aiScissor[0] = x; _aiScissor[1] = y; _aiScissor[2] = w; _aiScissor[3] = h;
+  glScissor(x, y, w, h);
+  UpdateScissor();
+}
+
+static void APIENTRY dc_glEnable(GLenum cap)
+{
+  if (cap == GL_SCISSOR_TEST) { _bScissorWanted = GL_TRUE; UpdateScissor(); return; }
+  glEnable(cap);
+}
+
+static void APIENTRY dc_glDisable(GLenum cap)
+{
+  if (cap == GL_SCISSOR_TEST) { _bScissorWanted = GL_FALSE; UpdateScissor(); return; }
+  glDisable(cap);
+}
+
+static GLboolean APIENTRY dc_glIsEnabled(GLenum cap)
+{
+  if (cap == GL_SCISSOR_TEST) return _bScissorWanted;
+  return glIsEnabled(cap);
+}
+
+/* remember the vertex array so draw calls can be dumped */
+static const GLubyte *_pubVtx = NULL;
+static GLint _iVtxSize = 3;
+static GLsizei _iVtxStride = 0;
+static const GLubyte *_pubTex = NULL;
+static GLsizei _iTexStride = 0;
+
+static void APIENTRY dc_glVertexPointer(GLint size, GLenum type, GLsizei stride, const GLvoid *ptr)
+{
+  _pubVtx = (const GLubyte *) ptr;
+  _iVtxSize = size;
+  _iVtxStride = stride ? stride : size * (GLsizei) sizeof(float);
+  if (Logging() && type != GL_FLOAT) printf("DCGL: vertex type 0x%x\n", (unsigned) type);
+  glVertexPointer(size, type, stride, ptr);
+}
+
+static void APIENTRY dc_glTexCoordPointer(GLint size, GLenum type, GLsizei stride, const GLvoid *ptr)
+{
+  _pubTex = (const GLubyte *) ptr;
+  _iTexStride = stride ? stride : size * (GLsizei) sizeof(float);
+  glTexCoordPointer(size, type, stride, ptr);
+}
+
+static void DumpVertex(const char *tag, GLuint idx)
+{
+  const float *v = (const float *) (_pubVtx + (size_t) idx * _iVtxStride);
+  const float *t = _pubTex ? (const float *) (_pubTex + (size_t) idx * _iTexStride) : NULL;
+  printf("DCGL:   %s v%u = (%d, %d, %d)/10 uv=(%d, %d)/1000\n", tag, (unsigned) idx,
+         (int) (v[0] * 10), (int) (v[1] * 10), (int) (v[2] * 10),
+         t ? (int) (t[0] * 1000) : -1, t ? (int) (t[1] * 1000) : -1);
+}
+
+static void APIENTRY dc_glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid *indices)
+{
+  if (Logging()) {
+    DCTexInfo *pti = FindTexInfo(_uiBoundTexture, 0);
+    printf("DCGL: drawelements mode 0x%x count %d type 0x%x tex %u (%dx%d) scissor %s\n",
+           (unsigned) mode, (int) count, (unsigned) type, (unsigned) _uiBoundTexture,
+           pti ? (int) pti->width : -1, pti ? (int) pti->height : -1,
+           _bScissorWanted ? (_bScissorOn ? "on" : "full-screen(skipped)") : "off");
+    if (_pubVtx != NULL && type == GL_UNSIGNED_INT && count >= 6) {
+      const GLuint *pi = (const GLuint *) indices;
+      int iq, ctQuads = count / 6;
+      /* every quad is 6 indices; show its first corner and the opposite one */
+      for (iq = 0; iq < ctQuads && iq < 16; iq++) {
+        DumpVertex("a", pi[iq * 6 + 0]);
+        DumpVertex("c", pi[iq * 6 + 2]);
+      }
+    }
+  }
+  glDrawElements(mode, count, type, indices);
+}
+
+static void APIENTRY dc_glDrawArrays(GLenum mode, GLint first, GLsizei count)
+{
+  if (Logging()) {
+    printf("DCGL: drawarrays mode 0x%x first %d count %d tex %u\n",
+           (unsigned) mode, (int) first, (int) count, (unsigned) _uiBoundTexture);
+  }
+  glDrawArrays(mode, first, count);
+}
+
 /* ------------------------------------------------------------------------ */
 /* Name -> function table (kept sorted by name for bsearch)                  */
 /* ------------------------------------------------------------------------ */
@@ -259,12 +376,12 @@ static const DCGLEntry _aEntries[] = {
   E(glDepthFunc),
   E(glDepthMask),
   E(glDepthRange),
-  E(glDisable),
+  S(glDisable, dc_glDisable),
   E(glDisableClientState),
-  E(glDrawArrays),
+  S(glDrawArrays, dc_glDrawArrays),
   E(glDrawBuffer),
-  E(glDrawElements),
-  E(glEnable),
+  S(glDrawElements, dc_glDrawElements),
+  S(glEnable, dc_glEnable),
   E(glEnableClientState),
   E(glEnd),
   E(glFinish),
@@ -278,7 +395,7 @@ static const DCGLEntry _aEntries[] = {
   S(glGetTexEnviv, dc_glGetTexEnviv),
   S(glGetTexLevelParameteriv, dc_glGetTexLevelParameteriv),
   E(glHint),
-  E(glIsEnabled),
+  S(glIsEnabled, dc_glIsEnabled),
   E(glLoadIdentity),
   E(glLoadMatrixf),
   E(glMatrixMode),
@@ -291,10 +408,10 @@ static const DCGLEntry _aEntries[] = {
   E(glPolygonOffset),
   E(glReadPixels),
   E(glScalef),
-  E(glScissor),
+  S(glScissor, dc_glScissor),
   E(glShadeModel),
   E(glTexCoord2f),
-  E(glTexCoordPointer),
+  S(glTexCoordPointer, dc_glTexCoordPointer),
   E(glTexEnvf),
   E(glTexEnvi),
   S(glTexImage2D, dc_glTexImage2D),
@@ -303,7 +420,7 @@ static const DCGLEntry _aEntries[] = {
   E(glTranslatef),
   E(glVertex2f),
   E(glVertex3f),
-  E(glVertexPointer),
+  S(glVertexPointer, dc_glVertexPointer),
   E(glViewport),
 };
 
@@ -344,5 +461,8 @@ void DCGL_Init(void)
 
 void DCGL_SwapBuffers(void)
 {
+  if (Logging()) printf("DCGL: ---- end of frame %d ----\n", _iFrame);
+  _iFrame++;
+  if (Logging()) printf("DCGL: ---- start of frame %d ----\n", _iFrame);
   glKosSwapBuffers();
 }
