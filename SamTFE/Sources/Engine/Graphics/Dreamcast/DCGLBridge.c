@@ -135,22 +135,6 @@ static void APIENTRY dc_glTexImage2D(GLenum target, GLint level, GLint internalF
     pti->upHeight = uph;
   }
   glTexImage2D(target, level, internalFormat, upw, uph, border, format, type, data);
-  {
-    /* diagnostics: one line per texture upload. For RGBA data also count
-       fully transparent texels - a font with none of them would draw as
-       solid boxes */
-    GLenum err = glGetError();
-    int ctTransparent = -1;
-    if (data != NULL && format == GL_RGBA && type == GL_UNSIGNED_BYTE) {
-      const unsigned char *pub = (const unsigned char *) data;
-      int i, ct = (int) upw * (int) uph;
-      ctTransparent = 0;
-      for (i = 0; i < ct; i++) if (pub[i * 4 + 3] == 0) ctTransparent++;
-    }
-    printf("DCGL: teximage tex %u %dx%d ifmt 0x%x fmt 0x%x type 0x%x data %p transparent %d err 0x%x\n",
-           (unsigned) _uiBoundTexture, (int) upw, (int) uph, (unsigned) internalFormat,
-           (unsigned) format, (unsigned) type, data, ctTransparent, (unsigned) err);
-  }
 }
 
 static void APIENTRY dc_glTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset,
@@ -191,7 +175,6 @@ static void APIENTRY dc_glDeleteTextures(GLsizei n, const GLuint *textures)
   int i;
   for (i = 0; i < n; i++) {
     DCTexInfo *pti = FindTexInfo(textures[i], 0);
-    printf("DCGL: delete tex %u\n", (unsigned) textures[i]);
     if (pti != NULL) {
       *pti = _atiTextures[--_ctTextures];  /* swap-remove */
     }
@@ -302,17 +285,9 @@ static GLboolean APIENTRY dc_glIsEnabled(GLenum cap)
    One primitive per call is safe, because GLdc copies it before writing.
    Only done while a real (smaller than screen) rect is active, so it costs
    nothing in normal rendering. */
-static int _iFrame = 0;
-#define DC_LOG_FRAME 300   /* dump this frame's draw calls */
 
 static void APIENTRY dc_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
-  if (_iFrame == DC_LOG_FRAME) {
-    DCTexInfo *pti = FindTexInfo(_uiBoundTexture, 0);
-    printf("DCGL: draw count %d tex %u (%dx%d) texturing %d\n", (int) count,
-           (unsigned) _uiBoundTexture, pti ? (int) pti->width : -1, pti ? (int) pti->height : -1,
-           (int) glIsEnabled(GL_TEXTURE_2D));
-  }
   if (_bScissorOn && (mode == GL_QUADS || mode == GL_TRIANGLES)) {
     GLsizei n = (mode == GL_QUADS) ? 4 : 3;
     GLsizei i;
@@ -455,7 +430,5 @@ volatile unsigned int DCGL_ctFrames = 0;
 void DCGL_SwapBuffers(void)
 {
   DCGL_ctFrames++;
-  if (_iFrame == DC_LOG_FRAME) printf("DCGL: ---- end of frame %d ----\n", _iFrame);
-  _iFrame++;
   glKosSwapBuffers();
 }
