@@ -73,6 +73,18 @@ for gro in "$GRO_DIR"/*.gro; do
   echo "   $(basename "$gro")"
 done
 
+# 3b. loose folders from the game install. The First Encounter keeps its
+#     levels in a plain Levels/ folder next to the .gro files, not in a .gro.
+for dir in Levels Help; do
+  if [ -d "$GRO_DIR/$dir" ]; then
+    echo "== Copying $dir/ from $GRO_DIR"
+    mkdir -p "$ROOT/$dir"
+    cp -r "$GRO_DIR/$dir/." "$ROOT/$dir/"
+  fi
+done
+[ -f "$ROOT/Levels/01_Hatshepsut.wld" ] || \
+  echo "WARNING: Levels/01_Hatshepsut.wld not found - copy the Levels folder from the game into $GRO_DIR"
+
 # 4. boot sector
 echo "== Making IP.BIN"
 rm -f "$BUILD/IP.BIN"   # makeip refuses to overwrite an existing file
