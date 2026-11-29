@@ -66,11 +66,19 @@ void SetProgressDescription(const CTString &strDescription)
 void CallProgressHook_t(FLOAT fCompleted)
 {
 #ifdef PLATFORM_DREAMCAST
-  DCLogProgress(fCompleted);
+  // bare-bones trace of the first calls, to find where a crash happens
+  static int ctCalls = 0;
+  BOOL bTrace = ctCalls<3;
+  ctCalls++;
+  if (bTrace) dbgio_printf("SSDC: progress hook call %d (%d/1000)\n", ctCalls, (int)(fCompleted*1000.0f));
 #endif
   if (_pLoadingHook_t!=NULL) {
     _phiLoadingInfo.phi_fCompleted = fCompleted;
     _pLoadingHook_t(&_phiLoadingInfo);
+#ifdef PLATFORM_DREAMCAST
+    if (bTrace) dbgio_printf("SSDC: progress hook drawn\n");
+    DCLogProgress(fCompleted);
+#endif
 
  
     if (!bTimeInitialized) {

@@ -63,6 +63,13 @@ void CWorld::Save_t(const CTFileName &fnmWorld) // throw char *
   Write_t(&strmFile);
 }
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_printf(const char *fmt, ...);
+#define DC_WTRACE(msg) dbgio_printf("SSDC: world: %s\n", msg)
+#else
+#define DC_WTRACE(msg)
+#endif
+
 /*
  * Load entire world (both brushes and current state).
  */
@@ -72,11 +79,14 @@ void CWorld::Load_t(const CTFileName &fnmWorld) // throw char *
   wo_fnmFileName = fnmWorld;
   // open the file
   CTFileStream strmFile;
+  DC_WTRACE("opening file");
   strmFile.Open_t(fnmWorld);
 
   // check engine build allowing reinit
   BOOL bNeedsReinit;
+  DC_WTRACE("checking version");
   _pNetwork->CheckVersion_t(strmFile, TRUE, bNeedsReinit);
+  DC_WTRACE("version ok");
 
   // read the world from the file
   Read_t(&strmFile);
@@ -138,6 +148,7 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
   CSetFPUPrecision FPUPrecision(FPT_53BIT);
 
   // clear eventual old data in the world
+  DC_WTRACE("clearing old world");
   Clear();
 
   // lock all arrays and containers
@@ -145,9 +156,12 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
 
   pistrm->ExpectID_t("WRLD"); // 'world'
   // read the world brushes from the file
+  DC_WTRACE("reading brushes");
   ReadBrushes_t(pistrm);
   // read current world state from the file
+  DC_WTRACE("reading state");
   ReadState_t(pistrm);
+  DC_WTRACE("state done");
   pistrm->ExpectID_t("WEND"); // 'world end'
 
   // unlock all arrays and containers
@@ -188,7 +202,9 @@ void CWorld::ReadBrushes_t( CTStream *istrm)// throw char *
   // must be in 53bit mode when managing brushes
   CSetFPUPrecision FPUPrecision(FPT_53BIT);
   
+  DC_WTRACE("reading info");
   ReadInfo_t(istrm, FALSE);
+  DC_WTRACE("info done");
 
   SetProgressDescription(TRANS("loading world textures"));
   CallProgressHook_t(0.0f);
