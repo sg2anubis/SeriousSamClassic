@@ -96,6 +96,18 @@ BOOL PeekMessage(MSG *msg, void *hwnd, UINT wMsgFilterMin,
     PollController();
   }
   if (_iQueueHead == _iQueueTail) {
+    // The front end only re-checks its state (e.g. "no game running -> open
+    // the main menu") while handling a message. A PC gets a constant stream
+    // of mouse moves; an idle Dreamcast pad sends nothing. So hand out one
+    // WM_NULL per frame (every other call, so the caller's
+    // "while (PeekMessage())" loop still ends).
+    static BOOL bNullSent = FALSE;
+    bNullSent = !bNullSent;
+    if (bNullSent) {
+      memset(msg, 0, sizeof(*msg));
+      msg->message = WM_NULL;
+      return TRUE;
+    }
     return FALSE;
   }
   *msg = _amsgQueue[_iQueueHead];

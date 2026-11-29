@@ -122,10 +122,17 @@ __extern FLOAT sam_fPlayerOffset = 0.0f;
 // display mode settings
 __extern INDEX sam_bFullScreenActive = FALSE;
 __extern INDEX sam_bBorderLessActive = FALSE;
+#ifdef PLATFORM_DREAMCAST
+__extern INDEX sam_iScreenSizeI = 640;  // the TV output
+__extern INDEX sam_iScreenSizeJ = 480;
+__extern INDEX sam_iAspectSizeI = 4;
+__extern INDEX sam_iAspectSizeJ = 3;
+#else
 __extern INDEX sam_iScreenSizeI = 1024;  // current size of the window
 __extern INDEX sam_iScreenSizeJ = 768;  // current size of the window
 __extern INDEX sam_iAspectSizeI = 16;  //
 __extern INDEX sam_iAspectSizeJ = 9;  //
+#endif
 __extern INDEX sam_iDisplayDepth  = 0;  // 0==default, 1==16bit, 2==32bit
 __extern INDEX sam_iDisplayAdapter = 0;
 __extern INDEX sam_iGfxAPI = 0;                                // 0==OpenGL
@@ -2008,6 +2015,14 @@ const INDEX ctDefaultModes = ARRAYCOUNT(aDefaultModes);
 // start new display mode
 void StartNewMode( enum GfxAPIType eGfxAPI, INDEX iAdapter, PIX pixSizeI, PIX pixSizeJ, PIX aspSizeI, PIX aspSizeJ, enum DisplayDepth eColorDepth, BOOL bFullScreenMode, BOOL bBorderLessMode)
 {
+#ifdef PLATFORM_DREAMCAST
+  // there is exactly one display: the 640x480 4:3 TV output
+  pixSizeI = 640;
+  pixSizeJ = 480;
+  aspSizeI = 4;
+  aspSizeJ = 3;
+  bBorderLessMode = FALSE;
+#endif
   CPrintF( TRANS("\n* START NEW DISPLAY MODE ...\n"));
 
   _pShell->Execute("gam_bEnableAdvancedObserving = 1;");
