@@ -53,9 +53,39 @@ static DCTexInfo *FindTexInfo(GLuint name, int bCreate)
   return &_atiTextures[_ctTextures++];
 }
 
+/* GLdc bug workaround. In OpenGL, binding a texture name that doesn't exist
+   (never generated, or deleted) creates the texture. GLdc tries to, but a
+   shadowed variable in its glBindTexture leaves the texture unit pointing at
+   NULL, and its assert then fails (or, without the assert, it reads and
+   frees garbage - heap corruption). Serious Engine does this all the time:
+   it deletes textures and binds the same name again before re-uploading.
+   So create the texture object first: glGenTextures always hands out the
+   lowest free name, so generate names until we get the one wanted, then give
+   back the extras. */
+static void EnsureTextureExists(GLuint texture)
+{
+  static GLuint aTemp[1024];
+  int ctTemp = 0;
+  if (texture == 0 || glIsTexture(texture)) return;
+  for (;;) {
+    GLuint id = 0;
+    glGenTextures(1, &id);
+    if (id == texture) break;
+    if (id == 0 || id > texture || ctTemp == 1024) {
+      /* can't get there (shouldn't happen); give up without binding garbage */
+      if (id != 0) glDeleteTextures(1, &id);
+      printf("DCGL: could not create texture name %u\n", (unsigned) texture);
+      break;
+    }
+    aTemp[ctTemp++] = id;
+  }
+  if (ctTemp > 0) glDeleteTextures(ctTemp, aTemp);
+}
+
 static void APIENTRY dc_glBindTexture(GLenum target, GLuint texture)
 {
   if (target == GL_TEXTURE_2D) _uiBoundTexture = texture;
+  EnsureTextureExists(texture);
   glBindTexture(target, texture);
 }
 
