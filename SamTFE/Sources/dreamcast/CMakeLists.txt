@@ -226,10 +226,11 @@ add_executable(serioussam
   ${SRC}/SeriousSam/MenuGadgets.cpp
   ${SRC}/SeriousSam/MenuPrinting.cpp)
 
-# Heap guard: catches buffer overflows and use-after-free (see DCMemGuard.cpp).
-# Costs ~20 bytes per allocation and some speed; turn off with -DDC_MEMGUARD=OFF.
-option(DC_MEMGUARD "Wrap malloc/free/new/delete with corruption checks" ON)
-if(DC_MEMGUARD)
+# Heap guard: catches buffer overflows, use-after-free and bad frees (see
+# DCMemGuard.cpp). Costs ~36 bytes per allocation, a 384 KB quarantine and a
+# lot of speed, so it is off by default; turn on with -DDC_HEAPGUARD=ON.
+option(DC_HEAPGUARD "Wrap malloc/free/new/delete with corruption checks" OFF)
+if(DC_HEAPGUARD)
   target_sources(serioussam PRIVATE ${SRC}/Engine/Base/Dreamcast/DCMemGuard.cpp)
   target_compile_definitions(Engine PRIVATE DC_MEMGUARD)
   target_link_options(serioussam PRIVATE

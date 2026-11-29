@@ -103,8 +103,15 @@ static void DCInstallCrashHandlers(void)
 extern "C" int dc_bOptNoSound = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
 
+extern "C" char _executable_start, end;
+
 extern "C" void DCReadOptions(void)
 {
+  // memory budget: everything below 'end' is the program itself (code, data,
+  // uninitialized globals); the heap grows from there to the 16 MB mark
+  dbgio_printf("SSDC: program image %lu KB (code+data+globals), heap starts at %lu KB\n",
+               (unsigned long)((uintptr_t)&end - (uintptr_t)&_executable_start) / 1024,
+               (unsigned long)((uintptr_t)&end - 0x8c000000u) / 1024);
   FILE *f = fopen("/cd/DCOPTS.TXT", "r");
   if (f == NULL) f = fopen("/cd/dcopts.txt", "r");
   if (f == NULL) return;
