@@ -334,14 +334,31 @@ static uintptr_t WalkHeap(uintptr_t *pulPrev, const char **pstrWhy)
       if (((uint32_t *)pNext)[0] != ulSize) {
         *pulPrev = pPrev; *pstrWhy = "free chunk's size not repeated after it"; return p;
       }
-      if (!InRam(fd) || !InRam(bk) || ((uint32_t *)fd)[3] != p || ((uint32_t *)bk)[2] != p) {
-        *pulPrev = pPrev; *pstrWhy = "free chunk's list links are broken"; return p;
+      if (!InRam(fd) || ((uint32_t *)fd)[3] != p) {
+        *pulPrev = pPrev; *pstrWhy = "free chunk's forward link (fd) is broken"; return p;
+      }
+      if (!InRam(bk) || ((uint32_t *)bk)[2] != p) {
+        *pulPrev = pPrev; *pstrWhy = "free chunk's back link (bk) is broken"; return p;
       }
     }
     pPrev = p;
     p = pNext;
   }
   return 0;
+}
+
+// the chunk that physically precedes chunk pTarget (0 if not found)
+static uintptr_t ChunkBefore(uintptr_t pTarget)
+{
+  uintptr_t ulTop = (uintptr_t)mm_sbrk(0);
+  uintptr_t p = _ulHeapStart, pPrev = 0;
+  while (p != 0 && p + 16 <= ulTop && p < pTarget) {
+    uint32_t ulSize = ((uint32_t *)p)[1] & ~7u;
+    if (ulSize < 16) return 0;
+    pPrev = p;
+    p += ulSize;
+  }
+  return p == pTarget ? pPrev : 0;
 }
 
 static void DescribeChunk(const char *strName, uintptr_t p)
@@ -357,7 +374,23 @@ static void DescribeChunk(const char *strName, uintptr_t p)
     dbgio_printf("*** SSDC:     = %s block %p, %lu bytes, allocated by %08lx, tail marker %s\n",
                  ph->magic == MAGIC_LIVE ? "live" : "freed", pUser, (unsigned long)ph->size,
                  (unsigned long)ph->caller, ReadTail(ph) == TAIL_MAGIC ? "intact" : "OVERWRITTEN");
+  } else if (pul[4] >= 0x8c010000u && pul[4] < 0x8c400000u) {
+    // a free chunk: malloc's links overwrote the guard's magic and size,
+    // but the old caller field usually survives
+    dbgio_printf("*** SSDC:     = free memory, last used by a block allocated by %08lx\n",
+                 (unsigned long)pul[4]);
   }
+}
+
+static void DescribeLink(const char *strName, uint32_t ulLink)
+{
+  if (!InRam(ulLink)) { dbgio_printf("*** SSDC:   %s = %08lx (not even in RAM)\n", strName, (unsigned long)ulLink); return; }
+  if (ulLink < _ulHeapStart) {
+    dbgio_printf("*** SSDC:   %s = %08lx (malloc's own bin list, outside the heap)\n", strName, (unsigned long)ulLink);
+    return;
+  }
+  DescribeChunk(strName, ulLink);
+  DescribeChunk("  physically before it", ChunkBefore(ulLink));
 }
 
 extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller)
@@ -382,6 +415,8 @@ extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller)
     dbgio_printf("*** SSDC:   last check that passed: %s %08lx\n", _strLastGood, (unsigned long)_ulLastGoodCaller);
     DescribeChunk("block before the damage", pPrev);
     DescribeChunk("damaged", pBad);
+    DescribeLink("its fd", ((uint32_t *)pBad)[2]);
+    DescribeLink("its bk", ((uint32_t *)pBad)[3]);
     Halt();
   }
   _strLastGood = strWhere;
