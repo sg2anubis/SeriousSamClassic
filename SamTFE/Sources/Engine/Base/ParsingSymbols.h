@@ -35,7 +35,7 @@ void yy_delete_buffer(YY_BUFFER_STATE b);
 // declarations for recursive shell script parsing
 #define SHELL_MAX_INCLUDE_LEVEL 64 // this is both for includes _and_ nested parsing!
 
-extern int _bExecNextBlock;
+extern BOOL _bExecNextBlock;  // BOOL, not int: on sh-elf int32_t (BOOL) is long
 
 #define YY_NEVER_INTERACTIVE 1
 

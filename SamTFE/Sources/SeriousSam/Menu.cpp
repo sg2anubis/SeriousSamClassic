@@ -2170,7 +2170,7 @@ void RefreshSoundFormat( void)
   default:                          mgFrequencyTrigger.mg_iSelected = 0;
   }
 
-  mgAudioAutoTrigger.mg_iSelected = Clamp(sam_bAutoAdjustAudio, 0, 1);
+  mgAudioAutoTrigger.mg_iSelected = Clamp((INDEX)sam_bAutoAdjustAudio, (INDEX)0, (INDEX)1);
   mgAudioAPITrigger.mg_iSelected = Clamp(_pShell->GetINDEX("snd_iInterface"), (INDEX)0, (INDEX)2);
 
   mgWaveVolume.mg_iMinPos = 0;

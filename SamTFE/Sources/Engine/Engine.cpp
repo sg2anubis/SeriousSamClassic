@@ -849,8 +849,12 @@ ENGINE_API void SE_InitEngine(CTString strGameID)
 #else
         InfoMessage(TRANS("No game files were found in /usr/share/%s/\n or %s\nThe home directory will be searched."),(const char *) strGameID,(const char *) _fnmUserDir);
 #endif
+#ifdef PLATFORM_DREAMCAST
+        const char *_homedir = "/cd";  // no users/home dirs (and no getpwuid in KOS); never reached: sys_iSysPath is 0
+#else
         struct passwd *pw = getpwuid(getuid());
         const char *_homedir = pw->pw_dir;
+#endif
         _testfiledone = 0;
         _list_dir(_homedir, 0, strGameID);
         CTString _PATH;

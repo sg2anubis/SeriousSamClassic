@@ -429,7 +429,9 @@ __extern SLONG gfxGetTextureSize( ULONG ulTexObject, BOOL bHasMipmaps/*=TRUE*/)
     pglBindTexture( GL_TEXTURE_2D, ulTexObject); 
     BOOL bCompressed = FALSE;
     if( _pGfx->gl_ulFlags & GLF_EXTC_ARB) {
-      pglGetTexLevelParameteriv( GL_TEXTURE_2D, 0, GL_TEXTURE_COMPRESSED_ARB, (BOOL*)&bCompressed);
+      GLint iCompressed = 0;  // GL writes a GLint; BOOL can be a different type (long on sh-elf)
+      pglGetTexLevelParameteriv( GL_TEXTURE_2D, 0, GL_TEXTURE_COMPRESSED_ARB, &iCompressed);
+      bCompressed = (iCompressed != 0);
       OGL_CHECKERROR;
     }
     // for compressed textures, determine size directly

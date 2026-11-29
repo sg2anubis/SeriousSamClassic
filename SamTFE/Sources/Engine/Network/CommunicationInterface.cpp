@@ -379,7 +379,11 @@ void CCommunicationInterface::PrepareForUse(BOOL bUseNetwork, BOOL bClient)
     CPrintF(TRANSV("  getting local addresses\n"));
     // get default
     char hostname[256];
+#ifdef PLATFORM_DREAMCAST
+    strcpy(hostname, "dreamcast");  // KOS has no gethostname()
+#else
     gethostname(hostname, sizeof(hostname)-1);
+#endif
     //CPrintF("hostname: %s\n", (const char*) hostname);
     #ifdef PLATFORM_FREEBSD 
     cm_strName = "localhost";

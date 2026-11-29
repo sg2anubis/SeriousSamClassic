@@ -627,7 +627,7 @@ void CSoundObject::Play_t(const CTFileName &fnmSound, SLONG slFlags) // throw ch
 // read/write functions
 void CSoundObject::Read_t(CTStream *pistr)  // throw char *
 {
-  int iDroppedOut;
+  INDEX iDroppedOut;  // 4 bytes in the file; INDEX has a stream operator on every platform
 
   // load file name
   CTFileName  fnmSound;
@@ -672,7 +672,7 @@ void CSoundObject::Read_t(CTStream *pistr)  // throw char *
 
 void CSoundObject::Write_t(CTStream *pistr) // throw char *
 {
-  int iDroppedOut=0;
+  INDEX iDroppedOut=0;  // see Read_t
 
   // save file name
   if (so_pCsdLink!=NULL) {
