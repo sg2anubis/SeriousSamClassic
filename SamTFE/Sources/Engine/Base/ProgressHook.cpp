@@ -32,6 +32,7 @@ extern FLOAT net_fSendRetryWait;
 // Kept to plain C on purpose: no heap calls, no C++ statics.
 extern "C" int dbgio_printf(const char *fmt, ...);
 extern "C" void *mm_sbrk(unsigned long increment);
+extern "C" void DCGL_TextureMemoryKB(int *piFree, int *piUsed);  // DCGLBridge.c
 #ifdef DC_MEMGUARD
 extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
 #else
@@ -51,9 +52,10 @@ static void DCLogProgress(FLOAT fCompleted)
   // the heap grows upward to the 16 MB end of RAM (0x8d000000); its top
   // never moves back down, so this is the high-water mark
   unsigned long ulTop = (unsigned long)mm_sbrk(0);
-  dbgio_printf("SSDC: loading '%s' %d%%  (heap top %lu KB of 16384, %lu KB left)\n",
-    acLast, (int)(fCompleted*100.0f),
-    (ulTop-0x8c000000UL)/1024, (0x8d000000UL-ulTop)/1024);
+  int iVramFree, iVramUsed;
+  DCGL_TextureMemoryKB(&iVramFree, &iVramUsed);
+  dbgio_printf("SSDC: loading '%s' %d%%  (RAM: %lu KB left; video RAM for textures: %d KB used, %d KB left)\n",
+    acLast, (int)(fCompleted*100.0f), (0x8d000000UL-ulTop)/1024, iVramUsed, iVramFree);
 }
 #endif
 

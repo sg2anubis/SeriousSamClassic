@@ -454,6 +454,20 @@ void DCGL_Init(void)
   }
 }
 
+static int _bGLInitialized;   /* defined below */
+
+/* free / used texture memory in KB, for the loading log */
+void DCGL_TextureMemoryKB(int *piFree, int *piUsed)
+{
+  GLint iFree = 0, iUsed = 0;
+  if (_bGLInitialized) {
+    glGetIntegerv(GL_FREE_TEXTURE_MEMORY_KOS, &iFree);
+    glGetIntegerv(GL_USED_TEXTURE_MEMORY_KOS, &iUsed);
+  }
+  *piFree = (int)(iFree / 1024);
+  *piUsed = (int)(iUsed / 1024);
+}
+
 /* frame counter, read by the watchdog thread in SeriousSam.cpp */
 volatile unsigned int DCGL_ctFrames = 0;
 
