@@ -25,7 +25,8 @@
 /* ------------------------------------------------------------------------ */
 typedef struct {
   GLuint name;
-  GLint width, height, internalFormat;
+  GLint width, height, internalFormat;  /* as the ENGINE sees it (original size) */
+  GLint upWidth, upHeight;               /* size actually uploaded (>= 8x8) */
 } DCTexInfo;
 
 static DCTexInfo *_atiTextures = NULL;
@@ -47,6 +48,8 @@ static DCTexInfo *FindTexInfo(GLuint name, int bCreate)
   _atiTextures[_ctTextures].width = 0;
   _atiTextures[_ctTextures].height = 0;
   _atiTextures[_ctTextures].internalFormat = GL_RGB;
+  _atiTextures[_ctTextures].upWidth = 0;
+  _atiTextures[_ctTextures].upHeight = 0;
   return &_atiTextures[_ctTextures++];
 }
 
@@ -60,28 +63,95 @@ static void APIENTRY dc_glBindTexture(GLenum target, GLuint texture)
    PowerVR can only mipmap square textures and GLdc rejects the rest (logging
    an error per level). For now only level 0 is uploaded and mipmap filters are
    turned into their plain equivalents. Saves ~25% of texture RAM as well. */
+/* bytes per pixel of client data, or 0 if we don't know the format */
+static int BytesPerPixel(GLenum format, GLenum type)
+{
+  if (type != GL_UNSIGNED_BYTE) return 0;
+  switch (format) {
+    case GL_RGBA:            return 4;
+    case GL_RGB:             return 3;
+    case GL_LUMINANCE_ALPHA: return 2;
+    case GL_LUMINANCE:
+    case GL_ALPHA:
+    case GL_INTENSITY:       return 1;
+    default:                 return 0;
+  }
+}
+
+/* The PowerVR's smallest texture is 8x8 and GLdc rejects anything smaller.
+   Serious Engine has tiny textures (1x1, 2x2, 4x4 - fog/haze tables, flat
+   colors), so replicate their texels up to 8 in each small dimension. Texture
+   coordinates are normalized, so the result looks exactly the same. */
+#define DC_MIN_TEX 8
+static unsigned char *_pubUpscaleBuffer = NULL;
+static size_t _slUpscaleBuffer = 0;
+
+static const GLvoid *UpscaleTiny(const GLvoid *data, GLsizei w, GLsizei h, int bpp,
+                                 GLsizei *pw, GLsizei *ph)
+{
+  GLsizei nw = w < DC_MIN_TEX ? DC_MIN_TEX : w;
+  GLsizei nh = h < DC_MIN_TEX ? DC_MIN_TEX : h;
+  size_t needed = (size_t) nw * nh * bpp;
+  GLsizei x, y;
+  if (needed > _slUpscaleBuffer) {
+    _pubUpscaleBuffer = (unsigned char *) realloc(_pubUpscaleBuffer, needed);
+    _slUpscaleBuffer = needed;
+  }
+  for (y = 0; y < nh; y++) {
+    const unsigned char *src = (const unsigned char *) data + (size_t)(y * h / nh) * w * bpp;
+    unsigned char *dst = _pubUpscaleBuffer + (size_t) y * nw * bpp;
+    for (x = 0; x < nw; x++) {
+      memcpy(dst + (size_t) x * bpp, src + (size_t)(x * w / nw) * bpp, bpp);
+    }
+  }
+  *pw = nw;
+  *ph = nh;
+  return _pubUpscaleBuffer;
+}
+
 static void APIENTRY dc_glTexImage2D(GLenum target, GLint level, GLint internalFormat,
                                      GLsizei width, GLsizei height, GLint border,
                                      GLenum format, GLenum type, const GLvoid *data)
 {
+  GLsizei upw = width, uph = height;
   if (level > 0) {
     return;
   }
-  if (target == GL_TEXTURE_2D && level == 0) {
+  if ((width < DC_MIN_TEX || height < DC_MIN_TEX) && data != NULL) {
+    int bpp = BytesPerPixel(format, type);
+    if (bpp == 0) {
+      printf("DCGL: can't enlarge %dx%d texture (format 0x%x, type 0x%x)\n",
+             (int) width, (int) height, (unsigned) format, (unsigned) type);
+    } else {
+      data = UpscaleTiny(data, width, height, bpp, &upw, &uph);
+    }
+  }
+  if (target == GL_TEXTURE_2D) {
     DCTexInfo *pti = FindTexInfo(_uiBoundTexture, 1);
     pti->width = width;
     pti->height = height;
     pti->internalFormat = internalFormat;
+    pti->upWidth = upw;
+    pti->upHeight = uph;
   }
-  glTexImage2D(target, level, internalFormat, width, height, border, format, type, data);
+  glTexImage2D(target, level, internalFormat, upw, uph, border, format, type, data);
 }
 
 static void APIENTRY dc_glTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset,
                                         GLsizei width, GLsizei height, GLenum format, GLenum type,
                                         const GLvoid *data)
 {
+  DCTexInfo *pti;
   if (level > 0) {
     return;  /* no mip levels exist, see dc_glTexImage2D */
+  }
+  /* a texture we enlarged: redo the whole upload (they are tiny anyway) */
+  pti = FindTexInfo(_uiBoundTexture, 0);
+  if (pti != NULL && (pti->upWidth != pti->width || pti->upHeight != pti->height)) {
+    if (xoffset == 0 && yoffset == 0 && width == pti->width && height == pti->height) {
+      dc_glTexImage2D(target, 0, pti->internalFormat, width, height, 0, format, type, data);
+    }
+    return;
   }
   glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, data);
 }
