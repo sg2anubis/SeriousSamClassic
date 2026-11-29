@@ -85,6 +85,15 @@ done
 [ -f "$ROOT/Levels/01_Hatshepsut.wld" ] || \
   echo "WARNING: Levels/01_Hatshepsut.wld not found - copy the Levels folder from the game into $GRO_DIR"
 
+# 3c. optional test switches (see Engine/Base/Dreamcast/DCPosix.cpp)
+for opt in DCOPTS.TXT dcopts.txt DCOPTS.txt; do
+  if [ -f "$GRO_DIR/$opt" ]; then
+    cp "$GRO_DIR/$opt" "$ROOT/DCOPTS.TXT"
+    echo "== Test switches from $opt: $(tr '\n' ' ' < "$GRO_DIR/$opt")"
+    break
+  fi
+done
+
 # 4. boot sector
 echo "== Making IP.BIN"
 rm -f "$BUILD/IP.BIN"   # makeip refuses to overwrite an existing file

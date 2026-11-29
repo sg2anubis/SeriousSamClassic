@@ -88,3 +88,54 @@ static void DCInstallCrashHandlers(void)
   std::set_terminate(DCTerminate);
   atexit(DCAtExit);
 }
+
+// ---------------------------------------------------------------------------
+// Test switches, read from DCOPTS.TXT in the disc root (make_disc.sh copies it
+// from the game data folder if it exists). One word per line:
+//   nosound   - don't start the AICA sound stream
+//   nocddma   - never let the CD drive DMA straight into game buffers
+// They exist to narrow down bugs without rebuilding: edit the file, remake
+// the disc.
+#include <stdio.h>
+#include <string.h>
+#include <kos/fs.h>
+
+extern "C" int dc_bOptNoSound = 0;
+extern "C" int dc_bOptNoCDDMA = 0;
+
+extern "C" void DCReadOptions(void)
+{
+  FILE *f = fopen("/cd/DCOPTS.TXT", "r");
+  if (f == NULL) f = fopen("/cd/dcopts.txt", "r");
+  if (f == NULL) return;
+  char acLine[64];
+  while (fgets(acLine, sizeof(acLine), f) != NULL) {
+    if (strncmp(acLine, "nosound", 7) == 0) dc_bOptNoSound = 1;
+    if (strncmp(acLine, "nocddma", 7) == 0) dc_bOptNoCDDMA = 1;
+  }
+  fclose(f);
+  dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s\n",
+               dc_bOptNoSound ? "OFF" : "on", dc_bOptNoCDDMA ? "OFF" : "on");
+}
+
+// KallistiOS reads whole CD sectors by DMA straight into the caller's buffer
+// when the buffer is 32-byte aligned and the read is at least a sector. With
+// "nocddma" every read is split into pieces smaller than a sector, which makes
+// KOS go through its own sector cache instead.
+extern "C" ssize_t __real_fs_read(file_t hnd, void *buffer, size_t cnt);
+extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
+{
+  if (!dc_bOptNoCDDMA || cnt < 2048) {
+    return __real_fs_read(hnd, buffer, cnt);
+  }
+  size_t ctDone = 0;
+  while (ctDone < cnt) {
+    size_t ctPart = cnt - ctDone;
+    if (ctPart > 2047) ctPart = 2047;
+    ssize_t ctRead = __real_fs_read(hnd, (char *)buffer + ctDone, ctPart);
+    if (ctRead < 0) return ctDone > 0 ? (ssize_t)ctDone : ctRead;
+    if (ctRead == 0) break;
+    ctDone += (size_t)ctRead;
+  }
+  return (ssize_t)ctDone;
+}

@@ -238,6 +238,8 @@ endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives
 # reference each other, so let the linker rescan them as a group.
+# fs_read is wrapped for the "nocddma" test switch (DCPosix.cpp)
+target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read)
 target_link_libraries(serioussam
   -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
   GL m)  # GL = GLdc (install it with kos-ports)

@@ -19,8 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <kos/dbgio.h>
 #include <kos/thread.h>
 #include <arch/stack.h>
-#include <dc/maple.h>
-#include <dc/maple/controller.h>
+extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.TXT
+extern "C" int dc_bOptNoSound;
 #endif
 #include "SeriousSam/StdH.h"
 
@@ -830,12 +830,10 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
 
   // initialize sound library
 #ifdef PLATFORM_DREAMCAST
-  // test switch: hold Y on controller 1 while the game boots to run without sound
+  // test switch from DCOPTS.TXT (see DCPosix.cpp)
   {
-    maple_device_t *pdev = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
-    cont_state_t *pstate = pdev ? (cont_state_t *)maple_dev_status(pdev) : NULL;
-    if (pstate != NULL && (pstate->buttons & CONT_Y)) {
-      DC_TRACE("Y held at boot: sound disabled");
+    if (dc_bOptNoSound) {
+      DC_TRACE("DCOPTS: sound disabled");
       snd_iFormat = CSoundLibrary::SF_NONE;
     }
   }
@@ -1855,9 +1853,11 @@ static int DCStackUnusedKB(kthread_t *pthd)
   return (int)(((uintptr_t)p - (uintptr_t)pul) / 1024);
 }
 
+
 static void *DCGameThread(void *pParam)
 {
   DCPaintStack();
+  DCReadOptions();
   _dc_iResult = SamMain(_dc_argc, _dc_argv);
   return NULL;
 }
