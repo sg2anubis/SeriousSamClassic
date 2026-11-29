@@ -148,6 +148,7 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Base/Dreamcast/DCEvents.cpp         # controller -> menu key messages
   ${SRC}/Engine/Base/Dreamcast/DCInput.cpp          # controllers as joysticks for gameplay
   ${SRC}/Engine/Base/Dreamcast/DCTimer.cpp
+  ${SRC}/Engine/Base/Dreamcast/DCPosix.cpp          # access() - missing from KOS
   ${SRC}/Engine/Base/Dreamcast/DCGameAgent.cpp      # no online server browsing
   ${SRC}/Engine/Graphics/Dreamcast/DCOpenGL.cpp     # GL "context" on GLdc
   ${SRC}/Engine/Graphics/Dreamcast/DCGLBridge.c     # engine GL function table -> GLdc
@@ -206,7 +207,7 @@ add_custom_target(dc_libs DEPENDS Engine Entities Game Shaders)
 # ---------------------------------------------------------------------------
 # Executable
 # ---------------------------------------------------------------------------
-  add_executable(serioussam.elf
+add_executable(serioussam
   ${SRC}/SeriousSam/LevelInfo.cpp
   ${SRC}/SeriousSam/CmdLine.cpp
   ${SRC}/SeriousSam/SeriousSam.cpp
@@ -221,6 +222,6 @@ add_custom_target(dc_libs DEPENDS Engine Entities Game Shaders)
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives
 # reference each other, so let the linker rescan them as a group.
-target_link_libraries(serioussam.elf
+target_link_libraries(serioussam
   -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
   GL m)  # GL = GLdc (install it with kos-ports)

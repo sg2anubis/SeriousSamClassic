@@ -15,7 +15,7 @@ cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolc
 cmake --build build
 ```
 
-That produces `build/serioussam.elf` (`--target dc_libs` builds only the libraries).
+That produces `build/serioussam.elf` (the KOS toolchain adds the `.elf`) (`--target dc_libs` builds only the libraries).
 
 You need CMake 3.13+ and a host C++ compiler (`g++`), which is used once to
 build the Ecc entity compiler. If no host compiler is available, build Ecc
