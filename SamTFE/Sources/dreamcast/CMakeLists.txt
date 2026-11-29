@@ -233,7 +233,8 @@ if(DC_MEMGUARD)
   target_sources(serioussam PRIVATE ${SRC}/Engine/Base/Dreamcast/DCMemGuard.cpp)
   target_compile_definitions(Engine PRIVATE DC_MEMGUARD)
   target_link_options(serioussam PRIVATE
-    -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc)
+    -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc
+    -Wl,--wrap=memalign)
 endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives

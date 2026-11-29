@@ -5,21 +5,20 @@ the Free Software Foundation. */
 
 // Dreamcast heap guard (debugging aid, enabled by DC_MEMGUARD in CMake).
 //
-// The game was hanging inside malloc() itself, walking a free list that had
-// been corrupted: something writes to memory it doesn't own. This catches the
-// two usual culprits and names the code that allocated and freed the block:
+// The game hangs and reboots because malloc's own bookkeeping gets damaged.
+// This wraps every allocation in the program (the link uses -Wl,--wrap= for
+// malloc, free, realloc, calloc and memalign, and replaces operator new and
+// delete) so it can catch:
 //
-//  * writing past the end of a block (overflow): every block gets a 16-byte
-//    header and a 4-byte marker after it, checked when the block is freed;
-//  * writing to a block after freeing it (use after free): freed blocks are
-//    filled with a pattern and kept back ("quarantined") for a while; the
-//    pattern is checked every frame and when the block is finally released.
+//  * writing past the end of a block (a marker after every block, checked
+//    when the block is freed);
+//  * writing to a block after freeing it (freed blocks are filled with a
+//    pattern and held back for a while; the pattern is checked every frame);
+//  * freeing a block twice, even long after the first free;
+//  * freeing a pointer that never came from malloc at all.
 //
-// The link uses -Wl,--wrap=malloc etc., so every malloc/free in the program
-// (engine, GLdc, KallistiOS, libstdc++) comes through here. operator new and
-// delete are replaced too, so the caller recorded is the real call site.
-// Blocks that didn't come from here (memalign) are recognised by their missing
-// header and passed straight through.
+// Each report names the code that allocated and freed the block, then halts.
+// A walker (DCHeapCheck) also checks malloc's chunk list directly.
 
 #include <stddef.h>
 #include <stdint.h>
@@ -32,30 +31,40 @@ extern "C" {
 int dbgio_printf(const char *fmt, ...);
 void *__real_malloc(size_t size);
 void  __real_free(void *p);
-void *__real_realloc(void *p, size_t size);
-void *__real_calloc(size_t n, size_t size);
 void *__wrap_malloc(size_t size);
 void  __wrap_free(void *p);
 void *__wrap_realloc(void *p, size_t size);
 void *__wrap_calloc(size_t n, size_t size);
+void *__wrap_memalign(size_t align, size_t size);
 void *DCGuardAlloc(size_t size, void *pvCaller);
 void  DCGuardCheckQuarantine(void);
+void  DCHeapCheck(const char *strWhere, uint32_t ulCaller);
+void *mm_sbrk(unsigned long increment);
 }
 
-#define MAGIC_LIVE  0x5A5AC0DEu
-#define MAGIC_FREED 0xDEADF4EEu
-#define TAIL_MAGIC  0xB0B0FACEu
-#define FILL_BYTE   0xDD
+#define MAGIC_LIVE     0x5A5AC0DEu   // in use
+#define MAGIC_FREED    0xDEADF4EEu   // freed, held in quarantine
+#define MAGIC_RELEASED 0x0DEAD0FFu   // freed and given back to malloc
+#define TAIL_MAGIC     0xB0B0FACEu
+#define FILL_BYTE      0xDD
 
+// 32 bytes right before the user's pointer. malloc writes its free-list links
+// into the first 8 bytes of a freed block, so the fields still needed after
+// the block is released (magic, check) sit at the end.
 struct GuardHeader {
-  uint32_t magic;     // MAGIC_LIVE or MAGIC_FREED
-  uint32_t size;      // user size
-  uint32_t caller;    // who allocated it
-  uint32_t check;     // magic ^ size ^ caller, to tell real headers from junk
+  uint32_t reserved[2];  // malloc's fd/bk land here once released
+  uint32_t caller;       // who allocated it
+  uint32_t size;         // user size
+  uint32_t offset;       // user pointer - pointer malloc returned
+  uint32_t freer;        // who freed it
+  uint32_t check;        // magic ^ caller ^ size ^ offset
+  uint32_t magic;
 };
 
 static inline GuardHeader *HeaderOf(void *p) { return ((GuardHeader *)p) - 1; }
 static inline unsigned char *TailOf(GuardHeader *ph) { return ((unsigned char *)(ph + 1)) + ph->size; }
+static inline uint32_t CheckOf(GuardHeader *ph) { return ph->magic ^ ph->caller ^ ph->size ^ ph->offset; }
+static inline void SetMagic(GuardHeader *ph, uint32_t magic) { ph->magic = magic; ph->check = CheckOf(ph); }
 
 static inline uint32_t ReadTail(GuardHeader *ph)
 {
@@ -64,10 +73,24 @@ static inline uint32_t ReadTail(GuardHeader *ph)
   return ul;
 }
 
-static inline bool IsGuarded(void *p, uint32_t magic)
+static inline bool InRam(uintptr_t ul) { return ul >= 0x8c000000u && ul < 0x8d000000u; }
+
+// KallistiOS sometimes hands out the uncached (P2, 0xAC...) alias of a block,
+// e.g. for DMA buffers; look at blocks through the normal cached address
+static inline void *ToP1(void *p)
 {
+  uintptr_t ul = (uintptr_t)p;
+  if ((ul & 0xe0000000u) == 0xa0000000u) ul = (ul & 0x1fffffffu) | 0x80000000u;
+  return (void *)ul;
+}
+
+// is p a pointer we handed out, currently in state 'magic'? (safe for any p)
+static bool IsGuarded(void *p, uint32_t magic)
+{
+  uintptr_t ul = (uintptr_t)p;
+  if ((ul & 3) != 0 || !InRam(ul - sizeof(GuardHeader)) || !InRam(ul)) return false;
   GuardHeader *ph = HeaderOf(p);
-  return ph->magic == magic && ph->check == (ph->magic ^ ph->size ^ ph->caller);
+  return ph->magic == magic && ph->check == CheckOf(ph);
 }
 
 static void Halt(void)
@@ -82,12 +105,11 @@ static void Halt(void)
 #define QUARANTINE_BYTES (384 * 1024)
 #define CHECK_LIMIT      4096   // bytes checked at each end of big blocks
 
-struct QEntry { GuardHeader *ph; uint32_t freer; };
-static QEntry  _aq[QUARANTINE_SLOTS];
+static GuardHeader *_aphQ[QUARANTINE_SLOTS];
 static int     _iqHead = 0, _ctq = 0;
 static size_t  _slqBytes = 0;
 
-// returns the offset of the first modified byte, or -1 if the fill is intact
+// offset of the first modified byte, or -1 if the fill is intact
 static long FindDamage(GuardHeader *ph)
 {
   const unsigned char *pub = (const unsigned char *)(ph + 1);
@@ -102,62 +124,52 @@ static long FindDamage(GuardHeader *ph)
   return -1;
 }
 
-static void ReportUseAfterFree(GuardHeader *ph, uint32_t freer, long lOffset)
+static void ReportUseAfterFree(GuardHeader *ph, long lOffset)
 {
   const unsigned char *pub = (const unsigned char *)(ph + 1);
   dbgio_printf("\n*** SSDC: heap: USE AFTER FREE - block %p (%lu bytes) was written to after being freed\n",
                (void *)(ph + 1), (unsigned long)ph->size);
   dbgio_printf("*** SSDC:   allocated by %08lx, freed by %08lx, first changed byte at offset %ld (now %02x)\n",
-               (unsigned long)ph->caller, (unsigned long)freer, lOffset, (unsigned)pub[lOffset]);
+               (unsigned long)ph->caller, (unsigned long)ph->freer, lOffset, (unsigned)pub[lOffset]);
   Halt();
 }
 
-// release the oldest quarantined block (call with interrupts disabled; returns
-// the block to free so the caller can free it after re-enabling them)
-static GuardHeader *PopOldest(uint32_t *pfreer)
+// give a block back to malloc for real
+static void Release(GuardHeader *ph)
 {
-  int i = (_iqHead - _ctq + QUARANTINE_SLOTS) % QUARANTINE_SLOTS;
-  GuardHeader *ph = _aq[i].ph;
-  *pfreer = _aq[i].freer;
-  _ctq--;
-  _slqBytes -= ph->size;
-  return ph;
+  long lOffset = FindDamage(ph);
+  if (lOffset >= 0) ReportUseAfterFree(ph, lOffset);
+  SetMagic(ph, MAGIC_RELEASED);
+  __real_free((unsigned char *)(ph + 1) - ph->offset);
 }
 
-static void Quarantine(GuardHeader *ph, uint32_t freer)
+static void Quarantine(GuardHeader *ph)
 {
   memset(ph + 1, FILL_BYTE, ph->size);
-  ph->magic = MAGIC_FREED;
-  ph->check = ph->magic ^ ph->size ^ ph->caller;
+  SetMagic(ph, MAGIC_FREED);
 
   GuardHeader *aphRelease[8];
-  uint32_t aulFreer[8];
   int ctRelease = 0;
 
   irq_mask_t old = irq_disable();
   while (ctRelease < 8 && _ctq > 0 &&
          (_ctq >= QUARANTINE_SLOTS || _slqBytes + ph->size > QUARANTINE_BYTES)) {
-    aphRelease[ctRelease] = PopOldest(&aulFreer[ctRelease]);
-    ctRelease++;
+    int i = (_iqHead - _ctq + QUARANTINE_SLOTS) % QUARANTINE_SLOTS;
+    aphRelease[ctRelease++] = _aphQ[i];
+    _ctq--;
+    _slqBytes -= _aphQ[i]->size;
   }
   bool bKeep = _ctq < QUARANTINE_SLOTS;
   if (bKeep) {
-    _aq[_iqHead].ph = ph;
-    _aq[_iqHead].freer = freer;
+    _aphQ[_iqHead] = ph;
     _iqHead = (_iqHead + 1) % QUARANTINE_SLOTS;
     _ctq++;
     _slqBytes += ph->size;
   }
   irq_restore(old);
 
-  for (int i = 0; i < ctRelease; i++) {
-    long lOffset = FindDamage(aphRelease[i]);
-    if (lOffset >= 0) ReportUseAfterFree(aphRelease[i], aulFreer[i], lOffset);
-    __real_free(aphRelease[i]);
-  }
-  if (!bKeep) {
-    __real_free(ph);
-  }
+  for (int i = 0; i < ctRelease; i++) Release(aphRelease[i]);
+  if (!bKeep) Release(ph);
 }
 
 // checks every quarantined block; called once per frame
@@ -167,11 +179,11 @@ void DCGuardCheckQuarantine(void)
   int ct = _ctq;
   int iFirst = (_iqHead - _ctq + QUARANTINE_SLOTS) % QUARANTINE_SLOTS;
   for (int i = 0; i < ct; i++) {
-    QEntry &qe = _aq[(iFirst + i) % QUARANTINE_SLOTS];
-    long lOffset = FindDamage(qe.ph);
+    GuardHeader *ph = _aphQ[(iFirst + i) % QUARANTINE_SLOTS];
+    long lOffset = FindDamage(ph);
     if (lOffset >= 0) {
       irq_restore(old);
-      ReportUseAfterFree(qe.ph, qe.freer, lOffset);
+      ReportUseAfterFree(ph, lOffset);
     }
   }
   irq_restore(old);
@@ -179,41 +191,65 @@ void DCGuardCheckQuarantine(void)
 
 // ---------------------------------------------------------------- alloc/free
 
-static uintptr_t _ulFirstChunk = 0;
-static inline void PeriodicCheck(void *pvCaller);
+static uintptr_t _ulFirstChunk = 0;   // for the heap walker
+static int _ctCalls = 0;
 
-void *DCGuardAlloc(size_t size, void *pvCaller)
+static inline void PeriodicCheck(void *pvCaller)
+{
+  if ((++_ctCalls & 63) == 0) DCHeapCheck("malloc/free from", (uint32_t)(uintptr_t)pvCaller);
+}
+
+static void *GuardAllocAligned(size_t size, size_t align, void *pvCaller)
 {
   PeriodicCheck(pvCaller);
-  GuardHeader *ph = (GuardHeader *)__real_malloc(sizeof(GuardHeader) + size + 4);
-  if (_ulFirstChunk == 0 && ph != NULL) _ulFirstChunk = (uintptr_t)ph - 8;
-  if (ph == NULL) {
+  if (align < 8) align = 8;
+  size_t slExtra = (align > 8) ? align : 0;
+  unsigned char *pubRaw = (unsigned char *)__real_malloc(sizeof(GuardHeader) + size + 4 + slExtra);
+  if (pubRaw == NULL) {
     dbgio_printf("*** SSDC: heap: out of memory allocating %lu bytes (caller %08lx)\n",
                  (unsigned long)size, (unsigned long)(uintptr_t)pvCaller);
     return NULL;
   }
-  ph->magic = MAGIC_LIVE;
-  ph->size = (uint32_t)size;
+  if (_ulFirstChunk == 0) _ulFirstChunk = (uintptr_t)pubRaw - 8;
+  uintptr_t ulUser = (uintptr_t)pubRaw + sizeof(GuardHeader);
+  ulUser = (ulUser + align - 1) & ~(uintptr_t)(align - 1);
+  GuardHeader *ph = HeaderOf((void *)ulUser);
   ph->caller = (uint32_t)(uintptr_t)pvCaller;
-  ph->check = ph->magic ^ ph->size ^ ph->caller;
+  ph->size = (uint32_t)size;
+  ph->offset = (uint32_t)(ulUser - (uintptr_t)pubRaw);
+  ph->freer = 0;
+  SetMagic(ph, MAGIC_LIVE);
   uint32_t ulTail = TAIL_MAGIC;
   memcpy(TailOf(ph), &ulTail, 4);
-  return ph + 1;
+  return (void *)ulUser;
+}
+
+void *DCGuardAlloc(size_t size, void *pvCaller)
+{
+  return GuardAllocAligned(size, 8, pvCaller);
+}
+
+static void ReportBadFree(const char *strWhat, void *p, void *pvFreer)
+{
+  dbgio_printf("\n*** SSDC: heap: %s %p, called from %08lx\n", strWhat, p, (unsigned long)(uintptr_t)pvFreer);
+  uintptr_t ul = (uintptr_t)p;
+  if ((ul & 3) == 0 && InRam(ul - sizeof(GuardHeader)) && InRam(ul)) {
+    GuardHeader *ph = HeaderOf(p);
+    dbgio_printf("*** SSDC:   (block was %lu bytes, allocated by %08lx, first freed by %08lx)\n",
+                 (unsigned long)ph->size, (unsigned long)ph->caller, (unsigned long)ph->freer);
+  }
+  Halt();
 }
 
 static void GuardFree(void *p, void *pvFreer)
 {
   if (p == NULL) return;
+  p = ToP1(p);
   PeriodicCheck(pvFreer);
-  if (IsGuarded(p, MAGIC_FREED)) {
-    GuardHeader *ph = HeaderOf(p);
-    dbgio_printf("\n*** SSDC: heap: DOUBLE FREE of block %p (%lu bytes), allocated by %08lx, freed again by %08lx\n",
-                 p, (unsigned long)ph->size, (unsigned long)ph->caller, (unsigned long)(uintptr_t)pvFreer);
-    Halt();
-  }
   if (!IsGuarded(p, MAGIC_LIVE)) {
-    __real_free(p);   // not ours (memalign etc.)
-    return;
+    if (IsGuarded(p, MAGIC_FREED))    ReportBadFree("DOUBLE FREE (block still in quarantine)", p, pvFreer);
+    if (IsGuarded(p, MAGIC_RELEASED)) ReportBadFree("DOUBLE FREE (block freed long ago)", p, pvFreer);
+    ReportBadFree("FREE OF A POINTER THAT DID NOT COME FROM MALLOC", p, pvFreer);
   }
   GuardHeader *ph = HeaderOf(p);
   if (ReadTail(ph) != TAIL_MAGIC) {
@@ -223,18 +259,24 @@ static void GuardFree(void *p, void *pvFreer)
                  (unsigned long)ph->caller, (unsigned long)(uintptr_t)pvFreer);
     Halt();
   }
-  Quarantine(ph, (uint32_t)(uintptr_t)pvFreer);
+  ph->freer = (uint32_t)(uintptr_t)pvFreer;
+  Quarantine(ph);
 }
 
 extern "C" void *__wrap_malloc(size_t size)
 {
-  return DCGuardAlloc(size, __builtin_return_address(0));
+  return GuardAllocAligned(size, 8, __builtin_return_address(0));
+}
+
+extern "C" void *__wrap_memalign(size_t align, size_t size)
+{
+  return GuardAllocAligned(size, align, __builtin_return_address(0));
 }
 
 extern "C" void *__wrap_calloc(size_t n, size_t size)
 {
   if (size != 0 && n > (size_t)-1 / size) return NULL;
-  void *p = DCGuardAlloc(n * size, __builtin_return_address(0));
+  void *p = GuardAllocAligned(n * size, 8, __builtin_return_address(0));
   if (p != NULL) memset(p, 0, n * size);
   return p;
 }
@@ -247,18 +289,17 @@ extern "C" void __wrap_free(void *p)
 extern "C" void *__wrap_realloc(void *p, size_t size)
 {
   void *pvCaller = __builtin_return_address(0);
-  if (p == NULL) return DCGuardAlloc(size, pvCaller);
+  if (p == NULL) return GuardAllocAligned(size, 8, pvCaller);
   if (size == 0) { GuardFree(p, pvCaller); return NULL; }
+  p = ToP1(p);
   if (!IsGuarded(p, MAGIC_LIVE)) {
-    if (IsGuarded(p, MAGIC_FREED)) {
-      dbgio_printf("\n*** SSDC: heap: REALLOC OF FREED block %p, called from %08lx\n",
-                   p, (unsigned long)(uintptr_t)pvCaller);
-      Halt();
+    if (IsGuarded(p, MAGIC_FREED) || IsGuarded(p, MAGIC_RELEASED)) {
+      ReportBadFree("REALLOC OF A FREED BLOCK", p, pvCaller);
     }
-    return __real_realloc(p, size);
+    ReportBadFree("REALLOC OF A POINTER THAT DID NOT COME FROM MALLOC", p, pvCaller);
   }
   GuardHeader *ph = HeaderOf(p);
-  void *pNew = DCGuardAlloc(size, (void *)(uintptr_t)ph->caller);
+  void *pNew = GuardAllocAligned(size, 8, (void *)(uintptr_t)ph->caller);
   if (pNew == NULL) return NULL;
   memcpy(pNew, p, ph->size < size ? ph->size : size);
   GuardFree(p, pvCaller);
@@ -269,23 +310,23 @@ extern "C" void *__wrap_realloc(void *p, size_t size)
 
 void *operator new(size_t size)
 {
-  void *p = DCGuardAlloc(size ? size : 1, __builtin_return_address(0));
+  void *p = GuardAllocAligned(size ? size : 1, 8, __builtin_return_address(0));
   if (p == NULL) Halt();
   return p;
 }
 void *operator new[](size_t size)
 {
-  void *p = DCGuardAlloc(size ? size : 1, __builtin_return_address(0));
+  void *p = GuardAllocAligned(size ? size : 1, 8, __builtin_return_address(0));
   if (p == NULL) Halt();
   return p;
 }
 void *operator new(size_t size, const std::nothrow_t &) noexcept
 {
-  return DCGuardAlloc(size ? size : 1, __builtin_return_address(0));
+  return GuardAllocAligned(size ? size : 1, 8, __builtin_return_address(0));
 }
 void *operator new[](size_t size, const std::nothrow_t &) noexcept
 {
-  return DCGuardAlloc(size ? size : 1, __builtin_return_address(0));
+  return GuardAllocAligned(size ? size : 1, 8, __builtin_return_address(0));
 }
 void operator delete(void *p) noexcept { GuardFree(p, __builtin_return_address(0)); }
 void operator delete[](void *p) noexcept { GuardFree(p, __builtin_return_address(0)); }
@@ -296,30 +337,20 @@ void operator delete[](void *p, const std::nothrow_t &) noexcept { GuardFree(p, 
 
 // ---------------------------------------------------------------- heap walk
 //
-// The guard above only notices damage when a block is freed. To find *when*
-// the heap gets damaged, walk every malloc chunk and check the bookkeeping
-// that KallistiOS's malloc (dlmalloc) keeps between blocks: sizes that add up,
-// and free chunks whose list links point back at them. DCHeapCheck() runs
-// every frame, at loading checkpoints, and every 64 mallocs/frees. The first
-// check that fails names the place it ran and the last place that passed,
-// and the block in front of the damage (the likely culprit) with its owner.
+// Walks every malloc chunk and checks the bookkeeping KallistiOS's malloc
+// (dlmalloc) keeps between blocks: sizes that add up, and free chunks whose
+// list links point back at them. Runs every frame, at loading checkpoints and
+// every 64 mallocs/frees. The first failure names where it ran, the last
+// place that passed, and who owned the memory around the damage.
 
-extern "C" void *mm_sbrk(unsigned long increment);
-extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
-
-#define _ulHeapStart _ulFirstChunk   // first chunk we know of
 static const char *_strLastGood = "start";
 static uint32_t    _ulLastGoodCaller = 0;
-static int         _ctCalls = 0;
 static bool        _bChecking = false;
 
-static inline bool InRam(uint32_t ul) { return ul >= 0x8c000000u && ul < 0x8d000000u; }
-
-// returns 0 if fine, else the address of the first bad chunk (and the one before it)
 static uintptr_t WalkHeap(uintptr_t *pulPrev, const char **pstrWhy)
 {
   uintptr_t ulTop = (uintptr_t)mm_sbrk(0);
-  uintptr_t p = _ulHeapStart, pPrev = 0;
+  uintptr_t p = _ulFirstChunk, pPrev = 0;
   if (p == 0) return 0;
   while (p + 16 <= ulTop) {
     uint32_t ulSize = ((uint32_t *)p)[1] & ~7u;
@@ -327,7 +358,7 @@ static uintptr_t WalkHeap(uintptr_t *pulPrev, const char **pstrWhy)
       *pulPrev = pPrev; *pstrWhy = "chunk size is garbage"; return p;
     }
     uintptr_t pNext = p + ulSize;
-    if (pNext + 8 > ulTop) break;   // this is the top chunk
+    if (pNext + 8 > ulTop) break;   // the top chunk
     bool bInUse = (((uint32_t *)pNext)[1] & 1u) != 0;
     if (!bInUse) {
       uint32_t fd = ((uint32_t *)p)[2], bk = ((uint32_t *)p)[3];
@@ -347,11 +378,10 @@ static uintptr_t WalkHeap(uintptr_t *pulPrev, const char **pstrWhy)
   return 0;
 }
 
-// the chunk that physically precedes chunk pTarget (0 if not found)
 static uintptr_t ChunkBefore(uintptr_t pTarget)
 {
   uintptr_t ulTop = (uintptr_t)mm_sbrk(0);
-  uintptr_t p = _ulHeapStart, pPrev = 0;
+  uintptr_t p = _ulFirstChunk, pPrev = 0;
   while (p != 0 && p + 16 <= ulTop && p < pTarget) {
     uint32_t ulSize = ((uint32_t *)p)[1] & ~7u;
     if (ulSize < 16) return 0;
@@ -368,24 +398,24 @@ static void DescribeChunk(const char *strName, uintptr_t p)
   dbgio_printf("*** SSDC:   %s chunk %08lx: words %08lx %08lx | %08lx %08lx %08lx %08lx\n", strName,
                (unsigned long)p, (unsigned long)pul[0], (unsigned long)pul[1], (unsigned long)pul[2],
                (unsigned long)pul[3], (unsigned long)pul[4], (unsigned long)pul[5]);
+  // a plain block's user pointer sits right after the chunk header and ours
   void *pUser = (void *)(p + 8 + sizeof(GuardHeader));
-  if (IsGuarded(pUser, MAGIC_LIVE) || IsGuarded(pUser, MAGIC_FREED)) {
+  const char *strState = NULL;
+  if (IsGuarded(pUser, MAGIC_LIVE)) strState = "live";
+  else if (IsGuarded(pUser, MAGIC_FREED)) strState = "quarantined";
+  else if (IsGuarded(pUser, MAGIC_RELEASED)) strState = "freed";
+  if (strState != NULL) {
     GuardHeader *ph = HeaderOf(pUser);
-    dbgio_printf("*** SSDC:     = %s block %p, %lu bytes, allocated by %08lx, tail marker %s\n",
-                 ph->magic == MAGIC_LIVE ? "live" : "freed", pUser, (unsigned long)ph->size,
-                 (unsigned long)ph->caller, ReadTail(ph) == TAIL_MAGIC ? "intact" : "OVERWRITTEN");
-  } else if (pul[4] >= 0x8c010000u && pul[4] < 0x8c400000u) {
-    // a free chunk: malloc's links overwrote the guard's magic and size,
-    // but the old caller field usually survives
-    dbgio_printf("*** SSDC:     = free memory, last used by a block allocated by %08lx\n",
-                 (unsigned long)pul[4]);
+    dbgio_printf("*** SSDC:     = %s block %p, %lu bytes, allocated by %08lx, freed by %08lx, tail %s\n",
+                 strState, pUser, (unsigned long)ph->size, (unsigned long)ph->caller,
+                 (unsigned long)ph->freer, ReadTail(ph) == TAIL_MAGIC ? "intact" : "OVERWRITTEN");
   }
 }
 
 static void DescribeLink(const char *strName, uint32_t ulLink)
 {
   if (!InRam(ulLink)) { dbgio_printf("*** SSDC:   %s = %08lx (not even in RAM)\n", strName, (unsigned long)ulLink); return; }
-  if (ulLink < _ulHeapStart) {
+  if (ulLink < _ulFirstChunk) {
     dbgio_printf("*** SSDC:   %s = %08lx (malloc's own bin list, outside the heap)\n", strName, (unsigned long)ulLink);
     return;
   }
@@ -422,9 +452,4 @@ extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller)
   _strLastGood = strWhere;
   _ulLastGoodCaller = ulCaller;
   _bChecking = false;
-}
-
-static inline void PeriodicCheck(void *pvCaller)
-{
-  if ((++_ctCalls & 63) == 0) DCHeapCheck("malloc/free from", (uint32_t)(uintptr_t)pvCaller);
 }
