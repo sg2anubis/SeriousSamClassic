@@ -26,6 +26,26 @@ static CTimerValue tvLastUpdate;
 static BOOL  bTimeInitialized = FALSE;
 extern FLOAT net_fSendRetryWait;
 
+#ifdef PLATFORM_DREAMCAST
+#include <malloc.h>
+#include <kos/dbgio.h>
+// print loading progress and free RAM to the serial console, so a slow load
+// can be told apart from a hang and we can see where the 16 MB goes
+static void DCLogProgress(FLOAT fCompleted)
+{
+  static CTString strLast;
+  static INDEX iLastStep = -1;
+  INDEX iStep = (INDEX)(fCompleted*20.0f);  // every 5%
+  if (iStep==iLastStep && _phiLoadingInfo.phi_strDescription==strLast) return;
+  iLastStep = iStep;
+  strLast = _phiLoadingInfo.phi_strDescription;
+  struct mallinfo mi = mallinfo();
+  dbgio_printf("SSDC: loading '%s' %d%%  (heap used %d KB, free in heap %d KB)\n",
+    (const char *)strLast, (int)(fCompleted*100.0f),
+    (int)(mi.uordblks/1024), (int)(mi.fordblks/1024));
+}
+#endif
+
 // set hook for loading/connecting
 void SetProgressHook(void (*pHook)(CProgressHookInfo *pgli))
 {
@@ -39,6 +59,9 @@ void SetProgressDescription(const CTString &strDescription)
 
 void CallProgressHook_t(FLOAT fCompleted)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCLogProgress(fCompleted);
+#endif
   if (_pLoadingHook_t!=NULL) {
     _phiLoadingInfo.phi_fCompleted = fCompleted;
     _pLoadingHook_t(&_phiLoadingInfo);
