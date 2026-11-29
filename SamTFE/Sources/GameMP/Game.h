@@ -17,7 +17,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define __GAME_H 1
 
 #ifdef PLATFORM_UNIX
+#if defined(PLATFORM_DREAMCAST)
+#include <Engine/Base/Dreamcast/DCEvents.h>
+#else
 #include <Engine/Base/SDL/SDLEvents.h>
+#endif
 #endif
 #include <GameMP/PlayerSettings.h>
 #include <GameMP/SessionProperties.h>

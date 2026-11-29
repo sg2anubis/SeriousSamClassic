@@ -230,7 +230,9 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     #define _mkdir(x) mkdir(x, S_IRWXU)
     #define _open open
     #define _close close
+    #ifndef PLATFORM_DREAMCAST  // newlib already declares char *strupr(char *)
     #define _strupr strupr
+    #endif
     #define stricmp strcasecmp
     #define strcmpi strcasecmp
     #define strnicmp strncasecmp

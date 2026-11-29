@@ -19,7 +19,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Render.h"
 
 #ifdef PLATFORM_UNIX
+#if defined(PLATFORM_DREAMCAST)
+#include <Engine/Base/Dreamcast/DCEvents.h>
+#else
 #include <Engine/Base/SDL/SDLEvents.h>
+#endif
 #endif
 
 extern CGame *_pGame;

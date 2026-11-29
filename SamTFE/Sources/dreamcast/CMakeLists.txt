@@ -1,0 +1,224 @@
+# Serious Sam Classic: The First Encounter - Sega Dreamcast build (KallistiOS)
+#
+# Separate from ../CMakeLists.txt so the Linux/Windows builds are untouched.
+#
+# Configure from a DreamSDK / KallistiOS shell (environ.sh sourced):
+#
+#   cd SamTFE/Sources/dreamcast
+#   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolchain.cmake
+#   cmake --build build
+#
+# Status (Phase 1): the entities, game and shader libraries build. The engine
+# library still needs the Dreamcast platform layer (timer, input, OpenGL/GLdc,
+# sound, file system) before it - and the executable - will link.
+
+cmake_minimum_required(VERSION 3.13)
+project(SeriousSamDC C CXX)
+
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^[Dd]reamcast$")
+  message(FATAL_ERROR
+    "This is the Dreamcast build. Configure it with the KallistiOS toolchain:\n"
+    "  cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolchain.cmake")
+endif()
+
+get_filename_component(SRC "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+include(SourceLists.cmake)
+
+option(DC_BUILD_EXE "Build the game executable (needs the full platform layer)" OFF)
+
+set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+# -O2 instead of CMake's default -O3: -O3 bloats code a lot and RAM is 16 MB
+set(CMAKE_C_FLAGS_RELEASE "-O2" CACHE STRING "" FORCE)
+set(CMAKE_CXX_FLAGS_RELEASE "-O2" CACHE STRING "" FORCE)
+
+# ---------------------------------------------------------------------------
+# Global flags
+# ---------------------------------------------------------------------------
+add_compile_definitions(
+  PLATFORM_UNIX=1          # reuse the POSIX code paths where KOS/newlib has them
+  PLATFORM_DREAMCAST=1     # ...and override the rest
+  PRAGMA_ONCE=1
+  SINGLE_THREADED=1
+  STATICALLY_LINKED=1      # entity/game/shader "DLLs" are linked in, see DCDynamicLoader
+  USE_PORTABLE_C=1         # no x86 assembly
+  SE1_ZLIB=1               # bundled zlib in Engine/zlib
+  FIRST_ENCOUNTER=1
+  _REENTRANT=1
+  _MT=1
+  $<$<CONFIG:Release,MinSizeRel>:NDEBUG=1>
+)
+add_compile_options(
+  -fms-extensions
+  -fno-strict-aliasing
+  -Wno-format-security -Wno-switch -Wno-char-subscripts -Wno-unknown-pragmas
+  -Wno-unused-variable -Wno-unused-value -Wno-missing-braces
+  -Wno-invalid-offsetof
+  $<$<COMPILE_LANGUAGE:CXX>:-Wno-overloaded-virtual>
+)
+include_directories(
+  ${SRC}
+  ${SRC}/External/libogg/include
+  ${SRC}/External/libvorbis/include
+)
+
+# ---------------------------------------------------------------------------
+# Ecc (Entity Class Compiler) - a HOST tool, built at configure time.
+# The flex/bison output is committed in dreamcast/ecc, so only a host C++
+# compiler is needed (no flex/bison on Windows). Override with -DECC=<path>.
+# ---------------------------------------------------------------------------
+if(NOT ECC)
+  find_program(HOST_CXX NAMES g++ c++ clang++ NO_CMAKE_FIND_ROOT_PATH)
+  if(NOT HOST_CXX)
+    message(FATAL_ERROR "No host C++ compiler found to build Ecc. Pass -DECC=<path to a prebuilt ecc>.")
+  endif()
+  set(ECC "${CMAKE_BINARY_DIR}/ecc${CMAKE_HOST_EXECUTABLE_SUFFIX}")
+  set(ecc_defs "")
+  if(NOT CMAKE_HOST_WIN32)
+    set(ecc_defs "-DPLATFORM_UNIX=1")
+  endif()
+  if(NOT EXISTS "${ECC}")
+    message(STATUS "Building host Ecc with ${HOST_CXX}")
+    execute_process(
+      COMMAND "${HOST_CXX}" -O1 -w ${ecc_defs}
+              -I${SRC} -I${CMAKE_CURRENT_SOURCE_DIR}/ecc
+              -o "${ECC}"
+              ${SRC}/Ecc/Main.cpp
+              ${CMAKE_CURRENT_SOURCE_DIR}/ecc/Parser.cpp
+              ${CMAKE_CURRENT_SOURCE_DIR}/ecc/Scanner.cpp
+      RESULT_VARIABLE ecc_result
+      ERROR_VARIABLE ecc_error)
+    if(NOT ecc_result EQUAL 0)
+      message(FATAL_ERROR "Building Ecc failed:\n${ecc_error}")
+    endif()
+  endif()
+endif()
+
+# Ecc writes Foo.cpp / Foo.h / Foo_tables.h next to Foo.es (same as the Linux build)
+set(ENGINE_ENTITIES_CPP "")
+set(GAME_ENTITIES_CPP "")
+set(ENTITIES_H "")
+foreach(stem IN LISTS ENTITY_STEMS)
+  add_custom_command(
+    OUTPUT "${SRC}/${stem}.cpp" "${SRC}/${stem}.h" "${SRC}/${stem}_tables.h"
+    MAIN_DEPENDENCY "${SRC}/${stem}.es"
+    DEPENDS "${ECC}"
+    WORKING_DIRECTORY "${SRC}"
+    COMMAND "${ECC}" "${stem}.es"
+    COMMENT "Ecc ${stem}.es")
+  list(APPEND ENTITIES_H "${SRC}/${stem}.h" "${SRC}/${stem}_tables.h")
+  if(stem MATCHES "^Engine/Classes/")
+    list(APPEND ENGINE_ENTITIES_CPP "${SRC}/${stem}.cpp")
+  else()
+    list(APPEND GAME_ENTITIES_CPP "${SRC}/${stem}.cpp")
+  endif()
+endforeach()
+add_custom_target(ParseEntities DEPENDS ${ENTITIES_H})
+
+# ---------------------------------------------------------------------------
+# Static symbol table (replaces dlsym, see Engine/Base/Dreamcast)
+# ---------------------------------------------------------------------------
+set(STATIC_SYMBOLS_CPP "${CMAKE_BINARY_DIR}/StaticSymbols.cpp")
+string(REPLACE ";" "\\;" entity_arg "${ENTITY_STEMS}")
+add_custom_command(
+  OUTPUT "${STATIC_SYMBOLS_CPP}"
+  DEPENDS ${ENTITIES_H} "${CMAKE_CURRENT_SOURCE_DIR}/GenStaticSymbols.cmake"
+  COMMAND ${CMAKE_COMMAND} -DSRC=${SRC} -DOUT=${STATIC_SYMBOLS_CPP}
+          "-DENTITIES=${entity_arg}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/GenStaticSymbols.cmake"
+  COMMENT "Generating static symbol table")
+
+# ---------------------------------------------------------------------------
+# Libraries
+# ---------------------------------------------------------------------------
+list(TRANSFORM ENGINE_SRCS PREPEND "${SRC}/")
+list(TRANSFORM ENGINE_SAFEMATH_SRCS PREPEND "${SRC}/")
+list(TRANSFORM ZLIB_SRCS PREPEND "${SRC}/")
+
+list(TRANSFORM ENGINE_GENERATED_SRCS PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+# the generated parsers include ParsingSymbols.h / ParsingSmbs.h relatively
+set_source_files_properties(${ENGINE_GENERATED_SRCS} PROPERTIES
+  INCLUDE_DIRECTORIES "${SRC}/Engine/Base;${SRC}/Engine/Ska")
+
+set(DC_PLATFORM_SRCS
+  ${SRC}/Engine/Base/Dreamcast/DCDynamicLoader.cpp
+  ${SRC}/Engine/Base/Dreamcast/DCEvents.cpp
+  # TODO (Phase 1, item 3): DCTimer, DCInput, DCOpenGL/DCAdapter (GLdc), DCSound
+)
+
+# collision/CSG code must keep strict IEEE math, like the Linux build
+add_library(engine_safemath STATIC ${ENGINE_SAFEMATH_SRCS})
+target_compile_options(engine_safemath PRIVATE -fno-unsafe-math-optimizations -fno-fast-math)
+add_dependencies(engine_safemath ParseEntities)
+
+add_library(Engine STATIC
+  ${ENGINE_ENTITIES_CPP}
+  ${ENGINE_SRCS}
+  ${ENGINE_GENERATED_SRCS}
+  ${ZLIB_SRCS}
+  ${DC_PLATFORM_SRCS}
+  ${STATIC_SYMBOLS_CPP})
+target_include_directories(Engine PRIVATE ${SRC}/Engine/zlib)
+add_dependencies(Engine ParseEntities)
+target_link_libraries(Engine PUBLIC engine_safemath)
+
+add_library(Entities STATIC
+  ${GAME_ENTITIES_CPP}
+  ${SRC}/Entities/Common/Common.cpp
+  ${SRC}/Entities/Common/Debris.cpp
+  ${SRC}/Entities/Common/Particles.cpp
+  ${SRC}/Entities/Common/Stats.cpp
+  ${SRC}/Entities/Common/PathFinding.cpp
+  ${SRC}/Entities/Common/HUD.cpp)
+add_dependencies(Entities ParseEntities)
+# entity logic is big and mostly not hot: optimize it for size to save RAM
+target_compile_options(Entities PRIVATE $<$<CONFIG:Release>:-Os>)
+
+add_library(Game STATIC
+  ${SRC}/GameMP/Camera.cpp
+  ${SRC}/GameMP/CompMessage.cpp
+  ${SRC}/GameMP/CompModels.cpp
+  ${SRC}/GameMP/Computer.cpp
+  ${SRC}/GameMP/Console.cpp
+  ${SRC}/GameMP/Controls.cpp
+  ${SRC}/GameMP/Game.cpp
+  ${SRC}/GameMP/LCDDrawing.cpp
+  ${SRC}/GameMP/LoadingHook.cpp
+  ${SRC}/GameMP/Map.cpp
+  ${SRC}/GameMP/SessionProperties.cpp
+  ${SRC}/GameMP/WEDInterface.cpp)
+add_dependencies(Game ParseEntities)
+
+file(GLOB SHADER_SRCS "${SRC}/Shaders/*.cpp")
+add_library(Shaders STATIC ${SHADER_SRCS})
+
+# what builds today - run "cmake --build build --target dc_libs"
+add_custom_target(dc_libs DEPENDS Entities Game Shaders)
+
+# ---------------------------------------------------------------------------
+# Executable (enable once the platform layer is written)
+# ---------------------------------------------------------------------------
+if(DC_BUILD_EXE)
+  add_executable(serioussam.elf
+    ${SRC}/SeriousSam/LevelInfo.cpp
+    ${SRC}/SeriousSam/CmdLine.cpp
+    ${SRC}/SeriousSam/SeriousSam.cpp
+    ${SRC}/SeriousSam/VarList.cpp
+    ${SRC}/SeriousSam/Credits.cpp
+    ${SRC}/SeriousSam/GLSettings.cpp
+    ${SRC}/SeriousSam/LCDDrawing.cpp
+    ${SRC}/SeriousSam/MainWindow.cpp
+    ${SRC}/SeriousSam/Menu.cpp
+    ${SRC}/SeriousSam/MenuGadgets.cpp
+    ${SRC}/SeriousSam/MenuPrinting.cpp)
+  # The static symbol table references every entity class, shader and
+  # GAME_Create, which pulls those objects out of the archives. The archives
+  # reference each other, so let the linker rescan them as a group.
+  target_link_libraries(serioussam.elf
+    -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
+    GL m)  # GL = GLdc (install it with kos-ports)
+endif()

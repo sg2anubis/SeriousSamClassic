@@ -1,0 +1,3 @@
+# Ecc output (generated from the .es files at build time)
+/*.cpp
+/*.h
