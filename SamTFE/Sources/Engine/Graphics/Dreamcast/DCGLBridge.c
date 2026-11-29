@@ -429,6 +429,7 @@ volatile unsigned int DCGL_ctFrames = 0;
 
 #ifdef DC_MEMGUARD
 void DCGuardCheckQuarantine(void);
+void DCHeapCheck(const char *strWhere, unsigned long ulCaller);
 #endif
 
 void DCGL_SwapBuffers(void)
@@ -436,6 +437,7 @@ void DCGL_SwapBuffers(void)
   DCGL_ctFrames++;
 #ifdef DC_MEMGUARD
   DCGuardCheckQuarantine();   /* catch writes to freed memory once per frame */
+  DCHeapCheck("before frame swap", DCGL_ctFrames);
 #endif
   glKosSwapBuffers();
 }

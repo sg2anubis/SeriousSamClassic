@@ -65,7 +65,12 @@ void CWorld::Save_t(const CTFileName &fnmWorld) // throw char *
 
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dbgio_printf(const char *fmt, ...);
+#ifdef DC_MEMGUARD
+extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
+#define DC_WTRACE(msg) (dbgio_printf("SSDC: world: %s\n", msg), DCHeapCheck("world: " msg, 0))
+#else
 #define DC_WTRACE(msg) dbgio_printf("SSDC: world: %s\n", msg)
+#endif
 #else
 #define DC_WTRACE(msg)
 #endif

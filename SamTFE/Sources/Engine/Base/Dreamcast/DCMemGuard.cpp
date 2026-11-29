@@ -179,9 +179,14 @@ void DCGuardCheckQuarantine(void)
 
 // ---------------------------------------------------------------- alloc/free
 
+static uintptr_t _ulFirstChunk = 0;
+static inline void PeriodicCheck(void *pvCaller);
+
 void *DCGuardAlloc(size_t size, void *pvCaller)
 {
+  PeriodicCheck(pvCaller);
   GuardHeader *ph = (GuardHeader *)__real_malloc(sizeof(GuardHeader) + size + 4);
+  if (_ulFirstChunk == 0 && ph != NULL) _ulFirstChunk = (uintptr_t)ph - 8;
   if (ph == NULL) {
     dbgio_printf("*** SSDC: heap: out of memory allocating %lu bytes (caller %08lx)\n",
                  (unsigned long)size, (unsigned long)(uintptr_t)pvCaller);
@@ -199,6 +204,7 @@ void *DCGuardAlloc(size_t size, void *pvCaller)
 static void GuardFree(void *p, void *pvFreer)
 {
   if (p == NULL) return;
+  PeriodicCheck(pvFreer);
   if (IsGuarded(p, MAGIC_FREED)) {
     GuardHeader *ph = HeaderOf(p);
     dbgio_printf("\n*** SSDC: heap: DOUBLE FREE of block %p (%lu bytes), allocated by %08lx, freed again by %08lx\n",
@@ -287,3 +293,103 @@ void operator delete(void *p, size_t) noexcept { GuardFree(p, __builtin_return_a
 void operator delete[](void *p, size_t) noexcept { GuardFree(p, __builtin_return_address(0)); }
 void operator delete(void *p, const std::nothrow_t &) noexcept { GuardFree(p, __builtin_return_address(0)); }
 void operator delete[](void *p, const std::nothrow_t &) noexcept { GuardFree(p, __builtin_return_address(0)); }
+
+// ---------------------------------------------------------------- heap walk
+//
+// The guard above only notices damage when a block is freed. To find *when*
+// the heap gets damaged, walk every malloc chunk and check the bookkeeping
+// that KallistiOS's malloc (dlmalloc) keeps between blocks: sizes that add up,
+// and free chunks whose list links point back at them. DCHeapCheck() runs
+// every frame, at loading checkpoints, and every 64 mallocs/frees. The first
+// check that fails names the place it ran and the last place that passed,
+// and the block in front of the damage (the likely culprit) with its owner.
+
+extern "C" void *mm_sbrk(unsigned long increment);
+extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
+
+#define _ulHeapStart _ulFirstChunk   // first chunk we know of
+static const char *_strLastGood = "start";
+static uint32_t    _ulLastGoodCaller = 0;
+static int         _ctCalls = 0;
+static bool        _bChecking = false;
+
+static inline bool InRam(uint32_t ul) { return ul >= 0x8c000000u && ul < 0x8d000000u; }
+
+// returns 0 if fine, else the address of the first bad chunk (and the one before it)
+static uintptr_t WalkHeap(uintptr_t *pulPrev, const char **pstrWhy)
+{
+  uintptr_t ulTop = (uintptr_t)mm_sbrk(0);
+  uintptr_t p = _ulHeapStart, pPrev = 0;
+  if (p == 0) return 0;
+  while (p + 16 <= ulTop) {
+    uint32_t ulSize = ((uint32_t *)p)[1] & ~7u;
+    if (ulSize < 16 || p + ulSize > ulTop) {
+      *pulPrev = pPrev; *pstrWhy = "chunk size is garbage"; return p;
+    }
+    uintptr_t pNext = p + ulSize;
+    if (pNext + 8 > ulTop) break;   // this is the top chunk
+    bool bInUse = (((uint32_t *)pNext)[1] & 1u) != 0;
+    if (!bInUse) {
+      uint32_t fd = ((uint32_t *)p)[2], bk = ((uint32_t *)p)[3];
+      if (((uint32_t *)pNext)[0] != ulSize) {
+        *pulPrev = pPrev; *pstrWhy = "free chunk's size not repeated after it"; return p;
+      }
+      if (!InRam(fd) || !InRam(bk) || ((uint32_t *)fd)[3] != p || ((uint32_t *)bk)[2] != p) {
+        *pulPrev = pPrev; *pstrWhy = "free chunk's list links are broken"; return p;
+      }
+    }
+    pPrev = p;
+    p = pNext;
+  }
+  return 0;
+}
+
+static void DescribeChunk(const char *strName, uintptr_t p)
+{
+  if (p == 0) { dbgio_printf("*** SSDC:   %s: (none)\n", strName); return; }
+  uint32_t *pul = (uint32_t *)p;
+  dbgio_printf("*** SSDC:   %s chunk %08lx: words %08lx %08lx | %08lx %08lx %08lx %08lx\n", strName,
+               (unsigned long)p, (unsigned long)pul[0], (unsigned long)pul[1], (unsigned long)pul[2],
+               (unsigned long)pul[3], (unsigned long)pul[4], (unsigned long)pul[5]);
+  void *pUser = (void *)(p + 8 + sizeof(GuardHeader));
+  if (IsGuarded(pUser, MAGIC_LIVE) || IsGuarded(pUser, MAGIC_FREED)) {
+    GuardHeader *ph = HeaderOf(pUser);
+    dbgio_printf("*** SSDC:     = %s block %p, %lu bytes, allocated by %08lx, tail marker %s\n",
+                 ph->magic == MAGIC_LIVE ? "live" : "freed", pUser, (unsigned long)ph->size,
+                 (unsigned long)ph->caller, ReadTail(ph) == TAIL_MAGIC ? "intact" : "OVERWRITTEN");
+  }
+}
+
+extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller)
+{
+  if (_bChecking) return;
+  _bChecking = true;
+  uintptr_t pPrev = 0;
+  const char *strWhy = "";
+  irq_mask_t old = irq_disable();
+  uintptr_t pBad = WalkHeap(&pPrev, &strWhy);
+  irq_restore(old);
+  if (pBad != 0) {
+    // another thread may have been half-way through a malloc: look again
+    thd_sleep(20);
+    old = irq_disable();
+    pBad = WalkHeap(&pPrev, &strWhy);
+    irq_restore(old);
+  }
+  if (pBad != 0) {
+    dbgio_printf("\n*** SSDC: HEAP DAMAGED: %s\n", strWhy);
+    dbgio_printf("*** SSDC:   found at: %s %08lx\n", strWhere, (unsigned long)ulCaller);
+    dbgio_printf("*** SSDC:   last check that passed: %s %08lx\n", _strLastGood, (unsigned long)_ulLastGoodCaller);
+    DescribeChunk("block before the damage", pPrev);
+    DescribeChunk("damaged", pBad);
+    Halt();
+  }
+  _strLastGood = strWhere;
+  _ulLastGoodCaller = ulCaller;
+  _bChecking = false;
+}
+
+static inline void PeriodicCheck(void *pvCaller)
+{
+  if ((++_ctCalls & 63) == 0) DCHeapCheck("malloc/free from", (uint32_t)(uintptr_t)pvCaller);
+}

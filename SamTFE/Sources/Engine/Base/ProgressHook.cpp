@@ -32,6 +32,11 @@ extern FLOAT net_fSendRetryWait;
 // Kept to plain C on purpose: no heap calls, no C++ statics.
 extern "C" int dbgio_printf(const char *fmt, ...);
 extern "C" void *mm_sbrk(unsigned long increment);
+#ifdef DC_MEMGUARD
+extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
+#else
+#define DCHeapCheck(a, b) ((void)0)
+#endif
 static void DCLogProgress(FLOAT fCompleted)
 {
   static char acLast[64] = "";
@@ -71,12 +76,14 @@ void CallProgressHook_t(FLOAT fCompleted)
   BOOL bTrace = ctCalls<3;
   ctCalls++;
   if (bTrace) dbgio_printf("SSDC: progress hook call %d (%d/1000)\n", ctCalls, (int)(fCompleted*1000.0f));
+  DCHeapCheck("progress hook, before drawing", ctCalls);
 #endif
   if (_pLoadingHook_t!=NULL) {
     _phiLoadingInfo.phi_fCompleted = fCompleted;
     _pLoadingHook_t(&_phiLoadingInfo);
 #ifdef PLATFORM_DREAMCAST
     if (bTrace) dbgio_printf("SSDC: progress hook drawn\n");
+    DCHeapCheck("progress hook, after drawing", ctCalls);
     DCLogProgress(fCompleted);
 #endif
 

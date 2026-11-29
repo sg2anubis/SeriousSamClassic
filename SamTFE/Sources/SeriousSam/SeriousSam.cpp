@@ -1834,8 +1834,30 @@ static int    _dc_argc;
 static char **_dc_argv;
 static int    _dc_iResult = 0;
 
+// paint the unused part of the game thread's stack so the watchdog can tell
+// how deep it has ever been used (and catch it running out)
+#define DC_STACK_PAINT 0xA5A5A5A5u
+static void DCPaintStack(void)
+{
+  kthread_t *pthd = thd_get_current();
+  uint32_t *pulBottom = (uint32_t *)pthd->stack;
+  uint32_t *pulLimit = (uint32_t *)((uintptr_t)__builtin_frame_address(0) - 1024);
+  for (uint32_t *pul = pulBottom; pul < pulLimit; pul++) *pul = DC_STACK_PAINT;
+}
+
+// KB of the game thread's stack never touched so far (0 = overflowed)
+static int DCStackUnusedKB(kthread_t *pthd)
+{
+  const uint32_t *pul = (const uint32_t *)pthd->stack;
+  const uint32_t *pulEnd = (const uint32_t *)((uintptr_t)pthd->stack + pthd->stack_size);
+  const uint32_t *p = pul;
+  while (p < pulEnd && *p == DC_STACK_PAINT) p++;
+  return (int)(((uintptr_t)p - (uintptr_t)pul) / 1024);
+}
+
 static void *DCGameThread(void *pParam)
 {
+  DCPaintStack();
   _dc_iResult = SamMain(_dc_argc, _dc_argv);
   return NULL;
 }
@@ -1863,13 +1885,9 @@ static void *DCWatchdogThread(void *pParam)
     ctStillSeconds++;
     if (ctStillSeconds % 4 == 3 && _dc_pthdGame != NULL) {
       irq_context_t *pctx = &_dc_pthdGame->context;
-      dbgio_printf("SSDC: watchdog: no new frame for %d s - game thread pc=%08lx pr=%08lx\n",
-                   ctStillSeconds, (unsigned long)pctx->pc, (unsigned long)pctx->pr);
-      // walk the saved frame pointer (r14) chain if it points into RAM
-      uint32_t fp = pctx->r[14];
-      if (fp >= 0x8c000000 && fp < 0x8d000000) {
-        arch_stk_trace_at(fp, 0);
-      }
+      dbgio_printf("SSDC: watchdog: no new frame for %d s - game thread pc=%08lx pr=%08lx, stack never used: %d KB\n",
+                   ctStillSeconds, (unsigned long)pctx->pc, (unsigned long)pctx->pr,
+                   DCStackUnusedKB(_dc_pthdGame));
     }
   }
   return NULL;
