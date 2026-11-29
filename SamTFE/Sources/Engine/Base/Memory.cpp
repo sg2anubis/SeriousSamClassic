@@ -114,6 +114,13 @@ void *AllocMemory( SLONG memsize)
 #else
   pmem = malloc( memsize);
 #endif
+#ifdef PLATFORM_DREAMCAST
+  // memory budget: report big allocations and who made them
+  if (memsize >= 128*1024) {
+    dbgio_printf("SSDC: big allocation: %ld KB by %08lx\n", (long)(memsize/1024),
+                 (unsigned long)__builtin_return_address(0));
+  }
+#endif
   // memory handler asures no null results here?!
   if (pmem==NULL) {
 #ifdef PLATFORM_DREAMCAST

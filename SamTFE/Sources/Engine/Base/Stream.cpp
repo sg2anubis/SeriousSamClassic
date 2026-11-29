@@ -927,6 +927,10 @@ CTFileStream::~CTFileStream(void)
  * Open an existing file.
  */
 // throws char *
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_printf(const char *fmt, ...);
+#endif
+
 void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=OM_READ*/)
 {
   // if current thread has not enabled stream handling
@@ -958,6 +962,13 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       fstrm_iZipHandle = UNZIPOpen_t(fnmFullFileName);
       fstrm_slZipSize = UNZIPGetSize(fstrm_iZipHandle);
       // load the file from the zip in the buffer
+#ifdef PLATFORM_DREAMCAST
+      // memory budget: name the big files a level pulls in
+      if (fstrm_slZipSize >= 64*1024) {
+        dbgio_printf("SSDC: big file: %s (%ld KB)\n", (const char *)(CTString &)fnFileName,
+                     (long)(fstrm_slZipSize/1024));
+      }
+#endif
       fstrm_pubZipBuffer = new UBYTE[fstrm_slZipSize];
       UNZIPReadBlock_t(fstrm_iZipHandle, fstrm_pubZipBuffer, 0, fstrm_slZipSize);
     // if it is a physical file
