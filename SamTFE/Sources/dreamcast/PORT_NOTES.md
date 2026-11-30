@@ -13,11 +13,14 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
 
 ## Where it stands (2026-11-29)
 - Boots, menus render correctly, sound works.
-- Technology Test loads completely (about 1.2 MB RAM left), then fails just
-  before the first frame: something asks for about 128 MB (a bad size, not a
-  real shortage). Commit cd39d6c makes operator new print
-  `SSDC: OUT OF MEMORY: new of ... by <address>`. Next step: look up that
-  address and fix the bad size.
+- Technology Test loads completely (about 1.2 MB RAM left), then failed just
+  before the first frame asking for 128 MB. Cause: every CTMemoryStream
+  allocated `_ulMaxLenghtOfSavingFile` (128 MB) up front, which only works with
+  virtual memory. Fixed: memory streams start at 4 KB and grow (Stream.cpp,
+  logs `SSDC: memory stream grew to ...` above 128 KB). Needs testing: next
+  step is the first frame of Technology Test.
+- Commit cd39d6c makes operator new print
+  `SSDC: OUT OF MEMORY: new of ... by <address>` for any future bad sizes.
 - Hatshepsut (New Game) has not been retried since the model memory fixes.
 
 ## Fixes so far
@@ -30,6 +33,7 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   shadows, no reflections or specular). GLSettings.lst matches "*PowerVR2*"
   (the files use CRLF line endings).
 - Main RAM:
+  - memory streams grow on demand instead of reserving 128 MB each (Stream.cpp);
   - big .gro entries are read through a 32 KB window (Stream.cpp);
   - animated models load straight into 8-bit vertices (Model.cpp);
   - models skip leading mip levels over 600 polygons, except weapons
@@ -46,7 +50,7 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.
 
 ## Still to do
-- Find and fix the 128 MB allocation, then get the first frame on screen.
+- Get the first frame of Technology Test on screen.
 - Hatshepsut: enemy models (Headman, Eyeman) need to fit in memory.
 - VMU saves (/ram has no directories), OGG music, controller bindings,
   performance, and removing the debug logging eventually.

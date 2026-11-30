@@ -1243,6 +1243,45 @@ BOOL CTFileStream::PointerInStream(void* pPointer)
 /////////////////////////////////////////////////////////////////////////////
 // Memory stream construction/destruction
 
+// Memory streams used to allocate _ulMaxLenghtOfSavingFile (128 MB) each,
+// relying on the OS to commit only the pages actually touched. The Dreamcast
+// has no virtual memory, so that malloc really asks for 128 MB and fails as
+// soon as the first session starts. Instead the buffer starts small and grows
+// as it is written; _ulMaxLenghtOfSavingFile is kept as the upper limit.
+#define MSTRM_INITIAL_SIZE (4*1024)
+
+static void MemoryStreamReserve_t(CTMemoryStream &strm, SLONG slNeeded)
+{
+  SLONG slCapacity = strm.mstrm_pubBufferEnd - strm.mstrm_pubBuffer;
+  if (slNeeded <= slCapacity) return;
+  if ((ULONG)slNeeded > _ulMaxLenghtOfSavingFile || slNeeded < 0) {
+    ThrowF_t(TRANS("Memory stream too big (%d bytes)"), slNeeded);
+  }
+  // double while small, then grow in 64 KB steps so RAM isn't wasted
+  SLONG slNew = slCapacity < MSTRM_INITIAL_SIZE ? MSTRM_INITIAL_SIZE : slCapacity;
+  while (slNew < slNeeded && slNew < 256*1024) slNew *= 2;
+  if (slNew < slNeeded) slNew = (slNeeded + 0xFFFF) & ~0xFFFF;
+  if ((ULONG)slNew > _ulMaxLenghtOfSavingFile) slNew = _ulMaxLenghtOfSavingFile;
+
+  SLONG slUsed = strm.mstrm_pubBufferMax - strm.mstrm_pubBuffer;
+  UBYTE *pubNew = (UBYTE *)realloc(strm.mstrm_pubBuffer, slNew);
+  if (pubNew == NULL) {
+#ifdef PLATFORM_DREAMCAST
+    dbgio_printf("*** SSDC: memory stream could not grow from %ld to %ld bytes\n",
+                 (long)slCapacity, (long)slNew);
+#endif
+    ThrowF_t(TRANS("Not enough memory for memory stream (%d bytes needed)!"), slNew);
+  }
+#ifdef PLATFORM_DREAMCAST
+  if (slNew >= 128*1024) {
+    dbgio_printf("SSDC: memory stream grew to %ld KB\n", (long)(slNew/1024));
+  }
+#endif
+  strm.mstrm_pubBuffer    = pubNew;
+  strm.mstrm_pubBufferEnd = pubNew + slNew;
+  strm.mstrm_pubBufferMax = pubNew + slUsed;
+}
+
 /*
  * Create dynamically resizing stream for reading/writing.
  */
@@ -1262,10 +1301,11 @@ CTMemoryStream::CTMemoryStream(void)
   strm_strStreamDescription = "dynamic memory stream";
   // add this newly created memory stream into opened stream list
   _plhOpenedStreams->AddTail( strm_lnListNode);
-  // allocate amount of memory needed to hold maximum allowed file length (when saving)
-  mstrm_pubBuffer = new UBYTE[_ulMaxLenghtOfSavingFile];
-  mstrm_pubBufferEnd = mstrm_pubBuffer + _ulMaxLenghtOfSavingFile;
-  mstrm_pubBufferMax = mstrm_pubBuffer;
+  // start small; Write_t grows the buffer as needed
+  mstrm_pubBuffer = NULL;
+  mstrm_pubBufferEnd = NULL;
+  mstrm_pubBufferMax = NULL;
+  MemoryStreamReserve_t(*this, MSTRM_INITIAL_SIZE);
 }
 
 /*
@@ -1280,9 +1320,11 @@ CTMemoryStream::CTMemoryStream(void *pvBuffer, SLONG slSize,
     ::FatalError(TRANS("Can create memory stream, stream handling is not enabled for this thread"));
   }
 
-  // allocate amount of memory needed to hold maximum allowed file length (when saving)
-  mstrm_pubBuffer = new UBYTE[_ulMaxLenghtOfSavingFile];
-  mstrm_pubBufferEnd = mstrm_pubBuffer + _ulMaxLenghtOfSavingFile;
+  // allocate just enough for the given block; Write_t grows it if needed
+  mstrm_pubBuffer = NULL;
+  mstrm_pubBufferEnd = NULL;
+  mstrm_pubBufferMax = NULL;
+  MemoryStreamReserve_t(*this, slSize > 0 ? slSize : MSTRM_INITIAL_SIZE);
   mstrm_pubBufferMax = mstrm_pubBuffer + slSize;
   // copy given block of memory into memory file
   memcpy( mstrm_pubBuffer, pvBuffer, slSize);
@@ -1310,7 +1352,7 @@ CTMemoryStream::CTMemoryStream(void *pvBuffer, SLONG slSize,
 CTMemoryStream::~CTMemoryStream(void)
 {
   ASSERT(mstrm_ctLocked==0);
-  delete[] mstrm_pubBuffer;
+  free(mstrm_pubBuffer);
   // remove memory stream from list of curently opened streams
   strm_lnListNode.Remove();
 }
@@ -1358,6 +1400,10 @@ BOOL CTMemoryStream::IsSeekable(void)
 /* Read a block of data from stream. */
 void CTMemoryStream::Read_t(void *pvBuffer, SLONG slSize)
 {
+  // the buffer is no longer 128 MB, so never read past what was allocated
+  if (mstrm_pubBuffer + mstrm_slLocation + slSize > mstrm_pubBufferEnd) {
+    ThrowF_t(TRANS("Reading past the end of a memory stream"));
+  }
   memcpy(pvBuffer, mstrm_pubBuffer + mstrm_slLocation, slSize);
   mstrm_slLocation += slSize;
 }
@@ -1365,6 +1411,7 @@ void CTMemoryStream::Read_t(void *pvBuffer, SLONG slSize)
 /* Write a block of data to stream. */
 void CTMemoryStream::Write_t(const void *pvBuffer, SLONG slSize)
 {
+  MemoryStreamReserve_t(*this, mstrm_slLocation + slSize);
   memcpy(mstrm_pubBuffer + mstrm_slLocation, pvBuffer, slSize);
   mstrm_slLocation += slSize;
 
