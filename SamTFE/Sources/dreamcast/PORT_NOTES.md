@@ -23,6 +23,11 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   every 10 s to find out what.
 - Crashed in glReadPixels (GLdc doesn't have it; used by lens flares and
   screenshots). Now stubbed in DCGLBridge.c, lens flares off in Dreamcast.ini.
+- Walking doesn't work (Y/A/X/B), looking and firing do. c0b69b8 logs
+  "SSDC: controls: 'Joy 1 Button N' -> KID ..." at start and
+  "SSDC: pad 1: raw ..., engine sees ..." on every press. Next test: press
+  Y, A, X, B, LT, RT once each in Technology Test and read those lines.
+  Also: B sends Escape (menu) in game too (DCEvents.cpp) - fix after walking.
 - Hatshepsut (New Game) has not been retried since the model memory fixes.
 
 ## Pad layout (Controls/Dreamcast.ctl)
