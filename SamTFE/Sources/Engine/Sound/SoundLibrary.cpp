@@ -213,7 +213,7 @@ static void sdl_audio_callback(void *userdata, Uint8 *stream, int len)
 
 #if defined(PLATFORM_DREAMCAST)
 
-#define DC_STREAM_BUFFER 8192   // bytes per channel handed to the AICA at a time
+#define DC_STREAM_BUFFER 4096   // bytes per channel handed to the AICA at a time (~0.19 s at 11 kHz)
 static snd_stream_hnd_t dc_stream = SND_STREAM_INVALID;
 static Uint8 *dc_outbuf = NULL;
 static SLONG dc_outbuf_size = 0;
@@ -443,6 +443,15 @@ static SLONG PrepareSoundBuffer_SDLaudio( CSoundLibrary &sl)
   ASSERT(sdl_backbuffer_remain >= 0);
   ASSERT(sdl_backbuffer_remain <= sdl_backbuffer_allocation);
   SLONG slFree = sdl_backbuffer_allocation - sdl_backbuffer_remain;
+#if defined(PLATFORM_DREAMCAST)
+  // Only keep about one mix-ahead plus one AICA request queued. Filling the
+  // whole ring buffer (64 KB = 1.5 s at 11 kHz) meant every new sound (gun,
+  // door) was heard 1.5-2 s late.
+  SLONG slWanted = (sl.sl_slMixerBufferSize + dc_outbuf_size) - sdl_backbuffer_remain;
+  slWanted &= ~3;  // whole stereo 16-bit frames
+  if (slWanted <= 0) return 0;
+  slFree = Min(slFree, slWanted);
+#endif
   // never mix more than the mixer buffer holds (it is sl_slMixerBufferSize*2
   // bytes of 32-bit samples). The SDL path gets away without this because its
   // ring buffer happens to be smaller; the Dreamcast one isn't.

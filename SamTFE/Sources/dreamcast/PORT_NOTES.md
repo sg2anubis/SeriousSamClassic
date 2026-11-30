@@ -33,6 +33,12 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   rendering buffers (GLdc vertex lists?) - to investigate. Lightmap cache
   reached 834 KB: shd_fCacheSize cut from 2 to 0.5 MB. Memory line now
   also prints "sounds ... KB" (sample data in main RAM).
+- Sound was 1.5-2 s late: the mixer kept the whole 64 KB ring buffer full
+  (1.5 s at 11 kHz) plus 0.37 s in the AICA stream. Now queues only one
+  mix-ahead + one request, and the AICA stream buffer is halved (~0.6 s max).
+- Things "popped in" while walking: the engine's texture/lightmap probing
+  (low-res placeholders until uploaded). Off in Dreamcast.ini
+  (gfx_tmProbeDecay = 0).
 - Hatshepsut (New Game) has not been retried since the model memory fixes.
 
 ## Pad layout (Controls/Dreamcast.ctl)
