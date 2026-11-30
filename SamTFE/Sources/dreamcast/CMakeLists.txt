@@ -184,6 +184,31 @@ add_library(Engine STATIC
 target_include_directories(Engine PRIVATE ${SRC}/Engine/zlib)
 add_dependencies(Engine ParseEntities)
 target_link_libraries(Engine PUBLIC engine_safemath)
+# Code is most of the program image (sh-elf-size: 3.5 MB of text), and the
+# whole image sits in the 16 MB of RAM. Optimize the engine and game for size
+# too, except the per-frame hot paths (rendering, model drawing, sound mixing,
+# lighting), which stay at -O2. -DDC_ENGINE_OS=OFF goes back to -O2 everywhere.
+option(DC_ENGINE_OS "Optimize engine and game code for size (hot paths stay -O2)" ON)
+if(DC_ENGINE_OS)
+  target_compile_options(Engine PRIVATE $<$<CONFIG:Release,RelWithDebInfo>:-Os>)
+  set(DC_HOT_SOURCES
+    ${SRC}/Engine/Rendering/Render.cpp
+    ${SRC}/Engine/Models/RenderModel.cpp
+    ${SRC}/Engine/Models/RenderModel_View.cpp
+    ${SRC}/Engine/Models/RenderModel_Mask.cpp
+    ${SRC}/Engine/Graphics/DrawPort_RenderScene.cpp
+    ${SRC}/Engine/Graphics/DrawPort_Particles.cpp
+    ${SRC}/Engine/Graphics/Gfx_OpenGL.cpp
+    ${SRC}/Engine/Graphics/Gfx_wrapper.cpp
+    ${SRC}/Engine/Graphics/ShadowMap.cpp
+    ${SRC}/Engine/Light/LayerMixer.cpp
+    ${SRC}/Engine/Sound/SoundMixer.cpp)
+  foreach(f IN LISTS DC_HOT_SOURCES)
+    if(EXISTS "${f}")
+      set_property(SOURCE "${f}" APPEND PROPERTY COMPILE_OPTIONS -O2)
+    endif()
+  endforeach()
+endif()
 
 add_library(Entities STATIC
   ${GAME_ENTITIES_CPP}
@@ -211,6 +236,9 @@ add_library(Game STATIC
   ${SRC}/GameMP/SessionProperties.cpp
   ${SRC}/GameMP/WEDInterface.cpp)
 add_dependencies(Game ParseEntities)
+if(DC_ENGINE_OS)
+  target_compile_options(Game PRIVATE $<$<CONFIG:Release,RelWithDebInfo>:-Os>)
+endif()
 
 file(GLOB SHADER_SRCS "${SRC}/Shaders/*.cpp")
 add_library(Shaders STATIC ${SHADER_SRCS})
