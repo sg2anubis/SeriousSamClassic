@@ -3419,6 +3419,8 @@ functions:
     if (ulNewButtons&(PLACT_FIRE|PLACT_USE|PLACT_COMPUTER)) {
       if (m_penCamera!=NULL) {
         CEntity *penOnBreak = ((CCamera&)*m_penCamera).m_penOnBreak;
+        CPrintF("SSDC: Fire/Use pressed during cutscene: %s\n",
+          penOnBreak!=NULL ? "skipping" : "this cutscene can't be skipped");
         if (penOnBreak!=NULL) {
           SendToTarget(penOnBreak, EET_TRIGGER, this);
         }
@@ -5871,6 +5873,9 @@ procedures:
       }
       on (ECameraStart eStart) : {
         m_penCamera = eStart.penCamera;
+        CPrintF("SSDC: cutscene camera started at %.1f s (skippable with Fire/Use: %s)\n",
+          _pTimer->CurrentTick(),
+          (m_penCamera!=NULL && ((CCamera&)*m_penCamera).m_penOnBreak!=NULL) ? "yes" : "no");
         // stop player
         if (m_penActionMarker==NULL) {
           SetDesiredTranslation(FLOAT3D(0.0f, 0.0f, 0.0f));
@@ -5881,6 +5886,7 @@ procedures:
         resume;
       }
       on (ECameraStop eCameraStop) : {
+        CPrintF("SSDC: cutscene camera stopped at %.1f s\n", _pTimer->CurrentTick());
         if (m_penCamera==eCameraStop.penCamera) {
           m_penCamera = NULL;
         }

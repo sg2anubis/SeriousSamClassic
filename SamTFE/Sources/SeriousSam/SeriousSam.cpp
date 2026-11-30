@@ -1887,9 +1887,17 @@ static void *DCWatchdogThread(void *pParam)
     // (negative = over, e.g. on a 32 MB console) and the frame rate
     if (++ctSeconds % 10 == 0) {
       long slLeft16 = ((long)0x8d000000L - (long)(unsigned long)mm_sbrk(0)) / 1024;
-      dbgio_printf("SSDC: status: RAM %ld KB left of 16 MB%s, %.1f fps\n",
+      // game speed: how many seconds of game time passed in these 10 s. The
+      // engine stops making game ticks while a frame takes over 0.1 s, so a
+      // slow frame rate turns into slow motion (cutscenes take longer).
+      static TIME tmGameAtReport = -1.0f;
+      TIME tmGame = _pNetwork->ga_sesSessionState.ses_tmLastProcessedTick;
+      double dGameSpeed = (tmGameAtReport >= 0.0f && tmGame >= tmGameAtReport)
+                        ? (double)(tmGame - tmGameAtReport) * 10.0 : -1.0;
+      tmGameAtReport = tmGame;
+      dbgio_printf("SSDC: status: RAM %ld KB left of 16 MB%s, %.1f fps, game speed %.0f%%\n",
                    slLeft16, slLeft16 < 0 ? " - OVER" : "",
-                   (double)(ctFrames - ctFramesAtReport) / 10.0);
+                   (double)(ctFrames - ctFramesAtReport) / 10.0, dGameSpeed);
       ctFramesAtReport = ctFrames;
     }
     if (ctFrames != ctLastFrames) {
