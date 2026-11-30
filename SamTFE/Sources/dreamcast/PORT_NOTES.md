@@ -153,3 +153,37 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Kage.ppt (online), Middleware.ppt (CRI ADX/Sofdec, licensed), VM.ppt
   (VMU basics) - not needed now.
 
+
+## Halo: Combat Evolved Dreamcast port (2026-11-30)
+
+github.com/ZagTheWag-dev/halo-dreamcast - same toolchain as ours (DreamSDK,
+KOS 2.2.2, Flycast + GDEMU). Its own code is **CC0** (public domain), so we
+may copy from it. Notes are in its engine/port/dc/README.md. Useful parts:
+
+- **Sound (engine/port/dc/src/dc_sound.c, tools/n64/sounds_dc.py):** what we
+  planned. Sounds converted at build time to AICA 4-bit ADPCM, mono, 22 kHz;
+  files over 65,535 samples resampled lower to fit one channel. Played on
+  AICA channels 0-31 straight from sound RAM through KOS's driver
+  (AICA_CMD_CHAN start/stop/update). Sound RAM (1.8 MB usable) is an LRU
+  cache: the level's first sounds preloaded, the rest read from the disc by
+  a thread (sector-aligned files, DMA) when first played. Voice stealing:
+  lower priority, quieter, older.
+- **Music:** stereo ADPCM streamed from disc, decoded on the SH-4 into two
+  ring buffers in sound RAM that channels 62/63 loop over (44 KB/s read).
+- **Serial log:** queued and written by a separate thread while the game
+  sleeps. Printing straight to serial cost ~100 ms per stats dump - ours
+  prints directly, which may cause hitches.
+- **Frame pacing:** a vblank handler counts refreshes; each frame gets
+  exactly two (steady 30 fps) instead of Sleep fighting pvr_wait_ready.
+- **Real hardware:** the TA vertex buffer overflowing freezes the picture on
+  a console (Flycast ignores it); they cap each frame's packets. The SH-4
+  also faults on unaligned access; dc_exceptions.c emulates it and logs each
+  place once.
+- **Renderer:** straight PowerVR (no GLdc), one ftrv per vertex, strips,
+  near-plane clipping only for strips that cross it. Their numbers in
+  Flycast: level ~1 ms, models ~2 ms, PVR 7.5-10 ms per frame.
+- **VRAM:** menu pictures VQ-compressed with KOS's pvrtex and streamed into
+  VRAM when first drawn, least recently drawn evicted.
+- **Gameplay:** dead enemies despawned to save CPU on skinned vertices.
+- Heap: ~9 MB left of 16 MB in a Blood Gulch game (their maps are trimmed by
+  the N64 port's converter first).
