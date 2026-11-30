@@ -146,3 +146,40 @@ extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
   }
   return (ssize_t)ctDone;
 }
+
+// ---------------------------------------------------------------------------
+// operator new that says who asked. Without frame pointers a failed "new"
+// only reports "Not enough memory!"; this prints the size and the address of
+// the code that called new (look it up with sh-elf-addr2line), and also
+// reports big blocks like AllocMemory does. Not used with the heap guard,
+// which has its own operator new.
+#ifndef DC_MEMGUARD
+#include <new>
+
+static void *DCNew(size_t size, void *pvCaller)
+{
+  if (size == 0) size = 1;
+  void *p = malloc(size);
+  if (size >= 128*1024 || p == NULL) {
+    dbgio_printf("SSDC: %s: new of %lu KB (%lu bytes) by %08lx\n",
+      p ? "big allocation" : "OUT OF MEMORY",
+      (unsigned long)(size/1024), (unsigned long)size, (unsigned long)pvCaller);
+  }
+  if (p == NULL) {
+    dbgio_printf("*** SSDC: look up the address above with addr2line\n");
+    DCHalt("out of memory in operator new");
+  }
+  return p;
+}
+
+void *operator new(size_t size)   { return DCNew(size, __builtin_return_address(0)); }
+void *operator new[](size_t size) { return DCNew(size, __builtin_return_address(0)); }
+void *operator new(size_t size, const std::nothrow_t &) noexcept   { return DCNew(size, __builtin_return_address(0)); }
+void *operator new[](size_t size, const std::nothrow_t &) noexcept { return DCNew(size, __builtin_return_address(0)); }
+void operator delete(void *p) noexcept   { free(p); }
+void operator delete[](void *p) noexcept { free(p); }
+void operator delete(void *p, size_t) noexcept   { free(p); }
+void operator delete[](void *p, size_t) noexcept { free(p); }
+void operator delete(void *p, const std::nothrow_t &) noexcept   { free(p); }
+void operator delete[](void *p, const std::nothrow_t &) noexcept { free(p); }
+#endif
