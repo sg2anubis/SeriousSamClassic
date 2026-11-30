@@ -345,6 +345,22 @@ static void APIENTRY dc_glDrawElements(GLenum mode, GLsizei count, GLenum type, 
 /* Name -> function table (kept sorted by name for bsearch)                  */
 /* ------------------------------------------------------------------------ */
 typedef struct { const char *name; void *fn; } DCGLEntry;
+// GLdc has no glReadPixels: it asserts and halts the game. The engine reads
+// pixels for two things: lens flare visibility (one depth value per flare)
+// and screenshots / savegame thumbnails. Depth reads come back as "nearest"
+// (0) so flares count as hidden; colour reads leave the caller's buffer as it
+// is (the engine fills it with grey first).
+static void dc_glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h,
+                            GLenum format, GLenum type, GLvoid *pixels)
+{
+  (void)x; (void)y;
+  if (pixels == NULL || w <= 0 || h <= 0) return;
+  if (format == GL_DEPTH_COMPONENT && type == GL_FLOAT) {
+    float *pf = (float *)pixels;
+    for (GLsizei i = 0; i < w * h; i++) pf[i] = 0.0f;
+  }
+}
+
 #define E(n)       { #n, (void *) &n }
 #define S(n, impl) { #n, (void *) &impl }
 
@@ -401,7 +417,7 @@ static const DCGLEntry _aEntries[] = {
   E(glPointSize),
   E(glPolygonMode),
   E(glPolygonOffset),
-  E(glReadPixels),
+  S(glReadPixels, dc_glReadPixels),
   E(glScalef),
   S(glScissor, dc_glScissor),
   E(glShadeModel),
@@ -476,9 +492,34 @@ void DCGuardCheckQuarantine(void);
 void DCHeapCheck(const char *strWhere, unsigned long ulCaller);
 #endif
 
+/* Memory report from the game thread every 10 s while frames are drawn.
+   "in use" is what is really allocated now; "high-water" is how far the heap
+   ever grew (what a 16 MB console must fit); the difference is free space
+   left inside the heap (fragmentation or memory freed after a peak). */
+#include <malloc.h>
+#include <arch/timer.h>
+extern long dc_slShadowCacheBytes;   /* GfxLibrary.cpp */
+extern void *mm_sbrk(unsigned long increment);
+extern int dbgio_printf(const char *fmt, ...);
+static void DCGL_MemoryReport(void)
+{
+  static uint64_t ullNext = 0;
+  uint64_t ullNow = timer_ms_gettime64();
+  if (ullNow < ullNext) return;
+  ullNext = ullNow + 10000;
+  struct mallinfo mi = mallinfo();
+  long slTop = (long)(unsigned long)mm_sbrk(0);
+  long slLeft16 = ((long)0x8d000000L - slTop) / 1024;
+  dbgio_printf("SSDC: memory: in use %d KB, free inside heap %d KB, high-water %ld KB %s 16 MB, lightmap cache %ld KB\n",
+               mi.uordblks / 1024, mi.fordblks / 1024,
+               slLeft16 < 0 ? -slLeft16 : slLeft16, slLeft16 < 0 ? "OVER" : "under",
+               dc_slShadowCacheBytes / 1024);
+}
+
 void DCGL_SwapBuffers(void)
 {
   DCGL_ctFrames++;
+  DCGL_MemoryReport();
 #ifdef DC_MEMGUARD
   DCGuardCheckQuarantine();   /* catch writes to freed memory once per frame */
   DCHeapCheck("before frame swap", DCGL_ctFrames);

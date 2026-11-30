@@ -11,19 +11,18 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   `sh-elf-addr2line -f -C -e build/serioussam.elf <addresses>`
 - DCOPTS.TXT in the data folder holds runtime switches (`nosound`, `nocddma`).
 
-## Where it stands (2026-11-29, evening)
-- Technology Test runs on a 32 MB-modded Dreamcast: in the level, 20-44 fps.
-  Peak RAM was 2816 KB over 16 MB. Couldn't move or fire (no pad bindings).
-- On a stock 16 MB console it runs out while loading the player.
-- Biggest peaks in the 32 MB log: 1365 KB temporary buffers for 512x512
-  textures (FloorWS08, Body.tex) and the player body models (~1 MB).
-- Latest changes, not yet tested:
-  - textures are shrunk while they are read (Texture.cpp, DCReadShrunkFrame_t);
-  - player body models load at low detail (DC_MAX_PLAYER_POLYGONS 200);
-  - engine and game built with -Os, hot files stay -O2 (DC_ENGINE_OS);
-  - Controls/Dreamcast.ctl pad layout (Quake III DC style), triggers are
-    buttons 16 (L) and 17 (R);
-  - 128 KB game stack; "status" line every 10 s with RAM vs 16 MB and fps.
+## Where it stands (2026-11-29, late)
+- 32 MB console, build 71f48ea: Technology Test plays, the pad works
+  (look and fire tested), 12-20 fps. Program image 3774 KB (-Os saved 154 KB).
+- Texture shrink-on-read works (the 341-1365 KB temporary buffers are gone).
+- Player body models only shrank ~100 KB each: 278-310 animation frames x 274
+  vertices stay the same; dropping detail levels didn't remove vertices.
+- RAM went from 2.2 MB over 16 MB at spawn to 5.3 MB over after playing a
+  while: something grows during play. Next build prints
+  "SSDC: memory: in use / free inside heap / high-water / lightmap cache"
+  every 10 s to find out what.
+- Crashed in glReadPixels (GLdc doesn't have it; used by lens flares and
+  screenshots). Now stubbed in DCGLBridge.c, lens flares off in Dreamcast.ini.
 - Hatshepsut (New Game) has not been retried since the model memory fixes.
 
 ## Pad layout (Controls/Dreamcast.ctl)

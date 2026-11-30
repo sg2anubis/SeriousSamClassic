@@ -1737,6 +1737,10 @@ void CGfxLibrary::DestroyWorkCanvas(CDrawPort *pdpOld)
 
 #define SHADOWMAXBYTES (256*256*4*4/3)
 static SLONG slCachedShadowMemory=0, slDynamicShadowMemory=0;
+#ifdef PLATFORM_DREAMCAST
+// lightmap cache size for the Dreamcast memory report (DCGLBridge.c)
+extern "C" { long dc_slShadowCacheBytes = 0; }
+#endif
 static INDEX ctCachedShadows=0, ctFlatShadows=0, ctDynamicShadows=0;
 __extern BOOL _bShadowsUpdated = TRUE;
 
@@ -1774,6 +1778,9 @@ void CGfxLibrary::ReduceShadows(void)
       else          { slCachedShadowMemory  += sizeof(sm.sm_colFlat); ctFlatShadows++;    }
     }}
   }
+#ifdef PLATFORM_DREAMCAST
+  dc_slShadowCacheBytes = slCachedShadowMemory + slDynamicShadowMemory;
+#endif
   // update statistics counters
   _pfGfxProfile.IncrementCounter(CGfxProfile::PCI_CACHEDSHADOWBYTES,  slCachedShadowMemory);
   _pfGfxProfile.IncrementCounter(CGfxProfile::PCI_CACHEDSHADOWS,      ctCachedShadows);
