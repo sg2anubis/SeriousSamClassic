@@ -13,17 +13,20 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
 
 ## Where it stands (2026-11-29)
 - Boots, menus render correctly, sound works.
-- Technology Test loads completely (about 1.2 MB RAM left), then failed just
-  before the first frame asking for 128 MB. Cause: every CTMemoryStream
-  allocated `_ulMaxLenghtOfSavingFile` (128 MB) up front, which only works with
-  virtual memory. Fixed: memory streams start at 4 KB and grow (Stream.cpp,
-  logs `SSDC: memory stream grew to ...` above 128 KB). Needs testing: next
-  step is the first frame of Technology Test.
-- Commit cd39d6c makes operator new print
-  `SSDC: OUT OF MEMORY: new of ... by <address>` for any future bad sizes.
+- Technology Test: memory stream fix (b6f75e9) got it past "starting
+  session"; the session starts and the player is added. It then runs out of
+  RAM for real (42 KB malloc fails) while loading the player's weapons and
+  sounds: about 1.2 MB was free after the level, the knife and Colt models,
+  their textures and the player sounds need more than that.
+- Squeezing RAM: game thread stack 256 -> 128 KB (only ~20 KB used so far),
+  unused code dropped at link time (-ffunction-sections/--gc-sections,
+  option DC_GC_SECTIONS), build/serioussam.map lists symbol sizes. Check the
+  new "program image" size in the log.
 - Hatshepsut (New Game) has not been retried since the model memory fixes.
 
 ## Fixes so far
+- Memory streams allocated 128 MB each up front (fine with virtual memory,
+  fatal on the Dreamcast): they now start at 4 KB and grow (Stream.cpp).
 - GLdc scissor clipping overwrote primitives: scissor skipping plus
   per-primitive draws (DCGLBridge.c).
 - GLdc glBindTexture on an unknown name left the unit NULL: EnsureTextureExists.
@@ -50,7 +53,9 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.
 
 ## Still to do
-- Get the first frame of Technology Test on screen.
+- Get the first frame of Technology Test on screen: find more RAM (biggest
+  globals from serioussam.map; sounds into sound RAM; build-time model and
+  texture conversion, see the DCA3 notes in chat 2026-11-29).
 - Hatshepsut: enemy models (Headman, Eyeman) need to fit in memory.
 - VMU saves (/ram has no directories), OGG music, controller bindings,
   performance, and removing the debug logging eventually.

@@ -55,6 +55,14 @@ add_compile_definitions(
   _MT=1
   $<$<CONFIG:Release,MinSizeRel,RelWithDebInfo>:NDEBUG=1>
 )
+# Put every function and global in its own section so the linker can drop the
+# ones nothing uses (editor, network, Windows-only code...). Saves RAM because
+# the whole program image is loaded into the 16 MB. -DDC_GC_SECTIONS=OFF to
+# turn it off if a build ever misbehaves.
+option(DC_GC_SECTIONS "Drop unused code and data at link time" ON)
+if(DC_GC_SECTIONS)
+  add_compile_options(-ffunction-sections -fdata-sections)
+endif()
 add_compile_options(
   -fms-extensions
   -fno-strict-aliasing
@@ -242,6 +250,11 @@ endif()
 # reference each other, so let the linker rescan them as a group.
 # fs_read is wrapped for the "nocddma" test switch (DCPosix.cpp)
 target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read)
+if(DC_GC_SECTIONS)
+  target_link_options(serioussam PRIVATE -Wl,--gc-sections)
+endif()
+# serioussam.map lists every function and global with its size (in build/)
+target_link_options(serioussam PRIVATE -Wl,-Map=serioussam.map)
 target_link_libraries(serioussam
   -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
   GL m)  # GL = GLdc (install it with kos-ports)
