@@ -107,3 +107,26 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   ~100 KB), so VMU saves will need a much smaller save format.
 - Options should include stereo/mono.
 
+## Katana SDK R9 documentation (Documentation.zip, 2026-11-30)
+32 PDF manuals + 41 training slide sets. Useful for us:
+- Sound (Audio.pps, Sound - Hardware.pps, A64 - Programming.pps, Aud64.pdf,
+  SndTools.pdf): Sega's own model was exactly our plan - short effects
+  (< 64k samples, mono) in banks in sound RAM, ADPCM-compressed (4:1 from
+  16-bit, "for memory savings only"), longer sounds streamed. Tip from the
+  converter docs: low-pass filter at half the sample rate before ADPCM to
+  cut compression noise.
+- Music: GD-DA / Redbook CD audio tracks play from the disc through the sound
+  chip with no main RAM and almost no CPU (Aud64 acCd*, GD_Mastering.pps).
+  KOS has cdrom_cdda_play. Serious Sam's music (1_00_music.gro, currently
+  off) could become CD audio tracks on the disc image.
+- Memory: Shinobi's syMallocStat reports total free AND the largest free
+  block - worth adding the largest block to our memory line to catch
+  fragmentation.
+- Code size: Metrowerks.pps mentions overlay generation (loading rarely used
+  code on demand). The program image is 3.8 MB, so menu-only or editor-only
+  code as overlays is a long-shot idea.
+- Speed, for later (OptTechnique.pps, SH-4OptExmpl.pps, SH-CProgTech.pps):
+  FSRRA (fast 1/sqrt), FSCA (fast sin/cos), FTRV/FIPR (matrix/vector),
+  store queues, cache tips. Profile first.
+- VMU.pdf / vmutalk.pps for saves later.
+
