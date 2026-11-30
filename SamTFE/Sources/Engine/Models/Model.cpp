@@ -1389,6 +1389,45 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   BYTESWAP(md_FramesCt);
 
   // read array of 8-bit or 16-bit compressed vertices
+#ifdef PLATFORM_DREAMCAST
+  // Dreamcast: 16 MB of RAM. Animated models store every vertex for every
+  // frame; at 16 bits per coordinate the bigger enemies take megabytes. Read
+  // them straight into the 8-bit format (half the size), a batch at a time so
+  // the 16-bit array never exists. First-person weapons stay 16-bit: they are
+  // so close to the camera that 8-bit precision makes them visibly wobble.
+  BOOL bDCConvertedTo8Bit = FALSE;
+  if( (md_Flags & MF_COMPRESSED_16BIT) && pFile->PeekID_t()==CChunkID("AV17")
+   && strstr((const char *)pFile->GetDescription(), "Weapons")==NULL
+   && strstr((const char *)pFile->GetDescription(), "WEAPONS")==NULL)
+  {
+    const INDEX ctVtx = md_VerticesCt * md_FramesCt;
+    pFile->ExpectID_t( CChunkID("AV17"));
+    if( pFile->GetSize_t() != (SLONG)(ctVtx*sizeof(struct ModelFrameVertex16))) {
+      ThrowF_t( TRANS("Chunk size not equal as expected size"));
+    }
+    md_FrameVertices8.New( ctVtx);
+    struct ModelFrameVertex16 amfv16[256];
+    for( INDEX iVtx=0; iVtx<ctVtx; ) {
+      const INDEX ct = Min( (INDEX)256, ctVtx-iVtx);
+      pFile->Read_t( amfv16, ct*sizeof(struct ModelFrameVertex16));
+      for( INDEX i=0; i<ct; i++) {
+        const ModelFrameVertex16 &mfv16 = amfv16[i];
+        ModelFrameVertex8 &mfv8 = md_FrameVertices8[iVtx+i];
+        mfv8.mfv_SBPoint(1) = mfv16.mfv_SWPoint(1) >>8;
+        mfv8.mfv_SBPoint(2) = mfv16.mfv_SWPoint(2) >>8;
+        mfv8.mfv_SBPoint(3) = mfv16.mfv_SWPoint(3) >>8;
+        const INDEX iHofs = mfv16.mfv_ubNormH>>1;
+        const INDEX iPofs = mfv16.mfv_ubNormP>>1;
+        mfv8.mfv_NormIndex = aubGouraudConv[iHofs*128+iPofs];
+      }
+      iVtx += ct;
+    }
+    // the stretch is read further down; it gets scaled to match there
+    bDCConvertedTo8Bit = TRUE;
+    md_Flags &= ~MF_COMPRESSED_16BIT;
+  }
+  else
+#endif
   if( md_Flags & MF_COMPRESSED_16BIT)
   {
     md_FrameVertices16.New( md_VerticesCt * md_FramesCt);
@@ -1626,6 +1665,12 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
     md_FrameVertices16.Clear();
     md_Flags &= ~MF_COMPRESSED_16BIT;
   }
+
+#ifdef PLATFORM_DREAMCAST
+  if( bDCConvertedTo8Bit) {
+    md_Stretch *= 256.0f;   // 8-bit coordinates are the 16-bit ones divided by 256
+  }
+#endif
 
   // create compressed vector center that will be used for setting object handle
   md_vCompressedCenter(1) = -md_vCenter(1)/md_Stretch(1);
