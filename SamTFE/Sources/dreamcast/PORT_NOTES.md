@@ -130,3 +130,15 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   store queues, cache tips. Profile first.
 - VMU.pdf / vmutalk.pps for saves later.
 
+## Katana SDK R10 documentation (mostly the same as R9; new bits)
+- 2DCHWOperation00.ppt (PowerVR): VQ textures draw at the same speed as
+  normal textures (512-byte index and code book caches). Performance hints:
+  use punch-through for colour-key (alpha-tested) textures instead of
+  sorted translucency, use mipmaps, use strips, mix polygon sizes, don't clip
+  in X/Y yourself. Relevant once we chase frame rate.
+- GDWorkshop.pps / GD_Mastering.pps: CD audio tracks must each be their own
+  track; the disc layout needs at least one CDDA track anyway.
+- PALmodes.doc: 50 Hz / PAL display modes, for European consoles later.
+- Kage.ppt (online), Middleware.ppt (CRI ADX/Sofdec, licensed), VM.ppt
+  (VMU basics) - not needed now.
+
