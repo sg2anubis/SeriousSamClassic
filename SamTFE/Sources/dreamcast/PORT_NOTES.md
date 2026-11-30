@@ -76,6 +76,15 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Sound RAM (2 MB, nearly empty): play sounds on AICA hardware voices instead
   of mixing in main RAM; 4-bit Yamaha ADPCM is 1/4 of 16-bit. Measure sound
   RAM use in main RAM first.
+  AICA manual (AICA_E.pdf) facts for this:
+  - 64 hardware voices; 16-bit, 8-bit or 4-bit Yamaha ADPCM; forward loops.
+  - Per voice: volume (TL, DISDL), pan (DIPAN, 32 steps), pitch (OCT + FNS,
+    ~1.7 cent steps). ADPCM voices can only be pitched up 1 octave.
+  - LEA/LSA are 16-bit sample counts from the start address: one voice can
+    play at most 65,535 samples (~5.9 s at 11,025 Hz). Longer sounds need
+    splitting/streaming (KOS has an ADPCM long-stream mode, AICA_SM_ADPCM_LS).
+  - The ADPCM encode/decode algorithm is fully documented (tables 1 and 2),
+    so a build-time encoder is simple. Built-in DSP could do reverb later.
 - Small VQ textures (Kamui manual 6.2.4): 64x64 = 1 KB code book + 1 KB index
   = 2 KB vs 8 KB as RGB565; 128x128 normal VQ = 2 KB + 4 KB = 6 KB vs 32 KB.
   Frees video RAM (not main RAM) - would let textures go back to 128 px.
