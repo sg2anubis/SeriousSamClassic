@@ -162,6 +162,7 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Base/Dreamcast/DCEvents.cpp         # controller -> menu key messages
   ${SRC}/Engine/Base/Dreamcast/DCInput.cpp          # controllers as joysticks for gameplay
   ${SRC}/Engine/Base/Dreamcast/DCTimer.cpp
+  ${SRC}/Engine/Base/Dreamcast/DCLog.c            # serial log written by a background thread
   ${SRC}/Engine/Base/Dreamcast/DCPosix.cpp          # access() - missing from KOS
   ${SRC}/Engine/Base/Dreamcast/DCGameAgent.cpp      # no online server browsing
   ${SRC}/Engine/Graphics/Dreamcast/DCOpenGL.cpp     # GL "context" on GLdc

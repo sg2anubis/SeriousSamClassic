@@ -71,6 +71,13 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   - load-progress RAM/VRAM log (ProgressHook.cpp);
   - per-model memory log.
 
+- Serial log written by a background thread (Engine/Base/Dreamcast/DCLog.c):
+  KOS's serial driver busy-waits (~0.09 ms a character), so every log line
+  used to stall the game for milliseconds. Text now goes into a 32 KB ring
+  and a low-priority thread sends it while the game waits. Lines with "***"
+  or an assert switch back to direct writes (crash output never lost); the
+  watchdog's lines go out at once with everything queued before them.
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.

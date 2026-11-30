@@ -1916,8 +1916,11 @@ static void *DCWatchdogThread(void *pParam)
   return NULL;
 }
 
+extern "C" void DCLog_Start(void);
+
 int main(int argc, char **argv)
 {
+  DCLog_Start();   // serial log written in the background (DCLog.c)
   DC_TRACE("main: starting game thread");
   _dc_argc = argc;
   _dc_argv = argv;
