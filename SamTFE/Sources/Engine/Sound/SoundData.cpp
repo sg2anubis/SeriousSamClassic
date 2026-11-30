@@ -95,7 +95,6 @@ CSoundData::~CSoundData()
 
 
 #ifdef PLATFORM_DREAMCAST
-#include <malloc.h>
 // main RAM used by sound samples, for the memory report (DCGLBridge.c)
 extern "C" { long dc_slSoundBytes = 0; }
 #endif
@@ -106,7 +105,7 @@ void CSoundData::ClearBuffer(void)
   // if buffer exist
   if( sd_pswBuffer!=NULL) {
 #ifdef PLATFORM_DREAMCAST
-    dc_slSoundBytes -= (long)malloc_usable_size( sd_pswBuffer);
+    dc_slSoundBytes -= (long)(sd_slBufferSampleSize * sd_wfeFormat.nChannels * 2 + 8);
 #endif
     // release it
     FreeMemory( sd_pswBuffer);
@@ -179,7 +178,7 @@ void CSoundData::Read_t(CTStream *inFile)  // throw char *
       SLONG slBufferSize = CpwiLoad.DetermineBufferSize(sd_wfeFormat);
       sd_pswBuffer = (SWORD*)AllocMemory( slBufferSize+8);
 #ifdef PLATFORM_DREAMCAST
-      dc_slSoundBytes += (long)malloc_usable_size( sd_pswBuffer);
+      dc_slSoundBytes += (long)(sd_slBufferSampleSize * sd_wfeFormat.nChannels * 2 + 8);
 #endif
       // load data into buffer
       CpwiLoad.LoadData_t( inFile, sd_pswBuffer, sd_wfeFormat);
