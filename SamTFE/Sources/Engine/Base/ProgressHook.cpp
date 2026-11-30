@@ -54,8 +54,11 @@ static void DCLogProgress(FLOAT fCompleted)
   unsigned long ulTop = (unsigned long)mm_sbrk(0);
   int iVramFree, iVramUsed;
   DCGL_TextureMemoryKB(&iVramFree, &iVramUsed);
-  dbgio_printf("SSDC: loading '%s' %d%%  (RAM: %lu KB left; video RAM for textures: %d KB used, %d KB left)\n",
-    acLast, (int)(fCompleted*100.0f), (0x8d000000UL-ulTop)/1024, iVramUsed, iVramFree);
+  // measured against 16 MB even on a 32 MB console: a negative number is how
+  // far over a stock Dreamcast the game is
+  long slLeft16 = ((long)0x8d000000L - (long)ulTop) / 1024;
+  dbgio_printf("SSDC: loading '%s' %d%%  (RAM: %ld KB left of 16 MB%s; video RAM for textures: %d KB used, %d KB left)\n",
+    acLast, (int)(fCompleted*100.0f), slLeft16, slLeft16 < 0 ? " - OVER" : "", iVramUsed, iVramFree);
 }
 #endif
 

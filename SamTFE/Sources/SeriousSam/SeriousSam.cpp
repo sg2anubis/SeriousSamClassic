@@ -1871,14 +1871,27 @@ static void *DCGameThread(void *pParam)
 extern "C" volatile unsigned int DCGL_ctFrames;
 static kthread_t *_dc_pthdGame = NULL;
 
+extern "C" void *mm_sbrk(unsigned long increment);
+
 static void *DCWatchdogThread(void *pParam)
 {
   unsigned int ctLastFrames = DCGL_ctFrames;
+  unsigned int ctFramesAtReport = ctLastFrames;
   int ctStillSeconds = 0;
+  int ctSeconds = 0;
   for (;;) {
     thd_sleep(1000);
     unsigned int ctFrames = DCGL_ctFrames;
     if (ctFrames == 0) continue;  // still starting up: loading draws no frames
+    // every 10 s while frames are coming: RAM against a stock 16 MB console
+    // (negative = over, e.g. on a 32 MB console) and the frame rate
+    if (++ctSeconds % 10 == 0) {
+      long slLeft16 = ((long)0x8d000000L - (long)(unsigned long)mm_sbrk(0)) / 1024;
+      dbgio_printf("SSDC: status: RAM %ld KB left of 16 MB%s, %.1f fps\n",
+                   slLeft16, slLeft16 < 0 ? " - OVER" : "",
+                   (double)(ctFrames - ctFramesAtReport) / 10.0);
+      ctFramesAtReport = ctFrames;
+    }
     if (ctFrames != ctLastFrames) {
       ctLastFrames = ctFrames;
       ctStillSeconds = 0;
