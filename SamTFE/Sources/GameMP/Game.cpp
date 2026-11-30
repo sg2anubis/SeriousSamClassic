@@ -1984,6 +1984,11 @@ void LoadControls(CControls &ctrl, INDEX i)
   try {
     CTFileName fnm;
     fnm.PrintF("Controls\\Controls%d.ctl", i);
+#ifdef PLATFORM_DREAMCAST
+    // the PC control files only bind keyboard and mouse; until saved controls
+    // persist (VMU), every player starts with the Dreamcast pad layout
+    fnm = CTString("Controls\\Dreamcast.ctl");
+#endif
     ctrl.Load_t(fnm);
   } catch (const char *strError) {
     (void) strError; 

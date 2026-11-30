@@ -38,6 +38,9 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 // models whose most detailed version has more polygons than this load
 // their next simpler version instead (see Read_t)
 #define DC_MAX_MODEL_POLYGONS 600
+// the player's own body (Models/Player/...): in first person only the hands and
+// weapon are drawn, so a low-detail body is enough; it was ~1 MB at full detail
+#define DC_MAX_PLAYER_POLYGONS 200
 #endif
 
 template class CStaticArray<MappingSurface>;
@@ -1543,6 +1546,11 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   const BOOL bDCMayDropMips =
        strstr((const char *)pFile->GetDescription(), "Weapons")==NULL
     && strstr((const char *)pFile->GetDescription(), "WEAPONS")==NULL;
+  const char *strDCFile = (const char *)pFile->GetDescription();
+  const INDEX ctDCMaxPolygons =
+      (strstr(strDCFile, "Models/Player/")!=NULL || strstr(strDCFile, "MODELS/PLAYER/")!=NULL
+    || strstr(strDCFile, "Models\\Player\\")!=NULL)
+      ? DC_MAX_PLAYER_POLYGONS : DC_MAX_MODEL_POLYGONS;
 #endif
   // force set mdl_bFineQuality TRUE because otherwise weapon models can break.
   mdl_bFineQuality = TRUE;
@@ -1561,7 +1569,7 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
       ModelMipInfo &mmi = md_MipInfos[i-ctMipsRejected-ctDCMipsDropped];
       mmi.Read_t( pFile, bHasPolygonalPatches, bHasPolygonsPerSurface, bHasDiffuseColor);
       if( bDCMayDropMips && ctDCMipsDropped==i && i<md_MipCt-1
-       && mmi.mmpi_Polygons.Count() > DC_MAX_MODEL_POLYGONS) {
+       && mmi.mmpi_Polygons.Count() > ctDCMaxPolygons) {
         ctDCDroppedPolygons += mmi.mmpi_Polygons.Count();
         mmi.Clear();
         ctDCMipsDropped++;

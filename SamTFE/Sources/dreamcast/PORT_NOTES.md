@@ -11,18 +11,26 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   `sh-elf-addr2line -f -C -e build/serioussam.elf <addresses>`
 - DCOPTS.TXT in the data folder holds runtime switches (`nosound`, `nocddma`).
 
-## Where it stands (2026-11-29)
-- Boots, menus render correctly, sound works.
-- Technology Test: memory stream fix (b6f75e9) got it past "starting
-  session"; the session starts and the player is added. It then runs out of
-  RAM for real (42 KB malloc fails) while loading the player's weapons and
-  sounds: about 1.2 MB was free after the level, the knife and Colt models,
-  their textures and the player sounds need more than that.
-- Squeezing RAM: game thread stack 256 -> 128 KB (only ~20 KB used so far),
-  unused code dropped at link time (-ffunction-sections/--gc-sections,
-  option DC_GC_SECTIONS), build/serioussam.map lists symbol sizes. Check the
-  new "program image" size in the log.
+## Where it stands (2026-11-29, evening)
+- Technology Test runs on a 32 MB-modded Dreamcast: in the level, 20-44 fps.
+  Peak RAM was 2816 KB over 16 MB. Couldn't move or fire (no pad bindings).
+- On a stock 16 MB console it runs out while loading the player.
+- Biggest peaks in the 32 MB log: 1365 KB temporary buffers for 512x512
+  textures (FloorWS08, Body.tex) and the player body models (~1 MB).
+- Latest changes, not yet tested:
+  - textures are shrunk while they are read (Texture.cpp, DCReadShrunkFrame_t);
+  - player body models load at low detail (DC_MAX_PLAYER_POLYGONS 200);
+  - engine and game built with -Os, hot files stay -O2 (DC_ENGINE_OS);
+  - Controls/Dreamcast.ctl pad layout (Quake III DC style), triggers are
+    buttons 16 (L) and 17 (R);
+  - 128 KB game stack; "status" line every 10 s with RAM vs 16 MB and fps.
 - Hatshepsut (New Game) has not been retried since the model memory fixes.
+
+## Pad layout (Controls/Dreamcast.ctl)
+Stick: turn and look. Y forward, A back, X strafe left, B strafe right.
+R trigger fire, L trigger jump. D-pad up/down next/previous weapon,
+left duck, right use. Engine button names start at 0: A=0 B=1 X=2 Y=3
+Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 
 ## Fixes so far
 - Memory streams allocated 128 MB each up front (fine with virtual memory,

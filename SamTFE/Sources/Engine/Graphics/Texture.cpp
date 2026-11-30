@@ -668,6 +668,49 @@ static BOOL IsGray( ULONG *pulMipmap, INDEX pixMipSize)
 
 
 
+#ifdef PLATFORM_DREAMCAST
+// Dreamcast: textures are clamped to small sizes (Scripts/GLSettings/Dreamcast.ini),
+// but the engine used to read the full 512x512 picture first (1.3 MB as 32-bit
+// with mipmaps) and only then throw the big mip levels away. That temporary
+// copy is what pushed RAM over 16 MB. Instead, read the picture a strip of
+// rows at a time and box-average it straight down to the size that will be
+// kept. Same result as making mipmaps and dropping the top ones.
+static void DCReadShrunkFrame_t( CTStream *inFile, ULONG *pulDst, PIX pixW, PIX pixH,
+                                 INDEX ctSkip, BOOL bAlpha)
+{
+  const INDEX ctBlock = 1<<ctSkip;
+  const PIX pixDstW = pixW>>ctSkip;
+  const PIX pixDstH = pixH>>ctSkip;
+  const INDEX ctBpp = bAlpha ? 4 : 3;
+  const SLONG slStrip = pixW*ctBlock*ctBpp;
+  UBYTE *pubStrip = (UBYTE*)AllocMemory( slStrip);
+  const ULONG ulCount = ctBlock*ctBlock;
+  for( PIX pixRow=0; pixRow<pixDstH; pixRow++) {
+    inFile->Read_t( pubStrip, slStrip);
+    for( PIX pixCol=0; pixCol<pixDstW; pixCol++) {
+      ULONG aulSum[4] = {0,0,0,0};
+      for( INDEX iY=0; iY<ctBlock; iY++) {
+        const UBYTE *pub = pubStrip + (iY*pixW + pixCol*ctBlock)*ctBpp;
+        for( INDEX iX=0; iX<ctBlock; iX++, pub+=ctBpp) {
+          for( INDEX iC=0; iC<ctBpp; iC++) aulSum[iC] += pub[iC];
+        }
+      }
+      UBYTE *pubOut = (UBYTE*)(pulDst + pixRow*pixDstW + pixCol);
+      if( bAlpha) {
+        // stored the way it is on disk (the normal path reads it straight in)
+        for( INDEX iC=0; iC<4; iC++) pubOut[iC] = (UBYTE)((aulSum[iC]+ulCount/2)/ulCount);
+      } else {
+        // same packing as AddAlphaChannel()
+        pulDst[pixRow*pixDstW + pixCol] = ByteSwap( RGBAToColor(
+          (UBYTE)((aulSum[0]+ulCount/2)/ulCount), (UBYTE)((aulSum[1]+ulCount/2)/ulCount),
+          (UBYTE)((aulSum[2]+ulCount/2)/ulCount), 255));
+      }
+    }
+  }
+  FreeMemory( pubStrip);
+}
+#endif
+
 // reads 32/24-bit texture from file and eventually converts it to 8-bit pixel format
 void CTextureData::Read_t( CTStream *inFile)
 {
@@ -696,6 +739,7 @@ void CTextureData::Read_t( CTStream *inFile)
   BOOL bResetEffectBuffers = FALSE;
   BOOL bFramesLoaded = FALSE;
   BOOL bAlphaChannel = FALSE;
+  BOOL bDCShrunk = FALSE;  // Dreamcast: big mip levels were never loaded
   // loop trough file and react according to chunk ID
   do
   {
@@ -743,6 +787,34 @@ void CTextureData::Read_t( CTStream *inFile)
         inFile->Seek_t( slSkipSize*td_ctFrames, CTStream::SD_CUR);
         continue;
       }
+#ifdef PLATFORM_DREAMCAST
+      // shrink while reading if the big mips would be dropped anyway
+      // (same rule as RemoveOversizedMipmaps below)
+      if( iVersion==4 && !_bExport) {
+        PIX pixClampAreaSize = (td_ctFrames>1) ? TS.ts_pixAnimSize : TS.ts_pixNormSize;
+        if( td_ulFlags & TEX_CONSTANT) pixClampAreaSize = 4096*4096;
+        const PIX pixW = GetPixWidth();
+        const PIX pixH = GetPixHeight();
+        INDEX ctSkip = ClampTextureSize( pixClampAreaSize, _pGfx->gl_pixMaxTextureDimension, pixW, pixH);
+        const INDEX ctMips = GetNoOfMipmaps( pixW, pixH);
+        while( ctSkip>0 && ctMips<=ctSkip) ctSkip--;
+        if( ctSkip>0) {
+          const PIX pixDstW = pixW>>ctSkip;
+          const PIX pixDstH = pixH>>ctSkip;
+          td_slFrameSize = GetMipmapOffset( 15, pixDstW, pixDstH) *BYTES_PER_TEXEL;
+          td_pulFrames = (ULONG*)AllocMemory( td_slFrameSize * td_ctFrames);
+          for( INDEX iFr=0; iFr<td_ctFrames; iFr++) {
+            DCReadShrunkFrame_t( inFile, td_pulFrames + iFr*td_slFrameSize/BYTES_PER_TEXEL,
+                                 pixW, pixH, ctSkip, bAlphaChannel);
+          }
+          td_iFirstMipLevel += ctSkip;
+          td_ctFineMipLevels = ClampDn( (INDEX)(td_ctFineMipLevels-ctSkip), (INDEX)1);
+          bDCShrunk = TRUE;
+          bFramesLoaded = TRUE;
+          continue;
+        }
+      }
+#endif
       // calculate texture size for corresponding texture format and allocate memory
       SLONG slTexSize = td_slFrameSize * td_ctFrames;
       td_pulFrames = (ULONG*)AllocMemory( slTexSize);
@@ -941,6 +1013,8 @@ void CTextureData::Read_t( CTStream *inFile)
 
   // remove mipmaps from texture that are not needed and update texture size
   if( !_bExport) RemoveOversizedMipmaps(this);
+  // RemoveOversizedMipmaps found nothing left to drop and cleared the flag
+  if( bDCShrunk) td_ulFlags |= TEX_DISPOSED;
 
   // do some additional mipmap adjustments if needed
   pixWidth  = GetPixWidth();

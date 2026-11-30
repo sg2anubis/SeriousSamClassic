@@ -8,7 +8,9 @@ the Free Software Foundation. */
 // Each Dreamcast controller is exposed to the engine as a joystick:
 //   Axis X / Axis Y  = analog stick
 //   Axis Z / Axis R  = left / right analog triggers (0..1)
-//   Button 1..16     = the KOS button bits (see table below)
+//   Button 0..15     = the KOS button bits (see table below; names start at 0:
+//                      A=0 B=1 X=2 Y=3 Start=4 Up=5 Down=6 Left=7 Right=8)
+//   Button 16 / 17   = left / right trigger pressed (digital)
 // so player controls can be bound with the normal Controls menu / .ctl files
 // ("Joy 1 Axis X", "Joy 1 Button 3"...).
 //
@@ -207,6 +209,8 @@ static const uint32_t _aulPadButtons[] = {
   CONT_DPAD2_UP, CONT_DPAD2_DOWN, CONT_DPAD2_LEFT, CONT_DPAD2_RIGHT,
 };
 static const INDEX _ctPadButtons = sizeof(_aulPadButtons) / sizeof(_aulPadButtons[0]);
+// analog triggers as digital buttons (after the 16 above)
+enum { DCBUTTON_LTRIG = 16, DCBUTTON_RTRIG = 17 };
 
 // axis order inside one joystick's block of MAX_AXES_PER_JOYSTICK
 enum { DCAXIS_STICK_X = 0, DCAXIS_STICK_Y, DCAXIS_LTRIG, DCAXIS_RTRIG, DCAXIS_COUNT };
@@ -361,6 +365,10 @@ BOOL CInput::ScanJoystick(INDEX iJoy, BOOL bPreScan)
       inp_ubButtonsBuffer[iButtonTotal + iButton] =
         (pstate->buttons & _aulPadButtons[iButton]) ? 128 : 0;
     }
+    // analog triggers also work as buttons (pressed past about a quarter),
+    // so they can be bound to Fire/Jump: "Joy N Button 16" = L, 17 = R
+    inp_ubButtonsBuffer[iButtonTotal + DCBUTTON_LTRIG] = (pstate->ltrig > 64) ? 128 : 0;
+    inp_ubButtonsBuffer[iButtonTotal + DCBUTTON_RTRIG] = (pstate->rtrig > 64) ? 128 : 0;
   }
   return TRUE;
 }
