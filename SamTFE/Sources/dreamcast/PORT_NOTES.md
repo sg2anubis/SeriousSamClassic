@@ -71,3 +71,19 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Hatshepsut: enemy models (Headman, Eyeman) need to fit in memory.
 - VMU saves (/ram has no directories), OGG music, controller bindings,
   performance, and removing the debug logging eventually.
+
+## Memory ideas (from DCA3 and the Kamui manual, 2026-11-30)
+- Sound RAM (2 MB, nearly empty): play sounds on AICA hardware voices instead
+  of mixing in main RAM; 4-bit Yamaha ADPCM is 1/4 of 16-bit. Measure sound
+  RAM use in main RAM first.
+- Small VQ textures (Kamui manual 6.2.4): 64x64 = 1 KB code book + 1 KB index
+  = 2 KB vs 8 KB as RGB565; 128x128 normal VQ = 2 KB + 4 KB = 6 KB vs 32 KB.
+  Frees video RAM (not main RAM) - would let textures go back to 128 px.
+  Lightmaps can't be VQ (rewritten at run time). Needs build-time conversion.
+- Palette textures: only one shared 1024-entry palette for everything, so
+  not practical for Serious Sam's textures.
+- Vertex lists for the graphics chip live in main RAM (GLdc grows them as
+  scenes get busier) - a candidate for the RAM growth during play.
+- Animated models: store frames as differences, unpack only the frames being
+  drawn (Player/Body ~350 KB each).
+
