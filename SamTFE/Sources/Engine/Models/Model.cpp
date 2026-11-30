@@ -32,6 +32,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Templates/Stock_CModelData.h>
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_printf(const char *fmt, ...);
+#define dc_model_printf dbgio_printf
+#endif
+
 template class CStaticArray<MappingSurface>;
 template class CStaticArray<ModelPolygon>;
 template class CStaticArray<ModelPolygonVertex>;
@@ -1804,6 +1809,15 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   // precalculate rendering data
   extern void PrepareModelForRendering(CModelData &md);
   PrepareModelForRendering(*this);
+
+#ifdef PLATFORM_DREAMCAST
+  // what each model costs, to find out where the memory goes
+  dc_model_printf("SSDC: model %s: %ld KB (%d frames x %d vertices, %d mips, vertices %s)\n",
+    (const char *)pFile->GetDescription(), (long)(GetUsedMemory()/1024),
+    (int)md_FramesCt, (int)md_VerticesCt, (int)md_MipCt,
+    bDCConvertedTo8Bit ? "made 8-bit" :
+      ((md_Flags & MF_COMPRESSED_16BIT) ? "16-bit (kept)" : "8-bit already"));
+#endif
 }
 
 

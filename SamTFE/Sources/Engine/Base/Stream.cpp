@@ -910,6 +910,10 @@ CTFileStream::CTFileStream(void)
   fstrm_iZipHandle = -1;
   fstrm_iZipLocation = 0;
   fstrm_pubZipBuffer = NULL;
+#ifdef PLATFORM_DREAMCAST
+  fstrm_slWindowStart = -1;
+  fstrm_slWindowLen = 0;
+#endif
 }
 
 /*
@@ -929,6 +933,7 @@ CTFileStream::~CTFileStream(void)
 // throws char *
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dbgio_printf(const char *fmt, ...);
+#define DC_ZIP_WINDOW (32*1024)
 #endif
 
 void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=OM_READ*/)
@@ -969,8 +974,23 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
                      (long)(fstrm_slZipSize/1024));
       }
 #endif
-      fstrm_pubZipBuffer = new UBYTE[fstrm_slZipSize];
-      UNZIPReadBlock_t(fstrm_iZipHandle, fstrm_pubZipBuffer, 0, fstrm_slZipSize);
+#ifdef PLATFORM_DREAMCAST
+      // Unpacking a big file whole means its full size in RAM on top of
+      // whatever is built from it (a 545 KB model needs 545 KB of buffer
+      // just to be read). Read big files through a 32 KB window instead;
+      // the unzipper can start at any offset.
+      fstrm_slWindowStart = -1;
+      fstrm_slWindowLen = 0;
+      if (fstrm_slZipSize > DC_ZIP_WINDOW) {
+        fstrm_pubZipBuffer = new UBYTE[DC_ZIP_WINDOW];
+        fstrm_slWindowStart = 0;
+        fstrm_slWindowLen = 0;   // empty, filled on the first read
+      } else
+#endif
+      {
+        fstrm_pubZipBuffer = new UBYTE[fstrm_slZipSize];
+        UNZIPReadBlock_t(fstrm_iZipHandle, fstrm_pubZipBuffer, 0, fstrm_slZipSize);
+      }
     // if it is a physical file
     } else if (iFile==EFP_FILE) {
       // open file in read only mode
@@ -1112,6 +1132,34 @@ ULONG CTFileStream::GetStreamCRC32_t(void)
 void CTFileStream::Read_t(void *pvBuffer, SLONG slSize)
 {
   if(fstrm_iZipHandle != -1) {
+#ifdef PLATFORM_DREAMCAST
+    if (fstrm_slWindowStart >= 0) {
+      UBYTE *pubDst = (UBYTE *)pvBuffer;
+      if ((SLONG)fstrm_iZipLocation + slSize > fstrm_slZipSize) {
+        ThrowF_t(TRANS("EOF reached, file %s"), (const char *) strm_strStreamDescription);
+      }
+      while (slSize > 0) {
+        SLONG slOffset = (SLONG)fstrm_iZipLocation - fstrm_slWindowStart;
+        if (slOffset >= 0 && slOffset < fstrm_slWindowLen) {
+          // inside the window
+          SLONG slPart = Min((SLONG)slSize, (SLONG)(fstrm_slWindowLen - slOffset));
+          memcpy(pubDst, fstrm_pubZipBuffer + slOffset, slPart);
+          pubDst += slPart; slSize -= slPart; fstrm_iZipLocation += slPart;
+        } else if (slSize >= DC_ZIP_WINDOW) {
+          // big read: straight into the caller's buffer
+          UNZIPReadBlock_t(fstrm_iZipHandle, pubDst, fstrm_iZipLocation, slSize);
+          fstrm_iZipLocation += slSize;
+          return;
+        } else {
+          // move the window here
+          fstrm_slWindowStart = (SLONG)fstrm_iZipLocation;
+          fstrm_slWindowLen = Min((SLONG)DC_ZIP_WINDOW, (SLONG)(fstrm_slZipSize - (SLONG)fstrm_iZipLocation));
+          UNZIPReadBlock_t(fstrm_iZipHandle, fstrm_pubZipBuffer, fstrm_slWindowStart, fstrm_slWindowLen);
+        }
+      }
+      return;
+    }
+#endif
     memcpy(pvBuffer, fstrm_pubZipBuffer + fstrm_iZipLocation, slSize);
     fstrm_iZipLocation += slSize;
     return;
