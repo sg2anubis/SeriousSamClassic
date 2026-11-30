@@ -18,6 +18,8 @@
 #include <GL/glext.h>
 #include <GL/glkos.h>
 
+extern int dbgio_printf(const char *fmt, ...);
+
 /* ------------------------------------------------------------------------ */
 /* Texture bookkeeping for glGetTexLevelParameteriv (not in GLdc).           */
 /* The engine asks for level-0 size/format of the bound texture to account   */
@@ -62,6 +64,40 @@ static DCTexInfo *FindTexInfo(GLuint name, int bCreate)
    So create the texture object first: glGenTextures always hands out the
    lowest free name, so generate names until we get the one wanted, then give
    back the extras. */
+/* GLdc has a fixed table of texture names (MAX_TEXTURE_COUNT in its
+   config.h: 1088, name 0 reserved) and asserts when it runs out. Serious
+   Engine takes a name per texture, per animation frame and per lightmap in
+   the cache, so a big level can use them all up. Count the names alive here,
+   refuse new ones near the end (a texture without a name draws plain, which
+   beats a crash), and let the lightmap cache give names back first
+   (ShadowMap.cpp asks DCGL_TextureNamesLow()). */
+#define DCGL_MAX_TEXTURE_NAMES 1087
+#define DCGL_TEXTURE_NAMES_SPARE 8
+int DCGL_ctLiveTextures = 0;
+static int _ctRefusedTextures = 0;
+
+int DCGL_TextureNamesLow(void)
+{
+  return DCGL_ctLiveTextures > DCGL_MAX_TEXTURE_NAMES - 96;
+}
+
+static void APIENTRY dc_glGenTextures(GLsizei n, GLuint *textures)
+{
+  GLsizei i;
+  for (i = 0; i < n; i++) {
+    if (DCGL_ctLiveTextures >= DCGL_MAX_TEXTURE_NAMES - DCGL_TEXTURE_NAMES_SPARE) {
+      if (_ctRefusedTextures++ == 0) {
+        dbgio_printf("SSDC: out of GL texture names (%d in use) - new textures will draw plain\n",
+                     DCGL_ctLiveTextures);
+      }
+      textures[i] = 0;
+      continue;
+    }
+    glGenTextures(1, &textures[i]);
+    DCGL_ctLiveTextures++;
+  }
+}
+
 static void EnsureTextureExists(GLuint texture)
 {
   static GLuint aTemp[1024];
@@ -70,7 +106,7 @@ static void EnsureTextureExists(GLuint texture)
   for (;;) {
     GLuint id = 0;
     glGenTextures(1, &id);
-    if (id == texture) break;
+    if (id == texture) { DCGL_ctLiveTextures++; break; }
     if (id == 0 || id > texture || ctTemp == 1024) {
       /* can't get there (shouldn't happen); give up without binding garbage */
       if (id != 0) glDeleteTextures(1, &id);
@@ -204,6 +240,7 @@ static void APIENTRY dc_glDeleteTextures(GLsizei n, const GLuint *textures)
 {
   int i;
   for (i = 0; i < n; i++) {
+    if (textures[i] != 0 && glIsTexture(textures[i])) DCGL_ctLiveTextures--;
     DCTexInfo *pti = FindTexInfo(textures[i], 0);
     if (pti != NULL) {
       *pti = _atiTextures[--_ctTextures];  /* swap-remove */
@@ -398,7 +435,7 @@ static const DCGLEntry _aEntries[] = {
   E(glFinish),
   E(glFrontFace),
   E(glFrustum),
-  E(glGenTextures),
+  S(glGenTextures, dc_glGenTextures),
   E(glGetError),
   E(glGetFloatv),
   E(glGetIntegerv),
@@ -511,10 +548,12 @@ static void DCGL_MemoryReport(void)
   struct mallinfo mi = mallinfo();
   long slTop = (long)(unsigned long)mm_sbrk(0);
   long slLeft16 = ((long)0x8d000000L - slTop) / 1024;
-  dbgio_printf("SSDC: memory: in use %d KB, free inside heap %d KB, high-water %ld KB %s 16 MB, lightmap cache %ld KB, sounds %ld KB\n",
+  dbgio_printf("SSDC: memory: in use %d KB, free inside heap %d KB, high-water %ld KB %s 16 MB, lightmap cache %ld KB, sounds %ld KB, GL textures %d of %d%s\n",
                mi.uordblks / 1024, mi.fordblks / 1024,
                slLeft16 < 0 ? -slLeft16 : slLeft16, slLeft16 < 0 ? "OVER" : "under",
-               dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024);
+               dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024,
+               DCGL_ctLiveTextures, DCGL_MAX_TEXTURE_NAMES,
+               _ctRefusedTextures > 0 ? " - RAN OUT" : "");
 }
 
 void DCGL_SwapBuffers(void)

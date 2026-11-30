@@ -1402,7 +1402,11 @@ void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE
     }
     // generate probe texture (if needed)
     ASSERT( td_ulProbeObject==NONE);
+#if !defined(PLATFORM_DREAMCAST)
     if( td_ptegEffect==NULL && pixTextureSize>16*16) gfxGenerateTexture( td_ulProbeObject);
+#endif
+    // (Dreamcast: no probe textures - probing is off, gfx_tmProbeDecay=0, and
+    // each probe would take one of GLdc's 1087 texture names for nothing)
     // must do initial uploading
     bNeedUpload = TRUE;
     bNoDiscard  = FALSE;

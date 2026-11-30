@@ -78,6 +78,16 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   or an assert switch back to direct writes (crash output never lost); the
   watchdog's lines go out at once with everything queued before them.
 
+- GLdc has a fixed table of 1087 texture names (MAX_TEXTURE_COUNT 1088 in
+  its config.h) and asserts in glGenTextures when they run out ("txr" at
+  texture.c:781). Hatshepsut hit it right after the intro cutscene. Serious
+  Engine takes a name per texture, per animation frame, per probe texture and
+  per cached lightmap. Now: no probe textures on Dreamcast; the bridge counts
+  live names (memory line: "GL textures N of 1087"); when fewer than 96 are
+  left, the oldest cached lightmaps give theirs back; and near the very end
+  new names are refused (the texture draws plain) instead of crashing. The
+  real fix for big levels is building libGL with a bigger MAX_TEXTURE_COUNT.
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.

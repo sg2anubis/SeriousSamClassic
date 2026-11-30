@@ -25,6 +25,36 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Graphics/Color.h>
 #include <Engine/Graphics/Texture.h>
 #include <Engine/Graphics/GfxProfile.h>
+
+#if defined(PLATFORM_DREAMCAST)
+extern "C" int DCGL_TextureNamesLow(void);
+// GLdc has only 1087 texture names and Serious Engine keeps one per cached
+// lightmap. When they run low, give back the names of the lightmaps drawn
+// longest ago (the cache list is oldest first), as the cache would when it
+// grows too big. They are rebuilt if they come into view again.
+static void DCFreeTextureNames(CShadowMap *psmKeep)
+{
+  if (!DCGL_TextureNamesLow()) return;
+  INDEX ctFreed = 0;
+  // first those not drawn in this frame (their polygons may still be queued
+  // for the PowerVR), then, if that isn't enough, any but this one
+  for (INDEX iPass = 0; iPass < 2 && ctFreed < 64 && DCGL_TextureNamesLow(); iPass++) {
+    FORDELETELIST( CShadowMap, sm_lnInGfx, _pGfx->gl_lhCachedShadows, itsm) {
+      CShadowMap &sm = *itsm;
+      if (&sm == psmKeep || sm.sm_ulObject == NONE) continue;
+      if (iPass == 0 && sm.sm_iRenderFrame == _pGfx->gl_iFrameNumber) continue;
+      sm.Uncache();
+      ctFreed++;
+      if (ctFreed >= 64 || !DCGL_TextureNamesLow()) break;
+    }
+  }
+  static INDEX ctReports = 0;
+  if (ctReports < 5) {
+    ctReports++;
+    CPrintF("SSDC: GL texture names low - gave back %d lightmaps' names\n", ctFreed);
+  }
+}
+#endif
 #include <Engine/Brushes/Brush.h>
 
 #include <Engine/Base/Statistics_Internal.h>
@@ -572,6 +602,9 @@ void CShadowMap::SetAsCurrent(void)
   { 
     // generate bind number(s) if needed
     if( sm_ulObject==NONE) {
+#if defined(PLATFORM_DREAMCAST)
+      DCFreeTextureNames(this);
+#endif
       gfxGenerateTexture( sm_ulObject); 
       sm_pixUploadWidth = sm_pixUploadHeight = 0;
       sm_ulInternalFormat = NONE;
