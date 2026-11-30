@@ -96,3 +96,14 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Animated models: store frames as differences, unpack only the frames being
   drawn (Player/Body ~350 KB each).
 
+## Sega Software Creation Standards (scstandards.pdf) - rules worth following
+- A = accept, B = cancel in menus; Start = pause in game ("Required").
+  So in game B must not open the menu (DCEvents.cpp maps B to Escape).
+- Soft reset: hold A+B+X+Y, press Start -> Dreamcast menu. Done (DCEvents.cpp).
+- Disc lid open: allow soft reset; failed disc reads should show a message,
+  not crash.
+- VMU saves: one file, name only A-Z 0-9 _ . , allocate the largest size up
+  front. Serious Engine saves the whole world state (far bigger than a VMU's
+  ~100 KB), so VMU saves will need a much smaller save format.
+- Options should include stereo/mono.
+

@@ -13,6 +13,7 @@ the Free Software Foundation. */
 #include <string.h>
 #include <dc/maple.h>
 #include <dc/maple/controller.h>
+#include <arch/arch.h>
 
 #include <Engine/Base/Types.h>
 #include <Engine/Base/Assert.h>
@@ -69,6 +70,13 @@ static void PollController(void)
   } else {
     cont_state_t *pstate = (cont_state_t *) maple_dev_status(pdev);
     _ulCurButtons = (pstate != NULL) ? pstate->buttons : 0;
+  }
+
+  // Sega's standard soft reset: hold A+B+X+Y and press Start -> back to the
+  // Dreamcast menu (Software Creation Standards 4.1.2, "Required")
+  const uint32_t ulReset = CONT_A | CONT_B | CONT_X | CONT_Y | CONT_START;
+  if ((_ulCurButtons & ulReset) == ulReset && (_ulPrevButtons & ulReset) != ulReset) {
+    arch_menu();
   }
 
   const uint32_t ulChanged = _ulCurButtons ^ _ulPrevButtons;
