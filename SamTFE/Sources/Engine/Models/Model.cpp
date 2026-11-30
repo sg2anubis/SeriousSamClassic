@@ -35,6 +35,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dbgio_printf(const char *fmt, ...);
 #define dc_model_printf dbgio_printf
+// models whose most detailed version has more polygons than this load
+// their next simpler version instead (see Read_t)
+#define DC_MAX_MODEL_POLYGONS 600
 #endif
 
 template class CStaticArray<MappingSurface>;
@@ -1534,6 +1537,13 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
 
   // Read all model mip infos
   INDEX ctMipsRejected=0;
+#ifdef PLATFORM_DREAMCAST
+  INDEX ctDCMipsDropped = 0;
+  INDEX ctDCDroppedPolygons = 0;
+  const BOOL bDCMayDropMips =
+       strstr((const char *)pFile->GetDescription(), "Weapons")==NULL
+    && strstr((const char *)pFile->GetDescription(), "WEAPONS")==NULL;
+#endif
   // force set mdl_bFineQuality TRUE because otherwise weapon models can break.
   mdl_bFineQuality = TRUE;
   for( i=0; i<md_MipCt; i++) { 
@@ -1544,8 +1554,23 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
       mmiDummy.Clear();
       ctMipsRejected++;
     } else {
+#ifdef PLATFORM_DREAMCAST
+      // Dreamcast: skip the most detailed versions of heavy models (the
+      // engine already switches to these simpler versions further away).
+      // Only leading mips are dropped, and never the last one.
+      ModelMipInfo &mmi = md_MipInfos[i-ctMipsRejected-ctDCMipsDropped];
+      mmi.Read_t( pFile, bHasPolygonalPatches, bHasPolygonsPerSurface, bHasDiffuseColor);
+      if( bDCMayDropMips && ctDCMipsDropped==i && i<md_MipCt-1
+       && mmi.mmpi_Polygons.Count() > DC_MAX_MODEL_POLYGONS) {
+        ctDCDroppedPolygons += mmi.mmpi_Polygons.Count();
+        mmi.Clear();
+        ctDCMipsDropped++;
+        continue;
+      }
+#else
       // Notice that model's difuse color has been saved in same model format change when surface color has been added
       md_MipInfos[i-ctMipsRejected].Read_t( pFile, bHasPolygonalPatches, bHasPolygonsPerSurface, bHasDiffuseColor);
+#endif
       // readjust mip scaling factors (if)
       if( i>0) md_MipSwitchFactors[i-ctMipsRejected-1] = md_MipSwitchFactors[i-1];
     }
@@ -1554,6 +1579,20 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   md_MipSwitchFactors[i-ctMipsRejected-1] = md_MipSwitchFactors[i-1];
   // reduce mip level count
   md_MipCt -= ctMipsRejected;
+#ifdef PLATFORM_DREAMCAST
+  if( ctDCMipsDropped>0) {
+    // mip N now sits where mip N+dropped was: move its switch distance
+    // and its bit in every vertex's mip mask along with it
+    for( INDEX iMip=0; iMip<MAX_MODELMIPS; iMip++) {
+      const INDEX iSrc = Min( iMip+ctDCMipsDropped, (INDEX)(MAX_MODELMIPS-1));
+      md_MipSwitchFactors[iMip] = md_MipSwitchFactors[iSrc];
+    }
+    for( INDEX iVtx=0; iVtx<md_VerticesCt; iVtx++) {
+      md_VertexMipMask[iVtx] >>= ctDCMipsDropped;
+    }
+    md_MipCt -= ctDCMipsDropped;
+  }
+#endif
 
   // if patches are saved in old format
   CChunkID cidPatchChunkID = pFile->PeekID_t();
@@ -1812,11 +1851,16 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
 
 #ifdef PLATFORM_DREAMCAST
   // what each model costs, to find out where the memory goes
-  dc_model_printf("SSDC: model %s: %ld KB (%d frames x %d vertices, %d mips, vertices %s)\n",
+  dc_model_printf("SSDC: model %s: %ld KB (%d frames x %d vertices, %d mips, %d polygons in the best one, vertices %s)\n",
     (const char *)pFile->GetDescription(), (long)(GetUsedMemory()/1024),
     (int)md_FramesCt, (int)md_VerticesCt, (int)md_MipCt,
+    (int)(md_MipCt>0 ? md_MipInfos[0].mmpi_Polygons.Count() : 0),
     bDCConvertedTo8Bit ? "made 8-bit" :
       ((md_Flags & MF_COMPRESSED_16BIT) ? "16-bit (kept)" : "8-bit already"));
+  if( ctDCMipsDropped>0) {
+    dc_model_printf("SSDC:   dropped %d most detailed version(s), %d polygons\n",
+      (int)ctDCMipsDropped, (int)ctDCDroppedPolygons);
+  }
 #endif
 }
 
