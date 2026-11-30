@@ -499,6 +499,7 @@ void DCHeapCheck(const char *strWhere, unsigned long ulCaller);
 #include <malloc.h>
 #include <arch/timer.h>
 extern long dc_slShadowCacheBytes;   /* GfxLibrary.cpp */
+extern long dc_slSoundBytes;         /* SoundData.cpp */
 extern void *mm_sbrk(unsigned long increment);
 extern int dbgio_printf(const char *fmt, ...);
 static void DCGL_MemoryReport(void)
@@ -510,10 +511,10 @@ static void DCGL_MemoryReport(void)
   struct mallinfo mi = mallinfo();
   long slTop = (long)(unsigned long)mm_sbrk(0);
   long slLeft16 = ((long)0x8d000000L - slTop) / 1024;
-  dbgio_printf("SSDC: memory: in use %d KB, free inside heap %d KB, high-water %ld KB %s 16 MB, lightmap cache %ld KB\n",
+  dbgio_printf("SSDC: memory: in use %d KB, free inside heap %d KB, high-water %ld KB %s 16 MB, lightmap cache %ld KB, sounds %ld KB\n",
                mi.uordblks / 1024, mi.fordblks / 1024,
                slLeft16 < 0 ? -slLeft16 : slLeft16, slLeft16 < 0 ? "OVER" : "under",
-               dc_slShadowCacheBytes / 1024);
+               dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024);
 }
 
 void DCGL_SwapBuffers(void)

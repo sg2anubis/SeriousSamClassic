@@ -94,11 +94,20 @@ CSoundData::~CSoundData()
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+#include <malloc.h>
+// main RAM used by sound samples, for the memory report (DCGLBridge.c)
+extern "C" { long dc_slSoundBytes = 0; }
+#endif
+
 // Free Buffer (and all linked Objects)
 void CSoundData::ClearBuffer(void)
 {
   // if buffer exist
   if( sd_pswBuffer!=NULL) {
+#ifdef PLATFORM_DREAMCAST
+    dc_slSoundBytes -= (long)malloc_usable_size( sd_pswBuffer);
+#endif
     // release it
     FreeMemory( sd_pswBuffer);
     sd_pswBuffer = NULL;
@@ -169,6 +178,9 @@ void CSoundData::Read_t(CTStream *inFile)  // throw char *
       sd_slBufferSampleSize = CpwiLoad.GetDataLength(sd_wfeFormat);
       SLONG slBufferSize = CpwiLoad.DetermineBufferSize(sd_wfeFormat);
       sd_pswBuffer = (SWORD*)AllocMemory( slBufferSize+8);
+#ifdef PLATFORM_DREAMCAST
+      dc_slSoundBytes += (long)malloc_usable_size( sd_pswBuffer);
+#endif
       // load data into buffer
       CpwiLoad.LoadData_t( inFile, sd_pswBuffer, sd_wfeFormat);
       // copy first sample to the last one (this is needed for linear interpolation)

@@ -23,11 +23,16 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
   every 10 s to find out what.
 - Crashed in glReadPixels (GLdc doesn't have it; used by lens flares and
   screenshots). Now stubbed in DCGLBridge.c, lens flares off in Dreamcast.ini.
-- Walking doesn't work (Y/A/X/B), looking and firing do. c0b69b8 logs
-  "SSDC: controls: 'Joy 1 Button N' -> KID ..." at start and
-  "SSDC: pad 1: raw ..., engine sees ..." on every press. Next test: press
-  Y, A, X, B, LT, RT once each in Technology Test and read those lines.
-  Also: B sends Escape (menu) in game too (DCEvents.cpp) - fix after walking.
+- 2026-11-30 run (32 MB, 0b4a46e+): no crash, pad buttons reach the engine
+  (Y = Button 3 forward, RT = 17 fire, Start = 4), soft reset works.
+  Stick was far too twitchy: now a squared response curve and lower
+  sensitivity (turn 62, look 58, dead zone 10).
+- Memory during play: ~16.8 MB of heap in use (+3.8 MB program) = ~4.5 MB
+  over 16 MB; ~1.8 MB more is free-but-fragmented (high-water 6 MB over).
+  Big jump (+1.6 MB in use, +1.8 MB holes) at the first frames of play:
+  rendering buffers (GLdc vertex lists?) - to investigate. Lightmap cache
+  reached 834 KB: shd_fCacheSize cut from 2 to 0.5 MB. Memory line now
+  also prints "sounds ... KB" (sample data in main RAM).
 - Hatshepsut (New Game) has not been retried since the model memory fixes.
 
 ## Pad layout (Controls/Dreamcast.ctl)

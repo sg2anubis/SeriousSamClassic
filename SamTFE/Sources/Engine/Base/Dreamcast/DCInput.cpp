@@ -355,8 +355,12 @@ BOOL CInput::ScanJoystick(INDEX iJoy, BOOL bPreScan)
 
   ControlAxisInfo *pcai = &inp_caiAllAxisInfo[FIRST_JOYAXIS + iJoy*MAX_AXES_PER_JOYSTICK];
   // stick: -128..127 -> -1..+1 (same convention as the SDL build: +Y is down)
-  pcai[DCAXIS_STICK_X].cai_fReading = Clamp(FLOAT(pstate->joyx) / 127.0f, -1.0f, 1.0f);
-  pcai[DCAXIS_STICK_Y].cai_fReading = Clamp(FLOAT(pstate->joyy) / 127.0f, -1.0f, 1.0f);
+  // squared response curve: small pushes turn slowly, full push turns fast
+  // (a straight line made the stick twitchy around the centre)
+  FLOAT fX = Clamp(FLOAT(pstate->joyx) / 127.0f, -1.0f, 1.0f);
+  FLOAT fY = Clamp(FLOAT(pstate->joyy) / 127.0f, -1.0f, 1.0f);
+  pcai[DCAXIS_STICK_X].cai_fReading = fX * Abs(fX);
+  pcai[DCAXIS_STICK_Y].cai_fReading = fY * Abs(fY);
   // triggers: 0..255 -> 0..1 (rest position must read as 0, not -1)
   pcai[DCAXIS_LTRIG].cai_fReading = FLOAT(pstate->ltrig) / 255.0f;
   pcai[DCAXIS_RTRIG].cai_fReading = FLOAT(pstate->rtrig) / 255.0f;
