@@ -20,6 +20,8 @@ the Free Software Foundation. */
 #include <string.h>
 #include <dc/maple.h>
 #include <dc/maple/controller.h>
+#include <kos/dbgio.h>
+#include <stdio.h>
 
 #include <Engine/Base/Timer.h>
 #include <Engine/Base/Input.h>
@@ -369,6 +371,24 @@ BOOL CInput::ScanJoystick(INDEX iJoy, BOOL bPreScan)
     // so they can be bound to Fire/Jump: "Joy N Button 16" = L, 17 = R
     inp_ubButtonsBuffer[iButtonTotal + DCBUTTON_LTRIG] = (pstate->ltrig > 64) ? 128 : 0;
     inp_ubButtonsBuffer[iButtonTotal + DCBUTTON_RTRIG] = (pstate->rtrig > 64) ? 128 : 0;
+    // log every change, so we can see what the game receives from the pad
+    static uint32_t aulLastLogged[MAX_JOYSTICKS];
+    const uint32_t ulNow = (pstate->buttons & 0xFFFF)
+      | ((pstate->ltrig > 64) ? 0x10000u : 0u) | ((pstate->rtrig > 64) ? 0x20000u : 0u);
+    if (ulNow != aulLastLogged[iJoy]) {
+      aulLastLogged[iJoy] = ulNow;
+      char ach[160];
+      int ich = 0;
+      for (INDEX iButton = 0; iButton < 18; iButton++) {
+        if (inp_ubButtonsBuffer[iButtonTotal + iButton] && ich < 140) {
+          ich += snprintf(ach + ich, sizeof(ach) - ich, " %d", (int)iButton);
+        }
+      }
+      ach[ich] = 0;
+      dbgio_printf("SSDC: pad %d: raw %05lx, engine sees Joy %d Button(s):%s (KID %d+)\n",
+                   (int)iJoy + 1, (unsigned long)ulNow, (int)iJoy + 1,
+                   ich ? ach : " none", (int)iButtonTotal);
+    }
   }
   return TRUE;
 }

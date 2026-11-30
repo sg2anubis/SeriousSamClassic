@@ -147,13 +147,26 @@ void CControls::CalculateInfluencesForAllAxis(void)
   }
 }
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_printf(const char *fmt, ...);
+#endif
 INDEX DIKForName( CTString strKeyName)
 {
   if( strKeyName == "None") return KID_NONE;
   for( INDEX iButton=0; iButton<MAX_OVERALL_BUTTONS; iButton++)
   {
-    if( _pInput->GetButtonName( iButton) == strKeyName) return iButton;
+    if( _pInput->GetButtonName( iButton) == strKeyName) {
+#ifdef PLATFORM_DREAMCAST
+      if( strncmp((const char *)strKeyName, "Joy", 3)==0) {
+        dbgio_printf("SSDC: controls: '%s' -> KID %d\n", (const char *)strKeyName, (int)iButton);
+      }
+#endif
+      return iButton;
+    }
   }
+#ifdef PLATFORM_DREAMCAST
+  dbgio_printf("SSDC: controls: unknown button name '%s'\n", (const char *)strKeyName);
+#endif
   return KID_NONE;
 }
 
