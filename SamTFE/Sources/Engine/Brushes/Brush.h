@@ -569,6 +569,11 @@ public:
   ULONG bsc_ulFlags;                                  // flags
   ULONG bsc_ulFlags2;                                 // second set of flags
   ULONG bsc_ulTempFlags;                              // flags that are not saved
+#if defined(PLATFORM_DREAMCAST)
+  // CRenderer::AddZoningSectorsAroundEntity: this sector already failed the
+  // view-sphere test in the call with this number (not saved)
+  ULONG bsc_ulDCSphereStamp;
+#endif
   ULONG bsc_ulVisFlags;                               // special visibility flags
   FLOATaabbox3D bsc_boxBoundingBox;                   // bounding box in absolute space
   FLOATaabbox3D bsc_boxRelative;                      // bounding box in relative space

@@ -159,9 +159,16 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   first with its absolute bounding box (bsc_boxBoundingBox.TouchesSphere, the
   same pre-test FindEntitiesInSector uses); only sectors the view sphere
   touches get the BSP test. Exact - a sphere outside the box can't be in the
-  sector. Expect "sphere tests" to drop to a handful and ~60 ms off every
-  frame (main view gets the same filter). If the sky still costs much, cache
-  the sky's sector list (the background viewer barely moves).
+  sector.
+- Result (fd014d7, 2026-12-01 standing-still log): NO change, still 3825
+  tests, 62 ms. So the related sectors' boxes all contain the sky viewer.
+  3825 = 25 portals x 153: the same ~153 sectors are reached through every
+  portal and tested again each time (a failed sector isn't marked).
+- Fix 2: CBrushSector::bsc_ulDCSphereStamp (Brush.h, Dreamcast only) - a
+  sector that fails is stamped with the call's number and skipped for the
+  other portals. Exact. Expect "sphere tests" ~153 and sky ~2.5 ms. If it's
+  still big, cache the sky's sector list across frames (the background
+  viewer barely moves).
 - After that the big ones (same log, busy views): RenderScene 25-68,
   RenderModels 10-40, RenderParticles 18-27, ScanEdges 18-26, AddSector
   12-18, AddEntitiesInSector 9-14, AddNonZoningBrush 5-10, GLdc draw calls

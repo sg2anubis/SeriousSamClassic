@@ -56,6 +56,9 @@ CBrushSector::CBrushSector(void)
 , bsc_strName("")
 , bsc_bspBSPTree(*new DOUBLEbsptree3D)
 {
+#if defined(PLATFORM_DREAMCAST)
+  bsc_ulDCSphereStamp = 0;
+#endif
 
 };
 CBrushSector::~CBrushSector(void)

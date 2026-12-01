@@ -688,6 +688,10 @@ void CRenderer::AddZoningSectorsAroundEntity(CEntity *pen, const FLOAT3D &vEyesP
   // float copy for the bounding box pre-test below (small margin for rounding)
   const FLOAT3D vDCViewSphere = vEyesPos;
   const FLOAT fDCViewSphereR = (FLOAT)re_dViewSphereR + 0.01f;
+  // number for this call; sectors that fail the sphere test get it, so they
+  // are tested once per call, not once per portal that leads to them
+  static ULONG ulDCStamp = 0;
+  if (++ulDCStamp == 0) ulDCStamp = 1;
 #endif
 
   CListHead lhToAdd;
@@ -746,6 +750,13 @@ void CRenderer::AddZoningSectorsAroundEntity(CEntity *pen, const FLOAT3D &vEyesP
         // if the sector is not active
         if (!pbscRelated->bsc_lnInActiveSectors.IsLinked()) {
 #if defined(PLATFORM_DREAMCAST)
+          // Dreamcast: the sky's 25 portals each lead to the same ~150
+          // sectors, whose boxes all contain the sky viewer, so the box test
+          // below rejects nothing there. Test each sector only once per call.
+          if (pbscRelated->bsc_ulDCSphereStamp == ulDCStamp) {
+            continue;
+          }
+          pbscRelated->bsc_ulDCSphereStamp = ulDCStamp;
           // Dreamcast: the BSP sphere test is in doubles, which the SH4 build
           // emulates in software (~16 us each). Most related sectors are
           // nowhere near the viewer: reject them with the sector's absolute
