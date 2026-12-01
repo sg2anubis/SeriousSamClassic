@@ -106,6 +106,24 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   the underwater bass filter, stereo sounds stay mono, music (mp3/ogg) still
   has no decoder. Log: "SSDC: sound: N of 48 channels playing ... sound RAM".
 
+- Quieter serial log by default: the per-file, per-allocation, per-model,
+  controls and pad lines only with "verbose" in DCOPTS.TXT; loading steps
+  every 25% instead of 5%.
+
+## Where to pick up (2026-11-30, end of session)
+
+- Hatshepsut plays on the 32 MB console: intro, cutscene skip, fighting.
+  Game speed ~100% (timer fix), 4-8 fps. Sound on the AICA works.
+- Memory: ~20.8 MB heap in use, ~10-11 MB over a stock 16 MB at the peak.
+- Speed: per frame ~110-170 ms is "draw" (CPU); GLdc draw calls are
+  10-30 ms of it normally, 70-110 ms in big views with 500-700 draw calls.
+  Next log (DC_PROFILE on, profiler clock fixed in a47736f) shows the engine's
+  own render/model timers - decide the speed work from that, then turn
+  DC_PROFILE off.
+- Then: streamed music (MP3 -> ADPCM at build time, streamed into sound RAM),
+  then memory (animation compression, precache, GLdc buffers) for 16 MB.
+- Ask for just the end of the log (from "Adding player") for speed tests.
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.

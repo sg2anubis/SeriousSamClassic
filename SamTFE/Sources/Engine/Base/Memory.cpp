@@ -25,6 +25,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <new.h>
 #else
 #include <new>
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+#endif
 #endif
 
 __extern FLOAT _bCheckAllAllocations = FALSE;
@@ -116,7 +119,7 @@ void *AllocMemory( SLONG memsize)
 #endif
 #ifdef PLATFORM_DREAMCAST
   // memory budget: report big allocations and who made them
-  if (memsize >= 128*1024) {
+  if (dc_bVerboseLog && memsize >= 128*1024) {
     dbgio_printf("SSDC: big allocation: %ld KB by %08lx\n", (long)(memsize/1024),
                  (unsigned long)__builtin_return_address(0));
   }

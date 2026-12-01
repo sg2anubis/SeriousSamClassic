@@ -31,10 +31,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/DynamicContainer.cpp>
 
 #include <Engine/Templates/Stock_CModelData.h>
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+#endif
 
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dbgio_printf(const char *fmt, ...);
-#define dc_model_printf dbgio_printf
+#define dc_model_printf(...) do { if (dc_bVerboseLog) dbgio_printf(__VA_ARGS__); } while (0)
 // models whose most detailed version has more polygons than this load
 // their next simpler version instead (see Read_t)
 #define DC_MAX_MODEL_POLYGONS 600

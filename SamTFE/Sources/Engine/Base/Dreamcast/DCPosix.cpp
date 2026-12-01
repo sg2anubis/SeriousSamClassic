@@ -101,6 +101,9 @@ static void DCInstallCrashHandlers(void)
 #include <kos/fs.h>
 
 extern "C" int dc_bOptNoSound = 0;
+// loading details in the serial log (every file and allocation over 64 KB,
+// every model, the controls, every pad change, loading in 5% steps)
+extern "C" int dc_bVerboseLog = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
 
 extern "C" char _executable_start, end;
@@ -118,11 +121,13 @@ extern "C" void DCReadOptions(void)
   char acLine[64];
   while (fgets(acLine, sizeof(acLine), f) != NULL) {
     if (strncmp(acLine, "nosound", 7) == 0) dc_bOptNoSound = 1;
+    if (strncmp(acLine, "verbose", 7) == 0) dc_bVerboseLog = 1;
     if (strncmp(acLine, "nocddma", 7) == 0) dc_bOptNoCDDMA = 1;
   }
   fclose(f);
-  dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s\n",
-               dc_bOptNoSound ? "OFF" : "on", dc_bOptNoCDDMA ? "OFF" : "on");
+  dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s\n",
+               dc_bOptNoSound ? "OFF" : "on", dc_bOptNoCDDMA ? "OFF" : "on",
+               dc_bVerboseLog ? "on" : "off");
 }
 
 // KallistiOS reads whole CD sectors by DMA straight into the caller's buffer

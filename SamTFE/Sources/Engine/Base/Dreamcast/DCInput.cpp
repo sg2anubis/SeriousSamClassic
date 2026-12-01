@@ -34,6 +34,9 @@ the Free Software Foundation. */
 #include <Engine/Base/Dreamcast/DCEvents.h>
 #include <Engine/Base/Shell.h>
 #include <Engine/Base/ErrorReporting.h>
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+#endif
 
 extern INDEX inp_ctJoysticksAllowed;
 extern INDEX inp_bAllowPrescan;
@@ -389,7 +392,7 @@ BOOL CInput::ScanJoystick(INDEX iJoy, BOOL bPreScan)
         }
       }
       ach[ich] = 0;
-      dbgio_printf("SSDC: pad %d: raw %05lx, engine sees Joy %d Button(s):%s (KID %d+)\n",
+      if (dc_bVerboseLog) dbgio_printf("SSDC: pad %d: raw %05lx, engine sees Joy %d Button(s):%s (KID %d+)\n",
                    (int)iJoy + 1, (unsigned long)ulNow, (int)iJoy + 1,
                    ich ? ach : " none", (int)iButtonTotal);
     }

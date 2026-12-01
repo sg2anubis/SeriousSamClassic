@@ -18,6 +18,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/ProgressHook.h>
 #include <Engine/Network/Network.h>
 #include <Engine/Network/CommunicationInterface.h>
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+#endif
 
 static void (*_pLoadingHook_t)(CProgressHookInfo *pgli) = NULL;  // hook for loading/connecting
 static CProgressHookInfo _phiLoadingInfo; // info passed to the hook
@@ -44,7 +47,8 @@ static void DCLogProgress(FLOAT fCompleted)
   static int iLastStep = -1;
   const char *strDesc = (const char *)_phiLoadingInfo.phi_strDescription;
   if (strDesc==NULL) strDesc = "";
-  int iStep = (int)(fCompleted*20.0f);  // every 5%
+  int iStep = dc_bVerboseLog ? (int)(fCompleted*20.0f)   // every 5%
+                             : (int)(fCompleted*4.0f);   // every 25%
   if (iStep==iLastStep && strncmp(acLast, strDesc, sizeof(acLast)-1)==0) return;
   iLastStep = iStep;
   strncpy(acLast, strDesc, sizeof(acLast)-1);

@@ -19,6 +19,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  */
 
 #include "StdAfx.h"
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+#endif
 
 extern CGame *_pGame;
 
@@ -157,7 +160,7 @@ INDEX DIKForName( CTString strKeyName)
   {
     if( _pInput->GetButtonName( iButton) == strKeyName) {
 #ifdef PLATFORM_DREAMCAST
-      if( strncmp((const char *)strKeyName, "Joy", 3)==0) {
+      if( dc_bVerboseLog && strncmp((const char *)strKeyName, "Joy", 3)==0) {
         dbgio_printf("SSDC: controls: '%s' -> KID %d\n", (const char *)strKeyName, (int)iButton);
       }
 #endif

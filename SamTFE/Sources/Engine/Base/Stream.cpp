@@ -47,6 +47,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/Stock_CModelData.h>
 
 #include "iconvlite.h"
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+#endif
 
 // default size of page used for stream IO operations (4Kb)
 ULONG _ulPageSize = 0;
@@ -969,7 +972,7 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       // load the file from the zip in the buffer
 #ifdef PLATFORM_DREAMCAST
       // memory budget: name the big files a level pulls in
-      if (fstrm_slZipSize >= 64*1024) {
+      if (dc_bVerboseLog && fstrm_slZipSize >= 64*1024) {
         dbgio_printf("SSDC: big file: %s (%ld KB)\n", (const char *)(CTString &)fnFileName,
                      (long)(fstrm_slZipSize/1024));
       }
