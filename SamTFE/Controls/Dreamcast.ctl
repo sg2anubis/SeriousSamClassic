@@ -205,7 +205,7 @@ Button
 Axis "move u/d" "None" 50 0 NotInverted Absolute NotSmooth
 Axis "move l/r" "None" 50 0 NotInverted Absolute NotSmooth
 Axis "move f/b" "None" 50 0 NotInverted Absolute NotSmooth
-Axis "look u/d" "Joy 1 Axis Y" 58 10 NotInverted Relative NotSmooth
+Axis "look u/d" "Joy 1 Axis Y" 58 10 Inverted Relative NotSmooth
 Axis "turn l/r" "Joy 1 Axis X" 62 10 NotInverted Relative NotSmooth
 Axis "banking" "None" 50 0 NotInverted Absolute NotSmooth
 Axis "view u/d" "None" 50 0 NotInverted Absolute NotSmooth
