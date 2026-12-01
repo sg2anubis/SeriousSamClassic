@@ -766,6 +766,12 @@ public:
  */
 #define BRF_DRAWSELECTED    (1L<<0)   // internal marker for rendering selected brushes
 #define BRF_DRAWFIRSTMIP    (1L<<1)   // viewer is inside this brush
+#if defined(PLATFORM_DREAMCAST)
+// CRenderer::AddNonZoningBrush: "are all polygons invisible?" was answered
+// once and cached (polygon flags never change in game)
+#define BRF_DCINVISCHECKED  (1L<<30)
+#define BRF_DCALLINVISIBLE  (1L<<31)
+#endif
 
 class ENGINE_API CBrush3D : public CBrushBase {
 public:

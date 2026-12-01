@@ -438,7 +438,24 @@ void CRenderer::AddNonZoningBrush( CEntity *penBrush, CBrushSector *pbscThatAdds
   const BOOL bWireFrame = _wrpWorldRenderPrefs.wrp_ftEdges != CWorldRenderPrefs::FT_NONE
                        || _wrpWorldRenderPrefs.wrp_ftVertices != CWorldRenderPrefs::FT_NONE;
   if( !(penBrush->en_ulFlags&ENF_ZONING) && !bWireFrame)
-  { // test every brush polygon for it's visibility flag
+  {
+#if defined(PLATFORM_DREAMCAST)
+    // Dreamcast: invisible brushes (clip/trigger brushes) were never added,
+    // so this full polygon scan ran again for every visible sector they
+    // touch, every frame. Do it once per brush and keep the answer.
+    if (!(brBrush.br_ulFlags&BRF_DCINVISCHECKED)) {
+      ULONG ulAllInvisible = BRF_DCALLINVISIBLE;
+      FOREACHINDYNAMICARRAY( brBrush.GetFirstMip()->bm_abscSectors, CBrushSector, itbsc) {
+        FOREACHINSTATICARRAY( itbsc->bsc_abpoPolygons, CBrushPolygon, itpo) {
+          if( !(itpo->bpo_ulFlags&BPOF_INVISIBLE)) { ulAllInvisible = 0; break; }
+        }
+        if (ulAllInvisible==0) break;
+      }
+      brBrush.br_ulFlags |= BRF_DCINVISCHECKED|ulAllInvisible;
+    }
+    if (!(brBrush.br_ulFlags&BRF_DCALLINVISIBLE)) goto addBrush;
+#else
+    // test every brush polygon for it's visibility flag
     // for every sector in brush
     FOREACHINDYNAMICARRAY( brBrush.GetFirstMip()->bm_abscSectors, CBrushSector, itbsc) {
       // for all polygons in sector
@@ -448,6 +465,7 @@ void CRenderer::AddNonZoningBrush( CEntity *penBrush, CBrushSector *pbscThatAdds
         if( !(bpo.bpo_ulFlags&BPOF_INVISIBLE)) goto addBrush;
       }
     }
+#endif
     // skip this brush
     _pfRenderProfile.StopTimer(CRenderProfile::PTI_ADDNONZONINGBRUSH);
     return;

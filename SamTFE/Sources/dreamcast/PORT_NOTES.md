@@ -173,8 +173,18 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Next, per frame in that spot (580 draw calls): ScanEdges 25 (PassPortal
   13), RenderScene 25, rain particles ~20, AddSector 18, AddEntitiesInSector
   14, models 15, AddNonZoningBrush 10, GLdc draw calls 23, game 13.
-  Look for doubles in PassPortal/AddSector/AddEntitiesInSector first (same
-  software-double problem); rain particles could be thinned on Dreamcast.
+  Note: KOS 2.2 builds with -m4-single (64-bit doubles in hardware, with FPU
+  mode switches), so doubles are slower but not the whole story; the sky
+  bug was mostly repeated work.
+- Round 2 (2026-12-01, untested):
+  - AddNonZoningBrush: invisible brushes (all polygons BPOF_INVISIBLE, e.g.
+    clip/trigger brushes) are never added, so their full polygon scan ran
+    again for every visible sector they touch, every frame. Answer cached in
+    br_ulFlags (BRF_DCINVISCHECKED/BRF_DCALLINVISIBLE, Brush.h). Exact.
+  - Rain (Entities/Common/Particles.cpp): 22x22 drops at 1.75 m instead of
+    32x32 at 1.25 m - same area, ~480 lines instead of ~1024.
+  Test: opening spot of Hatshepsut, standing still; compare
+  AddNonZoningBrush (~10 ms) and RenderParticles (~20 ms).
 - After that the big ones (same log, busy views): RenderScene 25-68,
   RenderModels 10-40, RenderParticles 18-27, ScanEdges 18-26, AddSector
   12-18, AddEntitiesInSector 9-14, AddNonZoningBrush 5-10, GLdc draw calls

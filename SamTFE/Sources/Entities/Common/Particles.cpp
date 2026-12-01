@@ -273,7 +273,13 @@ void Particles_ViewerLocal(CEntity *penView)
       FLOATaabbox3D boxRainMap;
       CTextureData *ptdRainMap;
       pwsc->GetHeightMapData( ptdRainMap, boxRainMap);
+#if defined(PLATFORM_DREAMCAST)
+      // Dreamcast: 22x22 drops over about the same area instead of 32x32
+      // (~480 lines instead of ~1024; rain cost ~20 ms a frame)
+      Particles_Rain( penView, 1.75f, 22, fStormFactor, ptdRainMap, boxRainMap);
+#else
       Particles_Rain( penView, 1.25f, 32, fStormFactor, ptdRainMap, boxRainMap);
+#endif
     }
   }
 }
