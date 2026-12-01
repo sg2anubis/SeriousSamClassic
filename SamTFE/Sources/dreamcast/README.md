@@ -1,13 +1,44 @@
 # Serious Sam Classic: The First Encounter — Dreamcast port
 
-Work-in-progress port of Serious Engine 1.10 to the Sega Dreamcast using
-KallistiOS (KOS). This folder holds the Dreamcast build; the Linux/Windows
-build in `../CMakeLists.txt` is untouched.
+A work-in-progress homebrew port of Serious Engine 1.10 (Serious Sam: The
+First Encounter) to the Sega Dreamcast, built with KallistiOS and the GLdc
+OpenGL library. Everything Dreamcast-specific lives in this folder and behind
+`PLATFORM_DREAMCAST` in the engine; the Linux/Windows build in
+`../CMakeLists.txt` is untouched.
 
-## Building (DreamSDK / KallistiOS shell)
+**No game data is included.** You need your own copy of Serious Sam Classic:
+The First Encounter (Steam or GOG "Classic" version, not HD).
 
-Install the GLdc OpenGL port once (DreamSDK Manager → KallistiOS Ports →
-libGL, or `cd $KOS_PORTS/libGL && make install clean`), then:
+## Status
+
+It's playable, but slowly, and it needs more RAM than a stock Dreamcast has.
+
+- **Works:** the menus, Technology Test and the first level (Hatshepsut):
+  intro, cutscenes, combat, controller, and sound effects on the AICA sound
+  chip.
+- **Speed:** about 4-8 fps in Hatshepsut, 12-20 fps in Technology Test.
+  Game time runs at full speed even when the frame rate is low.
+- **Memory:** needs **32 MB of RAM** for now (a RAM-modded console, or an
+  emulator set to 32 MB). Hatshepsut peaks around 10 MB over a stock 16 MB.
+- **Tested mostly in Flycast** with the serial console.
+- **Not done yet:** music, VMU saves (saves and settings go to the RAM disk
+  and are lost), running on a stock 16 MB console, a decent frame rate.
+
+[`PORT_NOTES.md`](PORT_NOTES.md) has the full, dated status, every fix so far
+and what's being worked on next.
+
+## Requirements
+
+- [DreamSDK](https://www.dreamsdk.org/) R4 (KallistiOS 2.2.x, SH-4 GCC 13) or
+  any KallistiOS 2.2 toolchain.
+- The GLdc port: DreamSDK Manager → KallistiOS Ports → libGL, or
+  `cd $KOS_PORTS/libGL && make install clean`.
+- CMake 3.13+ and a host C++ compiler (`g++`), used once to build the Ecc
+  entity compiler. Without one, build Ecc elsewhere and pass `-DECC=/path/to/ecc`.
+
+## Building
+
+From a DreamSDK / KallistiOS shell:
 
 ```sh
 cd SamTFE/Sources/dreamcast
@@ -15,69 +46,103 @@ cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolc
 cmake --build build
 ```
 
-That produces `build/serioussam.elf` (the KOS toolchain adds the `.elf`) (`--target dc_libs` builds only the libraries).
+This produces `build/serioussam.elf` (`--target dc_libs` builds only the
+libraries).
 
-You need CMake 3.13+ and a host C++ compiler (`g++`), which is used once to
-build the Ecc entity compiler. If no host compiler is available, build Ecc
-elsewhere and pass `-DECC=/path/to/ecc`.
+Build options (`-DNAME=ON/OFF`):
+
+| Option | Default | What it does |
+|---|---|---|
+| `DC_HW_SOUND` | ON | Sounds on the AICA's hardware channels from sound RAM |
+| `DC_PROFILE` | ON | Engine profiling timers in the serial log |
+| `DC_ENGINE_OS` | ON | Optimise engine and game code for size (hot paths stay -O2) |
+| `DC_GC_SECTIONS` | ON | Drop unused code and data at link time |
+| `DC_HEAPGUARD` | OFF | Wrap malloc/free/new/delete with corruption checks |
 
 ## Making a disc image
 
+Put your game's `.gro` files and its `Levels` folder in one folder, then:
+
 ```sh
-./make_disc.sh /d/DCprojects/SSData      # folder with your .gro files
+./make_disc.sh /d/DCprojects/SSData      # your data folder
 ```
 
-Builds `build/serioussam.cdi`: the game as a scrambled `1ST_READ.BIN`, your
-`.gro` files and the small data folders from this repo. Load it in Flycast or
-burn it to a CD-R. Needs `scramble`, `makeip`, `mkisofs` and `cdi4dc`
-(DreamSDK ships them; the script says which one is missing).
+This builds `build/serioussam.cdi` with the game as a scrambled
+`1ST_READ.BIN`, your data and the small data folders from this repo. Load it
+in Flycast or burn it to a CD-R. It needs `scramble`, `makeip`, `mkisofs` and
+`cdi4dc`; DreamSDK ships them, and the script tells you if one is missing.
 
-## Game data
+### Test switches (DCOPTS.TXT)
 
-Copy your own Serious Sam Classic: The First Encounter `.gro` files (Steam/GOG
-"Classic" version, not HD) next to the executable's data root. At startup the
-game looks for `1_00c.gro` in this order and uses the first match:
+An optional `DCOPTS.TXT` in your data folder is copied onto the disc and
+read at startup. Put one word per line:
 
-| Path | When |
+| Word | Effect |
 |---|---|
-| `/pc/SSData/` | running through dcload (PC folder) |
-| `/sd/SSData/` | SD card adapter |
-| `/cd/` | burned disc / disc image |
+| `nosound` | Don't start the sound chip |
+| `nocddma` | Never let the CD drive DMA straight into game buffers |
+| `verbose` | Much more detail in the serial log |
+| `nosky` | Don't draw the level's sky (for speed tests) |
 
-Logs and config go to the RAM disk (`/ram/`) for now.
+### Reading the log
 
-## Status
+Everything the port prints starts with `SSDC:`. Every few seconds it prints
+the frame time split (game / draw / swap), RAM and video RAM use, GL texture
+names in use, sound channels and, with `DC_PROFILE`, the engine's own
+profile. A watchdog prints the program counter if no frame arrives for 3 s.
+To turn addresses into function names:
 
-Everything compiles and links for the SH-4 (tested with an SH-4 GCC 13
-cross compiler against the KallistiOS, newlib and GLdc sources). It has not
-run on hardware or in Flycast yet.
+```sh
+sh-elf-addr2line -f -C -e build/serioussam.elf <addresses>
+```
 
-Platform layer (`Engine/Base/Dreamcast`, `Engine/Graphics/Dreamcast`):
+## Controls
 
-- [x] `DCDynamicLoader.cpp` — static symbol table instead of `dlopen`/`dlsym`
-- [x] `DCEvents.cpp` — controller → menu keys (D-pad, A = select, B/Start = back)
-- [x] `DCInput.cpp` — controllers as joysticks (stick, triggers, 16 buttons)
-- [x] `DCTimer.cpp` — `thd_sleep`; the engine already uses `clock_gettime`
-- [x] `DCOpenGL.cpp` + `DCGLBridge.c` — GL "context" and function table on GLdc
-- [x] Sound — AICA streaming backend inside `Engine/Sound/SoundLibrary.cpp`
-- [x] File system — data root detection in `UnixFileSystem.cpp`
-- [x] `DCGameAgent.cpp` — no online server browsing
-- [x] Front end — no windows/splash screen, no SDL init
-- [ ] OGG music (needs libvorbis/Tremor linked statically)
-- [ ] Default Dreamcast controller bindings
-- [ ] Texture/sound conversion for the 16 MB RAM / 8 MB VRAM budget
-- [ ] Saving to the VMU
+| Pad | Action |
+|---|---|
+| Analog stick | Turn and look |
+| Y / A | Forward / back |
+| X / B | Strafe left / right |
+| R trigger | Fire |
+| L trigger | Jump |
+| D-pad up / down | Next / previous weapon |
+| D-pad left / right | Duck / use |
+| Start | Menu |
+| A+B+X+Y+Start | Soft reset to the Dreamcast menu |
 
-## How it works
+## What we learned (for anyone porting a PC engine to the Dreamcast)
 
-- **No dynamic loading.** The engine looks up entity classes, shaders and
-  `GAME_Create` by name. `GenStaticSymbols.cmake` generates a sorted table of
-  those symbols at build time and `DCDynamicLoader.cpp` binary-searches it.
-- **Ecc runs on the host.** Its flex/bison output is committed in `ecc/`, and
-  the engine's own parsers in `gen/`, so no flex/bison is needed on Windows.
-- **Size.** Release builds use `-O2`; entity logic uses `-Os` to save RAM.
-  The linked executable is about 4.5 MB.
-- **Static linking fixes.** Globals that each shared library used to get its
-  own copy of (`LightFixes.h`, the FOV adjusters) and helpers the shaders
-  called across library boundaries (`RMRender.cpp`) are adjusted under
-  `STATICALLY_LINKED`.
+The longer story is in [`PORT_NOTES.md`](PORT_NOTES.md). The most useful
+lessons:
+
+- **Memory is the main problem.** PC-era code assumes virtual memory. Memory
+  streams that reserved 128 MB each, temporary buffers sized for the original
+  texture and big up-front allocations all had to be found and made to grow
+  on demand. A per-load RAM/VRAM log was worth the effort early on.
+- **Sound belongs in sound RAM.** Encoding each sound to 4-bit Yamaha ADPCM
+  when it loads and playing it on one of the AICA's hardware channels freed
+  ~3.8 MB of main RAM in Hatshepsut and fixed crackling at low frame rates.
+- **GLdc limits:** a fixed table of 1087 texture names (it asserts when they
+  run out), no `glReadPixels`, no `GL_TEXTURE_ENV_COMBINE` (so no
+  multitexture: every lightmapped wall is drawn twice or more), and scissor
+  clipping that had to be worked around.
+- **The serial port is slow.** KallistiOS busy-waits on each character, so
+  logging straight to serial stalls the game. A ring buffer drained by a
+  low-priority thread fixed that.
+- **Low frame rates freeze game time** if the engine runs one game tick per
+  frame. Running one tick per elapsed tick interval fixed it.
+- **Profile before optimising.** In Hatshepsut a third of the frame turned out
+  to be the sky (the background world), not the level geometry.
+
+## Credits and licence
+
+- Serious Engine 1 source © 2002-2012 Croteam, released under the GNU GPL v2.
+- Based on [tx00100xt/SeriousSamClassic](https://github.com/tx00100xt/SeriousSamClassic),
+  the cross-platform version of the engine.
+- [KallistiOS](https://github.com/KallistiOS/KallistiOS) and
+  [GLdc](https://gitlab.com/simulant/GLdc) (Kazade / Simulant).
+- Ideas (no code) from the [Halo Dreamcast port](https://github.com/ZagTheWag-dev/halo-dreamcast)
+  by ZagTheWag-dev and from Sega's Katana SDK documentation.
+
+This port is GPL v2 like the rest of the engine. Serious Sam is a trademark of
+Croteam; this is an unofficial fan project.
