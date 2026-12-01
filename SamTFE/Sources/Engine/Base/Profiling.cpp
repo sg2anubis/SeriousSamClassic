@@ -30,7 +30,10 @@ static inline __int64 ReadTSC_profile(void)
 #if PLATFORM_NOT_X86 || NOT_USE_ASM
   struct timespec tv;
   clock_gettime(CLOCK_MONOTONIC, &tv);
-  return( (((__int64) tv.tv_sec) * 1000) + (((__int64) tv.tv_nsec) / 1000000) );
+  // nanoseconds, the same unit as the timer's ReadTSC (Timer.cpp), which
+  // CTimerValue::GetSeconds() assumes; this used to return milliseconds,
+  // so every profile time was a million times too small (and mostly 0)
+  return( (((__int64) tv.tv_sec) * 1000000000LL) + ((__int64) tv.tv_nsec) );
 
 #elif (defined __MSVC_INLINE__)
   __int64 mmRet;
@@ -443,6 +446,7 @@ int CProfileForm::DCReportCompact(char *strBuffer, int ctBufferSize, INDEX ctFra
 {
   if (ctFrames < 1) ctFrames = 1;
   int ct = 0;
+  strBuffer[0] = 0;
   FOREACHINSTATICARRAY(pf_aptTimers, CProfileTimer, itpt) {
     double dMs = itpt->pt_tvElapsed.GetSeconds() / ctFrames * 1000.0;
     if (dMs < fMinMs || ct > ctBufferSize - 120) continue;
