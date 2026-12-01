@@ -47,6 +47,13 @@ if(DC_HW_SOUND)
   add_compile_definitions(DC_HW_SOUND=1)
 endif()
 
+# The engine's own profiling timers (render / model / gfx), reported to the
+# serial log every 20 s. Costs some speed itself; for test builds.
+option(DC_PROFILE "Engine profiling timers in the serial log" ON)
+if(DC_PROFILE)
+  add_compile_definitions(DC_PROFILE=1)
+endif()
+
 # ---------------------------------------------------------------------------
 # Global flags
 # ---------------------------------------------------------------------------

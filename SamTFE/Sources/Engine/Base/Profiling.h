@@ -75,6 +75,11 @@ public:
 
   CStaticArray<CProfileCounter> pf_apcCounters;   // profiling counters
   CStaticArray<CProfileTimer>   pf_aptTimers;     // profiling timers
+#ifdef PLATFORM_DREAMCAST
+  // one line per timer averaging at least fMinMs a frame over ctFrames frames
+  // (for the serial log); returns characters written
+  int DCReportCompact(char *strBuffer, int ctBufferSize, INDEX ctFrames, double fMinMs);
+#endif
 
   CTimerValue pf_tvOverAllStarted;  // timer when overall timer was started last time
   CTimerValue pf_tvOverAllElapsed;  // total elapsed time of the overall timer

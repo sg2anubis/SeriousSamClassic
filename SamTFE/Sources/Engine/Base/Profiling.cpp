@@ -437,3 +437,18 @@ void CProfileForm::Report(CTString &strReport)
   // return the buffer
   strReport = aBuffer;
 }
+
+#ifdef PLATFORM_DREAMCAST
+int CProfileForm::DCReportCompact(char *strBuffer, int ctBufferSize, INDEX ctFrames, double fMinMs)
+{
+  if (ctFrames < 1) ctFrames = 1;
+  int ct = 0;
+  FOREACHINSTATICARRAY(pf_aptTimers, CProfileTimer, itpt) {
+    double dMs = itpt->pt_tvElapsed.GetSeconds() / ctFrames * 1000.0;
+    if (dMs < fMinMs || ct > ctBufferSize - 120) continue;
+    ct += snprintf(strBuffer + ct, ctBufferSize - ct, "SSDC:   %-40s %6.1f ms\n",
+                   (const char *) itpt->pt_strName, dMs);
+  }
+  return ct;
+}
+#endif

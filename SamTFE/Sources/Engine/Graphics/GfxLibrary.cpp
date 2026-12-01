@@ -55,6 +55,30 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // !!! FIXME: rcg11052001  ... and I could get rid of this, too...
 #if defined(PLATFORM_DREAMCAST)
 extern "C" void DCGL_SwapBuffers(void);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+extern "C" int dbgio_printf(const char *fmt, ...);
+// The engine's own profile timers (render, models, gfx) as per-frame
+// averages, every 20 s. Called from DCGL_SwapBuffers' timing report.
+extern "C" void DCProfile_Report(void)
+{
+  static int iCall = 0;
+  if ((++iCall % 2) != 0) return;   // every second 10 s report
+  INDEX ctFrames = _pfRenderProfile.GetAveragingCounter();
+  if (ctFrames > 0) {
+    static char aBuf[6000];
+    dbgio_printf("SSDC: engine profile, ms per frame over %d frames (render / models / gfx):\n", (int) ctFrames);
+    _pfRenderProfile.DCReportCompact(aBuf, sizeof(aBuf), ctFrames, 0.5);
+    dbgio_printf("%s", aBuf);
+    _pfModelProfile.DCReportCompact(aBuf, sizeof(aBuf), ctFrames, 0.5);
+    dbgio_printf("%s", aBuf);
+    _pfGfxProfile.DCReportCompact(aBuf, sizeof(aBuf), ctFrames, 0.5);
+    dbgio_printf("%s", aBuf);
+  }
+  _pfRenderProfile.Reset();
+  _pfModelProfile.Reset();
+  _pfGfxProfile.Reset();
+}
+#endif
 #elif defined(PLATFORM_UNIX)
 #include <SDL.h>
 #endif

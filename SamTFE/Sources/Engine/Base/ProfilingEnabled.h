@@ -13,5 +13,11 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+// Dreamcast test builds: the engine's own timers on, reported to the serial
+// log every 20 s (DCProfile_Report, GfxLibrary.cpp)
+#define TIMER_PROFILING 1
+#else
 #define TIMER_PROFILING 0
+#endif
 

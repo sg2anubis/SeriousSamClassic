@@ -592,8 +592,15 @@ static uint64_t _usSwap = 0, _usFramesStart = 0;
 static unsigned _ctTimedFrames = 0;
 static unsigned long long _ullDrawCalls = 0, _ullDrawVerts = 0, _ullBinds = 0;
 
+#if defined(DC_PROFILE)
+extern void DCProfile_Report(void);   /* GfxLibrary.cpp */
+#endif
+
 static void DCGL_TimingReport(uint64_t usNow)
 {
+#if defined(DC_PROFILE)
+  DCProfile_Report();
+#endif
   if (_ctTimedFrames > 0 && _usFramesStart != 0) {
     double dFrames = (double) _ctTimedFrames;
     double dFrameMs = (double)(usNow - _usFramesStart) / 1000.0 / dFrames;
