@@ -34,6 +34,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // the shared code below doesn't need more #ifdefs.)
 #include <dc/sound/stream.h>
 #include <malloc.h>  // memalign
+#if defined(DC_HW_SOUND)
+#include <Engine/Sound/Dreamcast/DCAicaSound.h>
+class CSoundData;
+void DCVoices_Update(CListHead &lhAware, BOOL bMuted);  // Dreamcast/DCVoices.cpp
+void DCVoices_StopAll(void);
+#endif
 typedef uint8_t Uint8;
 typedef int SDL_AudioDeviceID;
 #define SDL_LockAudioDevice(dev)   ((void)0)
@@ -249,6 +255,24 @@ static BOOL StartUp_SDLaudio( CSoundLibrary &sl, BOOL bReport=TRUE)
   }
   if (bReport) CPrintF(TRANSV("Dreamcast AICA audio initialization ...\n"));
 
+#if defined(DC_HW_SOUND)
+  // sounds play on the AICA's own channels from sound RAM (DCAicaSound.c,
+  // DCVoices.cpp): no software mixer, no stream, no mixing buffers
+  if (DCAica_Init() != 0) {
+    CPrintF(TRANSV("  snd_init() failed\n"));
+    return FALSE;
+  }
+  sl.sl_slMixerBufferSize = 0;
+  sl.sl_slDecodeBufferSize = 0;
+  sl.sl_pslMixerBuffer = NULL;
+  sl.sl_pswDecodeBuffer = NULL;
+  if (bReport) {
+    CPrintF(TRANSV("  hardware channels: %d, sounds stored as ADPCM at %d Hz, %ld KB of sound RAM free\n"),
+            DCAICA_VOICES, sl.sl_SwfeFormat.nSamplesPerSec, DCAica_SpuFree() / 1024);
+  }
+  return TRUE;
+#endif
+
   if (snd_stream_init() < 0) {
     CPrintF(TRANSV("  snd_stream_init() failed\n"));
     return FALSE;
@@ -289,6 +313,9 @@ static BOOL StartUp_SDLaudio( CSoundLibrary &sl, BOOL bReport=TRUE)
 
 static void ShutDown_SDLaudio( CSoundLibrary &sl)
 {
+#if defined(DC_HW_SOUND)
+  DCVoices_StopAll();
+#endif
   if (dc_stream != SND_STREAM_INVALID) {
     snd_stream_stop(dc_stream);
     snd_stream_destroy(dc_stream);
@@ -1749,6 +1776,11 @@ void CSoundLibrary::MixSounds(void)
   CTSingleLock slSounds( &sl_csSound, TRUE);
 
 #ifdef PLATFORM_DREAMCAST
+#if defined(DC_HW_SOUND)
+  // no mixing: keep the AICA's channels in step with the playing sounds
+  DCVoices_Update(sl_ClhAwareList, _bMuted || sl_EsfFormat==SF_NONE);
+  return;
+#endif
   // hand queued audio to the AICA (calls dc_stream_callback)
   DCAudioPoll();
 #endif

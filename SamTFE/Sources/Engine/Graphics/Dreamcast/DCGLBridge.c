@@ -543,6 +543,7 @@ void DCHeapCheck(const char *strWhere, unsigned long ulCaller);
 #include <arch/timer.h>
 extern long dc_slShadowCacheBytes;   /* GfxLibrary.cpp */
 extern long dc_slSoundBytes;         /* SoundData.cpp */
+extern long dc_slSoundSpuBytes;      /* DCAicaSound.c: sound RAM used */
 extern void *mm_sbrk(unsigned long increment);
 extern int dbgio_printf(const char *fmt, ...);
 /* Where a frame's time goes, averaged over the 10 s between reports:
@@ -585,10 +586,10 @@ static void DCGL_MemoryReport(void)
   struct mallinfo mi = mallinfo();
   long slTop = (long)(unsigned long)mm_sbrk(0);
   long slLeft16 = ((long)0x8d000000L - slTop) / 1024;
-  dbgio_printf("SSDC: memory: in use %d KB, free inside heap %d KB, high-water %ld KB %s 16 MB, lightmap cache %ld KB, sounds %ld KB, GL textures %d of %d%s\n",
+  dbgio_printf("SSDC: memory: in use %d KB, free inside heap %d KB, high-water %ld KB %s 16 MB, lightmap cache %ld KB, sounds %ld KB (+%ld KB in sound RAM), GL textures %d of %d%s\n",
                mi.uordblks / 1024, mi.fordblks / 1024,
                slLeft16 < 0 ? -slLeft16 : slLeft16, slLeft16 < 0 ? "OVER" : "under",
-               dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024,
+               dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024, dc_slSoundSpuBytes / 1024,
                DCGL_ctLiveTextures, DCGL_MAX_TEXTURE_NAMES,
                _ctRefusedTextures > 0 ? " - RAN OUT" : "");
 }

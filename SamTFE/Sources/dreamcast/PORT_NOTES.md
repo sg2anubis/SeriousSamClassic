@@ -94,6 +94,18 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   keep-up check failed every frame. Timer.cpp now runs one handler pass per
   elapsed tick (max 5 a frame); Server.cpp allows 6 ticks of lag.
 
+- Sounds on the AICA's hardware channels (option DC_HW_SOUND, on by default;
+  Engine/Sound/Dreamcast/DCAicaSound.c, DCVoices.cpp). Each sound is encoded
+  to 4-bit Yamaha ADPCM when it loads (mono; anything over 65534 samples is
+  resampled lower to fit one channel) and stored in sound RAM; the 16-bit copy
+  in main RAM is freed (Hatshepsut: ~3.8 MB). The software mixer and the
+  snd_stream are not used: each tick DCVoices gives playing sounds one of 48
+  channels (steals the quietest one-shot when full; sounds out of earshot get
+  none) and sends volume/pan/pitch changes. Fixes the crackling at low frame
+  rates (the stream ran dry between slow frames). Not done: phase shift,
+  the underwater bass filter, stereo sounds stay mono, music (mp3/ogg) still
+  has no decoder. Log: "SSDC: sound: N of 48 channels playing ... sound RAM".
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.

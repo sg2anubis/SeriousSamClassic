@@ -39,6 +39,14 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2" CACHE STRING "" FORCE)
 set(CMAKE_C_FLAGS_RELWITHDEBINFO "-O2 -g -fno-omit-frame-pointer" CACHE STRING "" FORCE)
 set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g -fno-omit-frame-pointer" CACHE STRING "" FORCE)
 
+# Sounds played by the AICA's hardware channels from sound RAM (ADPCM)
+# instead of the engine's software mixer streaming to it. OFF goes back to
+# the mixer + snd_stream path.
+option(DC_HW_SOUND "Play sounds on the AICA's channels from sound RAM" ON)
+if(DC_HW_SOUND)
+  add_compile_definitions(DC_HW_SOUND=1)
+endif()
+
 # ---------------------------------------------------------------------------
 # Global flags
 # ---------------------------------------------------------------------------
@@ -163,6 +171,8 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Base/Dreamcast/DCInput.cpp          # controllers as joysticks for gameplay
   ${SRC}/Engine/Base/Dreamcast/DCTimer.cpp
   ${SRC}/Engine/Base/Dreamcast/DCLog.c            # serial log written by a background thread
+  ${SRC}/Engine/Sound/Dreamcast/DCAicaSound.c     # sounds in sound RAM as ADPCM, AICA channels
+  ${SRC}/Engine/Sound/Dreamcast/DCVoices.cpp      # playing sounds -> AICA channels (no mixer)
   ${SRC}/Engine/Base/Dreamcast/DCPosix.cpp          # access() - missing from KOS
   ${SRC}/Engine/Base/Dreamcast/DCGameAgent.cpp      # no online server browsing
   ${SRC}/Engine/Graphics/Dreamcast/DCOpenGL.cpp     # GL "context" on GLdc

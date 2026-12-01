@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Engine/StdH.h"
 
 #include <Engine/Sound/SoundData.h>
+#include <Engine/Base/Console.h>
 
 #include <Engine/Base/Memory.h>
 #include <Engine/Base/Stream.h>
@@ -85,6 +86,9 @@ void CSoundData::RemoveObjectLink(CSoundObject &CsoRemove)
 CSoundData::CSoundData()
 {
   sd_pswBuffer = NULL;
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+  memset(&sd_dcSample, 0, sizeof(sd_dcSample));
+#endif
 }
 
 // Destructor
@@ -98,9 +102,26 @@ CSoundData::~CSoundData()
 // main RAM used by sound samples, for the memory report (DCGLBridge.c)
 extern "C" { long dc_slSoundBytes = 0; }
 #endif
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+void DCVoices_ReleaseData(CSoundData *psd);   // Dreamcast/DCVoices.cpp
+static INDEX _ctDCSpuFull = 0;
+#endif
 
 // Free Buffer (and all linked Objects)
 void CSoundData::ClearBuffer(void)
+{
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+  // nothing may keep playing it, then give its sound RAM back
+  if (sd_dcSample.spu != 0) {
+    DCVoices_ReleaseData(this);
+    DCAica_Free(&sd_dcSample);
+  }
+#endif
+  ClearBufferPCM_DC();
+}
+
+// free the 16-bit copy in main RAM
+void CSoundData::ClearBufferPCM_DC(void)
 {
   // if buffer exist
   if( sd_pswBuffer!=NULL) {
@@ -184,6 +205,18 @@ void CSoundData::Read_t(CTStream *inFile)  // throw char *
       CpwiLoad.LoadData_t( inFile, sd_pswBuffer, sd_wfeFormat);
       // copy first sample to the last one (this is needed for linear interpolation)
       (ULONG&)(((UBYTE*)sd_pswBuffer)[slBufferSize]) = *(ULONG*)sd_pswBuffer;
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+      // into sound RAM as ADPCM; the main RAM copy isn't needed after that
+      // (the AICA plays it, not the software mixer)
+      if (DCAica_Upload(&sd_dcSample, sd_pswBuffer, sd_slBufferSampleSize,
+                        sd_wfeFormat.nChannels, sd_wfeFormat.nSamplesPerSec) != 0) {
+        if (_ctDCSpuFull++ < 10) {
+          CPrintF("SSDC: sound RAM full - '%s' (%d KB) won't play\n",
+                  (const char *) fnm, (int)(sd_slBufferSampleSize * sd_wfeFormat.nChannels * 2 / 1024));
+        }
+      }
+      ClearBufferPCM_DC();
+#endif
     }
   }
 

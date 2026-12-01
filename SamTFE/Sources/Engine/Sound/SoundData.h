@@ -19,6 +19,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #pragma once
 #endif
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+#include <Engine/Sound/Dreamcast/DCAicaSound.h>
+#endif
 #include <Engine/Base/Lists.h>
 #include <Engine/Base/Serial.h>
 
@@ -45,11 +48,15 @@ public:
   // Sound Buffer
   WAVEFORMATEX sd_wfeFormat;     // primary sound buffer format
   SWORD *sd_pswBuffer;           // pointer on buffer
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+  DCAicaSample sd_dcSample;      // the sound in sound RAM (sd_pswBuffer is freed)
+#endif
   SLONG  sd_slBufferSampleSize;  // buffer sample size
   double sd_dSecondsLength;      // sound length in seconds
 
   // free Buffer (and all linked Objects)
   void ClearBuffer(void);
+  void ClearBufferPCM_DC(void);  // free just the PCM copy in main RAM
   // Add object in sound aware list
   void AddObjectLink(CSoundObject &CsoAdd);
   // Remove an object from aware list

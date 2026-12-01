@@ -360,8 +360,16 @@ void CSoundObject::Stop(void)
 
   psoTail->Stop_internal();
 }
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+void DCVoices_ReleaseObject(CSoundObject *pso);  // Dreamcast/DCVoices.cpp
+#endif
+
 void CSoundObject::Stop_internal(void)
 {
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+  // let its AICA channel go
+  DCVoices_ReleaseObject(this);
+#endif
   // sound is stopped
   so_slFlags &= ~(SOF_PLAY|SOF_PREPARE|SOF_PAUSED);
 
