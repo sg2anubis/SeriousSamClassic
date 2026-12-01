@@ -88,6 +88,12 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   new names are refused (the texture draws plain) instead of crashing. The
   real fix for big levels is building libGL with a bigger MAX_TEXTURE_COUNT.
 
+- Game time froze below 10 fps (status line "game speed 0%"): the
+  single-threaded timer ran the network loop once per frame, so at most one
+  game tick a frame (half speed at 10 fps), and below 10 fps the server's
+  keep-up check failed every frame. Timer.cpp now runs one handler pass per
+  elapsed tick (max 5 a frame); Server.cpp allows 6 ticks of lag.
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.
@@ -204,3 +210,18 @@ may copy from it. Notes are in its engine/port/dc/README.md. Useful parts:
 - **Gameplay:** dead enemies despawned to save CPU on skinned vertices.
 - Heap: ~9 MB left of 16 MB in a Blood Gulch game (their maps are trimmed by
   the N64 port's converter first).
+
+## Katana training slides on speed (Kamui2.pps, OptTechnique.pps)
+
+- Keep the Tile Accelerator fed: prefetch + FTRV transform + store queues
+  straight to the TA; ~30 cycles a vertex is the target (6 M vertices/s).
+- Fewer render-state changes (start a new strip header only when the state
+  changes); strips and small vertex formats to cut bus traffic.
+- Translucent autosort slows down with a lot of overlap (particles); use
+  punch-through instead of translucent for alpha-tested textures.
+- Mip-maps and bilinear only; twiddled textures; avoid trilinear.
+- SH-4: FSRRA (1/sqrt), FSCA (sin/cos), FTRV (4x4 matrix), FIPR (dot);
+  keep hot loops under 8 KB of code; MOVCA.L for block writes.
+- Our renderer has no multitexture (GLdc lacks TEXTURE_ENV_COMBINE), so every
+  wall is drawn twice or more (texture, lightmap, detail, fog/haze passes,
+  all blended) - the likely main cost in big open views.
