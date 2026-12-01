@@ -166,9 +166,15 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   portal and tested again each time (a failed sector isn't marked).
 - Fix 2: CBrushSector::bsc_ulDCSphereStamp (Brush.h, Dreamcast only) - a
   sector that fails is stamped with the call's number and skipped for the
-  other portals. Exact. Expect "sphere tests" ~153 and sky ~2.5 ms. If it's
-  still big, cache the sky's sector list across frames (the background
-  viewer barely moves).
+  other portals. Exact.
+- Result (a10701f, 2026-12-01, Flycast): WORKS. Sky 62 -> 2.3 ms, sphere
+  tests 3825 -> 1, "adding initial sectors" 74 -> 13.7 ms. Same spot at the
+  start of Hatshepsut: 210 ms / 4.7 fps -> 140 ms / 7 fps. Sky looks right.
+- Next, per frame in that spot (580 draw calls): ScanEdges 25 (PassPortal
+  13), RenderScene 25, rain particles ~20, AddSector 18, AddEntitiesInSector
+  14, models 15, AddNonZoningBrush 10, GLdc draw calls 23, game 13.
+  Look for doubles in PassPortal/AddSector/AddEntitiesInSector first (same
+  software-double problem); rain particles could be thinned on Dreamcast.
 - After that the big ones (same log, busy views): RenderScene 25-68,
   RenderModels 10-40, RenderParticles 18-27, ScanEdges 18-26, AddSector
   12-18, AddEntitiesInSector 9-14, AddNonZoningBrush 5-10, GLdc draw calls
