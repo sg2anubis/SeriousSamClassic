@@ -330,9 +330,32 @@ void CRenderer::Initialize(void)
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_INITIALIZATION);
 }
 // add initial sectors to active lists
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+// Why is "adding initial sectors" slow? Counts and times each kind of call
+// (normal view / shadow-map rendering / box search / add-all fallback).
+// Printed and reset by DCProfile_Report (GfxLibrary.cpp).
+#include <arch/timer.h>
+extern "C" {
+  int DCInit_ctCalls, DCInit_ctShadow, DCInit_ctBox, DCInit_ctAll, DCInit_ctBcg;
+  int DCInit_ctSectors, DCInit_ctMaxSectors;
+  uint64_t DCInit_usView, DCInit_usShadow, DCInit_usBox, DCInit_usAll, DCInit_usBcg;
+}
+static INDEX CountActive(CListHead &lh) {
+  INDEX ct = 0;
+  FOREACHINLIST(CBrushSector, bsc_lnInActiveSectors, lh, it) { ct++; }
+  return ct;
+}
+#endif
+
 void CRenderer::AddInitialSectors(void)
 {
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_ADDINITIAL);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+  uint64_t usDCStart = timer_us_gettime64();
+  BOOL bDCBox = FALSE;
+  DCInit_ctCalls++;
+  if (re_bRenderingShadows) DCInit_ctShadow++;
+#endif
 
   re_bViewerInHaze = FALSE;
   re_ulVisExclude = 0;
@@ -420,7 +443,15 @@ void CRenderer::AddInitialSectors(void)
         _wrpWorldRenderPrefs.wrp_fMinimumRenderRange);
     }
     // add all zoning sectors near viewer box
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    uint64_t usDCBox = timer_us_gettime64();
+    bDCBox = TRUE;
+    DCInit_ctBox++;
+#endif
     AddZoningSectorsAroundBox(re_boxViewer);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    DCInit_usBox += timer_us_gettime64() - usDCBox;
+#endif
     // NOTE: this is so entities outside of world can be edited in WEd
     // if editor models should be rendered
     if (_wrpWorldRenderPrefs.IsEditorModelsOn()) {
@@ -436,16 +467,41 @@ void CRenderer::AddInitialSectors(void)
     // if no brush sectors have been added so far
     if (!re_bRenderingShadows && re_lhActiveSectors.IsEmpty()) {
       // add all entities in the world
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+      uint64_t usDCAll = timer_us_gettime64();
+      DCInit_ctAll++;
+#endif
       AddAllEntities();
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+      DCInit_usAll += timer_us_gettime64() - usDCAll;
+#endif
     }
   }
 
   // add the background if needed
   if (re_bBackgroundEnabled) {
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    uint64_t usDCBcg = timer_us_gettime64();
+    DCInit_ctBcg++;
+#endif
     AddZoningSectorsAroundEntity(re_penBackgroundViewer, 
       re_penBackgroundViewer->GetPlacement().pl_PositionVector);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    DCInit_usBcg += timer_us_gettime64() - usDCBcg;
+#endif
   }
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+  {
+    uint64_t us = timer_us_gettime64() - usDCStart;
+    if (re_bRenderingShadows) DCInit_usShadow += us;
+    else DCInit_usView += us;
+    INDEX ct = CountActive(re_lhActiveSectors);
+    DCInit_ctSectors += ct;
+    if (ct > DCInit_ctMaxSectors) DCInit_ctMaxSectors = ct;
+    (void)bDCBox;
+  }
+#endif
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_ADDINITIAL);
 }
 // scan through portals for other sectors

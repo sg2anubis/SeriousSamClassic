@@ -57,6 +57,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 extern "C" void DCGL_SwapBuffers(void);
 #if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
 extern "C" int dbgio_printf(const char *fmt, ...);
+#include <stdint.h>
+// breakdown of "adding initial sectors", defined in Render.cpp
+extern "C" {
+  extern int DCInit_ctCalls, DCInit_ctShadow, DCInit_ctBox, DCInit_ctAll, DCInit_ctBcg;
+  extern int DCInit_ctSectors, DCInit_ctMaxSectors;
+  extern uint64_t DCInit_usView, DCInit_usShadow, DCInit_usBox, DCInit_usAll, DCInit_usBcg;
+}
 // The engine's own profile timers (render, models, gfx) as per-frame
 // averages, every 20 s. Called from DCGL_SwapBuffers' timing report.
 extern "C" void DCProfile_Report(void)
@@ -73,7 +80,19 @@ extern "C" void DCProfile_Report(void)
     dbgio_printf("%s", aBuf);
     _pfGfxProfile.DCReportCompact(aBuf, sizeof(aBuf), ctFrames, 0.5);
     dbgio_printf("%s", aBuf);
+    // breakdown of "adding initial sectors" (Render.cpp)
+    double f = 1.0 / (1000.0 * ctFrames);
+    dbgio_printf("SSDC: initial sectors per frame: %.1f calls (%.1f for shadows), "
+      "view %.1f ms, shadows %.1f ms, box search %.1f ms (%d), add-all %.1f ms (%d), "
+      "sky %.1f ms (%d); sectors added %.1f per call, max %d\n",
+      DCInit_ctCalls/(double)ctFrames, DCInit_ctShadow/(double)ctFrames,
+      DCInit_usView*f, DCInit_usShadow*f, DCInit_usBox*f, DCInit_ctBox,
+      DCInit_usAll*f, DCInit_ctAll, DCInit_usBcg*f, DCInit_ctBcg,
+      DCInit_ctCalls ? DCInit_ctSectors/(double)DCInit_ctCalls : 0.0, DCInit_ctMaxSectors);
   }
+  DCInit_ctCalls = DCInit_ctShadow = DCInit_ctBox = DCInit_ctAll = DCInit_ctBcg = 0;
+  DCInit_ctSectors = DCInit_ctMaxSectors = 0;
+  DCInit_usView = DCInit_usShadow = DCInit_usBox = DCInit_usAll = DCInit_usBcg = 0;
   _pfRenderProfile.Reset();
   _pfModelProfile.Reset();
   _pfGfxProfile.Reset();

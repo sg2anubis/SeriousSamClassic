@@ -115,11 +115,27 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Hatshepsut plays on the 32 MB console: intro, cutscene skip, fighting.
   Game speed ~100% (timer fix), 4-8 fps. Sound on the AICA works.
 - Memory: ~20.8 MB heap in use, ~10-11 MB over a stock 16 MB at the peak.
-- Speed: per frame ~110-170 ms is "draw" (CPU); GLdc draw calls are
+- Speed: per frame ~110-250 ms is "draw" (CPU); GLdc draw calls are
   10-30 ms of it normally, 70-110 ms in big views with 500-700 draw calls.
-  Next log (DC_PROFILE on, profiler clock fixed in a47736f) shows the engine's
-  own render/model timers - decide the speed work from that, then turn
-  DC_PROFILE off.
+- Engine profile (log 480ed9b8, Hatshepsut, ms per frame):
+  "adding initial sectors"/AddZoningSectors() 67-70 (biggest single cost),
+  ScanEdges 21-25 (PassPortal 9-13), RenderModels 13-18, RenderScene 12-15,
+  AddSector ~12, AddEntitiesInSector ~8, RenderParticles 5-7.
+  View_RenderModel and SwapBuffers numbers there are bogus (unbalanced timers).
+- Code read so far: AddInitialSectors (Render.cpp) -> for a viewer entity,
+  AddZoningSectorsAroundEntity (RenderAdding.cpp) walks the viewer's own
+  sectors plus portal neighbours that pass a BSP sphere test; cheap by itself.
+  But the timer also covers AddActiveSector of those sectors (vertex/plane
+  transform, clipping, edges, AddEntitiesInSector) and the sky (background
+  viewer). Other suspects: shadow-map rendering (re_bRenderingShadows, no
+  viewer -> AddZoningSectorsAroundBox loops over EVERY entity and runs
+  PrepareBrush on every brush), AddAllEntities fallback when no sector found,
+  extra renders per frame (mirrors, sky).
+- Added a breakdown (DC_PROFILE only): the log line "SSDC: initial sectors per
+  frame: N calls (N for shadows), view / shadows / box search / add-all / sky
+  ms, sectors added per call, max". Read it next and fix the part that is
+  big: e.g. skip or cache the box search for shadows, or split huge outdoor
+  sectors' transform cost.
 - Then: streamed music (MP3 -> ADPCM at build time, streamed into sound RAM),
   then memory (animation compression, precache, GLdc buffers) for 16 MB.
 - Ask for just the end of the log (from "Adding player") for speed tests.
