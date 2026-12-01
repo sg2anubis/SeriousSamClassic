@@ -19,6 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <kos/dbgio.h>
 #include <kos/thread.h>
 #include <arch/stack.h>
+#include <arch/timer.h>
+extern "C" uint64_t DCGL_usGame;   // DCGLBridge.c timing line: game logic time
 extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.TXT
 extern "C" int dc_bOptNoSound;
 #endif
@@ -1035,6 +1037,9 @@ void PrintDisplayModeInfo(void)
 // do the main game loop and render screen
 void DoGame(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  uint64_t usGameStart = timer_us_gettime64();
+#endif
   #ifdef SINGLE_THREADED
     _pTimer->HandleTimerHandlers();
   #endif
@@ -1063,6 +1068,9 @@ void DoGame(void)
     // just handle broadcast messages
     _pNetwork->GameInactive();
   }
+#ifdef PLATFORM_DREAMCAST
+  DCGL_usGame += timer_us_gettime64() - usGameStart;
+#endif
 
   if (sam_iStartCredits>0) {
     Credits_On(sam_iStartCredits);

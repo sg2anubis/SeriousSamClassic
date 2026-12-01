@@ -20,6 +20,9 @@
 
 extern int dbgio_printf(const char *fmt, ...);
 
+/* per-frame work counters for the timing line (DCGL_MemoryReport) */
+static unsigned _ctDrawCalls = 0, _ctDrawVerts = 0, _ctBinds = 0;
+
 /* ------------------------------------------------------------------------ */
 /* Texture bookkeeping for glGetTexLevelParameteriv (not in GLdc).           */
 /* The engine asks for level-0 size/format of the bound texture to account   */
@@ -120,6 +123,7 @@ static void EnsureTextureExists(GLuint texture)
 
 static void APIENTRY dc_glBindTexture(GLenum target, GLuint texture)
 {
+  _ctBinds++;
   if (target == GL_TEXTURE_2D) _uiBoundTexture = texture;
   EnsureTextureExists(texture);
   glBindTexture(target, texture);
@@ -355,6 +359,7 @@ static GLboolean APIENTRY dc_glIsEnabled(GLenum cap)
 
 static void APIENTRY dc_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
+  _ctDrawCalls++; _ctDrawVerts += (unsigned) count;
   if (_bScissorOn && (mode == GL_QUADS || mode == GL_TRIANGLES)) {
     GLsizei n = (mode == GL_QUADS) ? 4 : 3;
     GLsizei i;
@@ -366,6 +371,7 @@ static void APIENTRY dc_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 
 static void APIENTRY dc_glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid *indices)
 {
+  _ctDrawCalls++; _ctDrawVerts += (unsigned) count;
   if (_bScissorOn && (mode == GL_QUADS || mode == GL_TRIANGLES)) {
     GLsizei n = (mode == GL_QUADS) ? 4 : 3;
     GLsizei isz = (type == GL_UNSIGNED_INT) ? 4 : (type == GL_UNSIGNED_BYTE) ? 1 : 2;
@@ -539,12 +545,43 @@ extern long dc_slShadowCacheBytes;   /* GfxLibrary.cpp */
 extern long dc_slSoundBytes;         /* SoundData.cpp */
 extern void *mm_sbrk(unsigned long increment);
 extern int dbgio_printf(const char *fmt, ...);
+/* Where a frame's time goes, averaged over the 10 s between reports:
+   game = game logic (timer handlers + GameMainLoop, measured in
+   SeriousSam.cpp), swap = glKosSwapBuffers (GLdc sends the frame's polygons
+   to the PowerVR and waits for the previous frame), draw = everything else
+   (the engine preparing and issuing the frame on the CPU). */
+uint64_t DCGL_usGame = 0;
+static uint64_t _usSwap = 0, _usFramesStart = 0;
+static unsigned _ctTimedFrames = 0;
+static unsigned long long _ullDrawCalls = 0, _ullDrawVerts = 0, _ullBinds = 0;
+
+static void DCGL_TimingReport(uint64_t usNow)
+{
+  if (_ctTimedFrames > 0 && _usFramesStart != 0) {
+    double dFrames = (double) _ctTimedFrames;
+    double dFrameMs = (double)(usNow - _usFramesStart) / 1000.0 / dFrames;
+    double dGameMs = (double) DCGL_usGame / 1000.0 / dFrames;
+    double dSwapMs = (double) _usSwap / 1000.0 / dFrames;
+    double dDrawMs = dFrameMs - dGameMs - dSwapMs;
+    dbgio_printf("SSDC: frame %.1f ms = game %.1f + draw %.1f + swap/PowerVR %.1f; per frame %lu draw calls, %lu vertices, %lu texture binds\n",
+                 dFrameMs, dGameMs, dDrawMs, dSwapMs,
+                 (unsigned long)(_ullDrawCalls / _ctTimedFrames),
+                 (unsigned long)(_ullDrawVerts / _ctTimedFrames),
+                 (unsigned long)(_ullBinds / _ctTimedFrames));
+  }
+  _usFramesStart = usNow;
+  _ctTimedFrames = 0;
+  DCGL_usGame = 0; _usSwap = 0;
+  _ullDrawCalls = _ullDrawVerts = _ullBinds = 0;
+}
+
 static void DCGL_MemoryReport(void)
 {
   static uint64_t ullNext = 0;
   uint64_t ullNow = timer_ms_gettime64();
   if (ullNow < ullNext) return;
   ullNext = ullNow + 10000;
+  DCGL_TimingReport(timer_us_gettime64());
   struct mallinfo mi = mallinfo();
   long slTop = (long)(unsigned long)mm_sbrk(0);
   long slLeft16 = ((long)0x8d000000L - slTop) / 1024;
@@ -564,5 +601,12 @@ void DCGL_SwapBuffers(void)
   DCGuardCheckQuarantine();   /* catch writes to freed memory once per frame */
   DCHeapCheck("before frame swap", DCGL_ctFrames);
 #endif
-  glKosSwapBuffers();
+  _ullDrawCalls += _ctDrawCalls; _ullDrawVerts += _ctDrawVerts; _ullBinds += _ctBinds;
+  _ctDrawCalls = _ctDrawVerts = _ctBinds = 0;
+  _ctTimedFrames++;
+  {
+    uint64_t usBefore = timer_us_gettime64();
+    glKosSwapBuffers();
+    _usSwap += timer_us_gettime64() - usBefore;
+  }
 }
