@@ -404,6 +404,42 @@ static void dc_glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h,
   }
 }
 
+/* Time spent inside GLdc's draw calls (it transforms, clips and queues each
+   vertex on the CPU) and texture uploads (lightmaps, twiddling on the CPU),
+   for the timing line: tells "the engine is slow" from "GLdc is slow". */
+#include <arch/timer.h>
+static uint64_t _usGLDraw = 0, _usGLUpload = 0;
+static unsigned long _ulUploadBytes = 0;
+
+static void APIENTRY dc_glDrawArrays_timed(GLenum mode, GLint first, GLsizei count)
+{
+  uint64_t us = timer_us_gettime64();
+  dc_glDrawArrays(mode, first, count);
+  _usGLDraw += timer_us_gettime64() - us;
+}
+static void APIENTRY dc_glDrawElements_timed(GLenum mode, GLsizei count, GLenum type, const GLvoid *indices)
+{
+  uint64_t us = timer_us_gettime64();
+  dc_glDrawElements(mode, count, type, indices);
+  _usGLDraw += timer_us_gettime64() - us;
+}
+static void APIENTRY dc_glTexImage2D_timed(GLenum target, GLint level, GLint internalFormat,
+    GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const GLvoid *data)
+{
+  uint64_t us = timer_us_gettime64();
+  dc_glTexImage2D(target, level, internalFormat, width, height, border, format, type, data);
+  _usGLUpload += timer_us_gettime64() - us;
+  _ulUploadBytes += (unsigned long) width * height * 4;
+}
+static void APIENTRY dc_glTexSubImage2D_timed(GLenum target, GLint level, GLint xoffset, GLint yoffset,
+    GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *data)
+{
+  uint64_t us = timer_us_gettime64();
+  dc_glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, data);
+  _usGLUpload += timer_us_gettime64() - us;
+  _ulUploadBytes += (unsigned long) width * height * 4;
+}
+
 #define E(n)       { #n, (void *) &n }
 #define S(n, impl) { #n, (void *) &impl }
 
@@ -432,9 +468,9 @@ static const DCGLEntry _aEntries[] = {
   E(glDepthRange),
   S(glDisable, dc_glDisable),
   E(glDisableClientState),
-  S(glDrawArrays, dc_glDrawArrays),
+  S(glDrawArrays, dc_glDrawArrays_timed),
   E(glDrawBuffer),
-  S(glDrawElements, dc_glDrawElements),
+  S(glDrawElements, dc_glDrawElements_timed),
   S(glEnable, dc_glEnable),
   E(glEnableClientState),
   E(glEnd),
@@ -468,9 +504,9 @@ static const DCGLEntry _aEntries[] = {
   E(glTexCoordPointer),
   E(glTexEnvf),
   E(glTexEnvi),
-  S(glTexImage2D, dc_glTexImage2D),
+  S(glTexImage2D, dc_glTexImage2D_timed),
   S(glTexParameteri, dc_glTexParameteri),
-  S(glTexSubImage2D, dc_glTexSubImage2D),
+  S(glTexSubImage2D, dc_glTexSubImage2D_timed),
   E(glTranslatef),
   E(glVertex2f),
   E(glVertex3f),
@@ -569,7 +605,12 @@ static void DCGL_TimingReport(uint64_t usNow)
                  (unsigned long)(_ullDrawCalls / _ctTimedFrames),
                  (unsigned long)(_ullDrawVerts / _ctTimedFrames),
                  (unsigned long)(_ullBinds / _ctTimedFrames));
+    dbgio_printf("SSDC: of the draw time: GLdc draw calls %.1f ms, texture uploads %.1f ms (%lu KB) per frame\n",
+                 (double) _usGLDraw / 1000.0 / dFrames, (double) _usGLUpload / 1000.0 / dFrames,
+                 (unsigned long)(_ulUploadBytes / 1024 / _ctTimedFrames));
   }
+  _usGLDraw = _usGLUpload = 0;
+  _ulUploadBytes = 0;
   _usFramesStart = usNow;
   _ctTimedFrames = 0;
   DCGL_usGame = 0; _usSwap = 0;
