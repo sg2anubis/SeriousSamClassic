@@ -354,6 +354,40 @@ void CTimer_TimerFunc_internal(void)
     if (t < _pTimer->TickQuantum)  // not time to do an update, yet.
         return;
 
+#if defined(PLATFORM_DREAMCAST)
+    // This runs once per frame. The loop below used to move the clock on by
+    // every tick that passed but run the handlers (the network loop, which
+    // makes the game ticks) only once, so the game got at most one 1/20 s
+    // tick per frame: below 20 fps the game ran in slow motion, and below
+    // 10 fps it stopped dead (the server's keep-up check failed every time).
+    // On Dreamcast, run the handlers once for each tick that passed, up to
+    // DC_MAX_TICKS_PER_FRAME; time beyond that is dropped (the game slows
+    // down rather than falling further and further behind).
+    {
+      const INDEX DC_MAX_TICKS_PER_FRAME = 5;
+      INDEX ctTicks = 0;
+      while (t >= _pTimer->TickQuantum) {
+        _pTimer->tm_InitialTimerUpkeep += highResQuantum;
+        t -= _pTimer->TickQuantum;
+        ctTicks++;
+      }
+      if (ctTicks > DC_MAX_TICKS_PER_FRAME) ctTicks = DC_MAX_TICKS_PER_FRAME;
+      for (INDEX iTick = 0; iTick < ctTicks; iTick++) {
+        _pTimer->tm_RealTimeTimer += _pTimer->TickQuantum;
+        CTimerValue tvTimeNow = _pTimer->GetHighPrecisionTimer();
+        _sfStats.StartTimer(CStatForm::STI_TIMER);
+        FOREACHINLIST(CTimerHandler, th_Node, _pTimer->tm_lhHooks, itth) {
+          itth->HandleTimer();
+        }
+        _sfStats.StopTimer(CStatForm::STI_TIMER);
+        _pTimer->tm_tvLastTimeOnTime = tvTimeNow;
+        _pTimer->tm_tmLastTickOnTime = _pTimer->tm_RealTimeTimer;
+        _pTimer->tm_tvLowPrecisionTimer = tvTimeNow;
+      }
+      return;
+    }
+#endif
+
     while (t >= _pTimer->TickQuantum) {
       _pTimer->tm_InitialTimerUpkeep += highResQuantum;
       _pTimer->tm_RealTimeTimer += _pTimer->TickQuantum;
