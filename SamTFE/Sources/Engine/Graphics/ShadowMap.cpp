@@ -27,6 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Graphics/GfxProfile.h>
 
 #if defined(PLATFORM_DREAMCAST)
+#include <Engine/Base/ListIterator.inl>
 extern "C" int DCGL_TextureNamesLow(void);
 // GLdc has only 1087 texture names and Serious Engine keeps one per cached
 // lightmap. When they run low, give back the names of the lightmaps drawn
