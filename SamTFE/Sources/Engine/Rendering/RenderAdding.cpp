@@ -20,6 +20,17 @@ static INDEX _iNextLensFlareID = 1; // 0 is reserved for no-id
 
 extern void SelectEntityOnRender( CProjection3D &prProjection, CEntity &en);
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+// breakdown of the sky (background viewer) call; defined in Render.cpp,
+// printed by DCProfile_Report (GfxLibrary.cpp)
+#include <arch/timer.h>
+extern "C" {
+  extern int DCSky_bActive;
+  extern int DCSky_ctStart, DCSky_ctAdded, DCSky_ctPolys, DCSky_ctPortals, DCSky_ctSphere, DCSky_ctEntities;
+  extern uint64_t DCSky_usAdd, DCSky_usPortals, DCSky_usEntities;
+}
+#endif
+
 
 // creates oriented bounding box for a model
 inline void CreateModelOBBox( CEntity *penModel, FLOAT3D &vHandle, FLOATmatrix3D &mAbsToView, FLOATobbox3D &obbox)
@@ -543,9 +554,15 @@ void CRenderer::AddEntitiesInSector(CBrushSector *pbscSectorInside)
   }
 
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_ADDENTITIESINSECTOR);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+  uint64_t usDCEnt = DCSky_bActive ? timer_us_gettime64() : 0;
+#endif
 
   // for all entities in the sector
   {FOREACHDSTOFSRC(pbscSectorInside->bsc_rsEntities, CEntity, en_rdSectors, pen)
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    if (DCSky_bActive) DCSky_ctEntities++;
+#endif
      // if it is brush
     if (pen->en_RenderType==CEntity::RT_BRUSH
      ||(pen->en_RenderType==CEntity::RT_FIELDBRUSH 
@@ -565,6 +582,9 @@ void CRenderer::AddEntitiesInSector(CBrushSector *pbscSectorInside)
       AddTerrainEntity(pen);
     }
   ENDFOR}
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+  if (DCSky_bActive) DCSky_usEntities += timer_us_gettime64() - usDCEnt;
+#endif
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_ADDENTITIESINSECTOR);
 };
 
@@ -672,32 +692,57 @@ void CRenderer::AddZoningSectorsAroundEntity(CEntity *pen, const FLOAT3D &vEyesP
     if (!pbsc->bsc_lnInActiveSectors.IsLinked()) {
       // add to list of sectors to add
       lhToAdd.AddTail(pbsc->bsc_lnInActiveSectors);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+      if (DCSky_bActive) DCSky_ctStart++;
+#endif
     }
   ENDFOR}
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+  const int bDCSky = DCSky_bActive;
+#endif
   // for each active sector
   while (!lhToAdd.IsEmpty()) {
     CBrushSector *pbsc = LIST_HEAD(lhToAdd, CBrushSector, bsc_lnInActiveSectors);
     // remove it from list of sectors to add
     pbsc->bsc_lnInActiveSectors.Remove();
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    uint64_t usDC0 = bDCSky ? timer_us_gettime64() : 0;
+#endif
     // add it to final list
     AddGivenZoningSector(pbsc);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    uint64_t usDC1 = bDCSky ? timer_us_gettime64() : 0;
+    if (bDCSky) DCSky_usAdd += usDC1 - usDC0;
+#endif
     // if isn't really added (wrong mip)
     if (!pbsc->bsc_lnInActiveSectors.IsLinked()) {
       // skip it
       continue;
     }
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    if (bDCSky) {
+      DCSky_ctAdded++;
+      DCSky_ctPolys += pbsc->bsc_abpoPolygons.Count();
+    }
+#endif
 
     // for each portal in the sector
     FOREACHINSTATICARRAY(pbsc->bsc_abpoPolygons, CBrushPolygon, itbpo) {
-      CBrushPolygon *pbpo = itbpo;                      
+      CBrushPolygon *pbpo = itbpo;
       if (!(pbpo->bpo_ulFlags&BPOF_PORTAL)) {
         continue;
       }
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+      if (bDCSky) DCSky_ctPortals++;
+#endif
       // for each sector related to the portal
       {FOREACHDSTOFSRC(pbpo->bpo_rsOtherSideSectors, CBrushSector, bsc_rdOtherSidePortals, pbscRelated)
         // if the sector is not active
         if (!pbscRelated->bsc_lnInActiveSectors.IsLinked()) {
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+          if (bDCSky) DCSky_ctSphere++;
+#endif
           // if the view sphere is in the sector
           if (pbscRelated->bsc_bspBSPTree.TestSphere(
               re_vdViewSphere, re_dViewSphereR)>=0) {
@@ -707,6 +752,9 @@ void CRenderer::AddZoningSectorsAroundEntity(CEntity *pen, const FLOAT3D &vEyesP
         }
       ENDFOR}
     }
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    if (bDCSky) DCSky_usPortals += timer_us_gettime64() - usDC1;
+#endif
   }
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_ADDZONINGSECTORS);
 }

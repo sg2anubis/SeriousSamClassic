@@ -9,7 +9,8 @@ Branch: `dreamcast` on https://github.com/sg2anubis/SeriousSamClassic
 - Game data: D:\DCprojects\SSData (Steam .gro files plus the Levels folder).
 - addr2line, from `/d/DCprojects/SeriousSamClassic/SamTFE/Sources/dreamcast` in the DreamSDK shell:
   `sh-elf-addr2line -f -C -e build/serioussam.elf <addresses>`
-- DCOPTS.TXT in the data folder holds runtime switches (`nosound`, `nocddma`).
+- DCOPTS.TXT in the data folder holds runtime switches (`nosound`, `nocddma`,
+  `verbose`, `nosky`).
 
 ## Where it stands (2026-11-29, late)
 - 32 MB console, build 71f48ea: Technology Test plays, the pad works
@@ -133,9 +134,26 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   extra renders per frame (mirrors, sky).
 - Added a breakdown (DC_PROFILE only): the log line "SSDC: initial sectors per
   frame: N calls (N for shadows), view / shadows / box search / add-all / sky
-  ms, sectors added per call, max". Read it next and fix the part that is
-  big: e.g. skip or cache the box search for shadows, or split huge outdoor
-  sectors' transform cost.
+  ms, sectors added per call, max".
+- Result (f6c854e, Hatshepsut, 2026-11-30 log): THE SKY. view 64-75 ms per
+  frame, of which sky 61.7-62.1 ms - constant, wherever the camera looks.
+  Shadows, box search and add-all are all 0. ~60 initial sectors per call
+  (max 63, 116-119 in some spots). Sky = one AddZoningSectorsAroundEntity
+  call for the background viewer (Render.cpp, end of AddInitialSectors).
+  The engine's own AddSector (~12 ms), PrepareBrush (~2) and
+  AddEntitiesInSector (~8) timers cover ALL sectors, so most of the sky's
+  62 ms is somewhere else in that call - not yet known where.
+- Next build (2026-11-30, late) to find out:
+  - log line "SSDC: sky per frame: viewer in N sectors, N sectors added
+    (polygons, portals, sphere tests, entities); add sectors / entities /
+    portal scan ms" - timers inside the sky call only;
+  - "nosky" in DCOPTS.TXT turns the background world off (background colour
+    shows instead) - shows the frame rate without it.
+  Test: one run as normal, one with nosky, same spot in Hatshepsut ~30 s
+  each; send the end of each log.
+- Fix ideas depending on the result: the sky barely moves, so cache its
+  active-sector list (or the whole sky scene) instead of rebuilding it every
+  frame; or trim what the sky adds (entities, sectors behind the camera).
 - Then: streamed music (MP3 -> ADPCM at build time, streamed into sound RAM),
   then memory (animation compression, precache, GLdc buffers) for 16 MB.
 - Ask for just the end of the log (from "Adding player") for speed tests.

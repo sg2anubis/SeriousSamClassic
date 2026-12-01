@@ -330,6 +330,9 @@ void CRenderer::Initialize(void)
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_INITIALIZATION);
 }
 // add initial sectors to active lists
+#if defined(PLATFORM_DREAMCAST)
+extern "C" int dc_bOptNoSky;  // DCPosix.cpp: "nosky" in DCOPTS.TXT
+#endif
 #if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
 // Why is "adding initial sectors" slow? Counts and times each kind of call
 // (normal view / shadow-map rendering / box search / add-all fallback).
@@ -339,6 +342,14 @@ extern "C" {
   int DCInit_ctCalls, DCInit_ctShadow, DCInit_ctBox, DCInit_ctAll, DCInit_ctBcg;
   int DCInit_ctSectors, DCInit_ctMaxSectors;
   uint64_t DCInit_usView, DCInit_usShadow, DCInit_usBox, DCInit_usAll, DCInit_usBcg;
+  // inside the sky call only (counted in RenderAdding.cpp while DCSky_bActive):
+  // sectors the background viewer is in, sectors added, polygons and portals
+  // scanned, BSP sphere tests, entities visited; time adding sectors
+  // (AddGivenZoningSector, includes AddEntitiesInSector), scanning portals,
+  // and adding entities
+  int DCSky_bActive;
+  int DCSky_ctStart, DCSky_ctAdded, DCSky_ctPolys, DCSky_ctPortals, DCSky_ctSphere, DCSky_ctEntities;
+  uint64_t DCSky_usAdd, DCSky_usPortals, DCSky_usEntities;
 }
 static INDEX CountActive(CListHead &lh) {
   INDEX ct = 0;
@@ -378,7 +389,12 @@ void CRenderer::AddInitialSectors(void)
 
   // check if the background is needed
   re_bBackgroundEnabled = FALSE;
+#if defined(PLATFORM_DREAMCAST)
+  // "nosky" in DCOPTS.TXT: speed test without the background world
+  if (!re_bRenderingShadows && _wrpWorldRenderPrefs.wrp_bBackgroundTextureOn && !dc_bOptNoSky) {
+#else
   if (!re_bRenderingShadows && _wrpWorldRenderPrefs.wrp_bBackgroundTextureOn) {
+#endif
     CEntity *penBackgroundViewer = re_pwoWorld->GetBackgroundViewer();
     if (penBackgroundViewer!=NULL) {
       re_bBackgroundEnabled = TRUE;
@@ -483,10 +499,12 @@ void CRenderer::AddInitialSectors(void)
 #if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
     uint64_t usDCBcg = timer_us_gettime64();
     DCInit_ctBcg++;
+    DCSky_bActive = 1;
 #endif
-    AddZoningSectorsAroundEntity(re_penBackgroundViewer, 
+    AddZoningSectorsAroundEntity(re_penBackgroundViewer,
       re_penBackgroundViewer->GetPlacement().pl_PositionVector);
 #if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    DCSky_bActive = 0;
     DCInit_usBcg += timer_us_gettime64() - usDCBcg;
 #endif
   }

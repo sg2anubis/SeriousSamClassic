@@ -63,6 +63,8 @@ extern "C" {
   extern int DCInit_ctCalls, DCInit_ctShadow, DCInit_ctBox, DCInit_ctAll, DCInit_ctBcg;
   extern int DCInit_ctSectors, DCInit_ctMaxSectors;
   extern uint64_t DCInit_usView, DCInit_usShadow, DCInit_usBox, DCInit_usAll, DCInit_usBcg;
+  extern int DCSky_ctStart, DCSky_ctAdded, DCSky_ctPolys, DCSky_ctPortals, DCSky_ctSphere, DCSky_ctEntities;
+  extern uint64_t DCSky_usAdd, DCSky_usPortals, DCSky_usEntities;
 }
 // The engine's own profile timers (render, models, gfx) as per-frame
 // averages, every 20 s. Called from DCGL_SwapBuffers' timing report.
@@ -89,7 +91,17 @@ extern "C" void DCProfile_Report(void)
       DCInit_usView*f, DCInit_usShadow*f, DCInit_usBox*f, DCInit_ctBox,
       DCInit_usAll*f, DCInit_ctAll, DCInit_usBcg*f, DCInit_ctBcg,
       DCInit_ctCalls ? DCInit_ctSectors/(double)DCInit_ctCalls : 0.0, DCInit_ctMaxSectors);
+    // inside the sky call, per frame
+    double c = 1.0 / ctFrames;
+    dbgio_printf("SSDC: sky per frame: viewer in %.1f sectors, %.1f sectors added "
+      "(%.0f polygons, %.1f portals, %.1f sphere tests, %.1f entities); "
+      "add sectors %.1f ms (entities %.1f ms), portal scan %.1f ms\n",
+      DCSky_ctStart*c, DCSky_ctAdded*c, DCSky_ctPolys*c, DCSky_ctPortals*c,
+      DCSky_ctSphere*c, DCSky_ctEntities*c,
+      DCSky_usAdd*f, DCSky_usEntities*f, DCSky_usPortals*f);
   }
+  DCSky_ctStart = DCSky_ctAdded = DCSky_ctPolys = DCSky_ctPortals = DCSky_ctSphere = DCSky_ctEntities = 0;
+  DCSky_usAdd = DCSky_usPortals = DCSky_usEntities = 0;
   DCInit_ctCalls = DCInit_ctShadow = DCInit_ctBox = DCInit_ctAll = DCInit_ctBcg = 0;
   DCInit_ctSectors = DCInit_ctMaxSectors = 0;
   DCInit_usView = DCInit_usShadow = DCInit_usBox = DCInit_usAll = DCInit_usBcg = 0;

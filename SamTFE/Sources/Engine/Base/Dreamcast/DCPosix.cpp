@@ -94,6 +94,8 @@ static void DCInstallCrashHandlers(void)
 // from the game data folder if it exists). One word per line:
 //   nosound   - don't start the AICA sound stream
 //   nocddma   - never let the CD drive DMA straight into game buffers
+//   nosky     - don't render the level's background (sky) world; the
+//               world's background colour shows instead (Render.cpp)
 // They exist to narrow down bugs without rebuilding: edit the file, remake
 // the disc.
 #include <stdio.h>
@@ -105,6 +107,7 @@ extern "C" int dc_bOptNoSound = 0;
 // every model, the controls, every pad change, loading in 5% steps)
 extern "C" int dc_bVerboseLog = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
+extern "C" int dc_bOptNoSky = 0;
 
 extern "C" char _executable_start, end;
 
@@ -123,11 +126,12 @@ extern "C" void DCReadOptions(void)
     if (strncmp(acLine, "nosound", 7) == 0) dc_bOptNoSound = 1;
     if (strncmp(acLine, "verbose", 7) == 0) dc_bVerboseLog = 1;
     if (strncmp(acLine, "nocddma", 7) == 0) dc_bOptNoCDDMA = 1;
+    if (strncmp(acLine, "nosky", 5) == 0) dc_bOptNoSky = 1;
   }
   fclose(f);
-  dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s\n",
+  dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
                dc_bOptNoSound ? "OFF" : "on", dc_bOptNoCDDMA ? "OFF" : "on",
-               dc_bVerboseLog ? "on" : "off");
+               dc_bVerboseLog ? "on" : "off", dc_bOptNoSky ? "OFF" : "on");
 }
 
 // KallistiOS reads whole CD sectors by DMA straight into the caller's buffer
