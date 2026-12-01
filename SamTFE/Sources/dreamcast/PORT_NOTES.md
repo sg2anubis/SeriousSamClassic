@@ -237,3 +237,18 @@ may copy from it. Notes are in its engine/port/dc/README.md. Useful parts:
 - Our renderer has no multitexture (GLdc lacks TEXTURE_ENV_COMBINE), so every
   wall is drawn twice or more (texture, lightmap, detail, fog/haze passes,
   all blended) - the likely main cost in big open views.
+
+## SH4DER-PVR (github.com/JiltedValkyrie/SH4DER-PVR, 2026-11-30)
+
+Dreamcast effects library by the author of the closed Halo port: screen
+post-effects, per-vertex lighting, particles, shadows. Its own licence needs
+credit and forbids selling it as a standalone library; that extra condition
+is not GPL-compatible, so don't copy its code into this GPL tree - use it as
+reference, or ask the author. Its parts are MIT and fine to use:
+SH4ZAM (Falco Girgis: FSRRA/FSCA/FTRV maths) and SH4ZAM-DCE (batch kernels
+such as shz_dce_project_vertices). Useful for us:
+- "Real hardware notes": zero-area triangles draw as bright lines on a
+  console (Flycast draws nothing); an uncompiled polygon header (all zeros)
+  ends the TA list early; misaligned 4-byte access stops the SH-4.
+- SH4ZAM / SH4ZAM-DCE for the engine's matrix and vector maths.
+- The fault catcher idea: a crash report drawn on screen (no serial needed).
