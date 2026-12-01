@@ -111,7 +111,7 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   controls and pad lines only with "verbose" in DCOPTS.TXT; loading steps
   every 25% instead of 5%.
 
-## Where to pick up (2026-11-30, end of session)
+## Where to pick up (2026-12-01)
 
 - Hatshepsut plays on the 32 MB console: intro, cutscene skip, fighting.
   Game speed ~100% (timer fix), 4-8 fps. Sound on the AICA works.
@@ -151,9 +151,22 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
     shows instead) - shows the frame rate without it.
   Test: one run as normal, one with nosky, same spot in Hatshepsut ~30 s
   each; send the end of each log.
-- Fix ideas depending on the result: the sky barely moves, so cache its
-  active-sector list (or the whole sky scene) instead of rebuilding it every
-  frame; or trim what the sky adds (entities, sectors behind the camera).
+- Result (08f71ec, 2026-12-01 log): sky = 1 sector, 30 polygons, 25 portals,
+  but 3825 BSP sphere tests per frame = 61 ms "portal scan". Each sky portal
+  relates to ~150 other-side sectors, and every inactive one got a
+  CBspTree::TestSphere in DOUBLES (software-emulated on SH4, ~16 us each).
+- Fix (2026-12-01): AddZoningSectorsAroundEntity rejects a related sector
+  first with its absolute bounding box (bsc_boxBoundingBox.TouchesSphere, the
+  same pre-test FindEntitiesInSector uses); only sectors the view sphere
+  touches get the BSP test. Exact - a sphere outside the box can't be in the
+  sector. Expect "sphere tests" to drop to a handful and ~60 ms off every
+  frame (main view gets the same filter). If the sky still costs much, cache
+  the sky's sector list (the background viewer barely moves).
+- After that the big ones (same log, busy views): RenderScene 25-68,
+  RenderModels 10-40, RenderParticles 18-27, ScanEdges 18-26, AddSector
+  12-18, AddEntitiesInSector 9-14, AddNonZoningBrush 5-10, GLdc draw calls
+  20-100 ms with 400-700 draw calls. Doubles elsewhere (BSP, clipping) are
+  worth grepping for the same reason.
 - Then: streamed music (MP3 -> ADPCM at build time, streamed into sound RAM),
   then memory (animation compression, precache, GLdc buffers) for 16 MB.
 - Ask for just the end of the log (from "Adding player") for speed tests.

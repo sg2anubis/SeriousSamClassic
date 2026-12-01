@@ -684,6 +684,11 @@ void CRenderer::AddZoningSectorsAroundEntity(CEntity *pen, const FLOAT3D &vEyesP
   // make parameters for minimum sphere to add
   re_vdViewSphere = FLOATtoDOUBLE(vEyesPos);
   re_dViewSphereR = re_prProjection->NearClipDistanceR()*1.5f;
+#if defined(PLATFORM_DREAMCAST)
+  // float copy for the bounding box pre-test below (small margin for rounding)
+  const FLOAT3D vDCViewSphere = vEyesPos;
+  const FLOAT fDCViewSphereR = (FLOAT)re_dViewSphereR + 0.01f;
+#endif
 
   CListHead lhToAdd;
   // for all sectors this entity is in
@@ -740,6 +745,17 @@ void CRenderer::AddZoningSectorsAroundEntity(CEntity *pen, const FLOAT3D &vEyesP
       {FOREACHDSTOFSRC(pbpo->bpo_rsOtherSideSectors, CBrushSector, bsc_rdOtherSidePortals, pbscRelated)
         // if the sector is not active
         if (!pbscRelated->bsc_lnInActiveSectors.IsLinked()) {
+#if defined(PLATFORM_DREAMCAST)
+          // Dreamcast: the BSP sphere test is in doubles, which the SH4 build
+          // emulates in software (~16 us each). Most related sectors are
+          // nowhere near the viewer: reject them with the sector's absolute
+          // bounding box first, like CBrushSector::FindEntitiesInSector does.
+          // A sphere that misses the box cannot be inside the sector.
+          if (!pbscRelated->bsc_boxBoundingBox.TouchesSphere(
+              vDCViewSphere, fDCViewSphereR)) {
+            continue;
+          }
+#endif
 #if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
           if (bDCSky) DCSky_ctSphere++;
 #endif
