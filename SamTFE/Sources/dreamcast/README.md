@@ -492,6 +492,15 @@ window, retained polygon capacity fell 56 KiB, all in the
 translucent list. The control produced 482 frames and the trial 476.
 This single replay pair does not establish a performance difference.
 
+A second 16 MiB replay with an allocation-failure probe reached a
+different view and instead failed on a 53,280-byte polygon block.
+The opaque list had no idle blocks, and the largest idle translucent
+block was 24 KiB. The system heap held 92,536 free bytes across its
+top chunk and 71 other chunks. The largest was 16,528 bytes. The
+49,152-byte heap extension would have landed exactly at the ceiling,
+which KallistiOS rejects. This run could not identify the caller of
+the original replay's 20 KiB extension.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
