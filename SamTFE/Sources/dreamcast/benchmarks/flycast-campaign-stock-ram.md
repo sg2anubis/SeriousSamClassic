@@ -386,7 +386,20 @@ decoded opening message and crosshair bytes identical.
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
+| 3. Tomb of Ramses | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +384 KiB / +672 KiB |
 | 10. Metropolis | 60 s completed, -48 KiB / -16 KiB | 60 s completed, -48 KiB / -16 KiB |
+
+## 40-polygon profile with a 40 KiB game thread stack
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 10. Metropolis | Failed 12.2 s into initial window, -60 KiB / -4 KiB | 60 s completed, -60 KiB / +0 KiB |
+
+## 30-polygon profile with a 40 KiB game thread stack
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 10. Metropolis | 60 s completed, -96 KiB / -40 KiB | 60 s completed, -96 KiB / -40 KiB |
 
 ## Replay details
 
@@ -1868,7 +1881,7 @@ decoded opening message and crosshair bytes identical.
 - `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3316 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
 - `Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfef000, diff 28672`
 - `SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c9456`
-  Allocation caller `CTFileStream::Open_t(CTFileName const&, CTStream::OpenMode) [clone .constprop.0]` (??:?).
+  Allocation caller `CTFileStream::Open_t(CTFileName const&, CTStream::OpenMode) [clone .constprop.0]` (Engine/Base/Stream.cpp:1037).
 
 **32 MiB.** Replay `campaign-10-mips40-gl-batched-scratch-stored-ui-32`. 60 s completed.
 
@@ -1895,6 +1908,24 @@ decoded opening message and crosshair bytes identical.
 - Logged simulation speed samples during gameplay 17, 70, 101, 100, 93, 101%.
 - `SSDC: world model memory: after entity precache, heap break 8cc70000, live 9293360 B, free 64672 B, models 87 used / 87 total, model data 1261000 B`
 
+### 3. Tomb of Ramses (`mips30-gl-batched-scratch-stored-projectile`)
+
+**16 MiB.** Replay `campaign-03-mips30-gl-batched-scratch-stored-projectile-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 24122. GLdc opaque/punch-through/translucent capacity 32/8/40 KiB. Draw scratch 32 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ce89000, live 11527056 B, free 30528 B, models 73 used / 73 total, model data 1052490 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1396 KB left of 16 MB; video RAM for textures: 3106 KB used, 1852 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 2 KB (2048 bytes) by 8c0807aa`
+  Allocation caller `CRenderer::RenderOneModel(CEntity&, CModelObject&, CPlacement3D const&, float, long, unsigned long)` (:?).
+
+**32 MiB.** Replay `campaign-03-mips30-gl-batched-scratch-stored-projectile-32`. 60 s completed.
+
+- Loading peak `0x8d050000` (+384 KiB) at vblank 24137. GLdc opaque/punch-through/translucent capacity 128/8/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8d098000` (+672 KiB) at vblank 24680. GLdc opaque/punch-through/translucent capacity 200/8/264 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 75, 98, 101, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce89000, live 11527056 B, free 30528 B, models 73 used / 73 total, model data 1052490 B`
+
 ### 10. Metropolis (`mips30-gl-batched-scratch-stored-projectile`)
 
 **16 MiB.** Replay `campaign-10-mips30-gl-batched-scratch-stored-projectile-16`. 60 s completed.
@@ -1911,6 +1942,47 @@ decoded opening message and crosshair bytes identical.
 - Gameplay peak `0x8cfec000` (-16 KiB) at vblank 33840. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
 - Logged simulation speed samples during gameplay 17, 79, 97, 96, 95, 101%.
 - `SSDC: world model memory: after entity precache, heap break 8cc68000, live 9258472 B, free 66792 B, models 87 used / 87 total, model data 1240808 B`
+
+### 10. Metropolis (`mips40-gl-batched-scratch-stack40`)
+
+**16 MiB.** Replay `campaign-10-mips40-gl-batched-scratch-stack40-16`. Failed 12.2 s into initial window.
+
+- Loading peak `0x8cfe1000` (-60 KiB) at vblank 32215. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 33063. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 24%.
+- Sampled game stack high water 19,280 B of 40,960 B.
+- `SSDC: world model memory: after entity precache, heap break 8cc6a000, live 9268616 B, free 64840 B, models 87 used / 87 total, model data 1261000 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3340 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 4 KB (4096 bytes) by 8c1c9456`
+  Allocation caller `CTFileStream::Open_t(CTFileName const&, CTStream::OpenMode) [clone .constprop.0]` (??:?).
+
+**32 MiB.** Replay `campaign-10-mips40-gl-batched-scratch-stack40-32`. 60 s completed.
+
+- Loading peak `0x8cfe1000` (-60 KiB) at vblank 32215. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cff0000` (+0 KiB) at vblank 33063. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 24, 80, 96, 99, 94, 100%.
+- Sampled game stack high water 19,280 B of 40,960 B.
+- `SSDC: world model memory: after entity precache, heap break 8cc6a000, live 9268616 B, free 64840 B, models 87 used / 87 total, model data 1261000 B`
+
+### 10. Metropolis (`mips30-gl-batched-scratch-stack40`)
+
+**16 MiB.** Replay `campaign-10-mips30-gl-batched-scratch-stack40-16`. 60 s completed.
+
+- Loading peak `0x8cfd8000` (-96 KiB) at vblank 32215. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfe6000` (-40 KiB) at vblank 33063. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 24, 80, 96, 99, 94, 100%.
+- Sampled game stack high water 19,280 B of 40,960 B.
+- Sampled player movement from `(-42.00000 -7.99875 34.00000)` to `(-10.11718 -7.99478 19.43392)` over render frames 567 to 1123.
+- `SSDC: world model memory: after entity precache, heap break 8cc62000, live 9233824 B, free 66864 B, models 87 used / 87 total, model data 1240808 B`
+
+**32 MiB.** Replay `campaign-10-mips30-gl-batched-scratch-stack40-32`. 60 s completed.
+
+- Loading peak `0x8cfd8000` (-96 KiB) at vblank 32215. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfe6000` (-40 KiB) at vblank 33063. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 24, 80, 96, 99, 94, 100%.
+- Sampled game stack high water 19,280 B of 40,960 B.
+- `SSDC: world model memory: after entity precache, heap break 8cc62000, live 9233824 B, free 66864 B, models 87 used / 87 total, model data 1240808 B`
 
 ## Valley of the Kings allocation trace
 
@@ -2114,6 +2186,56 @@ matching array in `Models/Weapons/SingleShotgun/SingleShotgun.mdl`,
 189 vertices by 89 frames at 8 bytes per vertex. The current
 Dreamcast model loader retains the first-person weapon precision.
 
+## Tomb after the GLdc scratch changes allocation trace
+
+The diagnostic build adds a 128 KiB event ring. The recorded
+loading and gameplay peaks are from the diagnostic run, and the
+values below count requested payload bytes. Repeated requests
+at a shared program address are grouped together.
+
+Replay `campaign-03-mips30-gl-allocation-trace-32`. Lost records / unmatched frees / duplicate live addresses 0/0/0.
+
+### Loading trace peak +556 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 1,879,740 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 1,167,364 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 822,920 B |
+| `CLight::CLight()` | 662,760 B |
+| `CBrushVertex::CBrushVertex()` | 440,340 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
+| `named_array_init` | 104,448 B |
+| `InitStreams()` | 92,164 B |
+| `CStaticArray<ModelFrameVertex8>::New(long)` | 91,760 B |
+
+### Gameplay trace peak +848 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 1,879,740 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 1,167,364 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 822,920 B |
+| `CLight::CLight()` | 662,760 B |
+| `CBrushVertex::CBrushVertex()` | 440,340 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
+| `named_array_init` | 104,448 B |
+| `InitStreams()` | 92,164 B |
+| `CStaticArray<ModelFrameVertex8>::New(long)` | 91,760 B |
+
+The trace uses the 30-polygon profile, stored assets and the
+64 KiB game stack. The event ring and the build with GCC
+identical-code folding disabled add 175,828 B to the loaded
+image compared with the non-traced build.
+
 ## Alley of the Sphinxes transient allocation
 
 The 32 MiB diagnostic `campaign-11-mips60-alley-trace-32` used
@@ -2181,3 +2303,25 @@ validates the game remains unpaused throughout the full window.
   Simulation speed samples 53, 100, 99, 101, 100, 99, 99, 99, 99, 90, 88, 79, 81, 79, 80, 80, 78, 80%.
 - 32 MiB `campaign-01-mips120-shared-triangle-indices-soak-32`. 180 s completed. Loading / gameplay peaks -776 KiB / -740 KiB.
   Simulation speed samples 53, 100, 99, 101, 100, 99, 99, 99, 99, 90, 88, 79, 81, 79, 80, 80, 78, 80%.
+
+## Longer Metropolis replays
+
+The 30-polygon profiles use the same stored assets. The
+extended movement route tests three minutes after the
+opening camera and NETRICSA.
+
+- 16 MiB, 64 KiB stack, `campaign-10-mips30-gl-batched-scratch-stored-projectile-soak-16`. Failed 13.4 s into gameplay. Loading / gameplay peaks -48 KiB / -4 KiB.
+  Game thread stack high water 19,280 B of 65,536 B.
+  Simulation speed samples 17, 79%.
+  `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3356 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+  `Out of memory. Requested sbrk_base 0x8cff3000, was 0x8cfef000, diff 16384`
+  `SSDC: OUT OF MEMORY: new of 18 KB (19008 bytes) by 8c03bb76`
+- 32 MiB, 64 KiB stack, `campaign-10-mips30-gl-batched-scratch-stored-projectile-soak-32`. 180 s completed. Loading / gameplay peaks -48 KiB / +36 KiB.
+  Game thread stack high water 19,280 B of 65,536 B.
+  Simulation speed samples 17, 79, 96, 99, 96, 100, 100, 101, 101, 101, 101, 100, 101, 100, 101, 101, 101, 101%.
+- 16 MiB, 40 KiB stack, `campaign-10-mips30-gl-batched-scratch-stack40-soak-16`. 180 s completed. Loading / gameplay peaks -96 KiB / -40 KiB.
+  Game thread stack high water 19,280 B of 40,960 B.
+  Simulation speed samples 24, 80, 96, 99, 94, 100, 100, 101, 101, 100, 101, 101, 101, 100, 100, 100, 100, 101%.
+- 32 MiB, 40 KiB stack, `campaign-10-mips30-gl-batched-scratch-stack40-soak-32`. 180 s completed. Loading / gameplay peaks -96 KiB / -40 KiB.
+  Game thread stack high water 19,280 B of 40,960 B.
+  Simulation speed samples 24, 80, 96, 99, 94, 100, 100, 101, 101, 100, 101, 101, 101, 100, 100, 100, 100, 101%.

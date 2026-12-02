@@ -917,6 +917,21 @@ run had 48 KiB of loading headroom and 16 KiB during gameplay. Sampled
 player coordinates confirmed movement. The 32 MiB gameplay peak dropped
 32 KiB relative to the otherwise identical 40-polygon profile.
 
+The extended replay with the 64 KiB stack hit a 19,008 B allocation at
+13.4 seconds after NETRICSA on stock RAM. An independent build with
+`-DDC_GAME_STACK_KIB=40` completed three uninterrupted minutes in both
+RAM modes with the 30-polygon cap. The stock peak had 40 KiB of gameplay
+headroom. The sampled stack high water was 19,280 B of 40,960 B.
+The 40-polygon build with that stack reached the stock ceiling on its
+completed 32 MiB run. Its stock replay stopped on a 4 KiB archive buffer.
+
+Tomb of Ramses with the same 30-polygon disc and the 64 KiB stack completed
+the minute in 32 MiB at 672 KiB over the stock ceiling. The 16 MiB run
+stopped before sustained simulation on a 2 KiB model rendering allocation.
+The expanded diagnostic still found 1,879,740 B of resident brush polygons
+and 1,990,284 B of shadow layer records and masks at its gameplay peak.
+Those totals count requested payload bytes from the allocation trace.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.
