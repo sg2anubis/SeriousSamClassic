@@ -204,6 +204,16 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Lightning (untested): RenderOneLightningBranch uses 5 knees per branch on
   Dreamcast instead of 10 (about half the lines). User OK with visual cuts
   that save time ("it won't be one to one").
+- GLdc in cutscenes (untested fix): cutscenes draw the 3D view letterboxed,
+  so the scissor rect is smaller than the screen. GLdc (d32a07c, draw.c
+  apply_exact_scissor_clip) then clips EVERY GL_TRIANGLES/GL_QUADS triangle
+  in software, and our overwrite-bug workaround split draws per primitive:
+  ~100 ms of GLdc per cutscene frame vs ~23 ms in gameplay. Fix in
+  DCGLBridge.c: for big rects (>=320x200) each primitive goes as a
+  GL_TRIANGLE_STRIP (GLdc doesn't software-clip strips), and the rect is
+  shrunk to whole 32-px PowerVR tiles so the hardware tile clip alone keeps
+  the bars clean (60 px bars become 64). Small rects (menu text) unchanged.
+  GLdc source for reading: github.com/Kazade/GLdc at d32a07c.
 - Next big lead: GLdc draw-call cost varies a lot - opening spot 580 calls
   = 23 ms (40 us/call), flyover 660-700 calls = 88-108 ms (130-155 us/call).
   Find what makes those calls expensive (near-plane clipping of big

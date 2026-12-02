@@ -310,7 +310,33 @@ static void APIENTRY dc_glGetTexEnviv(GLenum target, GLenum pname, GLint *params
    test is only really enabled when the rect is smaller than the screen. */
 static GLboolean _bScissorWanted = GL_FALSE;   /* what the engine asked for */
 static GLboolean _bScissorOn = GL_FALSE;       /* what GLdc currently has */
+static GLboolean _bScissorBig = GL_FALSE;      /* rect is a 3D view (letterbox) */
 static GLint _aiScissor[4] = {0, 0, 640, 480};
+
+/* Big rects (the letterboxed 3D view in cutscenes) are drawn without GLdc's
+   per-triangle software clip: see dc_glDrawArrays. Only the PowerVR's own
+   tile clip (32x32 pixel tiles) applies then, so the rect is shrunk to whole
+   tiles - the picture loses at most 31 pixels at an edge that isn't on a
+   tile boundary (a 60-pixel letterbox bar becomes 64), and nothing leaks
+   into the bars. 480 is 15 tiles, so GL and PowerVR row boundaries match. */
+static void ApplyScissorRect(void)
+{
+  GLint x0 = _aiScissor[0], y0 = _aiScissor[1];
+  GLint x1 = x0 + _aiScissor[2], y1 = y0 + _aiScissor[3];
+  _bScissorBig = (_aiScissor[2] >= 320 && _aiScissor[3] >= 200);
+  if (_bScissorBig) {
+    GLint sx0 = (x0 <= 0) ? 0 : ((x0 + 31) & ~31);
+    GLint sy0 = (y0 <= 0) ? 0 : ((y0 + 31) & ~31);
+    GLint sx1 = (x1 >= 640) ? 640 : (x1 & ~31);
+    GLint sy1 = (y1 >= 480) ? 480 : (y1 & ~31);
+    if (sx1 > sx0 && sy1 > sy0) {
+      glScissor(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      return;
+    }
+    _bScissorBig = GL_FALSE;
+  }
+  glScissor(_aiScissor[0], _aiScissor[1], _aiScissor[2], _aiScissor[3]);
+}
 
 static void UpdateScissor(void)
 {
@@ -327,7 +353,7 @@ static void UpdateScissor(void)
 static void APIENTRY dc_glScissor(GLint x, GLint y, GLsizei w, GLsizei h)
 {
   _aiScissor[0] = x; _aiScissor[1] = y; _aiScissor[2] = w; _aiScissor[3] = h;
-  glScissor(x, y, w, h);
+  ApplyScissorRect();
   UpdateScissor();
 }
 
@@ -357,12 +383,38 @@ static GLboolean APIENTRY dc_glIsEnabled(GLenum cap)
    Only done while a real (smaller than screen) rect is active, so it costs
    nothing in normal rendering. */
 
+/* Big (letterbox) rects: GLdc only clips GL_TRIANGLES and GL_QUADS in
+   software, so each primitive goes as a GL_TRIANGLE_STRIP instead (a quad
+   0,1,2,3 is the strip 0,1,3,2 - what GLdc makes of quads anyway). No
+   software clip, no overwrite bug, and the PowerVR tile clip set up in
+   ApplyScissorRect still applies. Cutscene frames spent ~100 ms in GLdc
+   with every triangle clipped in software. */
+static GLuint _DCIndex(GLenum type, const GLvoid *indices, GLsizei i)
+{
+  if (type == GL_UNSIGNED_INT)  return ((const GLuint *) indices)[i];
+  if (type == GL_UNSIGNED_BYTE) return ((const GLubyte *) indices)[i];
+  return ((const GLushort *) indices)[i];
+}
+
 static void APIENTRY dc_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
   _ctDrawCalls++; _ctDrawVerts += (unsigned) count;
   if (_bScissorOn && (mode == GL_QUADS || mode == GL_TRIANGLES)) {
     GLsizei n = (mode == GL_QUADS) ? 4 : 3;
     GLsizei i;
+    if (_bScissorBig) {
+      for (i = 0; i + n <= count; i += n) {
+        if (n == 3) {
+          glDrawArrays(GL_TRIANGLE_STRIP, first + i, 3);
+        } else {
+          GLuint aidx[4];
+          aidx[0] = first + i;     aidx[1] = first + i + 1;
+          aidx[2] = first + i + 3; aidx[3] = first + i + 2;
+          glDrawElements(GL_TRIANGLE_STRIP, 4, GL_UNSIGNED_INT, aidx);
+        }
+      }
+      return;
+    }
     for (i = 0; i + n <= count; i += n) glDrawArrays(mode, first + i, n);
     return;
   }
@@ -376,6 +428,21 @@ static void APIENTRY dc_glDrawElements(GLenum mode, GLsizei count, GLenum type, 
     GLsizei n = (mode == GL_QUADS) ? 4 : 3;
     GLsizei isz = (type == GL_UNSIGNED_INT) ? 4 : (type == GL_UNSIGNED_BYTE) ? 1 : 2;
     GLsizei i;
+    if (_bScissorBig) {
+      for (i = 0; i + n <= count; i += n) {
+        GLuint aidx[4];
+        aidx[0] = _DCIndex(type, indices, i);
+        aidx[1] = _DCIndex(type, indices, i + 1);
+        if (n == 3) {
+          aidx[2] = _DCIndex(type, indices, i + 2);
+        } else {
+          aidx[2] = _DCIndex(type, indices, i + 3);
+          aidx[3] = _DCIndex(type, indices, i + 2);
+        }
+        glDrawElements(GL_TRIANGLE_STRIP, n, GL_UNSIGNED_INT, aidx);
+      }
+      return;
+    }
     for (i = 0; i + n <= count; i += n) {
       glDrawElements(mode, n, type, (const GLubyte *) indices + (size_t) i * isz);
     }
