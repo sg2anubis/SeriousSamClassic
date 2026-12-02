@@ -443,6 +443,13 @@ the stock ceiling to 12 KiB below it. The ordinary compressed
 archives worked. An additional Flycast comparison using ZIP-stored
 computer textures lowered the peak another 44 KiB.
 
+A follow-up replay used Start to close NETRICSA before moving. In
+16 MiB, the engine registered forward input and rendered through
+frame 828, then rejected a 20,480-byte heap extension whose end
+would have been 8 KiB above the stock ceiling. In the 32 MiB
+movement replay, the peak was 708 KiB above that ceiling. The opaque
+and translucent lists grew to 700 and 788 KiB as the player moved.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
