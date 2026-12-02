@@ -20,7 +20,9 @@ The smaller-footprint profile also sets `smallgllists`, `lazyeffectframes`,
 replay sets `gam_iPrecachePolicy=0` before starting the session. The stored
 NETRICSA tests use ZIP-stored computer images with identical extracted
 content. The 80-polygon trial changes the cap in the smaller-footprint
-profile and can select coarser existing mips.
+profile and can select coarser existing mips. The trial with stored WAVs
+also defers precache and stores `Models/Enemies/Eyeman/Sounds/Idle.wav`
+and `Sounds/Misc/RollingStone.wav` with identical extracted bytes.
 
 ## 120-polygon profile
 
@@ -80,6 +82,7 @@ profile and can select coarser existing mips.
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
 | 2. Sand Canyon | World loaded, failure before gameplay, -8 KiB / — | 60 s completed, +0 KiB / +64 KiB |
+| 6. Oasis | 60 s completed, -236 KiB / -136 KiB | 60 s completed, -236 KiB / -136 KiB |
 
 ## Smaller 80-polygon profile with stored textures and deferred precache
 
@@ -490,6 +493,22 @@ profile and can select coarser existing mips.
 - Logged simulation speed samples during gameplay 62, 100, 100, 98, 100, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8ceb5000, live 11659272 B, free 89128 B, models 110 used / 110 total, model data 1982038 B`
 
+### 6. Oasis (`mips80-lean-stored`)
+
+**16 MiB.** Replay `campaign-06-mips80-lean-stored-16`. 60 s completed.
+
+- Loading peak `0x8cfb5000` (-236 KiB) at vblank 31900. GLdc opaque/punch-through/translucent capacity 256/40/224 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cfce000` (-136 KiB) at vblank 34712. GLdc opaque/punch-through/translucent capacity 272/40/220 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 75, 100, 100, 100, 100, 97%.
+- `SSDC: world model memory: after entity precache, heap break 8ce81000, live 11398256 B, free 137152 B, models 141 used / 141 total, model data 3233608 B`
+
+**32 MiB.** Replay `campaign-06-mips80-lean-stored-32`. 60 s completed.
+
+- Loading peak `0x8cfb5000` (-236 KiB) at vblank 31900. GLdc opaque/punch-through/translucent capacity 256/40/224 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cfce000` (-136 KiB) at vblank 34712. GLdc opaque/punch-through/translucent capacity 272/40/220 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 75, 100, 100, 100, 100, 97%.
+- `SSDC: world model memory: after entity precache, heap break 8ce81000, live 11398256 B, free 137152 B, models 141 used / 141 total, model data 3233608 B`
+
 ### 2. Sand Canyon (`mips80-lean-stored-defer`)
 
 **16 MiB.** Replay `campaign-02-mips80-lean-stored-defer-16`. Failed 12.1 s into gameplay.
@@ -554,6 +573,57 @@ Replay `campaign-04-mips120-trace-32`. Lost records / unmatched frees / duplicat
 | `CStaticArray<CBrushPolygon>::New(long)` | 340,484 B |
 | `CWorld::AddEntityToCollisionGrid(CEntity*, AABBox<float, 3> const&)` | 221,184 B |
 | `LTO-folded four-byte CStaticArray elements` | 209,440 B |
+
+## Karnak allocation trace
+
+The diagnostic build adds a 128 KiB event ring. The recorded
+loading and gameplay peaks are from the diagnostic run, and the
+values below count requested payload bytes. Repeated requests
+at a shared program address are grouped together.
+
+Replay `campaign-12-trace-distinct-32`. Lost records / unmatched frees / duplicate live addresses 0/0/0.
+
+### Loading trace peak +11,676 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 3,240,792 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 1,583,848 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 977,069 B |
+| `ModelTextureVertex::ModelTextureVertex()` | 880,628 B |
+| `ModelMipInfo::Read_t(CTStream*, long, long, long)` | 814,848 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `CTextureData::Read_t(CTStream*)` | 349,524 B |
+| `CModelData::Read_t(CTStream*)` | 198,144 B |
+| `AV_MEMCPY4` | 196,608 B |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
+
+### Gameplay trace peak +11,988 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 3,240,792 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 1,583,848 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 977,069 B |
+| `ModelTextureVertex::ModelTextureVertex()` | 880,628 B |
+| `ModelMipInfo::Read_t(CTStream*, long, long, long)` | 814,848 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `CTextureData::Read_t(CTStream*)` | 349,524 B |
+| `CModelData::Read_t(CTStream*)` | 198,144 B |
+| `AV_MEMCPY4` | 196,608 B |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
+
+The Karnak diagnostic disables GCC identical-code folding at compile and
+link time so that template allocation callers remain distinguishable.
+Its loaded image is 176,476 bytes larger than the untraced baseline.
+The stock diagnostic stopped during model loading on a 22,544-byte
+allocation in `ModelMipInfo::Read_t` (`campaign-12-trace-distinct-16`).
 
 ## Longer Hatshepsut replay
 

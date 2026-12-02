@@ -649,6 +649,13 @@ had the largest stock-RAM gap at 11,820 KiB above the stock ceiling during
 gameplay. The table also records the stock pass on Moon Mountains, the
 first-level profile above, and follow-up trials on tighter maps.
 
+Oasis completed the minute on 16 MiB and 32 MiB with the smaller loading
+profile, an 80-polygon cap and ZIP-stored NETRICSA textures. The decoded
+textures matched the original archive. Entity precache stayed enabled.
+The stock loading and gameplay peaks had 236 KiB and 136 KiB of headroom.
+Compared with the four-switch 32 MiB run, gameplay used 436 KiB less heap
+at its peak. The 80-polygon cap can select coarser existing world models.
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
