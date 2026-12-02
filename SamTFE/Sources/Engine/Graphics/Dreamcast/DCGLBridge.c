@@ -19,6 +19,7 @@
 #include <GL/glkos.h>
 
 extern int dbgio_printf(const char *fmt, ...);
+extern int dc_bOptSmallGLLists;
 
 /* per-frame work counters for the timing line (DCGL_MemoryReport) */
 static unsigned _ctDrawCalls = 0, _ctDrawVerts = 0, _ctBinds = 0;
@@ -544,7 +545,18 @@ static int _bGLInitialized = 0;
 void DCGL_Init(void)
 {
   if (!_bGLInitialized) {
-    glKosInit();
+    if (dc_bOptSmallGLLists) {
+      GLdcConfig config;
+      glKosInitConfig(&config);
+      // GLdc can grow all three lists in 256-entry increments. Avoid
+      // reserving large geometry buffers during menus and level loading.
+      config.initial_op_capacity = 1024;
+      config.initial_tr_capacity = 1024;
+      config.initial_pt_capacity = 256;
+      glKosInitEx(&config);
+    } else {
+      glKosInit();
+    }
     _bGLInitialized = 1;
   }
 }
