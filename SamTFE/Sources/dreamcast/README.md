@@ -514,6 +514,16 @@ and the largest free chunk in the heap was 16,528 bytes. Those sizes
 motivate testing smaller submissions when a full draw cannot fit in
 reusable polygon storage.
 
+The batching trial divided unscissored indexed triangle draws into
+batches of up to 381 vertices when the original draw could not fit in
+a reusable block. In 16 MiB, Sam's world position changed after the
+first forward input and the run reached frame 782 before a 32,800-byte
+polygon allocation failed. In 32 MiB, the replay completed with 479
+frames, a 144 KiB peak above the stock ceiling and 1,080 KiB of polygon
+capacity. The smallest-fit build had a 72 KiB peak above that ceiling.
+This branch retains the smallest-fit allocator. The batching change
+was left out because it increased the measured peak.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
