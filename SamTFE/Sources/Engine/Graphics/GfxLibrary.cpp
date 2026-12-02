@@ -65,6 +65,10 @@ extern "C" {
   extern uint64_t DCInit_usView, DCInit_usShadow, DCInit_usBox, DCInit_usAll, DCInit_usBcg;
   extern int DCSky_ctStart, DCSky_ctAdded, DCSky_ctPolys, DCSky_ctPortals, DCSky_ctSphere, DCSky_ctEntities;
   extern uint64_t DCSky_usAdd, DCSky_usPortals, DCSky_usEntities;
+  extern int DCPart_ctDrawn;
+  extern const char *DCPart_astrClass[16];
+  extern uint64_t DCPart_aus[16];
+  extern int DCPart_actEntities[16], DCPart_actDrawn[16];
 }
 // The engine's own profile timers (render, models, gfx) as per-frame
 // averages, every 20 s. Called from DCGL_SwapBuffers' timing report.
@@ -100,6 +104,29 @@ extern "C" void DCProfile_Report(void)
       DCSky_ctSphere*c, DCSky_ctEntities*c,
       DCSky_usAdd*f, DCSky_usEntities*f, DCSky_usPortals*f);
   }
+  // RenderParticles by entity class, biggest first (RenderModels.cpp)
+  if (ctFrames > 0) {
+    double f = 1.0 / (1000.0 * ctFrames);
+    double c = 1.0 / ctFrames;
+    dbgio_printf("SSDC: particles per frame: %.0f drawn; by class (ms, entities, particles):",
+      DCPart_ctDrawn*c);
+    for (int iShown=0; iShown<6; iShown++) {
+      int iBest = -1;
+      for (int i=0; i<16; i++) {
+        if (DCPart_astrClass[i]!=NULL && DCPart_actEntities[i]>=0
+         && (iBest<0 || DCPart_aus[i]>DCPart_aus[iBest])) iBest = i;
+      }
+      if (iBest<0 || DCPart_aus[iBest]==0) break;
+      dbgio_printf(" %s %.1f/%.0f/%.0f;", DCPart_astrClass[iBest], DCPart_aus[iBest]*f,
+        DCPart_actEntities[iBest]*c, DCPart_actDrawn[iBest]*c);
+      DCPart_actEntities[iBest] = -1;   // shown
+    }
+    dbgio_printf("\n");
+  }
+  for (int i=0; i<16; i++) {
+    DCPart_astrClass[i] = NULL; DCPart_aus[i] = 0; DCPart_actEntities[i] = 0; DCPart_actDrawn[i] = 0;
+  }
+  DCPart_ctDrawn = 0;
   DCSky_ctStart = DCSky_ctAdded = DCSky_ctPolys = DCSky_ctPortals = DCSky_ctSphere = DCSky_ctEntities = 0;
   DCSky_usAdd = DCSky_usPortals = DCSky_usEntities = 0;
   DCInit_ctCalls = DCInit_ctShadow = DCInit_ctBox = DCInit_ctAll = DCInit_ctBcg = 0;

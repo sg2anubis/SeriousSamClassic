@@ -55,6 +55,14 @@ static INDEX _iFrame = 0;
 
 
 // prepare particles for rendering
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+// particles drawn (squares, lines, quads), printed by DCProfile_Report
+extern "C" { int DCPart_ctDrawn; }
+#define DC_COUNT_PARTICLE() (DCPart_ctDrawn++)
+#else
+#define DC_COUNT_PARTICLE()
+#endif
+
 void Particle_PrepareSystem( CDrawPort *pdpDrawPort, CAnyProjection3D &prProjection)
 {
   _pDP = pdpDrawPort;
@@ -191,6 +199,7 @@ void Particle_SetTexturePart( MEX mexWidth, MEX mexHeight, INDEX iCol, INDEX iRo
 // add one particle square to rendering queue
 void Particle_RenderSquare( const FLOAT3D &vPos, FLOAT fSize, ANGLE aRotation, COLOR col, FLOAT fYRatio/*=1.0f*/)
 {
+  DC_COUNT_PARTICLE();
   // trivial rejection
   if( fSize<0.0001f || ((col&CT_AMASK)>>CT_ASHIFT)<2) return;
 
@@ -288,6 +297,7 @@ void Particle_RenderSquare( const FLOAT3D &vPos, FLOAT fSize, ANGLE aRotation, C
 // add one particle line to rendering queue
 void Particle_RenderLine( const FLOAT3D &vPos0, const FLOAT3D &vPos1, FLOAT fWidth, COLOR col)
 {
+  DC_COUNT_PARTICLE();
   // trivial rejection
   if( fWidth<0 || ((col&CT_AMASK)>>CT_ASHIFT)<2) return;
 
@@ -390,6 +400,7 @@ void Particle_RenderLine( const FLOAT3D &vPos0, const FLOAT3D &vPos1, FLOAT fWid
 void Particle_RenderQuad3D( const FLOAT3D &vPos0, const FLOAT3D &vPos1, const FLOAT3D &vPos2,
                             const FLOAT3D &vPos3, COLOR col)
 {
+  DC_COUNT_PARTICLE();
   // trivial rejection
   if( ((col&CT_AMASK)>>CT_ASHIFT)<2) return;
 

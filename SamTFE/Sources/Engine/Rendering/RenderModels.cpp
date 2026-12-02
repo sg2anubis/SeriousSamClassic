@@ -715,6 +715,29 @@ void Particle_PrepareEntity( FLOAT fMipFactor, BOOL bHasFog, BOOL bHasHaze, CEnt
   _Particle_penCurrentViewer = penViewer;
 }
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+// RenderParticles time per entity class (top ones printed by DCProfile_Report)
+#include <arch/timer.h>
+#include <Engine/Entities/EntityClass.h>
+#include <Engine/Entities/EntityProperties.h>
+extern "C" {
+  extern int DCPart_ctDrawn;   // DrawPort_Particles.cpp
+  const char *DCPart_astrClass[16];
+  uint64_t DCPart_aus[16];
+  int DCPart_actEntities[16], DCPart_actDrawn[16];
+}
+static void DCPart_Add(const char *strClass, uint64_t us, int ctDrawn)
+{
+  for (int i=0; i<16; i++) {
+    if (DCPart_astrClass[i]==strClass || DCPart_astrClass[i]==NULL) {
+      DCPart_astrClass[i] = strClass;
+      DCPart_aus[i] += us; DCPart_actEntities[i]++; DCPart_actDrawn[i] += ctDrawn;
+      return;
+    }
+  }
+}
+#endif
+
 /* Render particles for models that were kept for delayed rendering. */
 void CRenderer::RenderParticles(BOOL bBackground)
 {
@@ -740,7 +763,18 @@ void CRenderer::RenderParticles(BOOL bBackground)
     if( (bBackground && !bIsBackground) || (!bBackground &&  bIsBackground)) continue;
     Particle_PrepareEntity( dm.dm_fMipFactor, dm.dm_ulFlags&DMF_FOG, dm.dm_ulFlags&DMF_HAZE, re_penViewer);
     // render particles made by this entity
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    uint64_t usDC = timer_us_gettime64();
+    int ctDCDrawn = DCPart_ctDrawn;
+#endif
     en.RenderParticles();
+#if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
+    {
+      CEntityClass *pec = en.GetClass();
+      const char *strClass = (pec!=NULL && pec->ec_pdecDLLClass!=NULL) ? pec->ec_pdecDLLClass->dec_strName : "?";
+      DCPart_Add(strClass, timer_us_gettime64()-usDC, DCPart_ctDrawn-ctDCDrawn);
+    }
+#endif
     _Particle_penCurrentViewer = NULL;
   }
 

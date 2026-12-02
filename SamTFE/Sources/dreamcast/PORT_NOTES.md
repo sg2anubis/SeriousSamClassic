@@ -185,6 +185,12 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
     32x32 at 1.25 m - same area, ~480 lines instead of ~1024.
   Test: opening spot of Hatshepsut, standing still; compare
   AddNonZoningBrush (~10 ms) and RenderParticles (~20 ms).
+- Result (b25bb73, 2026-12-01): no change - AddNonZoningBrush 9.8 ms,
+  RenderParticles 18.5 ms in the same spot. AddNonZoningBrush's timer also
+  covers AddActiveSector of the visible non-zoning brushes (real geometry
+  work, not the invisible scan). The particle cost isn't (only) the rain.
+- Added (DC_PROFILE): "SSDC: particles per frame: N drawn; by class (ms,
+  entities, particles): ..." - RenderParticles time per entity class, top 6.
 - After that the big ones (same log, busy views): RenderScene 25-68,
   RenderModels 10-40, RenderParticles 18-27, ScanEdges 18-26, AddSector
   12-18, AddEntitiesInSector 9-14, AddNonZoningBrush 5-10, GLdc draw calls
