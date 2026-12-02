@@ -197,6 +197,48 @@ loaded on demand during the route. Combined with the multi-megabyte gap
 above, that result calls for measuring asset residency through gameplay
 before deciding where to trim the remaining load.
 
+### World loading on stock RAM
+
+The checks below build on the combined model, LTO and small-GLdc variant.
+Figures are successive differences in live heap in 32 MiB Flycast, using
+the entity-state and entity-precache checkpoints from the serial log.
+
+| Change | After entity state | After entity precache |
+| --- | ---: | ---: |
+| Omit unused array prefetch padding | 543,032 B | 564,408 B |
+| Defer the display buffer for each effect texture | 448,192 B | 453,608 B |
+| Pool projections for active brushes | 543,840 B | 543,856 B |
+| Omit bump vectors on model mips where every vector is zero | 159,864 B | 180,624 B |
+
+The `lazyeffectframes` option allowed stock-RAM Flycast to complete world
+and entity loading for Hatshepsut for the first time in this series. It
+left the effect-state and base-texture buffers in place. Regular textures
+released their temporary CPU frame buffers on upload. The saved effect
+display buffers totaled 447,824 bytes at the entity-state checkpoint.
+
+The brush change moves projection storage from each brush to a renderer
+pool used during scanning. The allocation trace identified a 559,108-byte
+block of brush records for the first level. The model bump-vector change
+preserves TXV2 serialization and all nonzero bump vectors. With both
+changes, 16 MiB Flycast completed the entity-state checkpoint at
+`0x8cf01000`, with 956 KiB below the stock heap ceiling. The same build
+with default precache still failed later in precaching. A separate
+no-precache 16 MiB diagnostic passed that checkpoint and hit a
+91,760-byte allocation before the intro. The 32 MiB tests rendered
+through the intro. One run also skipped the camera via the Dreamcast Use
+button and replayed movement inputs. These checks were in Flycast.
+
+The diagnostic `DC_ALLOC_TRACE` CMake option emits allocation and free
+events in a guest RAM ring for Flycast. It adds 128 KiB of BSS and is off
+in budget comparisons. `verbose` logs RAM used for texture pixels and
+effect buffers. The allocation trace found roughly 78,000 live heap
+blocks after entity-state load. Requested payload was 13,067,814 bytes
+versus 13,728,544 bytes in use per `mallinfo` in that trace build. The
+difference includes allocator overhead and alignment. After the opening
+scene changes, GLdc list growth can briefly hold both the old and new
+render buffers. A lower live heap at load does not guarantee a lower
+gameplay heap break.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
