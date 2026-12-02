@@ -49,6 +49,8 @@ extern FLOAT gfx_tmProbeDecay;
 static BOOL _bExport = FALSE;
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dc_bOptLazyEffectFrames;
+extern "C" int dc_bOptStreamTexFrames;
+extern "C" int dc_bVerboseLog;
 #endif
 
 // singleton object for texture settings
@@ -737,6 +739,66 @@ static void DCReadShrunkFrame_t( CTStream *inFile, ULONG *pulDst, PIX pixW, PIX 
   }
   FreeMemory( pubStrip);
 }
+
+static BOOL DCStreamOpaqueAnimation_t(CTStream *input, CTextureData &texture)
+{
+  extern INDEX tex_bColorizeMipmaps;
+  if (tex_bColorizeMipmaps || texture.td_ctFrames <= 1 ||
+      (texture.td_ulFlags & (TEX_STATIC | TEX_ALPHACHANNEL)) ||
+      (int64_t)texture.td_slFrameSize * texture.td_ctFrames < 128 * 1024) return FALSE;
+
+  const PIX width = texture.GetPixWidth();
+  const PIX height = texture.GetPixHeight();
+  const PIX maxArea = texture.td_ulFlags & TEX_CONSTANT ? 4096 * 4096 : TS.ts_pixAnimSize;
+  if (ClampTextureSize(maxArea, _pGfx->gl_pixMaxTextureDimension, width, height) != 0) return FALSE;
+
+  CStaticArray<ULONG> pixels;
+  pixels.New(texture.td_slFrameSize / BYTES_PER_TEXEL);
+  const INDEX filter = texture.td_ulFlags & TEX_CONSTANT
+      ? 0 : Clamp(tex_iFiltering, (INDEX)-6, (INDEX)6);
+  const BOOL adjustColor = !(texture.td_ulFlags & TEX_KEEPCOLOR) &&
+                           (_slTexSaturation != 256 || _slTexHueShift != 0);
+  const SLONG start = input->GetPos_t();
+  INDEX dither = 0;
+  for (INDEX frame = 0; frame < texture.td_ctFrames; ++frame) {
+    DCReadShrunkFrame_t(input, &pixels[0], width, height, 0, FALSE);
+    if (adjustColor) {
+      AdjustBitmapColor(&pixels[0], &pixels[0], width, height, _slTexHueShift, _slTexSaturation);
+    }
+    MakeMipmaps(texture.td_ctFineMipLevels, &pixels[0], width, height, filter);
+    if (frame == 0) {
+      // With one colored frame the whole animation's format is known. Use
+      // the regular loader when the later frames could change that decision.
+      if (IsGray(&pixels[0], width * height)) {
+        input->Seek_t(start, CTStream::SD_BEG);
+        return FALSE;
+      }
+      if (filter != 0) texture.td_ulFlags |= TEX_FILTERED;
+      if (adjustColor) texture.td_ulFlags |= TEX_SATURATED;
+      texture.td_ulInternalFormat = DetermineInternalFormat(&texture);
+      extern INDEX AdjustDitheringType_OGL(GLenum format, INDEX ditherType);
+      tex_iDithering = Clamp(tex_iDithering, (INDEX)0, (INDEX)10);
+      dither = AdjustDitheringType_OGL((GLenum)texture.td_ulInternalFormat, tex_iDithering);
+      if (dither != 0) texture.td_ulFlags |= TEX_DITHERED;
+      texture.td_tpLocal.tp_bSingleMipmap = gap_bAllowSingleMipmap && texture.td_ctFineMipLevels < 2;
+      if (texture.td_tpLocal.tp_bSingleMipmap) texture.td_ulFlags |= TEX_SINGLEMIPMAP;
+      texture.td_pulObjects = (ULONG*)AllocMemory(texture.td_ctFrames * sizeof(ULONG));
+      for (INDEX i = 0; i < texture.td_ctFrames; ++i) texture.td_pulObjects[i] = NONE;
+    }
+    if (dither != 0) DitherMipmaps(dither, &pixels[0], &pixels[0], width, height);
+    gfxGenerateTexture(texture.td_pulObjects[frame]);
+    gfxSetTexture(texture.td_pulObjects[frame], texture.td_tpLocal);
+    gfxUploadTexture(&pixels[0], width, height, texture.td_ulInternalFormat, FALSE);
+  }
+  texture.td_tpLocal.Clear();
+  texture.SetAsCurrent();
+  if (dc_bVerboseLog) {
+    dbgio_printf("SSDC: streamed texture %s: %lu B in one frame, %lu B for all frames\n",
+                 (const char *)input->GetDescription(), (unsigned long)texture.td_slFrameSize,
+                 (unsigned long)(texture.td_slFrameSize * texture.td_ctFrames));
+  }
+  return TRUE;
+}
 #endif
 
 // reads 32/24-bit texture from file and eventually converts it to 8-bit pixel format
@@ -816,6 +878,10 @@ void CTextureData::Read_t( CTStream *inFile)
         continue;
       }
 #ifdef PLATFORM_DREAMCAST
+      if (dc_bOptStreamTexFrames && iVersion == 4 && !_bExport && bHasContext && eAPI == GAT_OGL &&
+          !bAlphaChannel && DCStreamOpaqueAnimation_t(inFile, *this)) {
+        continue;
+      }
       // shrink while reading if the big mips would be dropped anyway
       // (same rule as RemoveOversizedMipmaps below)
       if( iVersion==4 && !_bExport) {

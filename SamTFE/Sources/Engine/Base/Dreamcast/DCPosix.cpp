@@ -103,6 +103,7 @@ static void DCInstallCrashHandlers(void)
 //   smallglimmediate - start GLdc with less immediate-mode scratch space
 //   lazyeffectframes - allocate effect display pixels when first needed
 //   streamaica - convert WAV samples in bounded blocks during AICA upload
+//   streamtexframes - upload eligible animated textures one frame at a time
 // They exist to narrow down bugs without rebuilding: edit the file, remake
 // the disc.
 #include <stdio.h>
@@ -122,6 +123,7 @@ extern "C" int dc_bOptSmallGLLists = 0;
 extern "C" int dc_bOptSmallGLImmediate = 0;
 extern "C" int dc_bOptLazyEffectFrames = 0;
 extern "C" int dc_bOptStreamAica = 0;
+extern "C" int dc_bOptStreamTexFrames = 0;
 
 extern "C" char _executable_start, end;
 
@@ -154,6 +156,7 @@ extern "C" void DCReadOptions(void)
     if (strcmp(acLine, "smallglimmediate") == 0) dc_bOptSmallGLImmediate = 1;
     if (strcmp(acLine, "lazyeffectframes") == 0) dc_bOptLazyEffectFrames = 1;
     if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
+    if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
   }
   fclose(f);
   dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
