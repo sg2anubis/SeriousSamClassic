@@ -563,6 +563,9 @@ stayed 264 KiB below the ceiling. The computer-texture repack was
 unnecessary for this replay. Validation on a physical Dreamcast is
 still pending.
 
+The [Flycast memory reports](benchmarks/) contain the measurement tables,
+allocation traces and replay results for the work described above.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints

@@ -1,0 +1,67 @@
+Dreamcast-merged Hatshepsut baseline
+Commit 7b99245 from dreamcast-merged
+Tested on the local dreamcast-memory-16mb branch
+
+The 16 MiB and 32 MiB Flycast runs booted the same disc with the merged
+Dreamcast.ini and previously tested memory options. Both ran Hatshepsut
+on Normal with standard entity precache, 8 KiB GLdc blocks, the 120-polygon
+model profile, a 64 KiB game-thread stack and LTO. The replay has normal
+camera skip and NETRICSA close inputs, followed by the movement route.
+
+16 MiB
+The merged build completed entity precache, exited both opening cameras
+and rendered after the second camera. The first NETRICSA image began
+loading with the new 4 KiB ZIP window. KallistiOS rejected a 24,576-byte
+heap extension from 0x8cfeb000 to 0x8cff1000. The request was 4 KiB over
+the stock ceiling. The guest restarted before the close or movement
+inputs could execute in the level. The pre-merge test had reached
+forward movement.
+
+32 MiB
+The merged build closed NETRICSA and completed the movement replay.
+The 45-second peak fell from 708 to 244 KiB above the stock heap ceiling,
+a 464 KiB improvement. The opaque/translucent/punch-through storage
+fell from 700/788/16 to 644/536/16 KiB at the end of the matched window.
+The frame count in that window rose from 486 to 508. The replay uses
+the same timed inputs, but scene content can change with game timing.
+The heap comparison measures the merged build and shipped settings
+together. It does not isolate an individual speed change.
+
+No physical console was used. No repository code was changed or pushed.
+
+Raw checkpoints
+---------------
+camera-stop-frames 31180 583
+camera-stop-frames 31308 624
+sample 524 31380 0x8d000000 0x8cfe7000 640 1
+SSDC: big file: Textures/Computer/Netricsa.tex (256 KB)
+Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfeb000, diff 24576
+netricsa-play16
+SSDC: world model memory: after entity precache, heap break 8ce0c000, live 10947888 B, free 110176 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff2000, was 0x8cfed000, diff 20480
+Frame counter reset after second camera. Final frame count is not comparable.
+Peak heap break through that window: 0x8cfed000 (-12 KiB vs stock)
+Last list capacities through that window: opaque 0 KiB, punch-through 0 KiB, translucent 0 KiB
+SSDC: memory: in use 1384 KB, free inside heap 938 KB, high-water 10476 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 95 of 1087
+
+netricsa-play32
+SSDC: world model memory: after entity precache, heap break 8ce0c000, live 10947888 B, free 110176 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 486
+Peak heap break through that window: 0x8d0a1000 (+708 KiB vs stock)
+Last list capacities through that window: opaque 700 KiB, punch-through 16 KiB, translucent 788 KiB
+SSDC: memory: in use 13331 KB, free inside heap 111 KB, high-water 644 KB OVER 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 850 of 1087
+
+merged-baseline16
+SSDC: world model memory: after entity precache, heap break 8ce0c000, live 10947672 B, free 108824 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfeb000, diff 24576
+Frame counter reset after second camera. Final frame count is not comparable.
+Peak heap break through that window: 0x8cfeb000 (-20 KiB vs stock)
+Last list capacities through that window: opaque 0 KiB, punch-through 0 KiB, translucent 0 KiB
+SSDC: memory: in use 1384 KB, free inside heap 940 KB, high-water 10472 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 95 of 1087
+
+merged-baseline32
+SSDC: world model memory: after entity precache, heap break 8ce0c000, live 10947672 B, free 108824 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 508
+Peak heap break through that window: 0x8d02d000 (+244 KiB vs stock)
+Last list capacities through that window: opaque 644 KiB, punch-through 16 KiB, translucent 536 KiB
+SSDC: memory: in use 12903 KB, free inside heap 74 KB, high-water 180 KB OVER 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 850 of 1087

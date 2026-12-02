@@ -1,0 +1,133 @@
+Serious Sam TFE Dreamcast resident world and lightmap memory
+Branch dreamcast-memory-16mb
+Hatshepsut on Flycast with paired 16 MiB and 32 MiB configurations
+
+Test configuration
+------------------
+Vendored GLdc with 8 KiB polygon blocks, normal entity precache, 120-polygon
+world model profile, 64 KiB game stack and LTO. The harness uses the same
+Normal-difficulty menu route, normal controller action to exit both
+opening cameras and scripted movement. All peak comparisons below use
+32 MiB builds over the same 45-second window following the second camera.
+
+                                  KiB over stock heap ceiling   Delta
+Before this pass                                        1,136       -
+Brush view mappings built on demand                    1,032    -104
+Static lightmap pixels released after upload             608    -424
+Screen-polygon blocks reused across frames               592     -16
+
+The brush change saved 106,088 live bytes after entity load and 106,120
+bytes after precache. The upload-only lightmap switch took the reported
+CPU lightmap cache from 432 KiB to 0 KiB. The combined build's live
+working set in the matching 32 MiB replay fell from about 13,303 KiB to
+12,765 KiB. The screen-polygon change eliminated the 151,556-byte
+contiguous consolidation allocation seen on gameplay entry. It
+reuses the small blocks across frames.
+
+All three builds completed normal precache in 16 MiB. With the brush
+change alone, the run went farther into gameplay entry and failed
+on the 170 KiB weather-map reload. The lightmap and screen-polygon
+changes got through the weather-map reload. Stock RAM then failed on
+a 24,608-byte GLdc polygon block before scripted movement.
+
+Compact weather map
+-------------------
+The final build added the optional compact rain path. Hatshepsut's map
+used 32,768 B of blue height samples and bypassed the 170 KiB full-color
+reload. In the matched 32 MiB replay the peak fell another 136 KiB,
+ending 456 KiB above the stock heap ceiling, a total reduction of 680 KiB.
+The final live working set was about 12,638 KiB, down from 13,303 KiB.
+It rendered 803 frames in 45 seconds after the final camera, compared
+with 802 for the original block-list build.
+
+At 16 MiB, the last opening camera stopped at frame 622. A later sample
+recorded frame 634 before the error and restart. The guest ran out of
+memory after opening the NETRICSA texture. The rejected 20,480 B heap
+extension would have ended 4 KiB above the configured stock limit.
+The 32 MiB run accepted the same load and completed the replay.
+Physical stock hardware and a sustained 16 MiB gameplay session were
+not verified.
+
+Compact weather map, 16 MiB, selected transition evidence
+---------------------------------------------------------
+SSDC: rain height samples Textures/Levels/Hatshepsut/RainMap.tex: 32768 B
+SSDC: big file: Textures/Computer/Netricsa.tex (256 KB)
+Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfec000, diff 20480
+camera-stop-frames 31184 580
+camera-stop-frames 31312 622
+sample 524 31380 0x8d000000 0x8cfe0000 634 1
+play 31552 0x0200 240 vblanks
+gldc-segments8-16
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053672 B, free 108296 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfee000, diff 24576
+Frames over first 45 seconds after second camera: 0
+Peak heap break through that window: 0x8cfee000 (-8 KiB vs stock)
+Last list capacities through that window: opaque 328 KiB, punch-through 16 KiB, translucent 216 KiB
+SSDC: memory: in use 11087 KB, free inside heap 160 KB, high-water 1552 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+worldmapping16
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947552 B, free 107856 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8d018000, was 0x8cfed000, diff 176128
+Frame counter reset after second camera. Final frame count is not comparable.
+Peak heap break through that window: 0x8cfed000 (-12 KiB vs stock)
+Last list capacities through that window: opaque 0 KiB, punch-through 0 KiB, translucent 0 KiB
+SSDC: memory: in use 1384 KB, free inside heap 939 KB, high-water 10476 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 95 of 1087
+
+lightmapupload16
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947840 B, free 107312 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff3000, was 0x8cfed000, diff 24576
+Frames over first 45 seconds after second camera: 0
+Peak heap break through that window: 0x8cfed000 (-12 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 352 KiB
+SSDC: memory: in use 10984 KB, free inside heap 159 KB, high-water 1656 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+worldblocks16
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947936 B, free 107248 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfee000, diff 24576
+Frames over first 45 seconds after second camera: 0
+Peak heap break through that window: 0x8cfee000 (-8 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 376 KiB
+SSDC: memory: in use 10984 KB, free inside heap 159 KB, high-water 1656 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+compactrain-final16
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947720 B, free 106440 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfec000, diff 20480
+Frame counter reset after second camera. Final frame count is not comparable.
+Peak heap break through that window: 0x8cfec000 (-16 KiB vs stock)
+Last list capacities through that window: opaque 0 KiB, punch-through 0 KiB, translucent 0 KiB
+SSDC: memory: in use 2143 KB, free inside heap 211 KB, high-water 10444 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+195 KB in sound RAM), GL textures 153 of 1087
+
+gldc-segments8-32
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053672 B, free 108296 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 802
+Peak heap break through that window: 0x8d10c000 (+1,136 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 416 KiB
+SSDC: memory: in use 13303 KB, free inside heap 96 KB, high-water 600 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+worldmapping32
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947552 B, free 107856 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 802
+Peak heap break through that window: 0x8d0f2000 (+1,032 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 416 KiB
+SSDC: memory: in use 13199 KB, free inside heap 96 KB, high-water 496 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+lightmapupload32
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947840 B, free 107312 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 802
+Peak heap break through that window: 0x8d088000 (+608 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 416 KiB
+SSDC: memory: in use 12765 KB, free inside heap 110 KB, high-water 76 KB OVER 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+worldblocks32
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947936 B, free 107248 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 801
+Peak heap break through that window: 0x8d084000 (+592 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 416 KiB
+SSDC: memory: in use 12765 KB, free inside heap 90 KB, high-water 56 KB OVER 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+compactrain-final32
+SSDC: world model memory: after entity precache, heap break 8ce0b000, live 10947720 B, free 106440 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 803
+Peak heap break through that window: 0x8d062000 (+456 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 416 KiB
+SSDC: memory: in use 12637 KB, free inside heap 82 KB, high-water 80 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
