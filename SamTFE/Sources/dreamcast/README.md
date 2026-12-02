@@ -450,6 +450,27 @@ would have been 8 KiB above the stock ceiling. In the 32 MiB
 movement replay, the peak was 708 KiB above that ceiling. The opaque
 and translucent lists grew to 700 and 788 KiB as the player moved.
 
+### Merged Hatshepsut replay (2026-12-02)
+
+At `7b99245`, the 16 MiB Flycast build with compressed NETRICSA
+textures stopped while opening the first picture. Its heap
+extension would have crossed the stock ceiling by 4 KiB. The
+32 MiB movement replay peaked 244 KiB over the ceiling, down
+from 708 KiB before the merge.
+
+A disc with the same executable and 111 computer textures stored
+uncompressed loaded NETRICSA and registered forward movement in
+16 MiB. It then failed on a 28,704-byte GLdc polygon block at
+frame 791. The requested heap extension would have crossed the
+ceiling by 8 KiB. The 32 MiB run completed the movement replay
+with a peak 316 KiB above the ceiling. The replay can reach
+different views when input and frame timing vary.
+
+The repack preserved each texture byte-for-byte and added 5.8 MiB
+to the disc. The next comparison measures used and idle GLdc
+blocks during the first movement, to check whether an idle block
+can supply that allocation.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
