@@ -56,6 +56,8 @@ Build options (`-DNAME=ON/OFF`):
 | `DC_HW_SOUND` | ON | Sounds on the AICA's hardware channels from sound RAM |
 | `DC_PROFILE` | ON | Engine profiling timers in the serial log |
 | `DC_ENGINE_OS` | ON | Optimise engine and game code for size (hot paths stay -O2) |
+| `DC_OWN_GLDC` | OFF | Build the vendored GLdc instead of linking the SDK library |
+| `DC_GLDC_SEGMENTED_LISTS` | ON | Grow the vendored GLdc polygon lists in reusable blocks |
 | `DC_GC_SECTIONS` | ON | Drop unused code and data at link time |
 | `DC_HEAPGUARD` | OFF | Wrap malloc/free/new/delete with corruption checks |
 
@@ -360,11 +362,30 @@ The tuned run's heap peak was 92 KiB higher, with the same 11,053,632
 live bytes after precache. The branch's rendering settings were
 kept at their existing values.
 
-The next targets are to bound polygon list growth during the first
-gameplay view, then reduce the resident world and lightmap data that
-shares this peak. A 32 MiB allocation trace can verify which allocations
-coexist. A 16 MiB replay with normal precache needs to clear the cameras
-and the first combat encounter before physical-console testing.
+### GLdc polygon list growth
+
+With `DC_OWN_GLDC=ON`, GLdc appends polygon records to reusable blocks
+while keeping each draw's clipping workspace contiguous. The PowerVR
+submitter reads those blocks in the original list order and carries
+the clipping state across block boundaries. `DC_GLDC_SEGMENTED_LISTS=OFF`
+selects the contiguous list code in the same vendored library for A/B
+testing. The immediate-mode vertex vector uses the original allocator.
+
+On the matched 32 MiB Hatshepsut replay, the 32 KiB block trial reduced
+the peak by 260 KiB and finished with 128 KiB more list capacity than
+the contiguous control. The 8 KiB blocks use 4 KiB rounding for larger
+draws. That build reduced the peak by 300 KiB, from 1,436 to 1,136 KiB
+over the stock heap ceiling. It finished with 80 KiB more list capacity
+than the control. The settled heap break was 548 KiB lower, with about
+83 KiB more live memory. The 8 KiB build rendered 802 frames in the first
+45 seconds after the second camera, compared with 798 in the control.
+
+The 16 MiB builds used normal precache and cleared both opening cameras.
+The contiguous list first failed on a 147,456-byte heap extension.
+The 8 KiB block build grew the opaque list to 328 KiB, then failed
+on a 24,576-byte heap extension, 16 KiB above the stock ceiling.
+Stable gameplay still needs more resident savings. The tests use the
+120-polygon profile, the 64 KiB game stack and LTO.
 
 ### Reading the log
 

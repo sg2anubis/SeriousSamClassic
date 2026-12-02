@@ -3,6 +3,9 @@
 
 #include "../platform.h"
 #include "sh4.h"
+#ifdef GLDC_SEGMENTED_LISTS
+#include "../polygon_list.h"
+#endif
 
 
 #define CLIP_DEBUG 0
@@ -192,13 +195,34 @@ static inline bool is_header(Vertex* v) {
     return !(v->flags == GPU_CMD_VERTEX || v->flags == GPU_CMD_VERTEX_EOL);
 }
 
+#ifdef GLDC_SEGMENTED_LISTS
+static inline Vertex* next_list_vertex(PolyListBlock** block, Vertex* vertex) {
+    Vertex* next_vertex = vertex + 1;
+    if(likely(next_vertex < (*block)->vertices + (*block)->size)) {
+        return next_vertex;
+    }
+    PolyListBlock* next = (*block)->next;
+    while(next && !next->size) next = next->next;
+    if(!next) return next_vertex;
+    *block = next;
+    return next->vertices;
+}
+
+void SceneListSubmitBlocks(PolyListBlock* block, int n) {
+#else
 void SceneListSubmit(Vertex* vertices, int n) {
+#endif
     TRACE();
 
     /* You need at least a header, and 3 vertices to render anything */
     if(n < 4) {
         return;
     }
+
+#ifdef GLDC_SEGMENTED_LISTS
+    while(!block->size) block = block->next;
+    Vertex* vertices = block->vertices;
+#endif
 
     PVR_SET(SPAN_SORT_CFG, 0x0);
 
@@ -209,9 +233,17 @@ void SceneListSubmit(Vertex* vertices, int n) {
 #if CLIP_DEBUG
     fprintf(stderr, "----\n");
 
-    Vertex* vertex = (Vertex*) vertices;
+    Vertex* vertex = vertices;
+#ifdef GLDC_SEGMENTED_LISTS
+    PolyListBlock* debug_block = block;
+#endif
     for(int i = 0; i < n; ++i) {
-        fprintf(stderr, "IN: {%f, %f, %f, %f}, // %x (%x)\n", vertex[i].xyz[0], vertex[i].xyz[1], vertex[i].xyz[2], vertex[i].w, vertex[i].flags, &vertex[i]);
+        fprintf(stderr, "IN: {%f, %f, %f, %f}, // %x (%x)\n", vertex->xyz[0], vertex->xyz[1], vertex->xyz[2], vertex->w, vertex->flags, vertex);
+#ifdef GLDC_SEGMENTED_LISTS
+        vertex = next_list_vertex(&debug_block, vertex);
+#else
+        ++vertex;
+#endif
     }
 #endif
 
@@ -236,7 +268,11 @@ void SceneListSubmit(Vertex* vertices, int n) {
     sq_dest_addr = (uintptr_t)SQ_MASK_DEST(PVR_TA_INPUT);
 
     Vertex* v0 = vertices;
+#ifdef GLDC_SEGMENTED_LISTS
+    for(int i = 0; i < n - 1; ++i, v0 = next_list_vertex(&block, v0)) {
+#else
     for(int i = 0; i < n - 1; ++i, ++v0) {
+#endif
         if(v0->flags == GPU_CMD_USERCLIP) {
             SUBMIT_QUEUED_VERTEX(GPU_CMD_VERTEX_EOL);
             _glPushHeader(v0, 1);
@@ -257,8 +293,15 @@ void SceneListSubmit(Vertex* vertices, int n) {
             continue;
         }
 
+#ifdef GLDC_SEGMENTED_LISTS
+        PolyListBlock* following = block;
+        Vertex* v1 = next_list_vertex(&following, v0);
+        PolyListBlock* second = following;
+        Vertex* v2 = (i < n - 2) ? next_list_vertex(&second, v1) : NULL;
+#else
         Vertex* v1 = v0 + 1;
         Vertex* v2 = (i < n - 2) ? v0 + 2 : NULL;
+#endif
 
         assert(!is_header(v1));
 
@@ -276,9 +319,19 @@ void SceneListSubmit(Vertex* vertices, int n) {
             if(visible_mask == ALL_VISIBLE) {
                 SUBMIT_QUEUED_VERTEX(qv.flags);
 
-                _glPerspectiveDivideVertex(v0, 2);
                 v1->flags = GPU_CMD_VERTEX_EOL;
-                _glPushVertex(v0, 2);
+#ifdef GLDC_SEGMENTED_LISTS
+                if(unlikely(following != block)) {
+                    _glPerspectiveDivideVertex(v0, 1);
+                    _glPerspectiveDivideVertex(v1, 1);
+                    _glPushVertex(v0, 1);
+                    _glPushVertex(v1, 1);
+                } else
+#endif
+                {
+                    _glPerspectiveDivideVertex(v0, 2);
+                    _glPushVertex(v0, 2);
+                }
             } else {
                 // If the previous triangle wasn't all visible, and we
                 // queued a vertex - we force it to be EOL and submit
@@ -286,7 +339,10 @@ void SceneListSubmit(Vertex* vertices, int n) {
             }
 
             i++;
-            v0++;
+            v0 = v1;
+#ifdef GLDC_SEGMENTED_LISTS
+            block = following;
+#endif
             visible_mask = 0;
             continue;
         }

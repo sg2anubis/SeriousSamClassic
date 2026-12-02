@@ -15,6 +15,9 @@
 
 #include "../containers/aligned_vector.h"
 #include "../containers/named_array.h"
+#ifdef GLDC_SEGMENTED_LISTS
+#include "polygon_list.h"
+#endif
 
 #ifdef __cplusplus
 /* Ensure the helper functions declared below keep C linkage when this header
@@ -97,10 +100,12 @@ typedef struct {
              ey;         /* End y */
 } PVRTileClipCommand; /* Tile Clip command for the pvr */
 
+#ifndef GLDC_SEGMENTED_LISTS
 typedef struct {
     unsigned int list_type;
     AlignedVector vector;
 } PolyList;
+#endif
 
 typedef struct {
     /* Palette data is always stored in RAM as RGBA8888 and packed as ARGB8888
@@ -279,6 +284,9 @@ typedef struct {
  */
 typedef struct __attribute__((aligned(32))) {
     PolyList* output;
+#ifdef GLDC_SEGMENTED_LISTS
+    PolyListBlock* block;
+#endif
     uint32_t header_offset; // The offset of the header in the output list
     uint32_t start_offset; // The offset into the output list
     uint32_t count; // The number of vertices in this output

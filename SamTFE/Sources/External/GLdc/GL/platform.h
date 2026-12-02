@@ -291,7 +291,12 @@ int SceneBeginRTT(void* target, uint32_t render_w, uint32_t render_h, uint32_t s
 #endif
 
 void SceneListBegin(GPUList list);
+#ifdef GLDC_SEGMENTED_LISTS
+struct PolyListBlock;
+void SceneListSubmitBlocks(struct PolyListBlock* block, int n);
+#else
 void SceneListSubmit(Vertex* v2, int n);
+#endif
 void SceneListFinish();
 
 void SceneFinish();

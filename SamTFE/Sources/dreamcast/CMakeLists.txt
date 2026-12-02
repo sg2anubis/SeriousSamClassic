@@ -197,6 +197,7 @@ set(DC_PLATFORM_SRCS
 # -DDC_OWN_GLDC=OFF links kos-ports' libGL again.
 # ---------------------------------------------------------------------------
 option(DC_OWN_GLDC "Build External/GLdc instead of linking kos-ports' libGL" OFF)
+option(DC_GLDC_SEGMENTED_LISTS "Grow GLdc polygon lists in reusable blocks" ON)
 if(DC_OWN_GLDC)
   set(GLDC_DIR ${SRC}/External/GLdc)
   set(GLDC_VERSION "1.1-726-gd32a-ssdc")
@@ -223,6 +224,10 @@ if(DC_OWN_GLDC)
     ${CMAKE_CURRENT_BINARY_DIR}/gldc_version.c)
   set_target_properties(GLdc PROPERTIES C_STANDARD 99)
   target_compile_definitions(GLdc PRIVATE BACKEND_KOSPVR)
+  if(DC_GLDC_SEGMENTED_LISTS)
+    target_sources(GLdc PRIVATE ${GLDC_DIR}/GL/polygon_list.c)
+    target_compile_definitions(GLdc PRIVATE GLDC_SEGMENTED_LISTS)
+  endif()
   # same as GLdc's own release build: -ffast-math, and -O2 (not the -Os the
   # engine gets) - this is per-vertex code
   target_compile_options(GLdc PRIVATE -fno-lto -ffast-math -O2 -Wno-unused-function)
