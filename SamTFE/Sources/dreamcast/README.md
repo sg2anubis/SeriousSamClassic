@@ -305,6 +305,14 @@ policy. It saved a further 593,856 live bytes after entity state and
 the 64 KiB stack build. This test lowers model detail further. The
 weapon and player limits are the same in both profiles.
 
+Two GLdc growth experiments retained the same geometry. Reserving 256 KiB
+for each of the opaque and translucent lists at startup added 384 KiB of
+resident RAM and made the 16 MiB camera-skip route fail earlier. A local
+realloc-backed version of GLdc's aligned vectors increased the matched
+32 MiB heap peak by 208 KiB in the 220-polygon tests. The branch uses the
+SDK GLdc for these builds. The original allocation behavior is documented
+in [GLdc's aligned-vector source](https://gitlab.com/simulant/GLdc/-/raw/master/containers/aligned_vector.c).
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
