@@ -341,6 +341,22 @@ request to extend the heap by 147,456 bytes. On 32 MiB the peak fell
 builds produced 773 frames during the first 45 seconds after the final
 camera transition.
 
+The 32 MiB allocation trace captured 1,179,648 bytes held by GLdc's
+aligned-vector allocations at the gameplay-entry heap peak. After list
+growth, that fell to 884,736 bytes. The 294,912-byte difference is the
+measured scope for avoiding overlapping list buffers at this transition.
+The same trace had 442,936 bytes of CPU lightmap pixels at the peak.
+A first-use weather map added about 170 KiB of CPU texture staging,
+and a later NETRICSA texture upload requested another 341 KiB
+temporarily. The trace build adds 128 KiB of instrumentation and was
+used for attribution. The paired builds above provide the heap peaks.
+
+The next targets are to bound polygon list growth during the first
+gameplay view, then reduce the resident world and lightmap data that
+shares this peak. A 32 MiB allocation trace can verify which allocations
+coexist. A 16 MiB replay with normal precache needs to clear the cameras
+and the first combat encounter before physical-console testing.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
