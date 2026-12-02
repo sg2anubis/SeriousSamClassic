@@ -87,7 +87,11 @@ public:
   CStaticArray<ULONG> md_VertexMipMask;						// array of vertice masks telling in which mip model some vertex exists [VerticesCt]
   INDEX md_MipCt;																	// number of mip-models
   float md_MipSwitchFactors[MAX_MODELMIPS];			// array of mip factors determing where mip-models switch
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<ModelMipInfo> md_MipInfos;
+#else
   struct ModelMipInfo md_MipInfos[MAX_MODELMIPS];	// contains how many polygons and which contains which vertices (different for each mip-model)
+#endif
   MEX md_Width, md_Height;												// size of texture, used for checking validiti of surfaces
   CModelPatch md_mpPatches[MAX_TEXTUREPATCHES];    // patches themselfs
 	CTString md_ColorNames[MAX_COLOR_NAMES];        // strings containing edited color names

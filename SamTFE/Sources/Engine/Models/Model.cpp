@@ -416,7 +416,6 @@ void CModelPatch::Write_t(CTStream *strFile)
  */
 CModelData::CModelData()
 {
-	INDEX i;
   md_bPreparedForRendering = FALSE;
 
 	md_VerticesCt = 0;															// number of vertices in model
@@ -426,9 +425,11 @@ CModelData::CModelData()
   md_bIsEdited = FALSE; // not edited by default
 
 	// invalidate mip-model info data
-  for( i=0; i<MAX_MODELMIPS; i++) {
+#ifndef PLATFORM_DREAMCAST
+  for( INDEX i=0; i<MAX_MODELMIPS; i++) {
 		md_MipInfos[i].mmpi_PolygonsCt = 0;
 	}
+#endif
 
   md_Flags = 0;		                                // model flags (flat, reflection mapping)
   md_ShadowQuality = 0;
@@ -460,7 +461,11 @@ void CModelData::Clear(void)
   md_aampAttachedPosition.Clear();
   md_acbCollisionBox.Clear();
 
+#ifdef PLATFORM_DREAMCAST
+  md_MipInfos.Clear();
+#else
   for( i=0; i<md_MipCt;           i++) md_MipInfos[i].Clear();
+#endif
   for( i=0; i<MAX_COLOR_NAMES;    i++) md_ColorNames[i].Clear();
   for( i=0; i<MAX_TEXTUREPATCHES; i++) md_mpPatches[i].mp_toTexture.SetData_t( CTString(""));
 
@@ -483,6 +488,12 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_VertexMipMask.Count()*sizeof(ULONG);
   slUsed += md_acbCollisionBox.Count()*sizeof(CModelCollisionBox);
   slUsed += md_aampAttachedPosition.Count()*sizeof(CAttachedModelPosition);
+#ifdef PLATFORM_DREAMCAST
+  if (md_MipInfos.Count() > 0) {
+    // CStaticArray reserves one extra element for prefetch.
+    slUsed += (md_MipInfos.Count() + 1) * sizeof(ModelMipInfo);
+  }
+#endif
 
   for(INDEX i=0; i<md_MipCt; i++) {
     slUsed += md_MipInfos[i].mmpi_aPolygonsPerPatch.Count()*sizeof(struct PolygonsPerPatch);
@@ -1656,6 +1667,12 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   // Read mip levels counter
   pFile->ReadFullChunk_t( CChunkID("IMIP"), &md_MipCt, sizeof(INDEX));
   BYTESWAP(md_MipCt);
+#ifdef PLATFORM_DREAMCAST
+  if (md_MipCt <= 0 || md_MipCt > MAX_MODELMIPS) {
+    ThrowF_t(TRANS("Invalid model mip count: %d"), (int)md_MipCt);
+  }
+  md_MipInfos.New(md_MipCt);
+#endif
 
   // Read mip factors array
   pFile->ReadFullChunk_t( CChunkID("FMIP"), &md_MipSwitchFactors[0], MAX_MODELMIPS * sizeof(float));
