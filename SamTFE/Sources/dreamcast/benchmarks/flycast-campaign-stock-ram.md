@@ -2352,7 +2352,7 @@ setup at the existing after-entity-precache marker.
 | Shared shadow mappings | 32 MiB | 60 s completed | 11,430,032 B | +97,024 B | +288 KiB | +576 KiB |
 | Plus inline shadow masks | 16 MiB | World loaded, failure before gameplay | 11,385,216 B | +44,816 B | -4 KiB | — |
 | Plus inline shadow masks | 32 MiB | 60 s completed | 11,385,216 B | +44,816 B | +248 KiB | +540 KiB |
-| Plus lossless shadow mask compression | 16 MiB | Failed 3.0 s into initial window | 11,055,008 B | +330,208 B | -76 KiB | -20 KiB |
+| Plus lossless shadow mask compression | 16 MiB | Failed 3.0 s into gameplay | 11,055,008 B | +330,208 B | -76 KiB | -20 KiB |
 | Plus lossless shadow mask compression | 32 MiB | 60 s completed | 11,055,008 B | +330,208 B | -76 KiB | +220 KiB |
 
 GLdc capacity at each heap peak is opaque / punch-through /
@@ -2394,3 +2394,21 @@ according to the two loadable segment sizes.
 - `campaign-03-mips30-compressed-shadow-masks-32` simulation speed samples 73, 98, 100, 99, 100, 99%.
   Game thread stack high water 19,280 B of 65,536 B.
 - Stock Hatshepsut regression replay `campaign-01-mips30-compressed-shadow-masks-16`. 60 s completed. Loading / gameplay peaks -2,472 KiB / -2,436 KiB.
+
+The 32 MiB stationary pair holds the camera for 30 seconds after
+NETRICSA to compare frame time and draw counts at the same view.
+
+| Variant | Rendered frames | Gameplay peak | Last guest frame-time sample | Draw calls | Vertices |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Inline | 365 | +352 KiB | 75.2 ms | 173 | 7691 |
+| Compressed | 364 | +28 KiB | 75.1 ms | 172 | 7712 |
+
+The prior frame-time sample was 92.3 ms before compression and
+101.0 ms with compression, with 8,702 and 8,762 vertices per frame
+respectively. Both replays report 100% simulation speed in the
+final status sample.
+
+A separate 16 MiB diagnostic runs the combined changes and
+logs archive window requests near the stock ceiling.
+`campaign-03-mips30-zip-window-diagnostic-16` reports the last archive window
+request before exhaustion as `32768 bytes for Models/Effects/HeatMaps/Fire02.tex (entry 32864 bytes)`.

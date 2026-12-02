@@ -960,10 +960,12 @@ existing storage path. World and save files retain their existing format.
 
 Together these changes save 472,048 B of live heap after world setup.
 Tomb reaches gameplay in stock Flycast and stops three seconds later on a
-32 KiB ZIP read-window allocation in `CTFileStream::Open_t`. The complete
-32 MiB replay peaks 220 KiB over the stock ceiling, down from 672 KiB in
-the control. Hatshepsut completes the stock first-minute regression replay
-with 2,436 KiB of gameplay headroom on the same 30-polygon profile.
+32 KiB ZIP read-window allocation for `Models/Effects/HeatMaps/Fire02.tex`.
+The complete 32 MiB replay peaks 220 KiB over the stock ceiling, down from
+672 KiB in the control. In the stationary 32 MiB replay, the final
+frame-time sample is 75.1 ms with compression and 75.2 ms with inline masks
+alone. Hatshepsut completes the stock first-minute regression replay with
+2,436 KiB of gameplay headroom on the same 30-polygon profile.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
