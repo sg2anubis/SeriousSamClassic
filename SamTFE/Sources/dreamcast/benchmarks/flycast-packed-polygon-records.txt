@@ -1,0 +1,50 @@
+Serious Sam TFE Dreamcast | 32-byte polygon record replay
+Merged source: 1307aba28d8061c7cf607516f5b9adc58ab18061
+
+Method
+Matched Hatshepsut Normal Flycast replays, fast GD-ROM, original entity
+precache, 64 KiB game stack, segmented vendored GLdc and link-time
+optimization. Packed and unpacked executables came from the same commit
+and both occupied 3,607,056 bytes of text, data and BSS. Both discs used
+stored models and stored NETRICSA textures. KallistiOS rejects a heap
+break at or beyond 0x8cff0000 on stock RAM, reserving the last 64 KiB.
+
+First 45 seconds after the second camera
+Mode                         Peak vs stock ceiling  GLdc lists  Draw scratch
+64-byte records, 16 MiB      -16 KiB at failure      960 KiB      0 KiB
+64-byte records, 32 MiB     +252 KiB                1208 KiB      0 KiB
+32-byte records, 16 MiB     -308 KiB                 576 KiB     80 KiB
+32-byte records, 32 MiB     -308 KiB                 576 KiB     80 KiB
+
+The 32 MiB matched peak fell 560 KiB. Polygon list capacity fell 632 KiB
+and the packed build kept 80 KiB of draw scratch. The unpacked 16 MiB
+run quit rendering on a 28,704 B polygon block request. Both packed
+runs completed the movement sequence and rendered 469 frames in the
+45-second window. The unpacked 32 MiB replay rendered 480 frames.
+
+The 16 MiB and 32 MiB packed runs also completed the 90-second checkpoint
+with a peak 284 KiB below the ceiling. The 16 MiB player moved from
+(0.00000, 18.27500, -143.50000) to (-13.49989, 29.30605, -239.49982).
+
+Test logs: packedgl-on16, packedgl-on32, packedgl-off16, packedgl-off32.
+
+Both packed runs also reached the 120-second checkpoint with the same
+284 KiB of heap headroom and without opening a menu during gameplay.
+
+Separate stock replay with the original compressed computer textures
+The packed ELF was byte-for-byte identical. Model storage and other
+settings were held fixed. The stock run loaded and closed NETRICSA and
+responded to movement. It spent about 63 seconds in gameplay after the
+second camera, then the extra controller script opened the in-game
+menu. Peak heap was 0x8cfae000, 264 KiB below the ceiling, throughout.
+The replay continued in menus without an allocation failure. A physical
+stock Dreamcast has yet to be tested.
+
+Additional test log: packedgl-original-computer16.
+On-screen Flycast replay
+The packed 16 MiB view showed the textured world, weapon and HUD.
+The unpacked 32 MiB control showed the same elements from a different
+camera position. This was a visual spot check, with no pixel comparison.
+At the matched 45-second checkpoint in the memory test, opaque,
+punch-through and translucent capacities were 316/8/252 KiB with packed
+records and 644/16/548 KiB in the unpacked 32 MiB control.

@@ -105,6 +105,7 @@ static void DCInstallCrashHandlers(void)
 //   uploadonlyshadows - keep static lightmap pixels only during upload
 //   compactrainmaps - keep a single channel for eligible rain height maps
 //   compactnetricsa - use budgeted message images and smaller ZIP reads
+//   shareglblocks - let polygon lists reuse spare blocks from other lists
 //   streamaica - convert WAV samples in bounded blocks during AICA upload
 //   streamtexframes - upload eligible animated textures one frame at a time
 // They exist to narrow down bugs without rebuilding: edit the file, remake
@@ -128,6 +129,7 @@ extern "C" int dc_bOptLazyEffectFrames = 0;
 extern "C" int dc_bOptUploadOnlyShadows = 0;
 extern "C" int dc_bOptCompactRainMaps = 0;
 extern "C" int dc_bOptCompactNetricsa = 0;
+extern "C" int dc_bOptShareGLBlocks = 0;
 extern "C" int dc_bOptStreamAica = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
 
@@ -164,6 +166,7 @@ extern "C" void DCReadOptions(void)
     if (strcmp(acLine, "uploadonlyshadows") == 0) dc_bOptUploadOnlyShadows = 1;
     if (strcmp(acLine, "compactrainmaps") == 0) dc_bOptCompactRainMaps = 1;
     if (strcmp(acLine, "compactnetricsa") == 0) dc_bOptCompactNetricsa = 1;
+    if (strcmp(acLine, "shareglblocks") == 0) dc_bOptShareGLBlocks = 1;
     if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
     if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
   }

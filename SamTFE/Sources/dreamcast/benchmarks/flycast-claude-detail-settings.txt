@@ -1,0 +1,32 @@
+Dreamcast memory comparison for Claude's f348bf2 settings
+The same isolated memory-branch ELF and CDI were used for all four runs.
+Flycast applied the four settings at the final difficulty selection.
+All runs used normal precache and the same scripted Hatshepsut replay.
+
+brushrelative16
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfd3000, diff 147456
+Frames over first 45 seconds after second camera: 0
+Peak heap break through that window: 0x8cfd3000 (-116 KiB vs stock)
+Last list capacities through that window: opaque 144 KiB, punch-through 16 KiB, translucent 176 KiB
+
+brushrelative-claudedetail16
+detail settings f348bf2 at 6962
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfd3000, diff 147456
+Frames over first 45 seconds after second camera: 0
+Peak heap break through that window: 0x8cfd3000 (-116 KiB vs stock)
+Last list capacities through that window: opaque 144 KiB, punch-through 16 KiB, translucent 176 KiB
+
+brushrelative32
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 773
+Peak heap break through that window: 0x8d15b000 (+1,452 KiB vs stock)
+Last list capacities through that window: opaque 448 KiB, punch-through 16 KiB, translucent 384 KiB
+
+brushrelative-claudedetail32
+detail settings f348bf2 at 6962
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 801
+Peak heap break through that window: 0x8d172000 (+1,544 KiB vs stock)
+Last list capacities through that window: opaque 448 KiB, punch-through 16 KiB, translucent 384 KiB

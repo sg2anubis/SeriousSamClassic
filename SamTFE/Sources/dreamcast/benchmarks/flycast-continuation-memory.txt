@@ -1,0 +1,826 @@
+worlddiag32 break peak 0x8d830000 max frame 50880
+   30s 0x8d43a000 4,392 KiB over stock
+  120s 0x8d467000 4,572 KiB over stock
+  135s 0x8d740000 7,488 KiB over stock
+  180s 0x8d830000 8,448 KiB over stock
+  260s 0x8d830000 8,448 KiB over stock
+  event 398 23800 SSDC: loading 'loading entities' 100%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+  event 399 23840 SSDC: world model memory: after entity state and dictionary release, heap break 8d1ef000, live 14766224 B, free 31008 B, models 87 used / 87 total, model data 3511546 B
+  event 471 28168 SSDC: world model memory: after entity precache, heap break 8d3ca000, live 16611176 B, free 131656 B, models 121 used / 121 total, model data 4825820 B
+  event 507 30364 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+  event 682 40840 SSDC: cutscene camera stopped at 175.2 s
+  SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+entitynocache32 break peak 0x8d7a9000 max frame 50880
+   30s 0x8d332000 3,336 KiB over stock
+  120s 0x8d35c000 3,504 KiB over stock
+  135s 0x8d4e8000 5,088 KiB over stock
+  180s 0x8d7a9000 7,908 KiB over stock
+  260s 0x8d7a9000 7,908 KiB over stock
+  event 398 23800 SSDC: loading 'loading entities' 100%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+  event 398 23840 SSDC: world model memory: after entity state and dictionary release, heap break 8d1ef000, live 14766224 B, free 31008 B, models 87 used / 87 total, model data 3511546 B
+  event 398 23840 SSDC: world model memory: after entity precache, heap break 8d1ef000, live 14766216 B, free 31016 B, models 87 used / 87 total, model data 3511546 B
+  event 445 26620 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+  event 637 38160 SSDC: cutscene camera stopped at 175.2 s
+  SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+projscratch32 break peak 0x8d756000 max frame 50880
+   30s 0x8d3b8000 3,872 KiB over stock
+  120s 0x8d3e4000 4,048 KiB over stock
+  135s 0x8d68e000 6,776 KiB over stock
+  180s 0x8d756000 7,576 KiB over stock
+  260s 0x8d756000 7,576 KiB over stock
+  event 397 23788 SSDC: loading 'loading entities' 100%  (RAM: -1460 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+  event 398 23828 SSDC: world model memory: after entity state and dictionary release, heap break 8d193000, live 14392768 B, free 27792 B, models 87 used / 87 total, model data 3143714 B
+  event 470 28156 SSDC: world model memory: after entity precache, heap break 8d34c000, live 16095704 B, free 131192 B, models 121 used / 121 total, model data 4318220 B
+  event 507 30348 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+  event 681 40820 SSDC: cutscene camera stopped at 175.2 s
+  SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+polypool32 break peak 0x8d6f7000 max frame 48420
+   30s 0x8d358000 3,488 KiB over stock
+  120s 0x8d38a000 3,688 KiB over stock
+  135s 0x8d62f000 6,396 KiB over stock
+  180s 0x8d6f7000 7,196 KiB over stock
+  260s 0x8d6f7000 7,196 KiB over stock
+  event 398 23788 SSDC: loading 'loading entities' 100%  (RAM: -1156 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+  event 398 23828 SSDC: world model memory: after entity state and dictionary release, heap break 8d148000, live 14082744 B, free 29848 B, models 87 used / 87 total, model data 3148546 B
+  event 471 28156 SSDC: world model memory: after entity precache, heap break 8d2ef000, live 15711696 B, free 133504 B, models 121 used / 121 total, model data 4324444 B
+  event 507 30348 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+  event 682 40820 SSDC: cutscene camera stopped at 175.2 s
+  SSDC: program image 3850 KB (code+data+globals), heap starts at 3914 KB
+lto32 break peak 0x8d745000 max frame 50880
+   30s 0x8d364000 3,536 KiB over stock
+  120s 0x8d38f000 3,708 KiB over stock
+  135s 0x8d631000 6,404 KiB over stock
+  180s 0x8d745000 7,508 KiB over stock
+  260s 0x8d745000 7,508 KiB over stock
+  event 398 23868 SSDC: loading 'loading entities' 100%  (RAM: -1116 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+  event 399 23908 SSDC: world model memory: after entity state and dictionary release, heap break 8d13e000, live 14383096 B, free 28952 B, models 87 used / 87 total, model data 3143714 B
+  event 471 28260 SSDC: world model memory: after entity precache, heap break 8d2f7000, live 16086032 B, free 132352 B, models 121 used / 121 total, model data 4318220 B
+  event 508 30456 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+  event 683 40940 SSDC: cutscene camera stopped at 175.2 s
+  SSDC: program image 3517 KB (code+data+globals), heap starts at 3581 KB
+combined32 break peak 0x8d670000 max frame 50880
+   30s 0x8d316000 3,224 KiB over stock
+  120s 0x8d316000 3,224 KiB over stock
+  135s 0x8d608000 6,240 KiB over stock
+  180s 0x8d670000 6,656 KiB over stock
+  260s 0x8d670000 6,656 KiB over stock
+  event 398 23872 SSDC: loading 'loading entities' 100%  (RAM: -476 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+  event 399 23912 SSDC: world model memory: after entity state and dictionary release, heap break 8d09f000, live 13728632 B, free 31576 B, models 87 used / 87 total, model data 3148546 B
+  event 472 28268 SSDC: world model memory: after entity precache, heap break 8d245000, live 15357632 B, free 131088 B, models 121 used / 121 total, model data 4324444 B
+  event 508 30464 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+  event 683 40948 SSDC: cutscene camera stopped at 175.2 s
+  SSDC: program image 3518 KB (code+data+globals), heap starts at 3582 KB
+combined16 break peak 0x8cfea000 max frame 50880
+  SSDC: program image 3518 KB (code+data+globals), heap starts at 3582 KB
+  Out of memory. Requested sbrk_base 0x8cff2000, was 0x8cfea000, diff 32768
+  SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c7e6c
+smallgl16 break peak 0x8cfef000 max frame 47880
+  SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+  Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfef000, diff 32768
+  SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c03ef42
+lto16 break peak 0x8cfee000 max frame 50880
+  SSDC: program image 3517 KB (code+data+globals), heap starts at 3581 KB
+  Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfee000, diff 32768
+  SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c7d0c
+projscratch16 break peak 0x8cfef000 max frame 50880
+  SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+  Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096
+  SSDC: OUT OF MEMORY: new of 0 KB (32 bytes) by 8c04bc82
+projscratch16
+-------------
+Latest sample: sample 849 50880 0x8d000000 0x8cfef000 420 0
+Largest sampled heap break: 0x8cfef000
+Largest periodic live heap sample: 11573 KiB
+SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9428 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7851064 B, free 3608 B, models 7 used / 7 total, model data 21147 B
+SSDC: world model memory: after texture-only preload, heap break 8cb7f000, live 7915376 B, free 131808 B, models 7 used / 7 total, model data 21147 B
+SSDC: loading 'loading models' 100%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096
+SSDC: OUT OF MEMORY: new of 0 KB (32 bytes) by 8c04bc82
+event 128 7652 SSDC: loading 'loading world textures' 0%  (RAM: 9428 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 158 9444 SSDC: loading 'loading world textures' 25%  (RAM: 9428 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11352 SSDC: loading 'loading world textures' 50%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 209 12488 SSDC: loading 'loading world textures' 75%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 238 14248 SSDC: loading 'loading world textures' 100%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 238 14248 SSDC: loading 'loading brushes' 0%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 246 14720 SSDC: loading 'loading brushes' 25%  (RAM: 7232 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 248 14828 SSDC: loading 'loading brushes' 50%  (RAM: 6572 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 249 14936 SSDC: loading 'loading brushes' 75%  (RAM: 5924 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 252 15104 SSDC: loading 'loading brushes' 100%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 252 15108 SSDC: loading 'loading models' 0%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 252 15112 SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7851064 B, free 3608 B, models 7 used / 7 total, model data 21147 B
+event 254 15192 SSDC: loading 'loading models' 25%  (RAM: 4640 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 267 15980 SSDC: loading 'loading models' 50%  (RAM: 4640 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 288 17224 SSDC: loading 'loading models' 75%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 315 18872 SSDC: world model memory: after texture-only preload, heap break 8cb7f000, live 7915376 B, free 131808 B, models 7 used / 7 total, model data 21147 B
+event 315 18872 SSDC: loading 'loading models' 100%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 315 18876 SSDC: loading 'creating entities' 0%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 324 19380 SSDC: loading 'creating entities' 25%  (RAM: 4444 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19384 SSDC: loading 'creating entities' 50%  (RAM: 4260 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19396 SSDC: loading 'creating entities' 75%  (RAM: 4024 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19404 SSDC: loading 'creating entities' 100%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19404 SSDC: loading 'loading entities' 0%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 329 19692 SSDC: loading 'loading entities' 25%  (RAM: 3104 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 333 19916 SSDC: loading 'loading entities' 50%  (RAM: 2892 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 372 22280 SSDC: loading 'loading entities' 75%  (RAM: 356 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+
+projscratch32
+-------------
+Latest sample: sample 849 50880 0x8e000000 0x8d6d2000 8492 1
+Largest sampled heap break: 0x8d756000
+Largest periodic live heap sample: 18366 KiB
+Heap break peak through first 30 seconds of cutscene: 0x8d3b8000
+SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9428 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7851064 B, free 3608 B, models 7 used / 7 total, model data 21147 B
+SSDC: world model memory: after texture-only preload, heap break 8cb7f000, live 7915376 B, free 131808 B, models 7 used / 7 total, model data 21147 B
+SSDC: loading 'loading models' 100%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 273 vertices x 124 frames, saved 159216 B
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 251 vertices x 57 frames, saved 79800 B
+SSDC: loading 'loading entities' 100%  (RAM: -1460 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 0%  (RAM: -1460 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 100%  (RAM: -1612 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity state and dictionary release, heap break 8d193000, live 14392768 B, free 27792 B, models 87 used / 87 total, model data 3143714 B
+SSDC: loading 'precaching' 0%  (RAM: -1612 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity precache, heap break 8d34c000, live 16095704 B, free 131192 B, models 121 used / 121 total, model data 4318220 B
+SSDC: loading 'precaching' 100%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 0%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 100%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 0%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 100%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+Adding player: '^oSerious Sam^r'
+SSDC: compact frames: Models/Player/SeriousSam/Player.mdl, 274 -> 79 vertices x 278 frames, saved 216840 B
+SSDC: compact frames: Models/Player/SeriousSam/Body.mdl, 274 -> 74 vertices x 310 frames, saved 248000 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 106.2 s
+SSDC: cutscene camera stopped at 175.2 s
+event 128 7652 SSDC: loading 'loading world textures' 0%  (RAM: 9428 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 158 9444 SSDC: loading 'loading world textures' 25%  (RAM: 9428 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11352 SSDC: loading 'loading world textures' 50%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 209 12488 SSDC: loading 'loading world textures' 75%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 238 14248 SSDC: loading 'loading world textures' 100%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 238 14248 SSDC: loading 'loading brushes' 0%  (RAM: 9088 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 246 14720 SSDC: loading 'loading brushes' 25%  (RAM: 7232 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 248 14828 SSDC: loading 'loading brushes' 50%  (RAM: 6572 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 249 14936 SSDC: loading 'loading brushes' 75%  (RAM: 5924 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 252 15104 SSDC: loading 'loading brushes' 100%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 252 15108 SSDC: loading 'loading models' 0%  (RAM: 4812 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 252 15112 SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7851064 B, free 3608 B, models 7 used / 7 total, model data 21147 B
+event 254 15192 SSDC: loading 'loading models' 25%  (RAM: 4640 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 267 15980 SSDC: loading 'loading models' 50%  (RAM: 4640 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 288 17224 SSDC: loading 'loading models' 75%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 315 18872 SSDC: world model memory: after texture-only preload, heap break 8cb7f000, live 7915376 B, free 131808 B, models 7 used / 7 total, model data 21147 B
+event 315 18872 SSDC: loading 'loading models' 100%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 315 18876 SSDC: loading 'creating entities' 0%  (RAM: 4612 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 324 19380 SSDC: loading 'creating entities' 25%  (RAM: 4444 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19384 SSDC: loading 'creating entities' 50%  (RAM: 4260 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19396 SSDC: loading 'creating entities' 75%  (RAM: 4024 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19404 SSDC: loading 'creating entities' 100%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19404 SSDC: loading 'loading entities' 0%  (RAM: 3848 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 329 19692 SSDC: loading 'loading entities' 25%  (RAM: 3104 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 333 19916 SSDC: loading 'loading entities' 50%  (RAM: 2892 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 372 22280 SSDC: loading 'loading entities' 75%  (RAM: 356 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+event 397 23788 SSDC: loading 'loading entities' 100%  (RAM: -1460 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 397 23804 SSDC: loading 'preparing world' 0%  (RAM: -1460 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23808 SSDC: loading 'preparing world' 30%  (RAM: -1460 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23824 SSDC: loading 'preparing world' 60%  (RAM: -1460 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23828 SSDC: loading 'preparing world' 100%  (RAM: -1612 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23828 SSDC: world model memory: after entity state and dictionary release, heap break 8d193000, live 14392768 B, free 27792 B, models 87 used / 87 total, model data 3143714 B
+event 398 23828 SSDC: loading 'precaching' 0%  (RAM: -1612 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 420 25152 SSDC: loading 'precaching' 25%  (RAM: -2412 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 426 25508 SSDC: loading 'precaching' 50%  (RAM: -2248 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 450 26944 SSDC: loading 'precaching' 75%  (RAM: -3328 KB left of 16 MB - OVER; video RAM for textures: 4443 KB used, 515 KB left)
+event 470 28156 SSDC: world model memory: after entity precache, heap break 8d34c000, live 16095704 B, free 131192 B, models 121 used / 121 total, model data 4318220 B
+event 470 28156 SSDC: loading 'precaching' 100%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 470 28164 SSDC: loading 'starting server' 0%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 470 28164 SSDC: loading 'starting server' 100%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 470 28164 SSDC: loading 'starting session' 0%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 470 28168 SSDC: loading 'starting session' 100%  (RAM: -3376 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 470 28168 Adding player: '^oSerious Sam^r'
+event 507 30348 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+event 602 36068 SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+event 612 36668 SSDC: cutscene camera stopped at 106.2 s
+event 681 40820 SSDC: cutscene camera stopped at 175.2 s
+
+polypool32
+----------
+Latest sample: sample 809 48420 0x8e000000 0x8d673000 7468 1
+Largest sampled heap break: 0x8d6f7000
+Largest periodic live heap sample: 17981 KiB
+Heap break peak through first 30 seconds of cutscene: 0x8d358000
+SSDC: program image 3850 KB (code+data+globals), heap starts at 3914 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9304 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 8964 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 8964 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cb51000, live 7853672 B, free 4328 B, models 7 used / 7 total, model data 21387 B
+SSDC: world model memory: after texture-only preload, heap break 8cb80000, live 7918032 B, free 132480 B, models 7 used / 7 total, model data 21387 B
+SSDC: loading 'loading models' 100%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 273 vertices x 124 frames, saved 159216 B
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 251 vertices x 57 frames, saved 79800 B
+SSDC: loading 'loading entities' 100%  (RAM: -1156 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 0%  (RAM: -1156 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 100%  (RAM: -1312 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity state and dictionary release, heap break 8d148000, live 14082744 B, free 29848 B, models 87 used / 87 total, model data 3148546 B
+SSDC: loading 'precaching' 0%  (RAM: -1312 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity precache, heap break 8d2ef000, live 15711696 B, free 133504 B, models 121 used / 121 total, model data 4324444 B
+SSDC: loading 'precaching' 100%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 0%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 100%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 0%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 100%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+Adding player: '^oSerious Sam^r'
+SSDC: compact frames: Models/Player/SeriousSam/Player.mdl, 274 -> 79 vertices x 278 frames, saved 216840 B
+SSDC: compact frames: Models/Player/SeriousSam/Body.mdl, 274 -> 74 vertices x 310 frames, saved 248000 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 106.2 s
+SSDC: cutscene camera stopped at 175.2 s
+event 129 7652 SSDC: loading 'loading world textures' 0%  (RAM: 9304 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 159 9444 SSDC: loading 'loading world textures' 25%  (RAM: 9304 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11352 SSDC: loading 'loading world textures' 50%  (RAM: 8964 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 209 12488 SSDC: loading 'loading world textures' 75%  (RAM: 8964 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 239 14248 SSDC: loading 'loading world textures' 100%  (RAM: 8964 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 239 14248 SSDC: loading 'loading brushes' 0%  (RAM: 8964 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 247 14720 SSDC: loading 'loading brushes' 25%  (RAM: 7228 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 248 14828 SSDC: loading 'loading brushes' 50%  (RAM: 6572 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 14936 SSDC: loading 'loading brushes' 75%  (RAM: 5920 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15100 SSDC: loading 'loading brushes' 100%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15104 SSDC: loading 'loading models' 0%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15108 SSDC: world model memory: before dictionary preload, heap break 8cb51000, live 7853672 B, free 4328 B, models 7 used / 7 total, model data 21387 B
+event 254 15188 SSDC: loading 'loading models' 25%  (RAM: 4636 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 267 15976 SSDC: loading 'loading models' 50%  (RAM: 4636 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 288 17220 SSDC: loading 'loading models' 75%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 316 18868 SSDC: world model memory: after texture-only preload, heap break 8cb80000, live 7918032 B, free 132480 B, models 7 used / 7 total, model data 21387 B
+event 316 18872 SSDC: loading 'loading models' 100%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18872 SSDC: loading 'creating entities' 0%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 324 19376 SSDC: loading 'creating entities' 25%  (RAM: 4440 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19384 SSDC: loading 'creating entities' 50%  (RAM: 4260 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19392 SSDC: loading 'creating entities' 75%  (RAM: 4024 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19400 SSDC: loading 'creating entities' 100%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19404 SSDC: loading 'loading entities' 0%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 329 19692 SSDC: loading 'loading entities' 25%  (RAM: 3136 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 333 19916 SSDC: loading 'loading entities' 50%  (RAM: 2928 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 373 22280 SSDC: loading 'loading entities' 75%  (RAM: 564 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23788 SSDC: loading 'loading entities' 100%  (RAM: -1156 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23804 SSDC: loading 'preparing world' 0%  (RAM: -1156 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23808 SSDC: loading 'preparing world' 30%  (RAM: -1156 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23824 SSDC: loading 'preparing world' 60%  (RAM: -1156 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23828 SSDC: loading 'preparing world' 100%  (RAM: -1312 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23828 SSDC: world model memory: after entity state and dictionary release, heap break 8d148000, live 14082744 B, free 29848 B, models 87 used / 87 total, model data 3148546 B
+event 398 23828 SSDC: loading 'precaching' 0%  (RAM: -1312 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 421 25152 SSDC: loading 'precaching' 25%  (RAM: -2080 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 426 25508 SSDC: loading 'precaching' 50%  (RAM: -1916 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 450 26944 SSDC: loading 'precaching' 75%  (RAM: -2952 KB left of 16 MB - OVER; video RAM for textures: 4443 KB used, 515 KB left)
+event 471 28156 SSDC: world model memory: after entity precache, heap break 8d2ef000, live 15711696 B, free 133504 B, models 121 used / 121 total, model data 4324444 B
+event 471 28156 SSDC: loading 'precaching' 100%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28164 SSDC: loading 'starting server' 0%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28164 SSDC: loading 'starting server' 100%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28164 SSDC: loading 'starting session' 0%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28168 SSDC: loading 'starting session' 100%  (RAM: -3004 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28168 Adding player: '^oSerious Sam^r'
+event 507 30348 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+event 603 36068 SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+event 613 36668 SSDC: cutscene camera stopped at 106.2 s
+event 682 40820 SSDC: cutscene camera stopped at 175.2 s
+
+smallgl16
+---------
+Latest sample: sample 799 47880 0x8d000000 0x8cfef000 423 0
+Largest sampled heap break: 0x8cfef000
+Largest periodic live heap sample: 11237 KiB
+SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9760 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 9420 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 9420 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 5148 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 5148 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cafc000, live 7507152 B, free 3296 B, models 7 used / 7 total, model data 21147 B
+SSDC: world model memory: after texture-only preload, heap break 8cb2b000, live 7571504 B, free 131456 B, models 7 used / 7 total, model data 21147 B
+SSDC: loading 'loading models' 100%  (RAM: 4948 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4948 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 4184 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 4184 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfef000, diff 32768
+SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c03ef42
+event 128 7652 SSDC: loading 'loading world textures' 0%  (RAM: 9760 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 158 9444 SSDC: loading 'loading world textures' 25%  (RAM: 9760 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11352 SSDC: loading 'loading world textures' 50%  (RAM: 9420 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 209 12488 SSDC: loading 'loading world textures' 75%  (RAM: 9420 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 238 14244 SSDC: loading 'loading world textures' 100%  (RAM: 9420 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 238 14248 SSDC: loading 'loading brushes' 0%  (RAM: 9420 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 246 14720 SSDC: loading 'loading brushes' 25%  (RAM: 7568 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 248 14828 SSDC: loading 'loading brushes' 50%  (RAM: 6908 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 14936 SSDC: loading 'loading brushes' 75%  (RAM: 6260 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15100 SSDC: loading 'loading brushes' 100%  (RAM: 5148 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15104 SSDC: loading 'loading models' 0%  (RAM: 5148 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15108 SSDC: world model memory: before dictionary preload, heap break 8cafc000, live 7507152 B, free 3296 B, models 7 used / 7 total, model data 21147 B
+event 254 15188 SSDC: loading 'loading models' 25%  (RAM: 4976 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 267 15976 SSDC: loading 'loading models' 50%  (RAM: 4976 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 288 17220 SSDC: loading 'loading models' 75%  (RAM: 4948 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 315 18868 SSDC: world model memory: after texture-only preload, heap break 8cb2b000, live 7571504 B, free 131456 B, models 7 used / 7 total, model data 21147 B
+event 315 18868 SSDC: loading 'loading models' 100%  (RAM: 4948 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18872 SSDC: loading 'creating entities' 0%  (RAM: 4948 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 324 19376 SSDC: loading 'creating entities' 25%  (RAM: 4780 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19384 SSDC: loading 'creating entities' 50%  (RAM: 4596 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19392 SSDC: loading 'creating entities' 75%  (RAM: 4360 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19400 SSDC: loading 'creating entities' 100%  (RAM: 4184 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19404 SSDC: loading 'loading entities' 0%  (RAM: 4184 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 329 19692 SSDC: loading 'loading entities' 25%  (RAM: 3436 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 333 19916 SSDC: loading 'loading entities' 50%  (RAM: 3228 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 372 22280 SSDC: loading 'loading entities' 75%  (RAM: 692 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+
+lto16
+-----
+Latest sample: sample 849 50880 0x8d000000 0x8cfee000 422 0
+Largest sampled heap break: 0x8cfee000
+Largest periodic live heap sample: 11563 KiB
+SSDC: program image 3517 KB (code+data+globals), heap starts at 3581 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9768 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cafb000, live 7841376 B, free 4784 B, models 7 used / 7 total, model data 21147 B
+SSDC: world model memory: after texture-only preload, heap break 8cb2a000, live 7905656 B, free 133016 B, models 7 used / 7 total, model data 21147 B
+SSDC: loading 'loading models' 100%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfee000, diff 32768
+SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c7d0c
+event 129 7708 SSDC: loading 'loading world textures' 0%  (RAM: 9768 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 159 9504 SSDC: loading 'loading world textures' 25%  (RAM: 9768 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11412 SSDC: loading 'loading world textures' 50%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 210 12556 SSDC: loading 'loading world textures' 75%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 239 14316 SSDC: loading 'loading world textures' 100%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 239 14316 SSDC: loading 'loading brushes' 0%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 247 14792 SSDC: loading 'loading brushes' 25%  (RAM: 7572 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 249 14900 SSDC: loading 'loading brushes' 50%  (RAM: 6916 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 15004 SSDC: loading 'loading brushes' 75%  (RAM: 6264 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading brushes' 100%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading models' 0%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15180 SSDC: world model memory: before dictionary preload, heap break 8cafb000, live 7841376 B, free 4784 B, models 7 used / 7 total, model data 21147 B
+event 255 15256 SSDC: loading 'loading models' 25%  (RAM: 4980 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 268 16048 SSDC: loading 'loading models' 50%  (RAM: 4980 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 289 17292 SSDC: loading 'loading models' 75%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 316 18948 SSDC: world model memory: after texture-only preload, heap break 8cb2a000, live 7905656 B, free 133016 B, models 7 used / 7 total, model data 21147 B
+event 316 18948 SSDC: loading 'loading models' 100%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18948 SSDC: loading 'creating entities' 0%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 325 19456 SSDC: loading 'creating entities' 25%  (RAM: 4784 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19464 SSDC: loading 'creating entities' 50%  (RAM: 4604 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19472 SSDC: loading 'creating entities' 75%  (RAM: 4368 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19480 SSDC: loading 'creating entities' 100%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19480 SSDC: loading 'loading entities' 0%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 330 19772 SSDC: loading 'loading entities' 25%  (RAM: 3444 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 334 19992 SSDC: loading 'loading entities' 50%  (RAM: 3232 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 373 22360 SSDC: loading 'loading entities' 75%  (RAM: 696 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+
+lto32
+-----
+Latest sample: sample 849 50880 0x8e000000 0x8d745000 8391 1
+Largest sampled heap break: 0x8d745000
+Largest periodic live heap sample: 18339 KiB
+Heap break peak through first 30 seconds of cutscene: 0x8d364000
+SSDC: program image 3517 KB (code+data+globals), heap starts at 3581 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9768 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cafb000, live 7841376 B, free 4784 B, models 7 used / 7 total, model data 21147 B
+SSDC: world model memory: after texture-only preload, heap break 8cb2a000, live 7905656 B, free 133016 B, models 7 used / 7 total, model data 21147 B
+SSDC: loading 'loading models' 100%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 273 vertices x 124 frames, saved 159216 B
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 251 vertices x 57 frames, saved 79800 B
+SSDC: loading 'loading entities' 100%  (RAM: -1116 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 0%  (RAM: -1116 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 100%  (RAM: -1272 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity state and dictionary release, heap break 8d13e000, live 14383096 B, free 28952 B, models 87 used / 87 total, model data 3143714 B
+SSDC: loading 'precaching' 0%  (RAM: -1272 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity precache, heap break 8d2f7000, live 16086032 B, free 132352 B, models 121 used / 121 total, model data 4318220 B
+SSDC: loading 'precaching' 100%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 0%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 100%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 0%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 100%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+Adding player: '^oSerious Sam^r'
+SSDC: compact frames: Models/Player/SeriousSam/Player.mdl, 274 -> 79 vertices x 278 frames, saved 216840 B
+SSDC: compact frames: Models/Player/SeriousSam/Body.mdl, 274 -> 74 vertices x 310 frames, saved 248000 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 106.2 s
+SSDC: cutscene camera stopped at 175.2 s
+event 128 7708 SSDC: loading 'loading world textures' 0%  (RAM: 9768 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 158 9504 SSDC: loading 'loading world textures' 25%  (RAM: 9768 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11412 SSDC: loading 'loading world textures' 50%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 209 12556 SSDC: loading 'loading world textures' 75%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 239 14316 SSDC: loading 'loading world textures' 100%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 239 14316 SSDC: loading 'loading brushes' 0%  (RAM: 9424 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 247 14792 SSDC: loading 'loading brushes' 25%  (RAM: 7572 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 248 14900 SSDC: loading 'loading brushes' 50%  (RAM: 6916 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 15004 SSDC: loading 'loading brushes' 75%  (RAM: 6264 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading brushes' 100%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading models' 0%  (RAM: 5152 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15180 SSDC: world model memory: before dictionary preload, heap break 8cafb000, live 7841376 B, free 4784 B, models 7 used / 7 total, model data 21147 B
+event 254 15256 SSDC: loading 'loading models' 25%  (RAM: 4980 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 268 16048 SSDC: loading 'loading models' 50%  (RAM: 4980 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 288 17292 SSDC: loading 'loading models' 75%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 316 18948 SSDC: world model memory: after texture-only preload, heap break 8cb2a000, live 7905656 B, free 133016 B, models 7 used / 7 total, model data 21147 B
+event 316 18948 SSDC: loading 'loading models' 100%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18948 SSDC: loading 'creating entities' 0%  (RAM: 4952 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 324 19456 SSDC: loading 'creating entities' 25%  (RAM: 4784 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19464 SSDC: loading 'creating entities' 50%  (RAM: 4604 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19472 SSDC: loading 'creating entities' 75%  (RAM: 4368 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19480 SSDC: loading 'creating entities' 100%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19480 SSDC: loading 'loading entities' 0%  (RAM: 4188 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 330 19772 SSDC: loading 'loading entities' 25%  (RAM: 3444 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 333 19992 SSDC: loading 'loading entities' 50%  (RAM: 3232 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 373 22360 SSDC: loading 'loading entities' 75%  (RAM: 696 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23868 SSDC: loading 'loading entities' 100%  (RAM: -1116 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23880 SSDC: loading 'preparing world' 0%  (RAM: -1116 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23888 SSDC: loading 'preparing world' 30%  (RAM: -1116 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23904 SSDC: loading 'preparing world' 60%  (RAM: -1116 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23908 SSDC: loading 'preparing world' 100%  (RAM: -1272 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23908 SSDC: world model memory: after entity state and dictionary release, heap break 8d13e000, live 14383096 B, free 28952 B, models 87 used / 87 total, model data 3143714 B
+event 399 23908 SSDC: loading 'precaching' 0%  (RAM: -1272 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 421 25244 SSDC: loading 'precaching' 25%  (RAM: -2072 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 427 25600 SSDC: loading 'precaching' 50%  (RAM: -1908 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 451 27044 SSDC: loading 'precaching' 75%  (RAM: -2988 KB left of 16 MB - OVER; video RAM for textures: 4443 KB used, 515 KB left)
+event 471 28260 SSDC: world model memory: after entity precache, heap break 8d2f7000, live 16086032 B, free 132352 B, models 121 used / 121 total, model data 4318220 B
+event 471 28260 SSDC: loading 'precaching' 100%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28268 SSDC: loading 'starting server' 0%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28268 SSDC: loading 'starting server' 100%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28272 SSDC: loading 'starting session' 0%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 472 28276 SSDC: loading 'starting session' 100%  (RAM: -3036 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 472 28276 Adding player: '^oSerious Sam^r'
+event 508 30456 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+event 603 36176 SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+event 613 36776 SSDC: cutscene camera stopped at 106.2 s
+event 683 40940 SSDC: cutscene camera stopped at 175.2 s
+
+combined16
+----------
+Latest sample: sample 849 50880 0x8d000000 0x8cfea000 426 0
+Largest sampled heap break: 0x8cfea000
+Largest periodic live heap sample: 12382 KiB
+SSDC: program image 3518 KB (code+data+globals), heap starts at 3582 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 10004 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8caa7000, live 7499760 B, free 1760 B, models 7 used / 7 total, model data 21387 B
+SSDC: world model memory: after texture-only preload, heap break 8cad6000, live 7564072 B, free 129960 B, models 7 used / 7 total, model data 21387 B
+SSDC: loading 'loading models' 100%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 273 vertices x 124 frames, saved 159216 B
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 251 vertices x 57 frames, saved 79800 B
+Out of memory. Requested sbrk_base 0x8cff2000, was 0x8cfea000, diff 32768
+SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c7e6c
+event 129 7708 SSDC: loading 'loading world textures' 0%  (RAM: 10004 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 159 9504 SSDC: loading 'loading world textures' 25%  (RAM: 10004 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 191 11412 SSDC: loading 'loading world textures' 50%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 210 12556 SSDC: loading 'loading world textures' 75%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 239 14316 SSDC: loading 'loading world textures' 100%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 239 14316 SSDC: loading 'loading brushes' 0%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 247 14788 SSDC: loading 'loading brushes' 25%  (RAM: 7904 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 249 14896 SSDC: loading 'loading brushes' 50%  (RAM: 7248 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 15004 SSDC: loading 'loading brushes' 75%  (RAM: 6600 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading brushes' 100%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading models' 0%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15180 SSDC: world model memory: before dictionary preload, heap break 8caa7000, live 7499760 B, free 1760 B, models 7 used / 7 total, model data 21387 B
+event 255 15256 SSDC: loading 'loading models' 25%  (RAM: 5316 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 268 16048 SSDC: loading 'loading models' 50%  (RAM: 5316 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 289 17296 SSDC: loading 'loading models' 75%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 316 18948 SSDC: world model memory: after texture-only preload, heap break 8cad6000, live 7564072 B, free 129960 B, models 7 used / 7 total, model data 21387 B
+event 316 18948 SSDC: loading 'loading models' 100%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18952 SSDC: loading 'creating entities' 0%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 325 19460 SSDC: loading 'creating entities' 25%  (RAM: 5116 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19468 SSDC: loading 'creating entities' 50%  (RAM: 4936 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19480 SSDC: loading 'creating entities' 75%  (RAM: 4700 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19488 SSDC: loading 'creating entities' 100%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19488 SSDC: loading 'loading entities' 0%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 330 19776 SSDC: loading 'loading entities' 25%  (RAM: 3812 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 334 19996 SSDC: loading 'loading entities' 50%  (RAM: 3608 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 373 22368 SSDC: loading 'loading entities' 75%  (RAM: 1240 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+
+combined32
+----------
+Latest sample: sample 849 50880 0x8e000000 0x8d670000 8383 1
+Largest sampled heap break: 0x8d670000
+Largest periodic live heap sample: 17874 KiB
+Heap break peak through first 30 seconds of cutscene: 0x8d316000
+SSDC: program image 3518 KB (code+data+globals), heap starts at 3582 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 10004 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8caa7000, live 7499760 B, free 1760 B, models 7 used / 7 total, model data 21387 B
+SSDC: world model memory: after texture-only preload, heap break 8cad6000, live 7564072 B, free 129960 B, models 7 used / 7 total, model data 21387 B
+SSDC: loading 'loading models' 100%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 273 vertices x 124 frames, saved 159216 B
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 251 vertices x 57 frames, saved 79800 B
+SSDC: loading 'loading entities' 100%  (RAM: -476 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 0%  (RAM: -476 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 100%  (RAM: -636 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity state and dictionary release, heap break 8d09f000, live 13728632 B, free 31576 B, models 87 used / 87 total, model data 3148546 B
+SSDC: loading 'precaching' 0%  (RAM: -636 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity precache, heap break 8d245000, live 15357632 B, free 131088 B, models 121 used / 121 total, model data 4324444 B
+SSDC: loading 'precaching' 100%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 0%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 100%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 0%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 100%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+Adding player: '^oSerious Sam^r'
+SSDC: compact frames: Models/Player/SeriousSam/Player.mdl, 274 -> 79 vertices x 278 frames, saved 216840 B
+SSDC: compact frames: Models/Player/SeriousSam/Body.mdl, 274 -> 74 vertices x 310 frames, saved 248000 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 106.2 s
+SSDC: cutscene camera stopped at 175.2 s
+event 129 7708 SSDC: loading 'loading world textures' 0%  (RAM: 10004 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 159 9504 SSDC: loading 'loading world textures' 25%  (RAM: 10004 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 191 11412 SSDC: loading 'loading world textures' 50%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 210 12556 SSDC: loading 'loading world textures' 75%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 239 14316 SSDC: loading 'loading world textures' 100%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 239 14316 SSDC: loading 'loading brushes' 0%  (RAM: 9664 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 247 14788 SSDC: loading 'loading brushes' 25%  (RAM: 7904 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 249 14896 SSDC: loading 'loading brushes' 50%  (RAM: 7248 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 15004 SSDC: loading 'loading brushes' 75%  (RAM: 6600 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading brushes' 100%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15172 SSDC: loading 'loading models' 0%  (RAM: 5488 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15180 SSDC: world model memory: before dictionary preload, heap break 8caa7000, live 7499760 B, free 1760 B, models 7 used / 7 total, model data 21387 B
+event 255 15256 SSDC: loading 'loading models' 25%  (RAM: 5316 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 268 16048 SSDC: loading 'loading models' 50%  (RAM: 5316 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 289 17296 SSDC: loading 'loading models' 75%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 316 18948 SSDC: world model memory: after texture-only preload, heap break 8cad6000, live 7564072 B, free 129960 B, models 7 used / 7 total, model data 21387 B
+event 316 18948 SSDC: loading 'loading models' 100%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18952 SSDC: loading 'creating entities' 0%  (RAM: 5288 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 325 19460 SSDC: loading 'creating entities' 25%  (RAM: 5116 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19468 SSDC: loading 'creating entities' 50%  (RAM: 4936 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19480 SSDC: loading 'creating entities' 75%  (RAM: 4700 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19488 SSDC: loading 'creating entities' 100%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19488 SSDC: loading 'loading entities' 0%  (RAM: 4520 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 330 19776 SSDC: loading 'loading entities' 25%  (RAM: 3812 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 334 19996 SSDC: loading 'loading entities' 50%  (RAM: 3608 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 373 22368 SSDC: loading 'loading entities' 75%  (RAM: 1240 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23872 SSDC: loading 'loading entities' 100%  (RAM: -476 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23888 SSDC: loading 'preparing world' 0%  (RAM: -476 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23892 SSDC: loading 'preparing world' 30%  (RAM: -476 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23908 SSDC: loading 'preparing world' 60%  (RAM: -476 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23912 SSDC: loading 'preparing world' 100%  (RAM: -636 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23912 SSDC: world model memory: after entity state and dictionary release, heap break 8d09f000, live 13728632 B, free 31576 B, models 87 used / 87 total, model data 3148546 B
+event 399 23912 SSDC: loading 'precaching' 0%  (RAM: -636 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 421 25252 SSDC: loading 'precaching' 25%  (RAM: -1404 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 427 25612 SSDC: loading 'precaching' 50%  (RAM: -1240 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 451 27052 SSDC: loading 'precaching' 75%  (RAM: -2276 KB left of 16 MB - OVER; video RAM for textures: 4443 KB used, 515 KB left)
+event 472 28268 SSDC: world model memory: after entity precache, heap break 8d245000, live 15357632 B, free 131088 B, models 121 used / 121 total, model data 4324444 B
+event 472 28272 SSDC: loading 'precaching' 100%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 472 28276 SSDC: loading 'starting server' 0%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 472 28280 SSDC: loading 'starting server' 100%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 472 28280 SSDC: loading 'starting session' 0%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 472 28284 SSDC: loading 'starting session' 100%  (RAM: -2324 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 472 28284 Adding player: '^oSerious Sam^r'
+event 508 30464 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+event 604 36184 SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+event 614 36784 SSDC: cutscene camera stopped at 106.2 s
+event 683 40948 SSDC: cutscene camera stopped at 175.2 s
+
+worlddiag32
+-----------
+Latest sample: sample 850 50880 0x8e000000 0x8d81c000 8482 1
+Largest sampled heap break: 0x8d830000
+Largest periodic live heap sample: 18865 KiB
+Heap break peak through first 30 seconds of cutscene: 0x8d43a000
+SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9168 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7853792 B, free 720 B, models 7 used / 7 total, model data 23331 B
+SSDC: world model memory: after texture-only preload, heap break 8cb80000, live 7918056 B, free 133064 B, models 7 used / 7 total, model data 23331 B
+SSDC: loading 'loading models' 100%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 273 vertices x 124 frames, saved 159216 B
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 251 vertices x 57 frames, saved 79800 B
+SSDC: loading 'loading entities' 100%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 0%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity state and dictionary release, heap break 8d1ef000, live 14766224 B, free 31008 B, models 87 used / 87 total, model data 3511546 B
+SSDC: loading 'precaching' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity precache, heap break 8d3ca000, live 16611176 B, free 131656 B, models 121 used / 121 total, model data 4825820 B
+SSDC: loading 'precaching' 100%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 0%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting server' 100%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 0%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+SSDC: loading 'starting session' 100%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+Adding player: '^oSerious Sam^r'
+SSDC: compact frames: Models/Player/SeriousSam/Player.mdl, 274 -> 79 vertices x 278 frames, saved 216840 B
+SSDC: compact frames: Models/Player/SeriousSam/Body.mdl, 274 -> 74 vertices x 310 frames, saved 248000 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 106.2 s
+SSDC: cutscene camera stopped at 175.2 s
+event 129 7652 SSDC: loading 'loading world textures' 0%  (RAM: 9168 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 159 9448 SSDC: loading 'loading world textures' 25%  (RAM: 9168 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11356 SSDC: loading 'loading world textures' 50%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 209 12492 SSDC: loading 'loading world textures' 75%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 239 14252 SSDC: loading 'loading world textures' 100%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 239 14252 SSDC: loading 'loading brushes' 0%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 247 14728 SSDC: loading 'loading brushes' 25%  (RAM: 7228 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 248 14836 SSDC: loading 'loading brushes' 50%  (RAM: 6572 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 14948 SSDC: loading 'loading brushes' 75%  (RAM: 5920 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15116 SSDC: loading 'loading brushes' 100%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15116 SSDC: loading 'loading models' 0%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15120 SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7853792 B, free 720 B, models 7 used / 7 total, model data 23331 B
+event 254 15200 SSDC: loading 'loading models' 25%  (RAM: 4636 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 268 15984 SSDC: loading 'loading models' 50%  (RAM: 4636 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 288 17228 SSDC: loading 'loading models' 75%  (RAM: 4628 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 316 18884 SSDC: world model memory: after texture-only preload, heap break 8cb80000, live 7918056 B, free 133064 B, models 7 used / 7 total, model data 23331 B
+event 316 18884 SSDC: loading 'loading models' 100%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18884 SSDC: loading 'creating entities' 0%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 324 19388 SSDC: loading 'creating entities' 25%  (RAM: 4440 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19396 SSDC: loading 'creating entities' 50%  (RAM: 4260 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19404 SSDC: loading 'creating entities' 75%  (RAM: 4024 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19412 SSDC: loading 'creating entities' 100%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19416 SSDC: loading 'loading entities' 0%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 330 19704 SSDC: loading 'loading entities' 25%  (RAM: 3016 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 333 19924 SSDC: loading 'loading entities' 50%  (RAM: 2796 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 373 22292 SSDC: loading 'loading entities' 75%  (RAM: 108 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23800 SSDC: loading 'loading entities' 100%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23816 SSDC: loading 'preparing world' 0%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23820 SSDC: loading 'preparing world' 30%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23836 SSDC: loading 'preparing world' 60%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23840 SSDC: loading 'preparing world' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23840 SSDC: world model memory: after entity state and dictionary release, heap break 8d1ef000, live 14766224 B, free 31008 B, models 87 used / 87 total, model data 3511546 B
+event 399 23840 SSDC: loading 'precaching' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 421 25164 SSDC: loading 'precaching' 25%  (RAM: -2828 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 427 25520 SSDC: loading 'precaching' 50%  (RAM: -2664 KB left of 16 MB - OVER; video RAM for textures: 3933 KB used, 1025 KB left)
+event 451 26956 SSDC: loading 'precaching' 75%  (RAM: -3828 KB left of 16 MB - OVER; video RAM for textures: 4443 KB used, 515 KB left)
+event 471 28168 SSDC: world model memory: after entity precache, heap break 8d3ca000, live 16611176 B, free 131656 B, models 121 used / 121 total, model data 4825820 B
+event 471 28172 SSDC: loading 'precaching' 100%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28176 SSDC: loading 'starting server' 0%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28180 SSDC: loading 'starting server' 100%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28180 SSDC: loading 'starting session' 0%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28184 SSDC: loading 'starting session' 100%  (RAM: -3880 KB left of 16 MB - OVER; video RAM for textures: 4555 KB used, 403 KB left)
+event 471 28184 Adding player: '^oSerious Sam^r'
+event 507 30364 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+event 603 36084 SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+event 613 36684 SSDC: cutscene camera stopped at 106.2 s
+event 682 40840 SSDC: cutscene camera stopped at 175.2 s
+
+entitynocache32
+---------------
+Latest sample: sample 850 50880 0x8e000000 0x8d7a9000 9545 1
+Largest sampled heap break: 0x8d7a9000
+Largest periodic live heap sample: 17848 KiB
+Heap break peak through first 30 seconds of cutscene: 0x8d332000
+SSDC: program image 3849 KB (code+data+globals), heap starts at 3913 KB
+Starting session: 'Levels\01_Hatshepsut.wld'
+SSDC: loading 'loading world textures' 0%  (RAM: 9168 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+SSDC: loading 'loading world textures' 100%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading brushes' 100%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: loading 'loading models' 0%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7853792 B, free 720 B, models 7 used / 7 total, model data 23331 B
+SSDC: world model memory: after texture-only preload, heap break 8cb80000, live 7918056 B, free 133064 B, models 7 used / 7 total, model data 23331 B
+SSDC: loading 'loading models' 100%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 196 vertices x 257 frames, saved 278588 B
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 181 vertices x 163 frames, saved 193644 B
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 309 vertices x 126 frames, saved 115416 B
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 273 vertices x 124 frames, saved 159216 B
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 251 vertices x 57 frames, saved 79800 B
+SSDC: loading 'loading entities' 100%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 0%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'preparing world' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity state and dictionary release, heap break 8d1ef000, live 14766224 B, free 31008 B, models 87 used / 87 total, model data 3511546 B
+SSDC: loading 'precaching' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: world model memory: after entity precache, heap break 8d1ef000, live 14766216 B, free 31016 B, models 87 used / 87 total, model data 3511546 B
+SSDC: loading 'precaching' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'starting server' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'starting server' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'starting session' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+SSDC: loading 'starting session' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+Adding player: '^oSerious Sam^r'
+SSDC: compact frames: Models/Player/SeriousSam/Player.mdl, 274 -> 79 vertices x 278 frames, saved 216840 B
+SSDC: compact frames: Models/Player/SeriousSam/Body.mdl, 274 -> 74 vertices x 310 frames, saved 248000 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 106.2 s
+SSDC: cutscene camera stopped at 175.2 s
+event 128 7652 SSDC: loading 'loading world textures' 0%  (RAM: 9168 KB left of 16 MB; video RAM for textures: 2122 KB used, 2836 KB left)
+event 158 9448 SSDC: loading 'loading world textures' 25%  (RAM: 9168 KB left of 16 MB; video RAM for textures: 2254 KB used, 2704 KB left)
+event 190 11356 SSDC: loading 'loading world textures' 50%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2595 KB used, 2363 KB left)
+event 209 12492 SSDC: loading 'loading world textures' 75%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2735 KB used, 2223 KB left)
+event 238 14252 SSDC: loading 'loading world textures' 100%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 238 14252 SSDC: loading 'loading brushes' 0%  (RAM: 8828 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 246 14728 SSDC: loading 'loading brushes' 25%  (RAM: 7228 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 248 14836 SSDC: loading 'loading brushes' 50%  (RAM: 6572 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 250 14948 SSDC: loading 'loading brushes' 75%  (RAM: 5920 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15116 SSDC: loading 'loading brushes' 100%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15116 SSDC: loading 'loading models' 0%  (RAM: 4808 KB left of 16 MB; video RAM for textures: 2839 KB used, 2119 KB left)
+event 253 15120 SSDC: world model memory: before dictionary preload, heap break 8cb50000, live 7853792 B, free 720 B, models 7 used / 7 total, model data 23331 B
+event 254 15200 SSDC: loading 'loading models' 25%  (RAM: 4636 KB left of 16 MB; video RAM for textures: 2892 KB used, 2066 KB left)
+event 267 15984 SSDC: loading 'loading models' 50%  (RAM: 4636 KB left of 16 MB; video RAM for textures: 3086 KB used, 1872 KB left)
+event 288 17228 SSDC: loading 'loading models' 75%  (RAM: 4628 KB left of 16 MB; video RAM for textures: 3294 KB used, 1664 KB left)
+event 316 18884 SSDC: world model memory: after texture-only preload, heap break 8cb80000, live 7918056 B, free 133064 B, models 7 used / 7 total, model data 23331 B
+event 316 18884 SSDC: loading 'loading models' 100%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 316 18884 SSDC: loading 'creating entities' 0%  (RAM: 4608 KB left of 16 MB; video RAM for textures: 3462 KB used, 1496 KB left)
+event 324 19388 SSDC: loading 'creating entities' 25%  (RAM: 4440 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19396 SSDC: loading 'creating entities' 50%  (RAM: 4260 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 324 19404 SSDC: loading 'creating entities' 75%  (RAM: 4024 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19412 SSDC: loading 'creating entities' 100%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 325 19416 SSDC: loading 'loading entities' 0%  (RAM: 3844 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 329 19704 SSDC: loading 'loading entities' 25%  (RAM: 3016 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 333 19924 SSDC: loading 'loading entities' 50%  (RAM: 2796 KB left of 16 MB; video RAM for textures: 3795 KB used, 1163 KB left)
+event 373 22292 SSDC: loading 'loading entities' 75%  (RAM: 108 KB left of 16 MB; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23800 SSDC: loading 'loading entities' 100%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23816 SSDC: loading 'preparing world' 0%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23820 SSDC: loading 'preparing world' 30%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23836 SSDC: loading 'preparing world' 60%  (RAM: -1824 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23840 SSDC: loading 'preparing world' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23840 SSDC: world model memory: after entity state and dictionary release, heap break 8d1ef000, live 14766224 B, free 31008 B, models 87 used / 87 total, model data 3511546 B
+event 398 23840 SSDC: loading 'precaching' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 398 23840 SSDC: world model memory: after entity precache, heap break 8d1ef000, live 14766216 B, free 31016 B, models 87 used / 87 total, model data 3511546 B
+event 398 23840 SSDC: loading 'precaching' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23844 SSDC: loading 'starting server' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23848 SSDC: loading 'starting server' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23848 SSDC: loading 'starting session' 0%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23852 SSDC: loading 'starting session' 100%  (RAM: -1980 KB left of 16 MB - OVER; video RAM for textures: 3807 KB used, 1151 KB left)
+event 399 23852 Adding player: '^oSerious Sam^r'
+event 445 26620 SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+event 540 32340 SSDC: cutscene camera started at 96.2 s (skippable with Fire/Use: yes)
+event 550 32940 SSDC: cutscene camera stopped at 106.2 s
+event 637 38160 SSDC: cutscene camera stopped at 175.2 s

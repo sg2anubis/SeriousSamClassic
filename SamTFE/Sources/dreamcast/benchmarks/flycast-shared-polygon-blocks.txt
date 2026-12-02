@@ -1,0 +1,67 @@
+GLdc spare polygon blocks on Dreamcast
+Matched Flycast replay on the merged code, with stored NETRICSA textures
+Normal entity precache, normal controller close and movement
+
+At vblank 32760, the original stock run stopped on a 28,704 B GLdc block.
+The opaque list had 335,872 B idle behind its current block. Its largest
+spare block was 69,632 B. The translucent list held 237,568 B idle,
+but its largest spare was 24,576 B. A new draw requires contiguous space
+inside one block, so the sum of smaller spares could not help.
+
+The trial enables shareglblocks in DCOPTS.TXT. If the destination has no
+suitable idle block, it looks in the unused tails of the other two lists.
+It takes the smallest fitting donor and leaves the current block of each
+list and all queued commands in place. The host fixture checked ownership,
+active-block exclusion, reuse by the donor and cleanup.
+
+Flycast replay results
+                         Per-list control        Shared spares
+16 MiB last frame         791                    797
+16 MiB heap at failure    0x8cfeb000             0x8cfee000
+16 MiB requested break    8 KiB above ceiling    12 KiB above ceiling
+32 MiB peak heap          316 KiB above ceiling  252 KiB above ceiling
+32 MiB polygon capacity   1,276 KiB              1,220 KiB
+32 MiB frames             482                    476
+
+32 MiB values cover the first 45 seconds after the second camera. Polygon
+capacity is the last sample in that window. The measured 64 KiB peak saving
+includes 56 KiB less retained polygon capacity. Frame counts vary with replay
+timing, so one matched pair does not establish a performance difference.
+
+At 16 MiB, GLdc reused a 53,248 B opaque block for 26,688 B of translucent
+polygons. The later 20,480 B heap extension failed at frame 797. At that
+point the heap could grow only 8 KiB before reaching its fixed ceiling.
+Sustained 16 MiB gameplay remains unverified.
+
+Branch: dreamcast-memory-16mb, commit 06542e4
+Control logs: merged-blocktrace16, merged-blocktrace32
+Trial logs: shareglblocks16, shareglblocks32
+
+A second stock replay with an allocation-failure probe took a different
+view. It froze at frame 747 on a 53,280 B GLdc block. The opaque list had
+no spare blocks. The largest translucent spare was 24,576 B. An external
+read of the frozen emulator's allocator found 87,840 B in 71 interior
+free chunks and 4,696 B in the top chunk. The largest free chunk was
+16,528 B. The 49,152 B extension would have landed exactly at the strict
+KallistiOS ceiling, so it was rejected. The initial 20,480 B extension's
+caller remains unconfirmed.
+
+Smallest-fit follow-up
+The 32 MiB peak fell from 252 KiB to 72 KiB above the stock ceiling, an
+additional 180 KiB saving. Final polygon capacity was 1,032 KiB rather
+than 1,220 KiB, while each replay produced 476 frames in the window.
+The diagnostic build was 108 bytes larger than the original sharing build.
+At 16 MiB the game still froze on a 53,280 B block, at frame 746. The
+largest spare in either used list was 24 KiB, and the largest free heap
+chunk was 16,528 B. The published allocator change is commit 9a932d0.
+
+Indexed-triangle batching trial
+Unscissored draws that could not fit in a reusable block were split into
+batches of 381 vertices. A host test verified that batches preserved the
+index order and did not split other modes or a submission with space.
+Stock RAM reached frame 782 and position Z=-159.24814 from -143.50000
+before a 32,800 B polygon allocation failed. The 32 MiB replay completed
+with 479 frames, 1,080 KiB of polygon capacity, and a 144 KiB peak above
+the stock ceiling. That peak was 72 KiB higher than the smallest-fit run.
+Only the results were published in commit 9ad7862. The branch keeps the
+smallest-fit allocator without batching.

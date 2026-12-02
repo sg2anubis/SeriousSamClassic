@@ -1,0 +1,89 @@
+GLdc polygon list growth on Dreamcast
+Branch dreamcast-memory-16mb
+Hatshepsut via Flycast at 16 and 32 MiB
+
+Control and candidates use the same vendored GLdc revision and byte-color
+path, standard precache, 120-polygon world model profile, 64 KiB game stack,
+and LTO for the game. Flycast replay used Normal difficulty, controller
+camera skips, and the same scheduled inputs. All runs start on a fresh disc.
+The control uses DC_OWN_GLDC=ON and DC_GLDC_SEGMENTED_LISTS=OFF.
+The selected 8 KiB candidate uses DC_OWN_GLDC=ON and the default segmented
+setting. The SDK library remains the branch's normal build default.
+
+32 MiB heap peak during the first 45 s after the cameras
+Contiguous lists   1,436 KiB over the stock cap
+32 KiB blocks      1,176 KiB over the stock cap   260 KiB lower
+ 8 KiB blocks      1,136 KiB over the stock cap   300 KiB lower
+
+The 8 KiB candidate uses 80 KiB more list capacity and about 83 KiB more
+settled live RAM. Its settled heap break is 548 KiB lower. The saving at
+the peak is a reduction in committed heap address space, which includes
+allocator holes and transient allocations. It is not a live-data saving.
+The segmented variant adds 448 bytes to combined executable sections.
+
+Stock 16 MiB used normal precache and cleared both opening cameras in
+all cases. The first heap extension rejected for the control was
+147,456 B. The selected build reached 328 KiB of opaque list capacity
+and failed growing its next 24,608 B allocation. KallistiOS tried to
+extend the heap by 24,576 B to 0x8cff4000, 16 KiB over its stock ceiling.
+The frame counter stopped before scripted movement took effect.
+The results do not establish stable 16 MiB gameplay or physical hardware
+behavior.
+
+Host regression fixture compared 240 streams using the old and new
+clipping/submission routines with the same host-side PVR stubs. Captured
+flags, positions, color and UV fields matched, covering strips spanning
+blocks, scissor commands and reuse across scenes.
+
+Selected guest logs and harness checkpoints
+-------------------------------------------
+gldc-vendored16
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053696 B, free 108720 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfd3000, diff 147456
+Out of memory. Requested sbrk_base 0x8d01b000, was 0x8cfe7000, diff 212992
+Out of memory. Requested sbrk_base 0x8d017000, was 0x8cfe7000, diff 196608
+Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfbf000, diff 229376
+Out of memory. Requested sbrk_base 0x8d007000, was 0x8cfc7000, diff 262144
+Out of memory. Requested sbrk_base 0x8d017000, was 0x8cfcf000, diff 294912
+Out of memory. Requested sbrk_base 0x8d006000, was 0x8cfdb000, diff 176128
+Frame counter reset after second camera. Final frame count is not comparable.
+Peak heap break through that window: 0x8cfe7000 (-36 KiB vs stock)
+Last list capacities through that window: opaque 0 KiB, punch-through 0 KiB, translucent 0 KiB
+SSDC: memory: in use 2143 KB, free inside heap 208 KB, high-water 10448 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+195 KB in sound RAM), GL textures 153 of 1087
+
+gldc-segments16
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053672 B, free 108296 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfee000, diff 32768
+Frames over first 45 seconds after second camera: 0
+Peak heap break through that window: 0x8cfee000 (-8 KiB vs stock)
+Last list capacities through that window: opaque 320 KiB, punch-through 16 KiB, translucent 224 KiB
+SSDC: memory: in use 11087 KB, free inside heap 160 KB, high-water 1552 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+gldc-segments8-16
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053672 B, free 108296 B, models 121 used / 121 total, model data 2599256 B
+Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfee000, diff 24576
+Frames over first 45 seconds after second camera: 0
+Peak heap break through that window: 0x8cfee000 (-8 KiB vs stock)
+Last list capacities through that window: opaque 328 KiB, punch-through 16 KiB, translucent 216 KiB
+SSDC: memory: in use 11087 KB, free inside heap 160 KB, high-water 1552 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+gldc-vendored32
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053696 B, free 108720 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 798
+Peak heap break through that window: 0x8d157000 (+1,436 KiB vs stock)
+Last list capacities through that window: opaque 448 KiB, punch-through 16 KiB, translucent 384 KiB
+SSDC: memory: in use 13220 KB, free inside heap 728 KB, high-water 1148 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+gldc-segments32
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053672 B, free 108296 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 802
+Peak heap break through that window: 0x8d116000 (+1,176 KiB vs stock)
+Last list capacities through that window: opaque 512 KiB, punch-through 16 KiB, translucent 448 KiB
+SSDC: memory: in use 13349 KB, free inside heap 94 KB, high-water 644 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+gldc-segments8-32
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053672 B, free 108296 B, models 121 used / 121 total, model data 2599256 B
+Frames over first 45 seconds after second camera: 802
+Peak heap break through that window: 0x8d10c000 (+1,136 KiB vs stock)
+Last list capacities through that window: opaque 496 KiB, punch-through 16 KiB, translucent 416 KiB
+SSDC: memory: in use 13303 KB, free inside heap 96 KB, high-water 600 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087

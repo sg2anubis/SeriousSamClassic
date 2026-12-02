@@ -450,6 +450,122 @@ would have been 8 KiB above the stock ceiling. In the 32 MiB
 movement replay, the peak was 708 KiB above that ceiling. The opaque
 and translucent lists grew to 700 and 788 KiB as the player moved.
 
+### Merged Hatshepsut replay (2026-12-02)
+
+At `7b99245`, the 16 MiB Flycast build with compressed NETRICSA
+textures stopped while opening the first picture. Its heap
+extension would have crossed the stock ceiling by 4 KiB. The
+32 MiB movement replay peaked 244 KiB over the ceiling, down
+from 708 KiB before the merge.
+
+A disc with the same executable and 111 computer textures stored
+uncompressed loaded NETRICSA and registered forward movement in
+16 MiB. It then failed on a 28,704-byte GLdc polygon block at
+frame 791. The requested heap extension would have crossed the
+ceiling by 8 KiB. The 32 MiB run completed the movement replay
+with a peak 316 KiB above the ceiling. The replay can reach
+different views when input and frame timing vary.
+
+The repack preserved each texture byte-for-byte and added 5.8 MiB
+to the disc. The next comparison measures used and idle GLdc
+blocks during the first movement, to check whether an idle block
+can supply that allocation.
+
+The 16 MiB trace found 328 KiB idle in the opaque list at the
+failure, including a 68 KiB block. The translucent list held
+232 KiB of idle blocks, with a largest block of 24 KiB. That
+accounts for the failed request despite substantial total
+idle capacity.
+
+With `shareglblocks` in `DCOPTS.TXT`, GLdc looks for a fitting
+spare block in other lists when its own spares are too small. The
+stock run borrowed a 52 KiB opaque block for a 26,688-byte
+translucent draw and reached frame 797, six frames beyond the
+control. It then failed on a 20 KiB heap extension whose caller
+still needs attribution. The requested heap break was 12 KiB above
+the KallistiOS ceiling.
+
+In the first 45 seconds after the second camera, the 32 MiB run
+completed the same movement replay. Peak heap fell 64 KiB, from
+316 KiB to 252 KiB above the stock ceiling. At the end of that
+window, retained polygon capacity fell 56 KiB, all in the
+translucent list. The control produced 482 frames and the trial 476.
+This single replay pair does not establish a performance difference.
+
+A second 16 MiB replay with an allocation-failure probe reached a
+different view and instead failed on a 53,280-byte polygon block.
+The opaque list had no idle blocks, and the largest idle translucent
+block was 24 KiB. The system heap held 92,536 free bytes across its
+top chunk and 71 other chunks. The largest was 16,528 bytes. The
+49,152-byte heap extension would have landed exactly at the ceiling,
+which KallistiOS rejects. This run could not identify the caller of
+the original replay's 20 KiB extension.
+
+Choosing the smallest fitting spare across all lists further reduced
+the 32 MiB peak from 252 KiB to 72 KiB above the stock ceiling. The
+diagnostic build used for this comparison added 108 bytes to the
+program image and used 1,032 KiB of polygon block capacity at the end
+of the 45-second window, down from 1,220 KiB in the first sharing
+trial. Both runs produced 476 frames in that window.
+
+The smallest-fit 16 MiB replay still failed on a 53,280-byte polygon
+block at frame 746. The largest spare was 24 KiB in either used list,
+and the largest free chunk in the heap was 16,528 bytes. Those sizes
+motivate testing smaller submissions when a full draw cannot fit in
+reusable polygon storage.
+
+The batching trial divided unscissored indexed triangle draws into
+batches of up to 381 vertices when the original draw could not fit in
+a reusable block. In 16 MiB, Sam's world position changed after the
+first forward input and the run reached frame 782 before a 32,800-byte
+polygon allocation failed. In 32 MiB, the replay completed with 479
+frames, a 144 KiB peak above the stock ceiling and 1,080 KiB of polygon
+capacity. The smallest-fit build had a 72 KiB peak above that ceiling.
+This branch retains the smallest-fit allocator. The batching change
+was left out because it increased the measured peak.
+
+### Packed polygon records on the merged build
+
+Claude's `dreamcast-merged` commit `1307aba` was tested in a separate
+worktree with `DC_GLDC_COMPACT_VERTICES` enabled and disabled. Both
+builds used vendored segmented GLdc, a 64 KiB game stack, LTO, normal
+entity precache and stored models and computer textures. Both program
+images occupied 3,607,056 bytes of text, data and BSS.
+
+| Polygon records | Flycast RAM | Peak through 45 s after second camera | List capacity | Draw scratch |
+| --- | ---: | ---: | ---: | ---: |
+| 64 bytes | 16 MiB | 16 KiB below ceiling at failure | 960 KiB | 0 KiB |
+| 64 bytes | 32 MiB | 252 KiB above ceiling | 1,208 KiB | 0 KiB |
+| 32 bytes | 16 MiB | 308 KiB below ceiling | 576 KiB | 80 KiB |
+| 32 bytes | 32 MiB | 308 KiB below ceiling | 576 KiB | 80 KiB |
+
+The matched 32 MiB peak fell 560 KiB. The unpacked stock run stopped
+on a 28,704-byte polygon block request. Both packed runs loaded
+Hatshepsut, closed NETRICSA, moved Sam through the opening area and
+continued rendering the scene through the 120-second checkpoint.
+By then the heap peak was 284 KiB below the ceiling in both modes.
+Their first 45 seconds produced 469 frames each, compared with 480
+in the unpacked 32 MiB run.
+
+At the 45-second checkpoint, the packed lists retained 316 KiB opaque,
+8 KiB punch-through and 252 KiB translucent. The unpacked 32 MiB
+control retained 644 KiB opaque, 16 KiB punch-through and 548 KiB
+translucent. A separate on-screen replay showed textured world
+geometry, the weapon and the HUD in packed 16 MiB mode. The packed
+and unpacked screenshots were taken from different camera positions,
+so the visual check covered those elements rather than image parity.
+
+A separate stock run used the exact same packed executable and kept
+the original compressed computer textures. It loaded and closed
+NETRICSA and stayed in gameplay for about 63 seconds after the second
+camera, until a scripted button opened the in-game menu. The peak
+stayed 264 KiB below the ceiling. The computer-texture repack was
+unnecessary for this replay. Validation on a physical Dreamcast is
+still pending.
+
+The [Flycast memory reports](benchmarks/) contain the measurement tables,
+allocation traces and replay results for the work described above.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints

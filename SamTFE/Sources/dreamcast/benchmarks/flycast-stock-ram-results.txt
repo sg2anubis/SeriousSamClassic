@@ -1,0 +1,507 @@
+Serious Sam TFE Dreamcast memory measurements
+Branch: dreamcast-memory-16mb
+Level: Hatshepsut
+RAM: Flycast configured separately for 16 MiB and 32 MiB
+Hardware test: pending
+
+Budget
+------
+The baseline image uses 3,845 KiB for code, data and globals. The tested
+LTO image uses 3,520 KiB. Its heap starts 3,584 KiB above 0x8c000000.
+KallistiOS uses 0x8cff0000 as the stock heap ceiling in these runs,
+leaving approximately 12,736 KiB for the heap. The extra 64 KiB through
+the end of physical RAM is outside that heap. Requested allocations,
+allocator live size and the break measure different things.
+
+Measured changes
+----------------
+Bytes are exact unless KiB is stated. Measurements in different phases
+and different builds should not be added to estimate a new peak.
+
+Change                                          Result
+Texture-only dictionary preload                 6.21 MiB less transient preload RAM
+Compact vertices to retained model mips           932,288 B less live after precache
+Allocate the actual count of model mip slots      388,304 B less live after precache
+Share model projection scratch                    515,472 B less live after precache
+Pool model polygon vertex references by mip       384,008 B less live after precache
+Reduce initial GLdc list capacities               336 KiB smaller startup reservation
+Enable GCC LTO                                    339,636 B smaller image
+Remove unused array prefetch padding              564,408 B less live after precache
+Defer effect texture frame buffers                453,608 B less live after precache
+Share brush projection scratch                    543,856 B less live after precache
+Omit zero-only model bump vectors                 180,624 B less live after precache
+Stream PCM conversion to AICA                     322,312 B to 1,088 B for wind.wav
+Shrink GLdc immediate vertex scratch              176 KiB less startup scratch
+Test 220-polygon low-RAM world model profile    1,471,568 B less live after precache
+Upload eligible animations a frame at a time      502,412 B to 21,844 B per sampled texture
+Keep brush projection scratch blocks              Eliminated a 156,288 B merge request
+Use a 64 KiB game-thread stack                    64 KiB smaller reservation
+Test 120-polygon low-RAM world model profile      695,016 B further reduction after precache
+
+The 120-polygon profile renders coarser world models and keeps the existing
+weapon and player limits. The largest sampled stack use was 19,280 bytes
+on this route. The stored-model disc was bit-for-bit checked on extraction
+and increased disc size around 19 MB. It was about 10 seconds slower to
+entity loading in the measured run. The stock GLdc is active on the branch
+after testing two list-growth alternatives.
+
+Stock-GL control route
+----------------------
+Original 16 MiB build stops during model dictionary loading on a
+10,972-byte allocation. The 32 MiB control clears loading.
+
+The optimized run uses normal entity precache alongside the memory flags,
+the 120-polygon profile, the 64 KiB game stack and GCC LTO. After precache
+the live heap is 11,201,800 B in both RAM configurations. This is 5,409,376 B
+below the 16,611,176 B previously measured after precache after the dynamic
+model mip change. The gameplay harness skips the two cameras using the
+normal controller action and then plays a brief movement sequence.
+
+Stock 16 MiB completes precache and both camera transitions. It stalls at
+623 rendered frames before movement takes effect. KallistiOS rejects a
+118,784-byte heap extension that would end 32 KiB beyond its ceiling.
+
+The matched 32 MiB control renders during and after the movement sequence.
+Its peak heap break is 0x8d180000, 1,600 KiB above the stock heap ceiling.
+Its steady heap break is 0x8d144000 and reported live use is about
+13,365 KiB, including a 432 KiB CPU lightmap cache. Steady live allocations
+alone exceed the stock heap by around 629 KiB, before allowing for holes
+in the heap, transition allocations or future gameplay.
+
+Offline check
+-------------
+A block compression simulation using exact, unconverted staged frame bytes
+from 18 matching multiframe assets verified 68 compressed eight-frame
+blocks byte-for-byte. The modeled saving was 137,544 B after index overhead
+across 612,152 B of frame data. The tested source subset leaves some models
+out, and these numbers exclude scratch and decode time. They are host
+results, with no RAM saving claimed for the game.
+
+Brush coordinate reuse and lightmap experiments
+-----------------------------------------------
+The brush renderer now reads model-space vertices and plane equations from
+the brush data already retained by the engine. It saved 148,128 live bytes
+after entity state and 148,168 live bytes after precache in both modes.
+The optimized precache checkpoint is now 11,053,632 B, a 5,557,544 B
+reduction from the earlier 16,611,176 B result.
+
+The 32 MiB route peaks 1,452 KiB over the stock ceiling. Both the control
+and brush builds rendered 773 frames in the first 45 seconds after the
+cameras. The 16 MiB build reaches the first gameplay view far enough to
+grow the opaque list to 144 KiB. It rejects a 147,456 B extension that
+would have left the heap break 28 KiB over the ceiling. The frame counter
+stops at 623 and no movement is verified.
+
+The 128 KiB cache and 0.1-second flush trial used the earlier stock-GL
+control. It reduced the 32 MiB steady cache from 432 to 125 KiB and live
+heap by about 315 KiB. The peak was unchanged at 1,600 KiB above the
+ceiling. The paired 16 MiB run failed at the same requested heap address.
+The static lightmap size test found the baseline already set to 5, the
+lowest ordinary setting. Reapplying 5 reproduced the brush build results.
+The no-precache diagnostic also exhausted stock RAM at the transition.
+
+Allocation trace and remaining work
+-----------------------------------
+The separately instrumented 32 MiB run captured the gameplay-entry peak
+with 1,179,648 B in five live aligned-vector allocations. The stabilized
+lists and immediate vertex storage used 884,736 B in four allocations.
+The 294,912 B overlap is a target for eliminating copies during list
+growth. There were 442,936 B in CPU lightmap allocations at the peak.
+The first-use weather map requested roughly 170 KiB, and a later NETRICSA
+texture upload temporarily requested another 341 KiB. The attribution
+trace adds a 128 KiB allocation ring, so the ordinary pairs provide the
+peak comparisons. No event losses, unknown frees or reused live pointers
+were observed during the sampled route.
+
+Priority 1. Prototype bounded GLdc list storage to avoid coexisting copies.
+Keep each list's existing submission order and use the matched replay to
+measure whether the first gameplay view stays below the stock ceiling.
+
+Priority 2. Reduce resident world geometry and lightmap data that shares
+this peak. Keep rendered output and collision data equivalent. The 32 MiB
+trace shows around 1.43 MiB in brush polygon objects and 432 KiB in cached
+CPU lightmaps. The existing cache setting can reclaim around 315 KiB
+after the transition, so any solution needs earlier resident savings as
+well.
+
+Priority 3. Exercise a 16 MiB build with normal precache through the rest
+of the first level, including combat, repeated loading and a level
+transition. Validate stable gameplay on an unmodified console.
+
+Selected raw guest and harness checkpoints
+-------------------------------------------
+baseline16
+----------
+SSDC: program image 3845 KB (code+data+globals), heap starts at 3909 KB
+Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfee000, diff 12288
+SSDC: OUT OF MEMORY: new of 10 KB (10972 bytes) by 8c04bc5e
+Last sample: sample 427 25560 0x8d000000 0x8cfee000 340 0
+Last periodic heap report: SSDC: memory: in use 12195 KB, free inside heap 123 KB, high-water 156 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 296 of 1087
+
+baseline32
+----------
+SSDC: program image 3845 KB (code+data+globals), heap starts at 3909 KB
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+Last sample: sample 519 31080 0x8e000000 0x8d5f6000 1819 1
+Last periodic heap report: SSDC: memory: in use 18559 KB, free inside heap 19 KB, high-water 6104 KB OVER 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+tightstockgl-walk16
+-------------------
+SSDC: program image 3520 KB (code+data+globals), heap starts at 3584 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cccd000, live 9721728 B, free 30576 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce49000, live 11201800 B, free 106984 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+Out of memory. Requested sbrk_base 0x8cff8000, was 0x8cfdb000, diff 118784
+stack 5 240 10632 used / 65536 B
+stack 7 360 10996 used / 65536 B
+stack 37 2160 16348 used / 65536 B
+stack 487 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 849 50880 0x8d000000 0x8cfdb000 623 0
+Rendered frames from second camera exit to +45s: 0
+Peak through +30s since first camera: 0x8cfdb000, 84 KiB under the stock heap ceiling
+Peak through +90s since first camera: 0x8cfdb000, 84 KiB under the stock heap ceiling
+Peak through +135s since first camera: 0x8cfdb000, 84 KiB under the stock heap ceiling
+Peak through +180s since first camera: 0x8cfdb000, 84 KiB under the stock heap ceiling
+Peak through +260s since first camera: 0x8cfdb000, 84 KiB under the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 11232 KB, free inside heap 159 KB, high-water 1408 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+tightstockgl-walk32
+-------------------
+SSDC: program image 3520 KB (code+data+globals), heap starts at 3584 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cccd000, live 9721728 B, free 30576 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce49000, live 11201800 B, free 106984 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+stack 4 240 10632 used / 65536 B
+stack 6 360 10996 used / 65536 B
+stack 36 2160 16348 used / 65536 B
+stack 487 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 849 50880 0x8e000000 0x8d144000 7021 1
+Rendered frames from second camera exit to +45s: 773
+Peak through +30s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +90s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +135s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +180s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +260s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 13365 KB, free inside heap 730 KB, high-water 1296 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+tightstockgl-shadows16
+----------------------
+SSDC: program image 3520 KB (code+data+globals), heap starts at 3584 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cccd000, live 9721728 B, free 30576 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce49000, live 11201760 B, free 107024 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+Out of memory. Requested sbrk_base 0x8cff8000, was 0x8cfdc000, diff 114688
+stack 4 240 10632 used / 65536 B
+stack 6 360 10996 used / 65536 B
+stack 36 2160 16348 used / 65536 B
+shadow cache bits 0x3e000000 at 6962
+stack 487 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 789 47280 0x8d000000 0x8cfdc000 623 0
+Rendered frames from second camera exit to +45s: 0
+Peak through +30s since first camera: 0x8cfdc000, 80 KiB under the stock heap ceiling
+Peak through +90s since first camera: 0x8cfdc000, 80 KiB under the stock heap ceiling
+Peak through +135s since first camera: 0x8cfdc000, 80 KiB under the stock heap ceiling
+Peak through +180s since first camera: 0x8cfdc000, 80 KiB under the stock heap ceiling
+Peak through +260s since first camera: 0x8cfdc000, 80 KiB under the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 11232 KB, free inside heap 159 KB, high-water 1408 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+tightstockgl-shadows32
+----------------------
+SSDC: program image 3520 KB (code+data+globals), heap starts at 3584 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cccd000, live 9721728 B, free 30576 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce49000, live 11201760 B, free 107024 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+stack 4 240 10632 used / 65536 B
+stack 6 360 10996 used / 65536 B
+stack 36 2160 16348 used / 65536 B
+shadow cache bits 0x3e000000 at 6962
+stack 487 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 789 47280 0x8e000000 0x8d144000 5819 1
+Rendered frames from second camera exit to +45s: 773
+Peak through +30s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +90s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +135s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +180s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Peak through +260s since first camera: 0x8d180000, 1,600 KiB over the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 13052 KB, free inside heap 1043 KB, high-water 1296 KB OVER 16 MB, lightmap cache 125 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 555 of 1087
+
+brushrelative16
+---------------
+SSDC: program image 3519 KB (code+data+globals), heap starts at 3583 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cca9000, live 9573600 B, free 31920 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfd3000, diff 147456
+stack 5 240 10632 used / 65536 B
+stack 7 360 10996 used / 65536 B
+stack 37 2160 16348 used / 65536 B
+stack 487 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 659 39480 0x8d000000 0x8cfd3000 623 0
+Rendered frames from second camera exit to +45s: 0
+Peak through +30s since first camera: 0x8cfd3000, 116 KiB under the stock heap ceiling
+Peak through +90s since first camera: 0x8cfd3000, 116 KiB under the stock heap ceiling
+Peak through +135s since first camera: 0x8cfd3000, 116 KiB under the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 11087 KB, free inside heap 160 KB, high-water 1552 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+brushrelative32
+---------------
+SSDC: program image 3519 KB (code+data+globals), heap starts at 3583 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cca9000, live 9573600 B, free 31920 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+stack 5 240 10632 used / 65536 B
+stack 7 360 10996 used / 65536 B
+stack 37 2160 16348 used / 65536 B
+stack 487 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 659 39480 0x8e000000 0x8d11f000 3218 1
+Rendered frames from second camera exit to +45s: 773
+Peak through +30s since first camera: 0x8d15b000, 1,452 KiB over the stock heap ceiling
+Peak through +90s since first camera: 0x8d15b000, 1,452 KiB over the stock heap ceiling
+Peak through +135s since first camera: 0x8d15b000, 1,452 KiB over the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 13220 KB, free inside heap 727 KB, high-water 1148 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+brushrelative-lightmaps16
+-------------------------
+SSDC: program image 3519 KB (code+data+globals), heap starts at 3583 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cca9000, live 9573600 B, free 31920 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfd3000, diff 147456
+stack 4 240 10632 used / 65536 B
+stack 6 360 10996 used / 65536 B
+stack 36 2160 16348 used / 65536 B
+static shadow size setting: 5 -> 5 at 6962
+stack 486 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 659 39480 0x8d000000 0x8cfd3000 623 0
+Rendered frames from second camera exit to +45s: 0
+Peak through +30s since first camera: 0x8cfd3000, 116 KiB under the stock heap ceiling
+Peak through +90s since first camera: 0x8cfd3000, 116 KiB under the stock heap ceiling
+Peak through +135s since first camera: 0x8cfd3000, 116 KiB under the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 11087 KB, free inside heap 160 KB, high-water 1552 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 485 of 1087
+
+brushrelative-lightmaps32
+-------------------------
+SSDC: program image 3519 KB (code+data+globals), heap starts at 3583 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cca9000, live 9573600 B, free 31920 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce25000, live 11053632 B, free 108368 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+stack 4 240 10632 used / 65536 B
+stack 6 360 10996 used / 65536 B
+stack 36 2160 16348 used / 65536 B
+static shadow size setting: 5 -> 5 at 6962
+stack 486 29160 19280 used / 65536 B
+skip-camera 31168
+skip-camera 31296
+play 31544 0x0200 240 vblanks
+play 31904 0x0400 96 vblanks
+play 32114 0x0200 240 vblanks
+play 32444 0x0004 180 vblanks
+play 32804 0x0200 480 vblanks
+play 33524 0x0400 180 vblanks
+Last sample: sample 659 39480 0x8e000000 0x8d11f000 3218 1
+Rendered frames from second camera exit to +45s: 773
+Peak through +30s since first camera: 0x8d15b000, 1,452 KiB over the stock heap ceiling
+Peak through +90s since first camera: 0x8d15b000, 1,452 KiB over the stock heap ceiling
+Peak through +135s since first camera: 0x8d15b000, 1,452 KiB over the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 13220 KB, free inside heap 727 KB, high-water 1148 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
+
+brushrelative-nocache16
+-----------------------
+SSDC: program image 3519 KB (code+data+globals), heap starts at 3583 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8cca9000, live 9573600 B, free 31920 B, models 87 used / 87 total, model data 1502450 B
+SSDC: world model memory: after entity precache, heap break 8cca9000, live 9573584 B, free 31936 B, models 87 used / 87 total, model data 1502450 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.7 s
+Out of memory. Requested sbrk_base 0x8d013000, was 0x8cfb3000, diff 393216
+stack 4 240 10632 used / 65536 B
+stack 6 360 10996 used / 65536 B
+stack 36 2160 16348 used / 65536 B
+static shadow size setting: 5 -> 5 at 6962
+stack 410 24600 19280 used / 65536 B
+skip-camera 27260
+skip-camera 27384
+play 27632 0x0200 240 vblanks
+play 27992 0x0400 96 vblanks
+play 28202 0x0200 240 vblanks
+play 28532 0x0004 180 vblanks
+play 28892 0x0200 480 vblanks
+play 29612 0x0400 180 vblanks
+Last sample: sample 614 36780 0x8d000000 0x8cfb3000 575 0
+Rendered frames from second camera exit to +45s: 0
+Peak through +30s since first camera: 0x8cfc3000, 180 KiB under the stock heap ceiling
+Peak through +90s since first camera: 0x8cfc3000, 180 KiB under the stock heap ceiling
+Peak through +135s since first camera: 0x8cfc3000, 180 KiB under the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 10205 KB, free inside heap 158 KB, high-water 2436 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+195 KB in sound RAM), GL textures 411 of 1087
+
+brushrelative-trace32
+---------------------
+SSDC: program image 3648 KB (code+data+globals), heap starts at 3712 KB
+SSDC: streamed WAV Sounds/Player/Underwater.wav: 175178 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity state and dictionary release, heap break 8ccc9000, live 9573680 B, free 31040 B, models 87 used / 87 total, model data 1502450 B
+SSDC: streamed WAV Sounds/Environment/wind.wav: 322312 B PCM through 1088 B of upload state
+SSDC: streamed WAV Sounds/Environment/Thunders/Thunder3.wav: 155004 B PCM through 1088 B of upload state
+SSDC: streamed texture Models/Effects/ExplosionGrenade/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed texture Models/Effects/ExplosionParticles/Texture.tex: 21844 B in one frame, 502412 B for all frames
+SSDC: streamed WAV Sounds/CutSequences/Intro/PlayerAppear.wav: 223232 B PCM through 1088 B of upload state
+SSDC: streamed WAV Models/Enemies/Mental/Sounds/Death.wav: 224448 B PCM through 1088 B of upload state
+SSDC: world model memory: after entity precache, heap break 8ce45000, live 11053752 B, free 107448 B, models 121 used / 121 total, model data 2599256 B
+SSDC: cutscene camera started at 0.2 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 2.6 s
+SSDC: cutscene camera started at 2.6 s (skippable with Fire/Use: yes)
+SSDC: cutscene camera stopped at 4.8 s
+stack 5 240 10632 used / 65536 B
+stack 7 360 10996 used / 65536 B
+stack 37 2160 16348 used / 65536 B
+stack 489 29280 19280 used / 65536 B
+skip-camera 31192
+skip-camera 31320
+play 31572 0x0200 240 vblanks
+play 31932 0x0400 96 vblanks
+play 32142 0x0200 240 vblanks
+play 32472 0x0004 180 vblanks
+play 32832 0x0200 480 vblanks
+play 33552 0x0400 180 vblanks
+Last sample: sample 649 38880 0x8e000000 0x8d13f000 3038 1
+Rendered frames from second camera exit to +45s: 813
+Peak through +30s since first camera: 0x8d177000, 1,564 KiB over the stock heap ceiling
+Peak through +90s since first camera: 0x8d177000, 1,564 KiB over the stock heap ceiling
+Last periodic heap report: SSDC: memory: in use 13220 KB, free inside heap 726 KB, high-water 1276 KB OVER 16 MB, lightmap cache 432 KB, sounds 0 KB (+839 KB in sound RAM), GL textures 802 of 1087
