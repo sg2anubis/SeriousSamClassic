@@ -69,6 +69,14 @@ The disc startup profile reads `gam_iPrecachePolicy=0` from
 `Scripts/Game_startup.ini`. The replay harness selects the level and
 sends controller input.
 
+The packed shadow rectangle trial keeps the same archives, startup
+script, GLdc settings and 64 KiB game stack. Only the executable
+changes. The four coordinates retain their signed 32-bit file format.
+
+The packed and control Metropolis movement routes finished with different
+draw counts. The after-setup live heap and loading peaks are directly
+comparable. The gameplay peaks include the different rendered views.
+
 ## 120-polygon profile
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
@@ -265,9 +273,18 @@ sends controller input.
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -1,636 KiB / -1,588 KiB | 60 s completed, -1,636 KiB / -1,588 KiB |
 | 3. Tomb of Ramses | World loaded, failure before gameplay, -8 KiB / — | 60 s completed, +1,476 KiB / +1,844 KiB |
 | 10. Metropolis | Failed 35.6 s into gameplay, -1,644 KiB / -24 KiB | 60 s completed, +728 KiB / +1,064 KiB |
 | 11. Alley of the Sphinxes | 60 s completed, -296 KiB / -136 KiB | 60 s completed, -296 KiB / -136 KiB |
+
+## Packed shadow layer rectangles with the same 60-polygon disc profile
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -1,768 KiB / -1,720 KiB | 60 s completed, -1,768 KiB / -1,720 KiB |
+| 3. Tomb of Ramses | World loaded, failure before gameplay, -40 KiB / — | 60 s completed, +1,064 KiB / +1,508 KiB |
+| 10. Metropolis | Failed 35.8 s into gameplay, -1,736 KiB / -4 KiB | 60 s completed, +632 KiB / +708 KiB |
 
 ## Replay details
 
@@ -1249,6 +1266,22 @@ sends controller input.
 - Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
 
+### 1. Hatshepsut (`mips60-projectile-v4-startup`)
+
+**16 MiB.** Replay `campaign-01-mips60-projectile-v4-startup-16`. 60 s completed.
+
+- Loading peak `0x8ce57000` (-1,636 KiB) at vblank 26977. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce63000` (-1,588 KiB) at vblank 27333. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 22, 101, 65, 84, 101, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc41000, live 9131360 B, free 42384 B, models 87 used / 87 total, model data 1295678 B`
+
+**32 MiB.** Replay `campaign-01-mips60-projectile-v4-startup-32`. 60 s completed.
+
+- Loading peak `0x8ce57000` (-1,636 KiB) at vblank 26977. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce63000` (-1,588 KiB) at vblank 27333. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 22, 101, 65, 84, 101, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc41000, live 9131360 B, free 42384 B, models 87 used / 87 total, model data 1295678 B`
+
 ### 3. Tomb of Ramses (`mips60-projectile-v4-startup`)
 
 **16 MiB.** Replay `campaign-03-mips60-projectile-v4-startup-16`. World loaded, failure before gameplay.
@@ -1300,6 +1333,59 @@ sends controller input.
 - Gameplay peak `0x8cfce000` (-136 KiB) at vblank 29571. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
 - Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
+
+### 1. Hatshepsut (`mips60-shadow-rectangles`)
+
+**16 MiB.** Replay `campaign-01-mips60-shadow-rectangles-16`. 60 s completed.
+
+- Loading peak `0x8ce36000` (-1,768 KiB) at vblank 26980. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce42000` (-1,720 KiB) at vblank 27336. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 22, 101, 65, 85, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc1b000, live 8976496 B, free 40832 B, models 87 used / 87 total, model data 1295678 B`
+
+**32 MiB.** Replay `campaign-01-mips60-shadow-rectangles-32`. 60 s completed.
+
+- Loading peak `0x8ce36000` (-1,768 KiB) at vblank 26980. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce42000` (-1,720 KiB) at vblank 27336. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 22, 101, 65, 85, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc1b000, live 8976496 B, free 40832 B, models 87 used / 87 total, model data 1295678 B`
+
+### 3. Tomb of Ramses (`mips60-shadow-rectangles`)
+
+**16 MiB.** Replay `campaign-03-mips60-shadow-rectangles-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfe6000` (-40 KiB) at vblank 23303. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 16 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cf20000, live 12153328 B, free 30208 B, models 73 used / 73 total, model data 1094062 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 792 KB left of 16 MB; video RAM for textures: 3106 KB used, 1852 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff9000, was 0x8cfe6000, diff 77824`
+- `SSDC: OUT OF MEMORY: new of 89 KB (91760 bytes) by 8c03bb3a`
+  The symbol resolves to `CStaticArray<CActiveSector>::New`. The concrete caller has not been isolated from LTO folding.
+
+**32 MiB.** Replay `campaign-03-mips60-shadow-rectangles-32`. 60 s completed.
+
+- Loading peak `0x8d0fa000` (+1,064 KiB) at vblank 24119. GLdc opaque/punch-through/translucent capacity 142/8/160 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d169000` (+1,508 KiB) at vblank 26268. GLdc opaque/punch-through/translucent capacity 210/8/324 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 77, 98, 93, 44, 102, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cf20000, live 12153328 B, free 30208 B, models 73 used / 73 total, model data 1094062 B`
+
+### 10. Metropolis (`mips60-shadow-rectangles`)
+
+**16 MiB.** Replay `campaign-10-mips60-shadow-rectangles-16`. Failed 35.8 s into gameplay.
+
+- Loading peak `0x8ce3e000` (-1,736 KiB) at vblank 29784. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 31994. GLdc opaque/punch-through/translucent capacity 40/40/32 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 2, 0, 0%.
+- `SSDC: world model memory: after entity precache, heap break 8ccee000, live 9816088 B, free 65496 B, models 87 used / 87 total, model data 1292792 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 2812 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`
+- `GLdc: cannot allocate 8224 B for a polygon block`
+
+**32 MiB.** Replay `campaign-10-mips60-shadow-rectangles-32`. 60 s completed.
+
+- Loading peak `0x8d08e000` (+632 KiB) at vblank 32009. GLdc opaque/punch-through/translucent capacity 212/72/160 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8d0a1000` (+708 KiB) at vblank 32951. GLdc opaque/punch-through/translucent capacity 220/72/188 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 17, 91, 95, 91, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8ccee000, live 9816088 B, free 65496 B, models 87 used / 87 total, model data 1292792 B`
 
 ## Valley of the Kings allocation trace
 

@@ -179,16 +179,30 @@ public:
 #define BSLF_ALLLIGHT   (1L<<3)   // whole polygon is lighted by the light (there are no shadows)
 class ENGINE_API CBrushShadowLayer {
 public:
+  struct Rectangle {
+    PIX minU, minV, sizeU, sizeV;
+  };
+
 // implementation:
   ULONG bsl_ulFlags;    // flags
   CListNode bsl_lnInShadowMap;    // node in list of all layers of a shadow map
   CListNode bsl_lnInLightSource;  // node in list of all layers of a light source
   class CBrushShadowMap *bsl_pbsmShadowMap; // the shadow map
   class CLightSource *bsl_plsLightSource;   // the light source
+#ifdef PLATFORM_DREAMCAST
+private:
+  // A low set bit tags an owned full-width rectangle.
+  uintptr_t bsl_ulRectangle = 0;
+  Rectangle *WideRectangle() const {
+    return reinterpret_cast<Rectangle *>(bsl_ulRectangle & ~uintptr_t(1));
+  }
+public:
+#else
   PIX bsl_pixMinU;  // rectangle where the light influences the polygon
   PIX bsl_pixMinV;
   PIX bsl_pixSizeU;
   PIX bsl_pixSizeV;
+#endif
   SLONG bsl_slSizeInPixels; // size of bit mask in pixels (with all mip-maps)
   UBYTE *bsl_pubLayer;  // bit mask set where the polygon is lighted
   COLOR bsl_colLastAnim;  // last animating color cached
@@ -196,6 +210,20 @@ public:
 // interface:
   CBrushShadowLayer();
   ~CBrushShadowLayer(void);
+#ifdef PLATFORM_DREAMCAST
+  CBrushShadowLayer(const CBrushShadowLayer &) = delete;
+  CBrushShadowLayer &operator=(const CBrushShadowLayer &) = delete;
+#endif
+  Rectangle GetRectangle() const {
+#ifdef PLATFORM_DREAMCAST
+    if (bsl_ulRectangle & 1) return *WideRectangle();
+    return {PIX((bsl_ulRectangle >> 1) & 255), PIX((bsl_ulRectangle >> 9) & 255),
+            PIX((bsl_ulRectangle >> 17) & 255), PIX(bsl_ulRectangle >> 25)};
+#else
+    return {bsl_pixMinU, bsl_pixMinV, bsl_pixSizeU, bsl_pixSizeV};
+#endif
+  }
+  void SetRectangle(const Rectangle &rectangle);
   // discard shadows but keep the layer
   void DiscardShadows(void);
   // get shadow/light percentage at given coordinates in shadow layer

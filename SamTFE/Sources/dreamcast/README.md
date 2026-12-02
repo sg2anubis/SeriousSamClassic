@@ -756,6 +756,31 @@ ceiling. The paired allocation traces put resident brush polygons first
 on both maps and show another 2.2 MiB of shadow layer records and masks
 in Tomb of Ramses.
 
+### Packed shadow layer rectangles
+
+On Dreamcast each shadow layer keeps its rectangle in 4 bytes when the
+coordinates fit. Larger and negative coordinates retain all four 32-bit
+values in a separate record. The layer shrank from 56 to 44 bytes, and the
+old and current world file formats still read and write four 32-bit values.
+A 32-bit host test round-tripped 20,736 coordinate boundary combinations.
+
+Matched Flycast replays measured these changes with the same disc data and
+60-polygon profile. The live heap measurements agreed in both RAM modes.
+
+| Level | Live heap saved after world setup | 32 MiB loading / gameplay peak reduction |
+| --- | ---: | ---: |
+| Hatshepsut | 154,864 B | 132 / 132 KiB |
+| Tomb of Ramses | 422,896 B | 412 / 336 KiB |
+| Metropolis | 96,168 B | 96 / 356 KiB |
+
+Hatshepsut completed a minute in both modes with 1,720 KiB of stock gameplay
+headroom. Tomb of Ramses still ran out of stock RAM before gameplay, 31
+emulated seconds later in the replay than the control. Metropolis still
+failed before sustained simulation on stock RAM, on an 8,224-byte GLdc
+polygon block. Both finished in 32 MiB. The Metropolis movement replays
+ended in different views, reflected in their draw counts, so the live heap
+and loading peak are the direct comparisons for that map.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

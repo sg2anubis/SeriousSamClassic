@@ -255,7 +255,8 @@ void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &
 {
   struct MipmapTable mmtLayer;
   // find mip-mapping information for the layer
-  MakeMipmapTable(pbsl->bsl_pixSizeU, pbsl->bsl_pixSizeV, mmtLayer);
+  const CBrushShadowLayer::Rectangle rectangle = pbsl->GetRectangle();
+  MakeMipmapTable(rectangle.sizeU, rectangle.sizeV, mmtLayer);
   // get pixel offset of the mipmap
   SLONG slPixOffset = mmtLayer.mmt_aslOffsets[lm_iMipLevel-lm_iFirstLevel];
   // convert offset to bits
@@ -1775,10 +1776,11 @@ skipPixel:
 BOOL CLayerMixer::PrepareOneLayerPoint( CBrushShadowLayer *pbsl, BOOL bNoMask)
 {
   // determine light infulence dimensions
-  _iPixCt = pbsl->bsl_pixSizeU >>lm_iMipShift;
-  _iRowCt = pbsl->bsl_pixSizeV >>lm_iMipShift;
-  PIX pixMinU = pbsl->bsl_pixMinU >>lm_iMipShift;
-  PIX pixMinV = pbsl->bsl_pixMinV >>lm_iMipShift;
+  const CBrushShadowLayer::Rectangle rectangle = pbsl->GetRectangle();
+  _iPixCt = rectangle.sizeU >>lm_iMipShift;
+  _iRowCt = rectangle.sizeV >>lm_iMipShift;
+  PIX pixMinU = rectangle.minU >>lm_iMipShift;
+  PIX pixMinV = rectangle.minV >>lm_iMipShift;
   // clamp influence to polygon size
   if( (pixMinU+_iPixCt) > lm_pixPolygonSizeU && bNoMask) _iPixCt = lm_pixPolygonSizeU-pixMinU;
   if( (pixMinV+_iRowCt) > lm_pixPolygonSizeV)            _iRowCt = lm_pixPolygonSizeV-pixMinV;
@@ -1797,7 +1799,7 @@ BOOL CLayerMixer::PrepareOneLayerPoint( CBrushShadowLayer *pbsl, BOOL bNoMask)
   pbsl->bsl_colLastAnim = lm_colLight;
 
   // if there is no influence, do nothing
-  if( (pbsl->bsl_pixSizeU>>lm_iMipShift)==0 || (pbsl->bsl_pixSizeV>>lm_iMipShift)==0
+  if( (rectangle.sizeU>>lm_iMipShift)==0 || (rectangle.sizeV>>lm_iMipShift)==0
     || _iPixCt<=0 || _iRowCt<=0) return FALSE;
 
   // adjust for sector ambient
@@ -2354,10 +2356,11 @@ void CLayerMixer::AddOneLayerDirectional( CBrushShadowLayer *pbsl, UBYTE *pubMas
   _pfWorldEditingProfile.StartTimer(CWorldEditingProfile::PTI_ADDONELAYERDIRECTIONAL);
 
   // determine light influence dimensions
-  _iPixCt = pbsl->bsl_pixSizeU >>lm_iMipShift;
-  _iRowCt = pbsl->bsl_pixSizeV >>lm_iMipShift;
-  PIX pixMinU = pbsl->bsl_pixMinU >>lm_iMipShift;
-  PIX pixMinV = pbsl->bsl_pixMinV >>lm_iMipShift;
+  const CBrushShadowLayer::Rectangle rectangle = pbsl->GetRectangle();
+  _iPixCt = rectangle.sizeU >>lm_iMipShift;
+  _iRowCt = rectangle.sizeV >>lm_iMipShift;
+  PIX pixMinU = rectangle.minU >>lm_iMipShift;
+  PIX pixMinV = rectangle.minV >>lm_iMipShift;
   ASSERT( pixMinU==0 && pixMinV==0);
   // clamp influence to polygon size
   if( _iPixCt > lm_pixPolygonSizeU && pubMask==NULL) _iPixCt = lm_pixPolygonSizeU;
@@ -2366,7 +2369,7 @@ void CLayerMixer::AddOneLayerDirectional( CBrushShadowLayer *pbsl, UBYTE *pubMas
   _pulLayer = lm_pulShadowMap;
 
   // if there is no influence, do nothing
-  if( (pbsl->bsl_pixSizeU>>lm_iMipShift)==0 || (pbsl->bsl_pixSizeV>>lm_iMipShift)==0
+  if( (rectangle.sizeU>>lm_iMipShift)==0 || (rectangle.sizeV>>lm_iMipShift)==0
     || _iPixCt<=0 || _iRowCt<=0) {
     _pfWorldEditingProfile.StopTimer(CWorldEditingProfile::PTI_ADDONELAYERDIRECTIONAL);
     return;

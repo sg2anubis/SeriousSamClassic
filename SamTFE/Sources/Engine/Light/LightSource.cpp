@@ -208,10 +208,7 @@ BOOL CLightSource::PolygonHasLayer(CBrushPolygon &bpo)
 void CLightSource::SetLayerParameters(CBrushShadowLayer &bsl, CBrushPolygon &bpo, class CLightRectangle &lr)
 {
   // remember the rectangle of the layer
-  bsl.bsl_pixMinU  = lr.lr_pixMinU;
-  bsl.bsl_pixMinV  = lr.lr_pixMinV;
-  bsl.bsl_pixSizeU = lr.lr_pixSizeU;
-  bsl.bsl_pixSizeV = lr.lr_pixSizeV;
+  bsl.SetRectangle({lr.lr_pixMinU, lr.lr_pixMinV, lr.lr_pixSizeU, lr.lr_pixSizeV});
   bsl.bsl_ulFlags |= BSLF_RECTANGLE;
 
   // invalidate the shadow map
