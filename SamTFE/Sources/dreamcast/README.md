@@ -84,6 +84,7 @@ read at startup. Put one word per line:
 | `verbose` | Much more detail in the serial log |
 | `nosky` | Don't draw the level's sky (for speed tests) |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
+| `fullmodelvertices` | Disable animation vertex compaction for comparison |
 
 ### Hatshepsut model preload benchmark
 
@@ -112,6 +113,41 @@ That mode reached past 50% of entity loading on 16 MiB before a 271,156-byte
 allocation for 8-bit animation vertices failed. Eager preload remains the
 default. Further reductions require reducing the resident cost of the models
 or other data used by the level.
+
+### Hatshepsut resident model memory
+
+The 32 MiB vertex comparison used the same SH-4 executable with
+`nomodelpreload` on both discs. The control also set `fullmodelvertices`.
+Flycast fast GD-ROM loading was enabled for both. The route selected
+New Game on Normal and let the cutscene play without input.
+
+Vertex compaction retained the vertices referenced by the remaining mips,
+polygons, texture vertices, and attachment points. Seven models dropped
+1,291,504 bytes of frame data by the opening cutscene. Live heap savings
+were 932,408 bytes after entity loading and 932,288 bytes after entity
+precache. The sampled heap peak through the first 30 seconds of the cutscene
+fell from `0x8d5f7000` to `0x8d49b000` (1,392 KiB). A second pass through
+the selected frame data added about 33 seconds between the start of model
+loading and the cutscene in this run. Both runs rendered into gameplay after
+the intro.
+
+With vertex compaction on 16 MiB, the game passed the previous 271,156-byte
+animation vertex allocation failure. A later 32-byte polygon-vertex
+allocation failed during entity loading at a heap break of `0x8cfef000`.
+
+Sizing the mip record array to the model's declared count then reduced
+`sizeof(CModelData)` from 5,332 to 1,756 bytes on SH-4 before the separately
+allocated array. Compared with vertex compaction alone, live heap fell
+276,656 bytes after entity loading and 388,304 bytes after precache. Together,
+the two changes saved 1,320,592 live heap bytes at the precache checkpoint.
+The combined peak through the first 30 seconds of the cutscene was
+`0x8d43a000`, 1,780 KiB below the full-vertex control and 4,392 KiB above
+the stock heap ceiling. Over 135 seconds from the first cutscene start,
+including the transition into gameplay, the combined peak was 7,492 KiB
+above the stock ceiling, 2,072 KiB below the matched control.
+The combined 16 MiB run reached the 75% entity-loading checkpoint before
+a 516-byte model preparation allocation failed. The 32 MiB run loaded
+Hatshepsut and rendered the cutscene.
 
 ### Reading the log
 
