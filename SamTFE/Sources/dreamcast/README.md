@@ -471,6 +471,13 @@ to the disc. The next comparison measures used and idle GLdc
 blocks during the first movement, to check whether an idle block
 can supply that allocation.
 
+The 16 MiB trace found 328 KiB idle in the opaque list at the
+failure, including a 68 KiB block. The translucent list held
+232 KiB of idle blocks, with a largest block of 24 KiB. That
+accounts for the failed request despite substantial total
+idle capacity. A separate Flycast trial is comparing shared
+spare blocks against the per-list allocator.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
