@@ -563,6 +563,34 @@ stayed 264 KiB below the ceiling. The computer-texture repack was
 unnecessary for this replay. Validation on a physical Dreamcast is
 still pending.
 
+### Five campaign levels on `b7a3192`
+
+All five levels failed during loading in 16 MiB Flycast. Both stock
+profiles stopped at the same stage for each level. At 32 MiB, all ten
+replays loaded and completed a minute of gameplay after the opening
+cameras and NETRICSA cleared.
+
+The table shows sampled heap peaks in KiB relative to the stock
+KallistiOS ceiling at `0x8cff0000`. The switches profile contains only
+`uploadonlyshadows`, `compactrainmaps`, and `compactnetricsa`.
+
+| Level | Where both 16 MiB profiles failed | 16 MiB loading peak | 32 MiB default loading / gameplay | 32 MiB switches loading / gameplay |
+| --- | --- | ---: | ---: | ---: |
+| Sand Canyon | World preparation, after 60% | -100 | +3,268 / +3,096 | +2,736 / +2,992 |
+| Moon Mountains | Entity precache, after 0% | -12 | +2,876 / +2,432 | +1,892 / +1,892 |
+| Karnak | Model preload, after 25% | -108 | +16,092 / +16,320 | +15,604 / +16,328 |
+| Sacred Yards | Model preload, after 75% | -4 | +8,076 / +7,968 | +7,684 / +7,684 |
+| The Great Pyramid | Entity loading, after 0% | -4 | +6,472 / +6,416 | +5,772 / +5,908 |
+
+Karnak had 64 KiB of heap headroom in the default 32 MiB replay and
+56 KiB with the switches. The separate allocation-trace build added
+128 KiB of trace storage and exhausted memory at 29.6 seconds into
+Karnak's default gameplay window. The trace shows 3,240,792 B in
+brush polygon arrays and 2,289,824 B in model polygon vertex arrays
+among its largest live call sites. Per-phase GLdc capacities, failure
+requests and live allocation rankings for all twenty cases are in
+the [five-level Flycast matrix](benchmarks/flycast-five-level-memory-matrix.md).
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
