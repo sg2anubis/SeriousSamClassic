@@ -53,6 +53,18 @@ less initialization allocation for the 842-byte message. The replay
 peaks varied by profile, including a 24 KiB gameplay increase on
 Hatshepsut and a 20 KiB reduction on the deferred Alley replay.
 
+The version 3 conversion trial reserves the expanded pixel buffer once
+and converts packed pixels from the end of that buffer. For the Alley
+allocation shown below, this avoids 98,298 B of simultaneous staging.
+The host compared the original and in-place conversions for all source
+pixel values in both 16-bit formats and in multiframe layouts.
+
+The projectile-media trial uses the published executable and converts
+`Models/Enemies/Headman/Projectile/Texture.tex` to version 4 in a
+staged archive. The nine RGB frames use the original unpacking formula
+and the animation metadata is byte-identical. The repacker verified
+2,266 unchanged archive entries.
+
 ## 120-polygon profile
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
@@ -208,6 +220,42 @@ Hatshepsut and a 20 KiB reduction on the deferred Alley replay.
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
 | 11. Alley of the Sphinxes | Failed 10.4 s into gameplay, -296 KiB / -64 KiB | 60 s completed, -296 KiB / +128 KiB |
+
+## Combined 120-polygon profile with in-place version 3 texture conversion
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -412 KiB / -388 KiB | 60 s completed, -412 KiB / -388 KiB |
+
+## Combined 60-polygon profile with in-place version 3 texture conversion
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +40 KiB / +104 KiB |
+
+## Combined 60-polygon profile with in-place version 3 conversion and deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Failed 10.2 s into gameplay, -296 KiB / -140 KiB | 60 s completed, -296 KiB / +52 KiB |
+
+## Combined 60-polygon profile with in-place texture conversion, bounded ZIP history and deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Failed 10.2 s into gameplay, -296 KiB / -160 KiB | 60 s completed, -296 KiB / +32 KiB |
+
+## Combined 60-polygon profile with the streamable Headman projectile animation
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Failed 0.3 s into gameplay, -668 KiB / -4 KiB | 60 s completed, +40 KiB / +84 KiB |
+
+## Combined 60-polygon profile with the streamable Headman projectile and deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | 60 s completed, -296 KiB / -136 KiB | 60 s completed, -296 KiB / -136 KiB |
 
 ## Replay details
 
@@ -1079,6 +1127,115 @@ Hatshepsut and a 20 KiB reduction on the deferred Alley replay.
 - Gameplay peak `0x8d010000` (+128 KiB) at vblank 29607. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
 - Logged simulation speed samples during gameplay 17, 70, 79, 100, 82, 99%.
 - `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094616 B, free 99960 B, models 87 used / 87 total, model data 1123439 B`
+
+### 1. Hatshepsut (`mips120-v3frames`)
+
+**16 MiB.** Replay `campaign-01-mips120-v3frames-16`. 60 s completed.
+
+- Loading peak `0x8cf89000` (-412 KiB) at vblank 29912. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cf8f000` (-388 KiB) at vblank 31066. GLdc opaque/punch-through/translucent capacity 256/8/252 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 101, 98, 91%.
+- `SSDC: world model memory: after entity precache, heap break 8cdfb000, live 10876168 B, free 107752 B, models 121 used / 121 total, model data 2599256 B`
+
+**32 MiB.** Replay `campaign-01-mips120-v3frames-32`. 60 s completed.
+
+- Loading peak `0x8cf89000` (-412 KiB) at vblank 29912. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cf8f000` (-388 KiB) at vblank 31066. GLdc opaque/punch-through/translucent capacity 256/8/252 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 101, 98, 91%.
+- `SSDC: world model memory: after entity precache, heap break 8cdfb000, live 10876168 B, free 107752 B, models 121 used / 121 total, model data 2599256 B`
+
+### 11. Alley of the Sphinxes (`mips60-v3frames`)
+
+**16 MiB.** Replay `campaign-11-mips60-v3frames-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 30896. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506048 B, free 96368 B, models 164 used / 164 total, model data 3495141 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1464 KB left of 16 MB; video RAM for textures: 4149 KB used, 809 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfec000, diff 32768`
+- `Out of memory. Requested sbrk_base 0x8cff2000, was 0x8cfef000, diff 12288`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `Cannot load message'Data/Messages/Background/AlleyOfSphinxesStart.txt': (/cd/1_00c.gro/Data/Messages/Background/AlleyOfSphinxesStart.txt) Cannot init inflation - ZLIB error: Z_MEM_ERROR     - (null)`
+
+**32 MiB.** Replay `campaign-11-mips60-v3frames-32`. 60 s completed.
+
+- Loading peak `0x8cffa000` (+40 KiB) at vblank 30976. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d00a000` (+104 KiB) at vblank 33277. GLdc opaque/punch-through/translucent capacity 332/40/232 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 29, 99, 100, 99, 100, 98%.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506048 B, free 96368 B, models 164 used / 164 total, model data 3495141 B`
+
+### 11. Alley of the Sphinxes (`mips60-v3frames-defer`)
+
+**16 MiB.** Replay `campaign-11-mips60-v3frames-defer-16`. Failed 10.2 s into gameplay.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfcd000` (-140 KiB) at vblank 29568. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094416 B, free 100128 B, models 87 used / 87 total, model data 1123439 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 4752 KB left of 16 MB; video RAM for textures: 3215 KB used, 1743 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cffd000, was 0x8cfcd000, diff 196608`
+
+**32 MiB.** Replay `campaign-11-mips60-v3frames-defer-32`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cffd000` (+52 KiB) at vblank 29599. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 69, 81, 97, 84, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094416 B, free 100128 B, models 87 used / 87 total, model data 1123439 B`
+
+### 11. Alley of the Sphinxes (`mips60-v3frames-zip-defer`)
+
+**16 MiB.** Replay `campaign-11-mips60-v3frames-zip-defer-16`. Failed 10.2 s into gameplay.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfc8000` (-160 KiB) at vblank 29562. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094600 B, free 99784 B, models 87 used / 87 total, model data 1123439 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 4752 KB left of 16 MB; video RAM for textures: 3215 KB used, 1743 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff8000, was 0x8cfc8000, diff 196608`
+
+**32 MiB.** Replay `campaign-11-mips60-v3frames-zip-defer-32`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cff8000` (+32 KiB) at vblank 29599. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 69, 81, 99, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094600 B, free 99784 B, models 87 used / 87 total, model data 1123439 B`
+
+### 11. Alley of the Sphinxes (`mips60-projectile-v4`)
+
+**16 MiB.** Replay `campaign-11-mips60-projectile-v4-16`. Failed 0.3 s into gameplay.
+
+- Loading peak `0x8cf49000` (-668 KiB) at vblank 30851. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 30883. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 2%.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506576 B, free 96096 B, models 164 used / 164 total, model data 3495141 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1464 KB left of 16 MB; video RAM for textures: 4149 KB used, 809 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff5000, was 0x8cfed000, diff 32768`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 1 KB (1456 bytes) by 8c0bad34`
+  Allocation caller `CClientInterface::Send(void const*, long, long)` (Engine/Network/ClientInterface.cpp:138).
+- `Cannot load message'Data/Messages/Background/AlleyOfSphinxesStart.txt': (/cd/1_00c.gro/Data/Messages/Background/AlleyOfSphinxesStart.txt) Cannot init inflation - ZLIB error: Z_MEM_ERROR     - (null)`
+
+**32 MiB.** Replay `campaign-11-mips60-projectile-v4-32`. 60 s completed.
+
+- Loading peak `0x8cffa000` (+40 KiB) at vblank 30962. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d005000` (+84 KiB) at vblank 31856. GLdc opaque/punch-through/translucent capacity 308/48/260 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 70, 100, 100, 100, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506576 B, free 96096 B, models 164 used / 164 total, model data 3495141 B`
+
+### 11. Alley of the Sphinxes (`mips60-projectile-v4-defer`)
+
+**16 MiB.** Replay `campaign-11-mips60-projectile-v4-defer-16`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28501. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfce000` (-136 KiB) at vblank 29571. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
+
+**32 MiB.** Replay `campaign-11-mips60-projectile-v4-defer-32`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28501. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfce000` (-136 KiB) at vblank 29571. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
 
 ## Valley of the Kings allocation trace
 

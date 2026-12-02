@@ -703,6 +703,29 @@ packed source was live. The bounded ZIP history trial saved 31,744 bytes
 when initializing the opening message's inflater. Its gameplay peak
 changes varied by profile, and the stock Alley replay still exhausted RAM.
 
+Alley of the Sphinxes completed the full minute in both RAM modes with
+the 60-polygon profile, stored NETRICSA textures, deferred precache and
+the Headman projectile animation converted to version 4. This lets
+`streamtexframes` stage the nine-frame projectile one frame at a time.
+Both runs retained 296 KiB of loading headroom and 136 KiB during gameplay.
+The matched 32 MiB gameplay peak fell 284 KiB.
+
+The archive helper prepares copies of the two archives used by the
+tested stored-NETRICSA profiles. Use a separate test-data directory that
+also contains the rest of the game data and the loose `Levels` folder.
+The optional `--projectile-v4` switch reproduces the Alley media trial.
+Both generated archives matched the tested archives byte-for-byte.
+
+```sh
+python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
+  /path/to/game/1_00c.gro /path/to/test-data/1_00c.gro --projectile-v4
+python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
+  SamTFE/SE1_10b.gro /path/to/test-data/SE1_10b.gro
+```
+
+Omit `--projectile-v4` for the Sand Canyon and Oasis profiles. The Alley
+replay sets `gam_iPrecachePolicy=0` before starting the level.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.
