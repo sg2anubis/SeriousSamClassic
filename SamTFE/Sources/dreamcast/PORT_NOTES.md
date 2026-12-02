@@ -198,6 +198,14 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Fix (untested): Particles.cpp maps sin/cos to KOS fsin/fcos (fsca) on
   Dreamcast. If Lightning stays slow, it's the per-entity Particle_Flush
   (one GL draw call with clipping each); could batch or cap.
+- Result (a1ad60a): WORKS. Weapon Item 8.8 -> 1.0 ms for the same 384
+  particles. Opening spot ~137 -> ~131 ms (7.5 fps). Lightning is now the top
+  particle cost: 6-10 ms, 17 entities, 300-500 lines (~20 us per line).
+- Next big lead: GLdc draw-call cost varies a lot - opening spot 580 calls
+  = 23 ms (40 us/call), flyover 660-700 calls = 88-108 ms (130-155 us/call).
+  Find what makes those calls expensive (near-plane clipping of big
+  polygons? texture binds, 680/frame? vertex counts?) - biggest remaining
+  cost in busy views.
 - After that the big ones (same log, busy views): RenderScene 25-68,
   RenderModels 10-40, RenderParticles 18-27, ScanEdges 18-26, AddSector
   12-18, AddEntitiesInSector 9-14, AddNonZoningBrush 5-10, GLdc draw calls
