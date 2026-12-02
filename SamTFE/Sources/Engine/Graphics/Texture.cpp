@@ -47,6 +47,9 @@ extern FLOAT gfx_tmProbeDecay;
 
 // special mode flag when loading texture for exporting
 static BOOL _bExport = FALSE;
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptLazyEffectFrames;
+#endif
 
 // singleton object for texture settings
 struct TextureSettings TS = {0};
@@ -964,7 +967,15 @@ void CTextureData::Read_t( CTStream *inFile)
       }
       // allocate memory for effect frame buffer
       SLONG slFrameSize = GetMipmapOffset( 15, GetPixWidth(), GetPixHeight()) *BYTES_PER_TEXEL;
+#ifdef PLATFORM_DREAMCAST
+      // SetAsCurrent allocates output at the actual rendering resolution.
+      // Keep the eager allocation for export, which reads the pixels directly.
+      if (!dc_bOptLazyEffectFrames || _bExport) {
+        td_pulFrames = (ULONG*)AllocMemory(slFrameSize);
+      }
+#else
       td_pulFrames = (ULONG*)AllocMemory( slFrameSize);
+#endif
       // remember once again new frame size just for the sake of old effect textures
       td_slFrameSize = slFrameSize;
       // mark that effect texture needs to be static
@@ -1260,6 +1271,14 @@ void CTextureData::Export_t( class CImageInfo &iiExportedImage, INDEX iFrame)
 void CTextureData::Force( ULONG ulTexFlags) 
 {
   ASSERT( td_ctFrames>0);
+#ifdef PLATFORM_DREAMCAST
+  // A caller asking for CPU pixels may read them without binding the texture.
+  // Restore the original buffer allocation in that case.
+  if (dc_bOptLazyEffectFrames && td_ptegEffect != NULL && td_pulFrames == NULL &&
+      td_slFrameSize > 0 && (ulTexFlags & TEX_STATIC)) {
+    td_pulFrames = (ULONG*)AllocMemory(td_slFrameSize);
+  }
+#endif
   const BOOL bReload = (td_pulFrames==NULL        && (ulTexFlags&TEX_STATIC))
                    || ((td_ulFlags&TEX_DISPOSED)  && (ulTexFlags&TEX_CONSTANT))
                    || ((td_ulFlags&TEX_SATURATED) && (ulTexFlags&TEX_KEEPCOLOR));

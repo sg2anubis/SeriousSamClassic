@@ -99,6 +99,7 @@ static void DCInstallCrashHandlers(void)
 //   nomodelpreload - load world-state models on first reference
 //   fullmodelvertices - retain all animation vertices for comparison
 //   smallgllists - start GLdc with smaller polygon list reservations
+//   lazyeffectframes - allocate effect display pixels when first needed
 // They exist to narrow down bugs without rebuilding: edit the file, remake
 // the disc.
 #include <stdio.h>
@@ -114,6 +115,7 @@ extern "C" int dc_bOptNoSky = 0;
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
 extern "C" int dc_bOptSmallGLLists = 0;
+extern "C" int dc_bOptLazyEffectFrames = 0;
 
 extern "C" char _executable_start, end;
 
@@ -137,6 +139,7 @@ extern "C" void DCReadOptions(void)
     if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
     if (strcmp(acLine, "smallgllists") == 0) dc_bOptSmallGLLists = 1;
+    if (strcmp(acLine, "lazyeffectframes") == 0) dc_bOptLazyEffectFrames = 1;
   }
   fclose(f);
   dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
