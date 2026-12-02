@@ -206,7 +206,7 @@ public:
   SLONG bsl_slSizeInPixels; // size of bit mask in pixels (with all mip-maps)
 private:
 #ifdef PLATFORM_DREAMCAST
-  // Bit zero marks masks small enough to fit in the remaining three bytes.
+  // Bit zero marks an inline mask. Bit one marks a packed heap allocation.
   uintptr_t bsl_mask = 0;
 #else
   UBYTE *bsl_mask = nullptr;
@@ -231,14 +231,14 @@ public:
 #endif
   }
   void SetRectangle(const Rectangle &rectangle);
-  UBYTE *GetMask() {
 #ifdef PLATFORM_DREAMCAST
-    if (bsl_mask & 1) return reinterpret_cast<UBYTE *>(&bsl_mask) + 1;
-    return reinterpret_cast<UBYTE *>(bsl_mask);
+  static constexpr SLONG MaskScratchBytes = 4096;
 #else
-    return bsl_mask;
+  static constexpr SLONG MaskScratchBytes = 1;
 #endif
-  }
+  bool HasMask() const { return bsl_mask != 0; }
+  // For packed masks, the returned bytes live in the caller's MaskScratchBytes buffer.
+  UBYTE *GetMask(UBYTE *scratch);
   void ReadMask_t(CTStream &stream, SLONG size);
   void TakeMask(UBYTE *mask);
   void FreeMask();

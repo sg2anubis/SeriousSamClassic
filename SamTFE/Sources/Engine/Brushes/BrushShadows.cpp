@@ -28,6 +28,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Entities/Entity.h>
 
 #include <Engine/Light/Shadows_internal.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Network/Compression.h>
+#endif
 
 #define VERSION_CURRENT 1
 
@@ -82,16 +85,65 @@ void CBrushShadowLayer::SetRectangle(const Rectangle &rectangle)
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+namespace {
+struct PackedShadowMask {
+  SLONG size;
+
+  UBYTE *Bytes() { return reinterpret_cast<UBYTE *>(this + 1); }
+};
+}
+#endif
+
+UBYTE *CBrushShadowLayer::GetMask(UBYTE *scratch)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (bsl_mask & 1) return reinterpret_cast<UBYTE *>(&bsl_mask) + 1;
+  if (bsl_mask & 2) {
+    auto *packed = reinterpret_cast<PackedShadowMask *>(bsl_mask & ~uintptr_t(2));
+    SLONG size = MaskScratchBytes;
+    CRLEBBCompressor compressor;
+    compressor.Unpack(packed->Bytes(), packed->size, scratch, size);
+    return scratch;
+  }
+  return reinterpret_cast<UBYTE *>(bsl_mask);
+#else
+  return bsl_mask;
+#endif
+}
+
 // Read legacy and current on-disc masks without changing their byte layout.
 void CBrushShadowLayer::ReadMask_t(CTStream &stream, SLONG size)
 {
-  ASSERT(!GetMask());
+  ASSERT(!HasMask());
 #ifdef PLATFORM_DREAMCAST
   static_assert(sizeof(bsl_mask) == 4 && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
                 "Inline shadow masks require a 32-bit little-endian target");
   if (size > 0 && size <= SLONG(sizeof(bsl_mask) - 1)) {
     bsl_mask = 1;
     stream.Read_t(reinterpret_cast<UBYTE *>(&bsl_mask) + 1, size);
+    return;
+  }
+  // Keep masks that exceed the read and decode buffers in their original form.
+  if (size >= 16 && size <= MaskScratchBytes) {
+    UBYTE raw[MaskScratchBytes];
+    UBYTE encoded[MaskScratchBytes * 129 / 128 + 5];
+    stream.Read_t(raw, size);
+    CRLEBBCompressor compressor;
+    SLONG encodedSize = compressor.NeededDestinationSize(size);
+    compressor.Pack(raw, size, encoded, encodedSize);
+    // Require enough savings to release at least one heap alignment unit.
+    if (encodedSize + SLONG(sizeof(PackedShadowMask)) + 8 <= size) {
+      auto *packed = static_cast<PackedShadowMask *>(AllocMemory(sizeof(PackedShadowMask) + encodedSize));
+      packed->size = encodedSize;
+      memcpy(packed->Bytes(), encoded, encodedSize);
+      ASSERT((reinterpret_cast<uintptr_t>(packed) & 3) == 0);
+      bsl_mask = reinterpret_cast<uintptr_t>(packed) | 2;
+    } else {
+      auto *mask = static_cast<UBYTE *>(AllocMemory(size));
+      memcpy(mask, raw, size);
+      TakeMask(mask);
+    }
     return;
   }
 #endif
@@ -102,9 +154,9 @@ void CBrushShadowLayer::ReadMask_t(CTStream &stream, SLONG size)
 
 void CBrushShadowLayer::TakeMask(UBYTE *mask)
 {
-  ASSERT(!GetMask());
+  ASSERT(!HasMask());
 #ifdef PLATFORM_DREAMCAST
-  ASSERT((reinterpret_cast<uintptr_t>(mask) & 1) == 0);
+  ASSERT((reinterpret_cast<uintptr_t>(mask) & 3) == 0);
   bsl_mask = reinterpret_cast<uintptr_t>(mask);
 #else
   bsl_mask = mask;
@@ -114,7 +166,7 @@ void CBrushShadowLayer::TakeMask(UBYTE *mask)
 void CBrushShadowLayer::FreeMask()
 {
 #ifdef PLATFORM_DREAMCAST
-  if (bsl_mask && !(bsl_mask & 1)) FreeMemory(reinterpret_cast<void *>(bsl_mask));
+  if (bsl_mask && !(bsl_mask & 1)) FreeMemory(reinterpret_cast<void *>(bsl_mask & ~uintptr_t(2)));
   bsl_mask = 0;
 #else
   if (bsl_mask) FreeMemory(bsl_mask);
@@ -126,7 +178,7 @@ void CBrushShadowLayer::FreeMask()
 void CBrushShadowLayer::DiscardShadows(void)
 {
   // if the layer is calculated
-  if (GetMask()) {
+  if (HasMask()) {
     FreeMask();
     bsl_slSizeInPixels = 0;
   }
@@ -233,10 +285,11 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
     // full dark
     return 0.0f;
   }
-  const UBYTE *mask = GetMask();
-  if (!mask || (bsl_ulFlags & BSLF_ALLLIGHT)) {
+  if (!HasMask() || (bsl_ulFlags & BSLF_ALLLIGHT)) {
     return 1.0f;
   }
+  UBYTE scratch[MaskScratchBytes];
+  const UBYTE *mask = GetMask(scratch);
   const Rectangle rectangle = GetRectangle();
   if (pixU < rectangle.minU || pixV < rectangle.minV ||
       pixU >= rectangle.minU + rectangle.sizeU || pixV >= rectangle.minV + rectangle.sizeV) {
@@ -392,7 +445,7 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
 
       // fixup for old levels before alllight and alldark flags
       if ((pbsl->bsl_ulFlags&BSLF_CALCULATED)
-        && (!pbsl->GetMask())
+        && (!pbsl->HasMask())
         &&!(pbsl->bsl_ulFlags&BSLF_ALLLIGHT)
         &&!(pbsl->bsl_ulFlags&BSLF_ALLDARK)) {
         pbsl->bsl_ulFlags|=BSLF_ALLLIGHT;
@@ -436,12 +489,13 @@ void CBrushShadowMap::WriteLayers_t( CTStream *pstrm) // throw char *
     }
     // write the layer data
     *pstrm<<bsl.bsl_ulFlags;    // flags
-    if (bsl.GetMask() == NULL ) {
+    if (!bsl.HasMask()) {
       *pstrm<<SLONG(0);
     } else {
       *pstrm<<bsl.bsl_slSizeInPixels;
       SLONG slLayerSize = (bsl.bsl_slSizeInPixels+7)/8;
-      pstrm->Write_t(bsl.GetMask(), slLayerSize); // the bit packed layer mask
+      UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
+      pstrm->Write_t(bsl.GetMask(scratch), slLayerSize); // the bit packed layer mask
     }
     // write layer rectangle
     const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
@@ -798,7 +852,7 @@ SLONG CBrushShadowMap::GetUsedMemory(void)
   FOREACHINLIST( CBrushShadowLayer, bsl_lnInShadowMap, bsm_lhLayers, itbsl) { // count shadow layers
     CBrushShadowLayer &bsl = *itbsl;
     slUsedMemory += sizeof(CBrushShadowLayer);
-    if (bsl.GetMask() != NULL) {
+    if (bsl.HasMask()) {
       const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
       slUsedMemory += rectangle.sizeU * rectangle.sizeV / 8;
     }

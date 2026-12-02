@@ -102,7 +102,7 @@ public:
   void MixOneMipmapDynamic(CBrushShadowMap *pbsm, INDEX iMipmap);
 
   // find start of a mip-map inside a layer
-  void FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask);
+  void FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask, UBYTE *scratch);
 
   // add one point layer to the shadow map
   void AddAmbientPoint(void);
@@ -251,7 +251,7 @@ void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
 
 
 // find start of a mip-map inside a layer
-void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask)
+void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask, UBYTE *scratch)
 {
   struct MipmapTable mmtLayer;
   // find mip-mapping information for the layer
@@ -260,7 +260,7 @@ void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &
   // get pixel offset of the mipmap
   SLONG slPixOffset = mmtLayer.mmt_aslOffsets[lm_iMipLevel-lm_iFirstLevel];
   // convert offset to bits
-  pub = pbsl->GetMask() + (slPixOffset>>3);
+  pub = pbsl->GetMask(scratch) + (slPixOffset>>3);
   ubMask = 1<<(slPixOffset&7);
 }
 
@@ -2521,11 +2521,12 @@ void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap)
     if( ls.ls_paoLightAnimation!=NULL) lm_pbsmShadowMap->sm_ulFlags |= SMF_ANIMATINGLIGHTS;
 
     // if the layer is calculated
-    if( bsl.GetMask()!=NULL)
+    if( bsl.HasMask())
     {
       UBYTE *pub;
       UBYTE ubMask;
-      FindLayerMipmap( itbsl, pub, ubMask);
+      UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
+      FindLayerMipmap( itbsl, pub, ubMask, scratch);
       // add the layer to the shadow map with masking
       if( ls.ls_ulFlags&LSF_DIRECTIONAL) {
         AddOneLayerDirectional( itbsl, pub, ubMask);
