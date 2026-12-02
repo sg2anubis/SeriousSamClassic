@@ -31,8 +31,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/DynamicContainer.cpp>
 
 #include <Engine/Templates/Stock_CModelData.h>
+extern UBYTE aubGouraudConv[16384];
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+extern "C" int dc_bOptFullModelVertices;
 #endif
 
 #ifdef PLATFORM_DREAMCAST
@@ -44,6 +46,114 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 // the player's own body (Models/Player/...): in first person only the hands and
 // weapon are drawn, so a low-detail body is enough; it was ~1 MB at full detail
 #define DC_MAX_PLAYER_POLYGONS 200
+
+static ModelFrameVertex8 DCConvertFrameVertex(const ModelFrameVertex16 &mfv16)
+{
+  ModelFrameVertex8 mfv8;
+  mfv8.mfv_SBPoint(1) = mfv16.mfv_SWPoint(1) >> 8;
+  mfv8.mfv_SBPoint(2) = mfv16.mfv_SWPoint(2) >> 8;
+  mfv8.mfv_SBPoint(3) = mfv16.mfv_SWPoint(3) >> 8;
+  const INDEX iHofs = mfv16.mfv_ubNormH >> 1;
+  const INDEX iPofs = mfv16.mfv_ubNormP >> 1;
+  mfv8.mfv_NormIndex = aubGouraudConv[iHofs * 128 + iPofs];
+  return mfv8;
+}
+
+// These are still serialized indices when this runs. Surface and patch lists
+// index mip-local texture vertices or polygons and keep their original order.
+template<class Remap>
+static void DCRemapModelReferences(CModelData &md, Remap remap)
+{
+  for (INDEX iMip = 0; iMip < md.md_MipCt; ++iMip) {
+    ModelMipInfo &mmi = md.md_MipInfos[iMip];
+    FOREACHINSTATICARRAY(mmi.mmpi_TextureVertices, ModelTextureVertex, itmtv) {
+      itmtv->mtv_iTransformedVertex = remap(itmtv->mtv_iTransformedVertex);
+    }
+    FOREACHINSTATICARRAY(mmi.mmpi_Polygons, ModelPolygon, itmp) {
+      FOREACHINSTATICARRAY(itmp->mp_PolygonVertices, ModelPolygonVertex, itmv) {
+        const INDEX iOld = (INDEX)(size_t)itmv->mpv_ptvTransformedVertex;
+        itmv->mpv_ptvTransformedVertex = (TransformedVertexData *)(size_t)remap(iOld);
+      }
+    }
+  }
+  FOREACHINDYNAMICARRAY(md.md_aampAttachedPosition, CAttachedModelPosition, itamp) {
+    itamp->amp_iCenterVertex = remap(itamp->amp_iCenterVertex);
+    itamp->amp_iFrontVertex = remap(itamp->amp_iFrontVertex);
+    itamp->amp_iUpVertex = remap(itamp->amp_iUpVertex);
+  }
+}
+
+static void DCReadDeferredFrames(CModelData &md, CTStream &strm, SLONG slFrameData,
+                                BOOL bConvert)
+{
+  const SLONG slContinue = strm.GetPos_t();
+  const INDEX ctOriginal = md.md_VerticesCt;
+  CStaticArray<INDEX> aiRemap;
+  aiRemap.New(ctOriginal);
+  const ULONG ulRetainedMips = md.md_MipCt == 32 ? ~0UL : (1UL << md.md_MipCt) - 1;
+  for (INDEX i = 0; i < ctOriginal; ++i) {
+    aiRemap[i] = (md.md_VertexMipMask[i] & ulRetainedMips) ? 0 : -1;
+  }
+  DCRemapModelReferences(md, [&](INDEX iOld) {
+    if (iOld < 0 || iOld >= ctOriginal) {
+      ThrowF_t(TRANS("Invalid model vertex index: %d"), (int)iOld);
+    }
+    aiRemap[iOld] = 0;
+    return iOld;
+  });
+
+  INDEX ctKept = 0;
+  for (INDEX i = 0; i < ctOriginal; ++i) {
+    if (aiRemap[i] >= 0) aiRemap[i] = ctKept++;
+  }
+  // Keep a valid stride even for a model with no referenced geometry.
+  if (ctKept == 0) aiRemap[0] = ctKept++;
+
+  if (ctKept != ctOriginal) {
+    CStaticArray<FLOAT3D> avMain;
+    CStaticArray<ULONG> aulMasks;
+    avMain.New(ctKept);
+    aulMasks.New(ctKept);
+    for (INDEX i = 0; i < ctOriginal; ++i) {
+      const INDEX iNew = aiRemap[i];
+      if (iNew < 0) continue;
+      avMain[iNew] = md.md_MainMipVertices[i];
+      aulMasks[iNew] = md.md_VertexMipMask[i];
+    }
+    md.md_MainMipVertices.MoveArray(avMain);
+    md.md_VertexMipMask.MoveArray(aulMasks);
+    DCRemapModelReferences(md, [&](INDEX iOld) { return aiRemap[iOld]; });
+    md.md_VerticesCt = ctKept;
+    md.md_TransformedVertices.Clear();
+    md.md_TransformedVertices.New(ctKept);
+  }
+
+  strm.SetPos_t(slFrameData);
+  md.md_FrameVertices8.New(ctKept * md.md_FramesCt);
+  // Process one frame in bounded batches. Only final storage is allocated.
+  ModelFrameVertex16 a16[256];
+  ModelFrameVertex8 a8[256];
+  for (INDEX iFrame = 0; iFrame < md.md_FramesCt; ++iFrame) {
+    ModelFrameVertex8 *pFrame = &md.md_FrameVertices8[iFrame * ctKept];
+    for (INDEX iFirst = 0; iFirst < ctOriginal; ) {
+      const INDEX ctRead = Min((INDEX)256, ctOriginal - iFirst);
+      if (bConvert) strm.Read_t(a16, ctRead * sizeof(a16[0]));
+      else strm.Read_t(a8, ctRead * sizeof(a8[0]));
+      for (INDEX i = 0; i < ctRead; ++i) {
+        const INDEX iNew = aiRemap[iFirst + i];
+        if (iNew >= 0) pFrame[iNew] = bConvert ? DCConvertFrameVertex(a16[i]) : a8[i];
+      }
+      iFirst += ctRead;
+    }
+  }
+  strm.SetPos_t(slContinue);
+  if (ctKept != ctOriginal) {
+    dbgio_printf("SSDC: compact frames: %s, %d -> %d vertices x %d frames, saved %ld B\n",
+                 (const char *)strm.GetDescription(), (int)ctOriginal, (int)ctKept,
+                 (int)md.md_FramesCt,
+                 (long)((ctOriginal - ctKept) * md.md_FramesCt * sizeof(ModelFrameVertex8)));
+  }
+}
 #endif
 
 template class CStaticArray<MappingSurface>;
@@ -54,7 +164,6 @@ template class CStaticArray<PolygonsPerPatch>;
 template class CDynamicArray<CAttachedModelPosition>;
 
 
-extern UBYTE aubGouraudConv[16384];
 
 // model LOD biasing control
 extern FLOAT mdl_fLODMul;
@@ -1409,10 +1518,34 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   // them straight into the 8-bit format (half the size), a batch at a time so
   // the 16-bit array never exists. First-person weapons stay 16-bit: they are
   // so close to the camera that 8-bit precision makes them visibly wobble.
-  BOOL bDCConvertedTo8Bit = FALSE;
-  if( (md_Flags & MF_COMPRESSED_16BIT) && pFile->PeekID_t()==CChunkID("AV17")
-   && strstr((const char *)pFile->GetDescription(), "Weapons")==NULL
-   && strstr((const char *)pFile->GetDescription(), "WEAPONS")==NULL)
+  const CChunkID cidDCFrames = pFile->PeekID_t();
+  const CTString strDCModel = pFile->GetDescription();
+  const BOOL bDCWeapon = strstr((const char *)strDCModel, "Weapons") != NULL ||
+                         strstr((const char *)strDCModel, "WEAPONS") != NULL;
+  const BOOL bDCConvertedTo8Bit = (md_Flags & MF_COMPRESSED_16BIT) &&
+                                 cidDCFrames == CChunkID("AV17") && !bDCWeapon;
+  SLONG slDCFrameData = -1;
+  // Large current-format models merit discovering the retained references before
+  // allocating frames. Smaller animations and legacy layouts use the direct read.
+  if (!dc_bOptFullModelVertices && !bDCWeapon && bHasDiffuseColor &&
+      md_VerticesCt > 0 && md_FramesCt > 1 &&
+      (int64_t)md_VerticesCt * md_FramesCt >= 8192 &&
+      (bDCConvertedTo8Bit || (!(md_Flags & MF_COMPRESSED_16BIT) &&
+                             cidDCFrames == CChunkID("AFVX")))) {
+    pFile->ExpectID_t(cidDCFrames);
+    const SLONG slSize = pFile->GetSize_t();
+    const SLONG slPosition = pFile->GetPos_t();
+    const int64_t ctExpected = (int64_t)md_VerticesCt * md_FramesCt *
+                               (bDCConvertedTo8Bit ? sizeof(ModelFrameVertex16) :
+                                                    sizeof(ModelFrameVertex8));
+    if (slSize != ctExpected || slPosition < 0 || slSize > pFile->GetStreamSize() - slPosition) {
+      ThrowF_t(TRANS("Chunk size not equal as expected size"));
+    }
+    slDCFrameData = slPosition;
+    pFile->Seek_t(slSize, CTStream::SD_CUR);
+    md_Flags &= ~MF_COMPRESSED_16BIT;
+  }
+  else if (bDCConvertedTo8Bit)
   {
     const INDEX ctVtx = md_VerticesCt * md_FramesCt;
     pFile->ExpectID_t( CChunkID("AV17"));
@@ -1425,19 +1558,11 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
       const INDEX ct = Min( (INDEX)256, ctVtx-iVtx);
       pFile->Read_t( amfv16, ct*sizeof(struct ModelFrameVertex16));
       for( INDEX i=0; i<ct; i++) {
-        const ModelFrameVertex16 &mfv16 = amfv16[i];
-        ModelFrameVertex8 &mfv8 = md_FrameVertices8[iVtx+i];
-        mfv8.mfv_SBPoint(1) = mfv16.mfv_SWPoint(1) >>8;
-        mfv8.mfv_SBPoint(2) = mfv16.mfv_SWPoint(2) >>8;
-        mfv8.mfv_SBPoint(3) = mfv16.mfv_SWPoint(3) >>8;
-        const INDEX iHofs = mfv16.mfv_ubNormH>>1;
-        const INDEX iPofs = mfv16.mfv_ubNormP>>1;
-        mfv8.mfv_NormIndex = aubGouraudConv[iHofs*128+iPofs];
+        md_FrameVertices8[iVtx+i] = DCConvertFrameVertex(amfv16[i]);
       }
       iVtx += ct;
     }
     // the stretch is read further down; it gets scaled to match there
-    bDCConvertedTo8Bit = TRUE;
     md_Flags &= ~MF_COMPRESSED_16BIT;
   }
   else
@@ -1802,6 +1927,9 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
 
   // Read AnimData
   CAnimData::Read_t( pFile);
+#ifdef PLATFORM_DREAMCAST
+  if (slDCFrameData < 0)
+#endif
   IndicesToPtrs();
 
   // old models don't have saved polygons per surface
@@ -1855,6 +1983,13 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   }
 
   md_bHasAlpha = _bHasAlpha;
+
+#ifdef PLATFORM_DREAMCAST
+  if (slDCFrameData >= 0) {
+    DCReadDeferredFrames(*this, *pFile, slDCFrameData, bDCConvertedTo8Bit);
+    IndicesToPtrs();
+  }
+#endif
 
   // precalculate rendering data
   extern void PrepareModelForRendering(CModelData &md);

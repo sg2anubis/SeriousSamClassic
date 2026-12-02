@@ -97,6 +97,7 @@ static void DCInstallCrashHandlers(void)
 //   nosky     - don't render the level's background (sky) world; the
 //               world's background colour shows instead (Render.cpp)
 //   nomodelpreload - load world-state models on first reference
+//   fullmodelvertices - retain all animation vertices for comparison
 // They exist to narrow down bugs without rebuilding: edit the file, remake
 // the disc.
 #include <stdio.h>
@@ -110,6 +111,7 @@ extern "C" int dc_bVerboseLog = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
 extern "C" int dc_bOptNoModelPreload = 0;
+extern "C" int dc_bOptFullModelVertices = 0;
 
 extern "C" char _executable_start, end;
 
@@ -131,6 +133,7 @@ extern "C" void DCReadOptions(void)
     if (strncmp(acLine, "nocddma", 7) == 0) dc_bOptNoCDDMA = 1;
     if (strncmp(acLine, "nosky", 5) == 0) dc_bOptNoSky = 1;
     if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
+    if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
   }
   fclose(f);
   dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
