@@ -78,6 +78,16 @@ option(DC_GC_SECTIONS "Drop unused code and data at link time" ON)
 if(DC_GC_SECTIONS)
   add_compile_options(-ffunction-sections -fdata-sections)
 endif()
+# Link-time optimization: ~330 KB smaller program image (Codex measured
+# 339,636 bytes), which is RAM on a 16 MB console. Codex's 16 MB Flycast runs
+# that reached gameplay used it. The link prints some existing one-definition
+# -rule warnings; they are harmless. GLdc is built with -fno-lto.
+# -DDC_LTO=OFF to turn it off.
+option(DC_LTO "Link-time optimization (smaller program, needed for 16 MB)" ON)
+if(DC_LTO)
+  add_compile_options(-flto=4 -ffat-lto-objects)
+  add_link_options(-flto=4)
+endif()
 add_compile_options(
   -fms-extensions
   -fno-strict-aliasing
@@ -378,7 +388,13 @@ endif()
 # reference each other, so let the linker rescan them as a group.
 # fs_read is wrapped for the "nocddma" test switch (DCPosix.cpp)
 target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read)
-set(DC_GAME_STACK_KIB 128 CACHE STRING "Dreamcast game thread stack size in KiB")
+# 64 KB: the watchdog shows the game thread never uses more than ~20 KB of
+# its stack, and Codex's 16 MB runs used 64. Old build folders cached 128;
+# that old default is moved to 64 (set another value to keep your own).
+set(DC_GAME_STACK_KIB 64 CACHE STRING "Dreamcast game thread stack size in KiB")
+if(DC_GAME_STACK_KIB EQUAL 128)
+  set(DC_GAME_STACK_KIB 64 CACHE STRING "Dreamcast game thread stack size in KiB" FORCE)
+endif()
 target_compile_definitions(serioussam PRIVATE DC_GAME_STACK_KIB=${DC_GAME_STACK_KIB})
 if(DC_GC_SECTIONS)
   target_link_options(serioussam PRIVATE -Wl,--gc-sections)

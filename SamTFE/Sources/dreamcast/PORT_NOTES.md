@@ -346,6 +346,13 @@ PowerVR facts (2DCHWOperation00.ppt) for later rendering work
   CPU time in swap/PowerVR. The scratch buffer keeps the largest single draw
   (64 B per vertex) between frames.
 - Off switch: -DDC_GLDC_COMPACT_VERTICES=OFF.
+- Codex's result (2026-12-02, Flycast): with compact lists, 16 MB Hatshepsut
+  loads, closes NETRICSA, moves through the opening area and runs past 120 s
+  with the heap peak ~284-308 KB below the stock ceiling (lists 576 KB vs
+  960-1,208 KB). 469 vs 480 frames in 45 s (noise or ~2% packing cost).
+- Those runs used LTO and a 64 KB game stack. Both are now the defaults
+  (DC_LTO ON, DC_GAME_STACK_KIB 64 - an old cached 128 is moved to 64);
+  without them the program is ~400 KB bigger and 16 MB would not fit.
 
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
