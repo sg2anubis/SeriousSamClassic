@@ -654,6 +654,35 @@ void ModelPolygon::Write_t( CTStream *pFile) // throw char *
   (*pFile) << mp_Surface;
 };
 //------------------------------------------ READ
+#ifdef PLATFORM_DREAMCAST
+void ModelPolygon::Read_t(CTStream *pFile, CStaticStackArray<ModelPolygonVertex> &aVertices)
+{
+  const BOOL bOld = pFile->PeekID_t() == CChunkID("MDPL");
+  INDEX ctVertices;
+  if (bOld) {
+    pFile->ExpectID_t("MDPL");
+    pFile->ReadFullChunk_t(CChunkID("IMPV"), &ctVertices, sizeof(ctVertices));
+  } else {
+    pFile->ExpectID_t("MDP2");
+    *pFile >> ctVertices;
+  }
+  if (ctVertices < 0 ||
+      (int64_t)aVertices.Count() + ctVertices > 0x7fffffffL / sizeof(ModelPolygonVertex)) {
+    ThrowF_t(TRANS("Invalid model polygon vertex count: %d"), (int)ctVertices);
+  }
+  // Save the count and bind each slice after the mip's buffer stops growing.
+  mp_PolygonVertices.sa_Count = ctVertices;
+  if (ctVertices > 0) {
+    ModelPolygonVertex *pVertices = aVertices.Push(ctVertices);
+    for (INDEX i = 0; i < ctVertices; ++i) pVertices[i].Read_t(pFile);
+  }
+  *pFile >> mp_RenderFlags >> mp_ColorAndAlpha >> mp_Surface;
+  if (bOld) {
+    ULONG ulDummy;
+    *pFile >> ulDummy >> ulDummy;
+  }
+}
+#else
 void ModelPolygon::Read_t( CTStream *pFile)  // throw char *
 {
   INDEX ctVertices;
@@ -686,6 +715,7 @@ void ModelPolygon::Read_t( CTStream *pFile)  // throw char *
     (*pFile) >> mp_Surface;
   }
 };
+#endif
 //----------------------------------------------------------------------------------
 // TEMPORARY - REMOVE THIS!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 // POLYGON RENDER CONSTANTS
@@ -1058,11 +1088,31 @@ void ModelMipInfo::Read_t(CTStream *pFile,
   // Load count, allocate array and call Read for array of model polygons
   pFile->ReadFullChunk_t( CChunkID("IPOL"), &mmpi_PolygonsCt, sizeof(INDEX));
   BYTESWAP(mmpi_PolygonsCt);
+#ifdef PLATFORM_DREAMCAST
+  if (mmpi_PolygonsCt < 0 || mmpi_PolygonsCt > pFile->GetStreamSize() / 20) {
+    ThrowF_t(TRANS("Invalid model polygon count: %d"), (int)mmpi_PolygonsCt);
+  }
+#endif
   mmpi_Polygons.New( mmpi_PolygonsCt);
+#ifdef PLATFORM_DREAMCAST
+  // Reserve space for triangles in one allocation. Grow for larger faces.
+  mmpi_aPolygonVertices.SetAllocationStep(64);
+  mmpi_aPolygonVertices.New(mmpi_PolygonsCt * 3);
+  FOREACHINSTATICARRAY(mmpi_Polygons, ModelPolygon, it) {
+    it->Read_t(pFile, mmpi_aPolygonVertices);
+  }
+  INDEX iFirst = 0;
+  FOREACHINSTATICARRAY(mmpi_Polygons, ModelPolygon, it) {
+    const INDEX ctVertices = it->mp_PolygonVertices.Count();
+    if (ctVertices > 0) it->mp_PolygonVertices.sa_Array = &mmpi_aPolygonVertices[iFirst];
+    iFirst += ctVertices;
+  }
+#else
   {FOREACHINSTATICARRAY(mmpi_Polygons, ModelPolygon, it)
   {
     it.Current().Read_t( pFile);
   }}
+#endif
 
   // Load count, allocate and load array of texture vertices
   (*pFile) >> iMembersCt;
@@ -2080,6 +2130,9 @@ void ModelMipInfo::Clear()
 {
   mmpi_PolygonsCt = 0;                                      // reset number of polygons
   mmpi_Polygons.Clear();                                    // clear static arrays ...
+#ifdef PLATFORM_DREAMCAST
+  mmpi_aPolygonVertices.Clear();
+#endif
   mmpi_TextureVertices.Clear();
   mmpi_MappingSurfaces.Clear();
   mmpi_aPolygonsPerPatch.Clear();
@@ -2092,7 +2145,13 @@ ModelPolygon::ModelPolygon()
 //--------------------------------------------------------------------------------------------
 ModelPolygon::~ModelPolygon()
 {
+#ifdef PLATFORM_DREAMCAST
+  // The polygon only views a slice of the mip's vertex buffer.
+  mp_PolygonVertices.sa_Count = 0;
+  mp_PolygonVertices.sa_Array = NULL;
+#else
   mp_PolygonVertices.Clear();
+#endif
 }
 //--------------------------------------------------------------------------------------------
 ModelMipInfo::~ModelMipInfo()

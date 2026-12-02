@@ -48,6 +48,9 @@ public:
 
 struct ENGINE_API ModelMipInfo
 {
+#ifdef PLATFORM_DREAMCAST
+  CStaticStackArray<struct ModelPolygonVertex> mmpi_aPolygonVertices;
+#endif
   ModelMipInfo();                                 // constructor
   ~ModelMipInfo();                                // destructor
 	INDEX mmpi_PolygonsCt;													// how many polygons in this mip-model

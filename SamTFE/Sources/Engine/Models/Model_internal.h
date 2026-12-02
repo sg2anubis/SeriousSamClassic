@@ -209,7 +209,11 @@ struct ENGINE_API ModelPolygon
 	INDEX mp_Surface;																// in which surface this polygon belongs
 	SLONG mp_slVisibility;                          // how this poligon is visible
   BOOL  mp_bClipped;                              // is polygon clipped
+#ifdef PLATFORM_DREAMCAST
+  void Read_t(CTStream *istrFile, CStaticStackArray<ModelPolygonVertex> &aVertices);
+#else
   void Read_t( CTStream *istrFile);       // throw char *
+#endif
 	void Write_t( CTStream *ostrFile);      // throw char *
 };
 
