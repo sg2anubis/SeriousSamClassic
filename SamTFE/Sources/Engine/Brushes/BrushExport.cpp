@@ -147,9 +147,9 @@ void CBrushSector::ToObjectSector(CObjectSector &osc)
     // set polygon color
     opo.opo_colorColor = bpo.bpo_colColor;
     // set polygon mapping
-    opo.opo_amdMappings[0] = bpo.bpo_abptTextures[0].bpt_mdMapping;
-    opo.opo_amdMappings[1] = bpo.bpo_abptTextures[1].bpt_mdMapping;
-    opo.opo_amdMappings[2] = bpo.bpo_abptTextures[2].bpt_mdMapping;
+    opo.opo_amdMappings[0] = bpo.bpo_abptTextures[0].GetMapping();
+    opo.opo_amdMappings[1] = bpo.bpo_abptTextures[1].GetMapping();
+    opo.opo_amdMappings[2] = bpo.bpo_abptTextures[2].GetMapping();
     opo.opo_amdMappings[3] = bpo.bpo_mdShadow;
 
     // set polygon flags

@@ -30,6 +30,48 @@ template class CStaticArray<CBrushPolygonEdge>;
 template class CStaticArray<CBrushPolygon>;
 template class CStaticArray<long>;
 
+#ifdef PLATFORM_DREAMCAST
+const CMappingDefinition CBrushPolygonTexture::bpt_mdIdentity;
+CBrushPolygonTexture::SharedMapping *CBrushPolygonTexture::bpt_apMappings[MappingBucketCount];
+
+CBrushPolygonTexture::SharedMapping **CBrushPolygonTexture::FindMapping(const CMappingDefinition &mapping)
+{
+  static_assert(sizeof(mapping) == 6 * sizeof(FLOAT), "Brush mappings must have no padding");
+  const auto *bytes = reinterpret_cast<const UBYTE *>(&mapping);
+  uint32_t hash = 2166136261u;
+  for (unsigned i = 0; i < sizeof(mapping); ++i) hash = (hash ^ bytes[i]) * 16777619u;
+  SharedMapping **entry = &bpt_apMappings[hash % MappingBucketCount];
+  while (*entry && memcmp(&(*entry)->definition, &mapping, sizeof(mapping)) != 0) {
+    entry = &(*entry)->next;
+  }
+  return entry;
+}
+
+void CBrushPolygonTexture::ReleaseMapping()
+{
+  SharedMapping *old = bpt_psmMapping;
+  if (old && --old->references == 0) {
+    *FindMapping(old->definition) = old->next;
+    delete old;
+  }
+  bpt_psmMapping = nullptr;
+}
+
+void CBrushPolygonTexture::SetMapping(const CMappingDefinition &mapping)
+{
+  if (&mapping == &GetMapping()) return;
+  SharedMapping *shared = nullptr;
+  if (memcmp(&mapping, &bpt_mdIdentity, sizeof(mapping)) != 0) {
+    SharedMapping **entry = FindMapping(mapping);
+    if (!*entry) *entry = new SharedMapping{mapping, nullptr, 0};
+    shared = *entry;
+    ++shared->references;
+  }
+  ReleaseMapping();
+  bpt_psmMapping = shared;
+}
+#endif
+
 // set new absolute position for the vertex
 void CBrushVertex::SetAbsolutePosition(const DOUBLE3D &vAbsolute)
 {

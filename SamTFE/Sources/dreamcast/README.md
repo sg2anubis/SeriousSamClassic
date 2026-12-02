@@ -781,6 +781,32 @@ polygon block. Both finished in 32 MiB. The Metropolis movement replays
 ended in different views, reflected in their draw counts, so the live heap
 and loading peak are the direct comparisons for that map.
 
+### Shared brush texture mappings
+
+Dreamcast brush textures now share a mapping when its six 32-bit values
+match byte for byte. The world file layout stays the same. The pass over
+all 15 campaign world files found, for example, 14,517 texture mappings on
+Tomb of Ramses with only 1,017 distinct byte sequences. The executable's
+BSS grew by 4,128 B. A 32-bit host test exercised 10,000 mappings with
+overlapping lifetimes and verified that destruction released every entry.
+
+| Level | Additional live heap saved | Additional 32 MiB loading / gameplay peak reduction |
+| --- | ---: | ---: |
+| Hatshepsut | 141,560 B | 132 / 136 KiB |
+| Tomb of Ramses | 249,416 B | 240 / 276 KiB |
+| Metropolis | 184,960 B | 176 / 176 KiB |
+
+These rows compare the same disc profile against packed shadow rectangles
+alone. Both changes together left Sand Canyon with 172 KiB and Alley of the
+Sphinxes with 244 KiB of stock gameplay headroom. Both passed in both RAM
+modes. Sand Canyon kept standard precache and the 80-polygon cap.
+
+Tomb of Ramses reached its first world frames on stock RAM before failing
+on the 134,568-byte single-shotgun animation array. Metropolis still failed
+on the 8,224-byte GLdc block before sustained simulation. Both finished
+the minute in 32 MiB, peaking 1,232 KiB and 532 KiB above the stock ceiling,
+respectively.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

@@ -77,6 +77,10 @@ The packed and control Metropolis movement routes finished with different
 draw counts. The after-setup live heap and loading peaks are directly
 comparable. The gameplay peaks include the different rendered views.
 
+Shared brush mappings use byte-for-byte equality. The 60-polygon trial
+keeps the packed shadow trial disc data and settings. The Sand Canyon
+trial keeps its established 80-polygon profile and standard precache.
+
 ## 120-polygon profile
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
@@ -285,6 +289,21 @@ comparable. The gameplay peaks include the different rendered views.
 | 1. Hatshepsut | 60 s completed, -1,768 KiB / -1,720 KiB | 60 s completed, -1,768 KiB / -1,720 KiB |
 | 3. Tomb of Ramses | World loaded, failure before gameplay, -40 KiB / — | 60 s completed, +1,064 KiB / +1,508 KiB |
 | 10. Metropolis | Failed 35.8 s into gameplay, -1,736 KiB / -4 KiB | 60 s completed, +632 KiB / +708 KiB |
+
+## Shared brush texture mappings and packed shadow rectangles with deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -1,900 KiB / -1,856 KiB | 60 s completed, -1,900 KiB / -1,856 KiB |
+| 3. Tomb of Ramses | World loaded, failure before gameplay, -124 KiB / — | 60 s completed, +824 KiB / +1,232 KiB |
+| 10. Metropolis | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +456 KiB / +532 KiB |
+| 11. Alley of the Sphinxes | 60 s completed, -400 KiB / -244 KiB | 60 s completed, -400 KiB / -244 KiB |
+
+## Shared brush texture mappings and packed shadow rectangles with standard precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 2. Sand Canyon | 60 s completed, -256 KiB / -172 KiB | 60 s completed, -256 KiB / -172 KiB |
 
 ## Replay details
 
@@ -1387,6 +1406,89 @@ comparable. The gameplay peaks include the different rendered views.
 - Logged simulation speed samples during gameplay 17, 91, 95, 91, 100, 99%.
 - `SSDC: world model memory: after entity precache, heap break 8ccee000, live 9816088 B, free 65496 B, models 87 used / 87 total, model data 1292792 B`
 
+### 1. Hatshepsut (`mips60-shared-brush-mappings`)
+
+**16 MiB.** Replay `campaign-01-mips60-shared-brush-mappings-16`. 60 s completed.
+
+- Loading peak `0x8ce15000` (-1,900 KiB) at vblank 26979. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce20000` (-1,856 KiB) at vblank 27440. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 5, 100, 83, 71, 96, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cbfa000, live 8834936 B, free 42104 B, models 87 used / 87 total, model data 1295678 B`
+
+**32 MiB.** Replay `campaign-01-mips60-shared-brush-mappings-32`. 60 s completed.
+
+- Loading peak `0x8ce15000` (-1,900 KiB) at vblank 26979. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce20000` (-1,856 KiB) at vblank 27440. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 5, 100, 83, 71, 96, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cbfa000, live 8834936 B, free 42104 B, models 87 used / 87 total, model data 1295678 B`
+
+### 3. Tomb of Ramses (`mips60-shared-brush-mappings`)
+
+**16 MiB.** Replay `campaign-03-mips60-shared-brush-mappings-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfd1000` (-124 KiB) at vblank 23891. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cee5000, live 11903912 B, free 32840 B, models 73 used / 73 total, model data 1094062 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1028 KB left of 16 MB; video RAM for textures: 3106 KB used, 1852 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff2000, was 0x8cfd1000, diff 135168`
+- `SSDC: OUT OF MEMORY: new of 131 KB (134568 bytes) by 8c04b928`
+  Allocation caller `CStaticArray<NetGraphEntry>::New(long)` (??:?).
+
+**32 MiB.** Replay `campaign-03-mips60-shared-brush-mappings-32`. 60 s completed.
+
+- Loading peak `0x8d0be000` (+824 KiB) at vblank 24119. GLdc opaque/punch-through/translucent capacity 142/8/160 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d124000` (+1,232 KiB) at vblank 25991. GLdc opaque/punch-through/translucent capacity 218/8/356 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 77, 98, 99, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cee5000, live 11903912 B, free 32840 B, models 73 used / 73 total, model data 1094062 B`
+
+### 10. Metropolis (`mips60-shared-brush-mappings`)
+
+**16 MiB.** Replay `campaign-10-mips60-shared-brush-mappings-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 31987. GLdc opaque/punch-through/translucent capacity 104/48/48 KiB. Draw scratch 32 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ccc2000, live 9631128 B, free 65112 B, models 87 used / 87 total, model data 1292792 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 2988 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`
+- `GLdc: cannot allocate 8224 B for a polygon block`
+
+**32 MiB.** Replay `campaign-10-mips60-shared-brush-mappings-32`. 60 s completed.
+
+- Loading peak `0x8d062000` (+456 KiB) at vblank 32000. GLdc opaque/punch-through/translucent capacity 212/72/160 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8d075000` (+532 KiB) at vblank 32940. GLdc opaque/punch-through/translucent capacity 220/72/188 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 17, 92, 96, 91, 99, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8ccc2000, live 9631128 B, free 65112 B, models 87 used / 87 total, model data 1292792 B`
+
+### 11. Alley of the Sphinxes (`mips60-shared-brush-mappings`)
+
+**16 MiB.** Replay `campaign-11-mips60-shared-brush-mappings-16`. 60 s completed.
+
+- Loading peak `0x8cf8c000` (-400 KiB) at vblank 28504. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfb3000` (-244 KiB) at vblank 29574. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cb38000, live 7982504 B, free 99912 B, models 87 used / 87 total, model data 1123439 B`
+
+**32 MiB.** Replay `campaign-11-mips60-shared-brush-mappings-32`. 60 s completed.
+
+- Loading peak `0x8cf8c000` (-400 KiB) at vblank 28504. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfb3000` (-244 KiB) at vblank 29574. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cb38000, live 7982504 B, free 99912 B, models 87 used / 87 total, model data 1123439 B`
+
+### 2. Sand Canyon (`mips80-shared-brush-mappings`)
+
+**16 MiB.** Replay `campaign-02-mips80-shared-brush-mappings-16`. 60 s completed.
+
+- Loading peak `0x8cfb0000` (-256 KiB) at vblank 26145. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfc5000` (-172 KiB) at vblank 27881. GLdc opaque/punch-through/translucent capacity 452/8/180 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 88, 100, 97, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce76000, live 11394456 B, free 87640 B, models 110 used / 110 total, model data 1982038 B`
+
+**32 MiB.** Replay `campaign-02-mips80-shared-brush-mappings-32`. 60 s completed.
+
+- Loading peak `0x8cfb0000` (-256 KiB) at vblank 26145. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfc5000` (-172 KiB) at vblank 27881. GLdc opaque/punch-through/translucent capacity 452/8/180 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 88, 100, 97, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce76000, live 11394456 B, free 87640 B, models 110 used / 110 total, model data 1982038 B`
+
 ## Valley of the Kings allocation trace
 
 The diagnostic build adds a 128 KiB event ring. The recorded
@@ -1575,6 +1677,19 @@ Replay `campaign-10-mips60-residency-trace-32`. Lost records / unmatched frees /
 | `CTextureData::Read_t(CTStream*)` | 196,596 B |
 | `CModelData::Read_t(CTStream*)` | 139,104 B |
 | `CModelData::Read_t(CTStream*)` | 134,568 B |
+
+Between the early cold-loading marker and the settled gameplay
+marker, the Metropolis trace grew by 2,317,363 requested live
+bytes. Its largest contributions included 382,176 B of GLdc
+list blocks, 281,204 B of model texture vertices, 275,424 B at
+a model-data allocation site and 244,016 B of model polygons.
+
+The later stock Tomb run with shared brush mappings reached
+the first world frames before requesting 134,568 B at the
+16-bit model frame allocator. The asset audit identifies the
+matching array in `Models/Weapons/SingleShotgun/SingleShotgun.mdl`,
+189 vertices by 89 frames at 8 bytes per vertex. The current
+Dreamcast model loader retains the first-person weapon precision.
 
 ## Alley of the Sphinxes transient allocation
 

@@ -297,9 +297,33 @@ public:
 #define BPT_BLEND_ADD     3
 
 class ENGINE_API CBrushPolygonTexture {
+#ifdef PLATFORM_DREAMCAST
+  struct SharedMapping {
+    CMappingDefinition definition;
+    SharedMapping *next;
+    ULONG references;
+  };
+  static constexpr unsigned MappingBucketCount = 1024;
+  static SharedMapping *bpt_apMappings[MappingBucketCount];
+  static const CMappingDefinition bpt_mdIdentity;
+  static SharedMapping **FindMapping(const CMappingDefinition &mapping);
+  SharedMapping *bpt_psmMapping = nullptr;
+  void ReleaseMapping();
+#endif
 public:
   CTextureObject bpt_toTexture;     // texture object
+#ifdef PLATFORM_DREAMCAST
+  CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
+  ~CBrushPolygonTexture() { ReleaseMapping(); }
+  const CMappingDefinition &GetMapping() const {
+    return bpt_psmMapping ? bpt_psmMapping->definition : bpt_mdIdentity;
+  }
+  void SetMapping(const CMappingDefinition &mapping);
+#else
   CMappingDefinition bpt_mdMapping; // mapping of texture on polygon
+  const CMappingDefinition &GetMapping() const { return bpt_mdMapping; }
+  void SetMapping(const CMappingDefinition &mapping) { bpt_mdMapping = mapping; }
+#endif
 
   union {
     struct {
@@ -319,7 +343,7 @@ public:
     if (this != &src)
     {
       bpt_toTexture = src.bpt_toTexture;
-      bpt_mdMapping = src.bpt_mdMapping;
+      SetMapping(src.GetMapping());
       memcpy(&bpt_auProperties, &src.bpt_auProperties, sizeof (bpt_auProperties));
     }
     return *this;
@@ -343,7 +367,7 @@ public:
     s.bpt_ubFlags = bptOther.s.bpt_ubFlags;
     s.bpt_ubDummy = bptOther.s.bpt_ubDummy;
     s.bpt_colColor = bptOther.s.bpt_colColor;
-    if( bCopyMapping) bpt_mdMapping = bptOther.bpt_mdMapping;
+    if (bCopyMapping) SetMapping(bptOther.GetMapping());
     return *this;
   };
   void Clear(void) {

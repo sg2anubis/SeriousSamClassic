@@ -236,7 +236,9 @@ void CBrushPolygonTexture::Read_t( CTStream &strm) // throw char *
   if (bpt_toTexture.GetData()!=NULL) {
     bpt_toTexture.GetData()->AddToCRCTable();
   }
-  strm.Read_t(&bpt_mdMapping, sizeof(bpt_mdMapping));
+  CMappingDefinition mapping;
+  strm.Read_t(&mapping, sizeof(mapping));
+  SetMapping(mapping);
   strm>>s.bpt_ubScroll;
   strm>>s.bpt_ubBlend;
   strm>>s.bpt_ubFlags;
@@ -246,7 +248,8 @@ void CBrushPolygonTexture::Read_t( CTStream &strm) // throw char *
 void CBrushPolygonTexture::Write_t( CTStream &strm)  // throw char *
 {
   strm<<bpt_toTexture.GetName();
-  strm.Write_t(&bpt_mdMapping, sizeof(bpt_mdMapping));
+  const CMappingDefinition &mapping = GetMapping();
+  strm.Write_t(&mapping, sizeof(mapping));
   strm<<s.bpt_ubScroll;
   strm<<s.bpt_ubBlend;
   strm<<s.bpt_ubFlags;
@@ -513,15 +516,15 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       (*pistrm).Read_t(&bpo.bpo_bppProperties, sizeof(bpo.bpo_bppProperties));
 
       // adjust polygon and texture properties
-      bpo.bpo_abptTextures[0].bpt_mdMapping = bpo.bpo_mdShadow;
+      bpo.bpo_abptTextures[0].SetMapping(bpo.bpo_mdShadow);
       bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_OPAQUE;
       bpo.bpo_abptTextures[0].s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
-      bpo.bpo_abptTextures[1].bpt_mdMapping = bpo.bpo_mdShadow;
+      bpo.bpo_abptTextures[1].SetMapping(bpo.bpo_mdShadow);
       bpo.bpo_abptTextures[1].s.bpt_ubBlend = BPT_BLEND_SHADE;
       bpo.bpo_abptTextures[1].s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
-      bpo.bpo_abptTextures[2].bpt_mdMapping = bpo.bpo_mdShadow;
+      bpo.bpo_abptTextures[2].SetMapping(bpo.bpo_mdShadow);
       bpo.bpo_abptTextures[2].s.bpt_ubBlend = BPT_BLEND_SHADE;
       bpo.bpo_abptTextures[2].s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
