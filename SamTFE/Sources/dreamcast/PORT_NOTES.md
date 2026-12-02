@@ -233,6 +233,76 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   then memory (animation compression, precache, GLdc buffers) for 16 MB.
 - Ask for just the end of the log (from "Adding player") for speed tests.
 
+## Research night (2026-12-01) - ideas to pick from, most promising first
+
+Sources: GLdc source at the exact revision we run (github.com/Kazade/GLdc
+d32a07c = "1.1-726-gd32a" in the boot log), the Katana R9/R10 docs and slides
+(reference only, nothing copied), SH4ZAM tips page, the GTA3 Dreamcast port
+interview (Software Engineering Daily #1825), KOS docs.
+
+Speed
+1. **Build GLdc ourselves (vendor it).** GLdc is BSD-2 (GPL-compatible).
+   Owning it unlocks fixes we can't do through the bridge:
+   - The engine's colour array is 4 x GL_UNSIGNED_BYTE (Gfx_wrapper_OpenGL.cpp
+     pglColorPointer), and GLdc's fast vertex path (attributes.c
+     _glIsVertexDataFastPathCompatible) only accepts 4 x GL_FLOAT colours. So
+     EVERY engine vertex goes the slow generic path: 5 indirect reader calls
+     per vertex plus half-float ST and packed-normal work even when those
+     arrays are off. A ubyte-colour fast path is a small change in GLdc.
+   - Scissor clip (draw.c apply_exact_scissor_clip): add a trivial-accept for
+     triangles fully inside the rect; fix the in-place overwrite bug properly
+     (then menus need no per-primitive split: pause menu = 21 ms of GLdc).
+   - SceneListSubmit (platforms/sh4.c) does near-z clipping + perspective
+     divide + store-queue writes for every vertex at swap time - most of our
+     "swap/PowerVR" ~20 ms is this CPU work, not the PowerVR.
+   Must build it with the same flags as DreamSDK's and keep d32a07c as base.
+2. **Compiler flags.** Now -O2 -fno-omit-frame-pointer everywhere, no fast
+   math. SH4ZAM's tips: -ffast-math -mfsca -mfsrra (sinf/cosf -> FSCA,
+   1/sqrtf -> FSRRA; both need -ffast-math), -fomit-frame-pointer for
+   release builds, -flto, -fipa-pta. Fast math can break code that relies on
+   NaN/inf compares - try renderer/model/particle files first, drop it from
+   any file that misbehaves. Keep frame pointers only in debug builds.
+3. **-Os for code size, -O2/-O3 only on hot files.** The GTA3/Vice City ports
+   did this: within 1 fps of all -O3 while saving nearly 1 MB of code - that
+   is RAM for us (.text is 2.35 MB). Hot files: Engine/Rendering/*,
+   Engine/Brushes/*, Engine/Models/*, Engine/Graphics/DrawPort_*, Math.
+4. **Sampling profiler** to find hot FUNCTIONS (the engine timers only cover
+   what they bracket). dcprof (gitlab.com/simulant/dcprof) is a gprof-style
+   sampler for KOS; or ours: the watchdog thread already reads the game
+   thread's PC - sample it every 1 ms into a histogram, print the top 20 PCs
+   every 20 s, resolve with sh-elf-addr2line. GTA3 used ~1000 samples/s at
+   ~5% overhead.
+5. **unsigned int -> float goes through double on the SH-4** (the int->float
+   instruction only takes signed ints). Hot loops converting ULONG/UINDEX to
+   FLOAT pay for a double conversion; cast through SLONG instead. Also use f
+   suffixes on literals in hot code.
+6. **pvr_get_stats()** (KOS): log vtx_buffer_used_max (GLdc's TA vertex
+   buffer is 640 KB, PVR_VERTEX_BUF_SIZE in platforms/sh4.c; overflowing it
+   freezes the picture on a real console - Flycast ignores it, see the Halo
+   notes) and rnd_last_time (real PowerVR render time) in the timing line.
+   Busiest frames now ~12k vertices x 32 B = ~400 KB, so watch it.
+7. Turn DC_PROFILE off for final speed numbers (the timers cost time).
+
+Memory (for the Codex branch too)
+8. -Os (item 3) - probably the biggest single code-size win.
+9. Fragmentation: the GTA3 port runs out of RAM after about an hour of play
+   from fragmentation, not leaks. Log the largest free block next to "free
+   inside heap" (walk newlib's free list, or KOS's allocator stats), and
+   test long sessions on 16 MB.
+10. Disc streaming: Sega's ADX docs plan for a GD-ROM seek of about 1 second
+    and ~1 s of buffered sound per stream (44 kHz stereo ~50 KB/s). Any
+    "load on first use" asset staging (Codex idea) or streamed music must
+    buffer 1-2 s and read big contiguous chunks, files laid out in read
+    order on the disc.
+
+PowerVR facts (2DCHWOperation00.ppt) for later rendering work
+- TA: independent polygons are inefficient, strips are good; many small
+  polygons load the SH-4 bus, a few huge ones write many tile pointers.
+- ISP ~15 clocks per polygon (~6.5 M polys/s), TSP one visible pixel per
+  clock - the PowerVR is nowhere near our bottleneck; the CPU is.
+- Translucent autosort slows with >100 overlapping layers (particles).
+- Nice-to-have from GTA3: show free main/video/sound RAM on the VMU screen.
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.
