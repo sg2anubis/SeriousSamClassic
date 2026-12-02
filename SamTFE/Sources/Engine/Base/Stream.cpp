@@ -929,6 +929,7 @@ CTFileStream::CTFileStream(void)
 #ifdef PLATFORM_DREAMCAST
   fstrm_slWindowStart = -1;
   fstrm_slWindowLen = 0;
+  fstrm_slWindowCapacity = 0;
 #endif
 }
 
@@ -950,6 +951,7 @@ CTFileStream::~CTFileStream(void)
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dbgio_printf(const char *fmt, ...);
 #define DC_ZIP_WINDOW (32*1024)
+#define DC_STORED_ZIP_WINDOW (16*1024)
 #endif
 
 void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=OM_READ*/)
@@ -993,12 +995,12 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
 #ifdef PLATFORM_DREAMCAST
       // Unpacking a big file whole means its full size in RAM on top of
       // whatever is built from it (a 545 KB model needs 545 KB of buffer
-      // just to be read). Read big files through a 32 KB window instead;
-      // the unzipper can start at any offset.
+      // just to be read). Stored data can seek directly, so use a smaller window.
       fstrm_slWindowStart = -1;
       fstrm_slWindowLen = 0;
-      if (fstrm_slZipSize > DC_ZIP_WINDOW) {
-        fstrm_pubZipBuffer = new UBYTE[DC_ZIP_WINDOW];
+      fstrm_slWindowCapacity = UNZIPIsStored(fstrm_iZipHandle) ? DC_STORED_ZIP_WINDOW : DC_ZIP_WINDOW;
+      if (fstrm_slZipSize > fstrm_slWindowCapacity) {
+        fstrm_pubZipBuffer = new UBYTE[fstrm_slWindowCapacity];
         fstrm_slWindowStart = 0;
         fstrm_slWindowLen = 0;   // empty, filled on the first read
       } else
@@ -1161,7 +1163,7 @@ void CTFileStream::Read_t(void *pvBuffer, SLONG slSize)
           SLONG slPart = Min((SLONG)slSize, (SLONG)(fstrm_slWindowLen - slOffset));
           memcpy(pubDst, fstrm_pubZipBuffer + slOffset, slPart);
           pubDst += slPart; slSize -= slPart; fstrm_iZipLocation += slPart;
-        } else if (slSize >= DC_ZIP_WINDOW) {
+        } else if (slSize >= fstrm_slWindowCapacity) {
           // big read: straight into the caller's buffer
           UNZIPReadBlock_t(fstrm_iZipHandle, pubDst, fstrm_iZipLocation, slSize);
           fstrm_iZipLocation += slSize;
@@ -1169,7 +1171,7 @@ void CTFileStream::Read_t(void *pvBuffer, SLONG slSize)
         } else {
           // move the window here
           fstrm_slWindowStart = (SLONG)fstrm_iZipLocation;
-          fstrm_slWindowLen = Min((SLONG)DC_ZIP_WINDOW, (SLONG)(fstrm_slZipSize - (SLONG)fstrm_iZipLocation));
+          fstrm_slWindowLen = Min(fstrm_slWindowCapacity, (SLONG)(fstrm_slZipSize - (SLONG)fstrm_iZipLocation));
           UNZIPReadBlock_t(fstrm_iZipHandle, fstrm_pubZipBuffer, fstrm_slWindowStart, fstrm_slWindowLen);
         }
       }

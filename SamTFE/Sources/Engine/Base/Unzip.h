@@ -29,6 +29,9 @@ BOOL UNZIPFileExists(const CTFileName &fnm);
 INDEX UNZIPOpen_t(const CTFileName &fnm);
 // get uncompressed size of a file
 SLONG UNZIPGetSize(INDEX iHandle);
+#ifdef PLATFORM_DREAMCAST
+BOOL UNZIPIsStored(INDEX iHandle);
+#endif
 // get CRC of a file
 ULONG UNZIPGetCRC(INDEX iHandle);
 // read a block from zip file

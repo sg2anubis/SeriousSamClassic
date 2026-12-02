@@ -667,6 +667,14 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
   // seek there
   fseek(zh.zh_fFile, zh.zh_zeEntry.ze_slDataOffset, SEEK_SET);
 
+#ifdef PLATFORM_DREAMCAST
+  // Stored entries are read directly and never use an inflater or input buffer.
+  if (zh.zh_zeEntry.ze_bStored) {
+    zh.zh_bOpen = TRUE;
+    return iHandle;
+  }
+#endif
+
   // allocate buffers
   zh.zh_pubBufIn  = (UBYTE*)AllocMemory(BUF_SIZE);
 
@@ -713,6 +721,14 @@ SLONG UNZIPGetSize(INDEX iHandle)
 
   return zh.zh_zeEntry.ze_slUncompressedSize;
 }
+
+#ifdef PLATFORM_DREAMCAST
+BOOL UNZIPIsStored(INDEX iHandle)
+{
+  ASSERT(iHandle >= 0 && iHandle < _azhHandles.Count() && _azhHandles[iHandle].zh_bOpen);
+  return _azhHandles[iHandle].zh_zeEntry.ze_bStored;
+}
+#endif
 
 // get CRC of a file
 ULONG UNZIPGetCRC(INDEX iHandle)

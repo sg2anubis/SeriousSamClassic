@@ -262,6 +262,7 @@ private:
   // unpacked whole into RAM (see Open_t)
   SLONG fstrm_slWindowStart; // file offset of the window, -1 = whole file buffered
   SLONG fstrm_slWindowLen;   // bytes currently in the window
+  SLONG fstrm_slWindowCapacity;
 #endif
 
   BOOL fstrm_bReadOnly;  // set if file is opened in read-only mode
