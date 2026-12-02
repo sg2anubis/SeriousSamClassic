@@ -941,6 +941,30 @@ The expanded diagnostic still found 1,879,740 B of resident brush polygons
 and 1,990,284 B of shadow layer records and masks at its gameplay peak.
 Those totals count requested payload bytes from the allocation trace.
 
+The next Tomb of Ramses replays isolate three changes to that resident data.
+The polygon shadow mapping uses the same shared storage as brush texture
+mappings, reducing each Dreamcast polygon's mapping slot from 24 to 4 B.
+Existing and imported non-default mappings retain all six original values.
+The layer stores one- to three-byte masks in its existing pointer slot.
+For stored masks of 16 to 4,096 bytes, it reuses the engine's run-length
+codec when the result saves at least 8 bytes including its header. The
+renderer decodes into bounded scratch storage when it needs the mask.
+Unchanged masks are read directly, and runtime-generated masks keep the
+existing storage path. World and save files retain their existing format.
+
+| Tomb of Ramses change | Live heap saved after setup in either RAM mode | 32 MiB peak reduction during loading / gameplay |
+| --- | ---: | ---: |
+| Share polygon shadow mappings | 97,024 B | 96 / 96 KiB |
+| Inline short shadow masks | 44,816 B | 40 / 36 KiB |
+| Compress larger shadow masks | 330,208 B | 324 / 320 KiB |
+
+Together these changes save 472,048 B of live heap after world setup.
+Tomb reaches gameplay in stock Flycast and stops three seconds later on a
+32 KiB ZIP read-window allocation in `CTFileStream::Open_t`. The complete
+32 MiB replay peaks 220 KiB over the stock ceiling, down from 672 KiB in
+the control. Hatshepsut completes the stock first-minute regression replay
+with 2,436 KiB of gameplay headroom on the same 30-polygon profile.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

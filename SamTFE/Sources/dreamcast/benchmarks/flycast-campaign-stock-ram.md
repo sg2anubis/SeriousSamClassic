@@ -2334,3 +2334,63 @@ opening camera and NETRICSA.
 - 32 MiB, 40 KiB stack and immediate allocation on demand, `campaign-10-mips30-gl-lazy-immediate-soak-32`. 180 s completed. Loading / gameplay peaks -72 KiB / +12 KiB.
   Game thread stack high water 19,280 B of 40,960 B.
   Simulation speed samples 17, 79, 96, 99, 96, 100, 100, 101, 101, 101, 101, 100, 101, 100, 101, 101, 101, 101%.
+
+## Tomb of Ramses polygon and shadow residency
+
+All variants use the same 30-polygon profile, deferred precache,
+stored archive entries, 64 KiB game stack and one-minute
+movement script. Each row adds only the named change. Heap peaks
+are relative to the stock KOS ceiling. The loading window includes
+the opening camera and NETRICSA. Live heap is sampled after world
+setup at the existing after-entity-precache marker.
+
+| Variant | RAM | Result | Live heap after setup | Saved vs prior | Loading peak | Gameplay peak |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Control | 16 MiB | World loaded, failure before gameplay | 11,527,056 B | — | -4 KiB | — |
+| Control | 32 MiB | 60 s completed | 11,527,056 B | — | +384 KiB | +672 KiB |
+| Shared shadow mappings | 16 MiB | World loaded, failure before gameplay | 11,430,032 B | +97,024 B | -4 KiB | — |
+| Shared shadow mappings | 32 MiB | 60 s completed | 11,430,032 B | +97,024 B | +288 KiB | +576 KiB |
+| Plus inline shadow masks | 16 MiB | World loaded, failure before gameplay | 11,385,216 B | +44,816 B | -4 KiB | — |
+| Plus inline shadow masks | 32 MiB | 60 s completed | 11,385,216 B | +44,816 B | +248 KiB | +540 KiB |
+| Plus lossless shadow mask compression | 16 MiB | Failed 3.0 s into initial window | 11,055,008 B | +330,208 B | -76 KiB | -20 KiB |
+| Plus lossless shadow mask compression | 32 MiB | 60 s completed | 11,055,008 B | +330,208 B | -76 KiB | +220 KiB |
+
+GLdc capacity at each heap peak is opaque / punch-through /
+translucent in KiB.
+
+| Replay | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | ---: | ---: |
+| `campaign-03-mips30-gl-batched-scratch-stored-projectile-16` | 32/8/40 | — |
+| `campaign-03-mips30-gl-batched-scratch-stored-projectile-32` | 128/8/152 | 200/8/264 |
+| `campaign-03-mips30-shadow-mappings-16` | 40/8/64 | — |
+| `campaign-03-mips30-shadow-mappings-32` | 128/8/152 | 200/8/264 |
+| `campaign-03-mips30-inline-shadow-masks-16` | 48/8/88 | — |
+| `campaign-03-mips30-inline-shadow-masks-32` | 128/8/152 | 200/8/264 |
+| `campaign-03-mips30-compressed-shadow-masks-16` | 128/8/152 | 128/8/176 |
+| `campaign-03-mips30-compressed-shadow-masks-32` | 128/8/152 | 200/8/264 |
+
+The desktop test exercised 10,000 mapping round trips,
+failed stream reads and raw, inline and compressed masks.
+On the SH-4, the mapping slot changes from 24 to 4 bytes.
+Every tested mask reproduced its original bytes, including all
+15,693 masks from Tomb of Ramses. Its 2,794 inline masks avoid
+an estimated 44,704 bytes in KOS allocation chunks. The remaining
+compression choices save an estimated 329,920 bytes in those
+chunks. These payload-based estimates exclude whole-heap effects.
+The combined SH-4 ELF adds 1,856 bytes to the loaded image
+according to the two loadable segment sizes.
+
+- `campaign-03-mips30-gl-batched-scratch-stored-projectile-16`. `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`. `SSDC: OUT OF MEMORY: new of 2 KB (2048 bytes) by 8c0807aa`.
+  Caller `8c0807aa` is `CRenderer::RenderOneModel(CEntity&, CModelObject&, CPlacement3D const&, float, long, unsigned long)`.
+- `campaign-03-mips30-gl-batched-scratch-stored-projectile-32` simulation speed samples 75, 98, 101, 99, 100, 100%.
+- `campaign-03-mips30-shadow-mappings-16`. `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`. `GLdc: cannot allocate 8224 B for a polygon block`.
+- `campaign-03-mips30-shadow-mappings-32` simulation speed samples 74, 98, 101, 100, 100, 100%.
+- `campaign-03-mips30-inline-shadow-masks-16`. `Out of memory. Requested sbrk_base 0x8cff2000, was 0x8cfef000, diff 12288`. `SSDC: OUT OF MEMORY: new of 10 KB (10240 bytes) by 8c14d424`.
+  Caller `8c14d424` is `CPlayerWeapons::RenderWeaponModel(CPerspectiveProjection3D&, CDrawPort*, Vector<float, 3>, unsigned long, unsigned long, long)`.
+- `campaign-03-mips30-inline-shadow-masks-32` simulation speed samples 75, 98, 100, 100, 100, 100%.
+- `campaign-03-mips30-compressed-shadow-masks-16`. `Out of memory. Requested sbrk_base 0x8cff3000, was 0x8cfeb000, diff 32768`. `SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c98b2`.
+  Caller `8c1c98b2` is `CTFileStream::Open_t(CTFileName const&, CTStream::OpenMode) [clone .constprop.0]`.
+  Game thread stack high water 19,280 B of 65,536 B.
+- `campaign-03-mips30-compressed-shadow-masks-32` simulation speed samples 73, 98, 100, 99, 100, 99%.
+  Game thread stack high water 19,280 B of 65,536 B.
+- Stock Hatshepsut regression replay `campaign-01-mips30-compressed-shadow-masks-16`. 60 s completed. Loading / gameplay peaks -2,472 KiB / -2,436 KiB.
