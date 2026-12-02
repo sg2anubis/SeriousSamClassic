@@ -313,6 +313,34 @@ realloc-backed version of GLdc's aligned vectors increased the matched
 SDK GLdc for these builds. The original allocation behavior is documented
 in [GLdc's aligned-vector source](https://gitlab.com/simulant/GLdc/-/raw/master/containers/aligned_vector.c).
 
+With normal entity precache and the 120-polygon profile, the 16 MiB
+Flycast run finished loading Hatshepsut and exited both opening cameras
+using the regular controller action. The first movement sequence failed
+while GLdc was growing its opaque polygon list. The 118,784-byte heap
+extension would have ended at 0x8cff8000, 32 KiB above the stock
+KallistiOS heap ceiling. The matched 32 MiB control completed the brief
+movement sequence and peaked 1,600 KiB above that ceiling. Live heap
+after precache was 11,201,800 bytes in both runs.
+
+Testing the existing shadow cache settings at 128 KiB and a 0.1-second
+flush delay lowered the settled 32 MiB lightmap cache from 432 to
+125 KiB. The total live heap fell about 315 KiB. The 32 MiB peak remained
+1,600 KiB over the stock ceiling, and the 16 MiB run still exhausted
+memory when starting gameplay. The cache settings were changed in the
+Flycast harness for this test.
+
+The Dreamcast brush renderer now reads relative vertices and plane
+equations from the existing brush records. Those coordinates were
+previously copied into separate working arrays during brush setup.
+View-space results and the world-file representation use the existing
+formats. In the paired 16 and 32 MiB runs this saved 148,128 live bytes
+after entity state and 148,168 bytes after precache. The 16 MiB run
+grew the opaque list to 144 KiB at gameplay entry, then failed on a
+request to extend the heap by 147,456 bytes. On 32 MiB the peak fell
+148 KiB, leaving it 1,452 KiB above the stock ceiling. Both 32 MiB
+builds produced 773 frames during the first 45 seconds after the final
+camera transition.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints

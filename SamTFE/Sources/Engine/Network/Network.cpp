@@ -550,7 +550,9 @@ static void StockInfo(void)
           // add each vertex and working vertex in sector
           ctVertices += itbsc->bsc_abvxVertices.Count();
           FOREACHINSTATICARRAY( itbsc->bsc_abvxVertices, CBrushVertex,   itbvx) slVtxBytes += itbvx->GetUsedMemory();
+#ifndef PLATFORM_DREAMCAST
           FOREACHINSTATICARRAY( itbsc->bsc_awvxVertices, CWorkingVertex, itwvx) slVtxBytes += 32; // aligned to 32 bytes!
+#endif
 
           // add each plane and working plane in sector
           ctPlanes += itbsc->bsc_abplPlanes.Count();

@@ -76,16 +76,24 @@ void CRenderer::PreClipVertices(void)
   const FLOATmatrix3D &m = re_pbrCurrent->GetRenderProjection()->pr_RotationMatrix;
   const FLOAT3D       &v = re_pbrCurrent->GetRenderProjection()->pr_TranslationVector;
   re_pbscCurrent->bsc_ivvx0 = re_iViewVx0 = re_avvxViewVertices.Count();
-  INDEX ctvx = re_pbscCurrent->bsc_awvxVertices.Count(); 
+#ifdef PLATFORM_DREAMCAST
+  INDEX ctvx = re_pbscCurrent->bsc_abvxVertices.Count();
+#else
+  INDEX ctvx = re_pbscCurrent->bsc_awvxVertices.Count();
+#endif
   CViewVertex *avvx = re_avvxViewVertices.Push(ctvx);
   // for each vertex in sector 
   for( INDEX ivx=0; ivx<ctvx; ivx++)
   {
-    const CWorkingVertex &wvx = re_pbscCurrent->bsc_awvxVertices[ivx];
+#ifdef PLATFORM_DREAMCAST
+    const FLOAT3D &vRelative = re_pbscCurrent->bsc_abvxVertices[ivx].bvx_vRelative;
+#else
+    const FLOAT3D &vRelative = re_pbscCurrent->bsc_awvxVertices[ivx].wvx_vRelative;
+#endif
     // transform it to view space
-    const FLOAT fx = wvx.wvx_vRelative(1);
-    const FLOAT fy = wvx.wvx_vRelative(2);
-    const FLOAT fz = wvx.wvx_vRelative(3);
+    const FLOAT fx = vRelative(1);
+    const FLOAT fy = vRelative(2);
+    const FLOAT fz = vRelative(3);
     avvx[ivx].vvx_vView(1) = fx*m(1, 1)+fy*m(1, 2)+fz*m(1, 3)+v(1);
     avvx[ivx].vvx_vView(2) = fx*m(2, 1)+fy*m(2, 2)+fz*m(2, 3)+v(2);
     avvx[ivx].vvx_vView(3) = fx*m(3, 1)+fy*m(3, 2)+fz*m(3, 3)+v(3);
@@ -115,10 +123,14 @@ void CRenderer::PreClipPlanes(void)
     for(INDEX ipl=0; ipl<ctpl; ipl++){
       // transform it to view space
       CWorkingPlane &wpl = re_pbscCurrent->bsc_awplPlanes[ipl];
-      const FLOAT fx = wpl.wpl_plRelative(1);
-      const FLOAT fy = wpl.wpl_plRelative(2);
-      const FLOAT fz = wpl.wpl_plRelative(3);
-      //const FLOAT fd = wpl.wpl_plRelative.Distance();
+#ifdef PLATFORM_DREAMCAST
+      const FLOATplane3D &plRelative = re_pbscCurrent->bsc_abplPlanes[ipl].bpl_plRelative;
+#else
+      const FLOATplane3D &plRelative = wpl.wpl_plRelative;
+#endif
+      const FLOAT fx = plRelative(1);
+      const FLOAT fy = plRelative(2);
+      const FLOAT fz = plRelative(3);
       wpl.wpl_plView(1) = fx*m(1, 1)+fy*m(1, 2)+fz*m(1, 3);
       wpl.wpl_plView(2) = fx*m(2, 1)+fy*m(2, 2)+fz*m(2, 3);
       wpl.wpl_plView(3) = fx*m(3, 1)+fy*m(3, 2)+fz*m(3, 3);
@@ -126,7 +138,7 @@ void CRenderer::PreClipPlanes(void)
         wpl.wpl_plView(1)*v(1)+
         wpl.wpl_plView(2)*v(2)+
         wpl.wpl_plView(3)*v(3)+
-        wpl.wpl_plRelative.Distance();
+        plRelative.Distance();
       // test if the plane is visible
       wpl.wpl_bVisible = (wpl.wpl_plView.Distance() < -0.01f);
     }
@@ -137,7 +149,11 @@ void CRenderer::PreClipPlanes(void)
     for(INDEX ipl=0; ipl<ctpl; ipl++){
       // transform it to view space
       CWorkingPlane &wpl = re_pbscCurrent->bsc_awplPlanes[ipl];
+#ifdef PLATFORM_DREAMCAST
+      ppr->Project(re_pbscCurrent->bsc_abplPlanes[ipl].bpl_plRelative, wpl.wpl_plView);
+#else
       ppr->Project(wpl.wpl_plRelative, wpl.wpl_plView);
+#endif
       // test if the plane is visible
       wpl.wpl_bVisible = ppr->IsViewerPlaneVisible(wpl.wpl_plView);
     }

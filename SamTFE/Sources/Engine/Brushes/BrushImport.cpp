@@ -119,7 +119,9 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
   INDEX ctVertices = osc.osc_aovxVertices.Count();
   // create that much vertices in brush
   bsc_abvxVertices.New(ctVertices);
+#ifndef PLATFORM_DREAMCAST
   bsc_awvxVertices.New(ctVertices);
+#endif
   // copy all vertices and set their indices
   for(INDEX iVertex=0; iVertex<ctVertices; iVertex++) {
     bsc_abvxVertices[iVertex].bvx_vdPreciseRelative = osc.osc_aovxVertices[iVertex];

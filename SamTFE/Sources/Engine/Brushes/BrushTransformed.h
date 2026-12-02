@@ -48,7 +48,9 @@ public:
  */
 class CWorkingPlane {
 public:
+#ifndef PLATFORM_DREAMCAST
   FLOATplane3D wpl_plRelative;  // coordinates in brush space
+#endif
   CMappingVectors wpl_mvRelative;  // mapping vectors in brush space
   FLOATplane3D wpl_plView;      // coordinates in view space
   CMappingVectors wpl_mvView;   // mapping vectors in view space
