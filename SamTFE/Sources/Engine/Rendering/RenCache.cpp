@@ -106,6 +106,30 @@ void CRenderer::PreClipVertices(void)
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_TRANSFORMVERTICES);
 }
 
+static inline void ProjectPlaneMapping(const CMappingVectors &relative, const FLOATmatrix3D &m,
+                                       const FLOAT3D &v, CMappingVectors &view)
+{
+  // transform it to view space
+  const FLOAT fxO = relative.mv_vO(1);
+  const FLOAT fyO = relative.mv_vO(2);
+  const FLOAT fzO = relative.mv_vO(3);
+  const FLOAT fxU = relative.mv_vU(1);
+  const FLOAT fyU = relative.mv_vU(2);
+  const FLOAT fzU = relative.mv_vU(3);
+  const FLOAT fxV = relative.mv_vV(1);
+  const FLOAT fyV = relative.mv_vV(2);
+  const FLOAT fzV = relative.mv_vV(3);
+  view.mv_vO(1) = fxO*m(1, 1)+fyO*m(1, 2)+fzO*m(1, 3)+v(1);
+  view.mv_vO(2) = fxO*m(2, 1)+fyO*m(2, 2)+fzO*m(2, 3)+v(2);
+  view.mv_vO(3) = fxO*m(3, 1)+fyO*m(3, 2)+fzO*m(3, 3)+v(3);
+  view.mv_vU(1) = fxU*m(1, 1)+fyU*m(1, 2)+fzU*m(1, 3);
+  view.mv_vU(2) = fxU*m(2, 1)+fyU*m(2, 2)+fzU*m(2, 3);
+  view.mv_vU(3) = fxU*m(3, 1)+fyU*m(3, 2)+fzU*m(3, 3);
+  view.mv_vV(1) = fxV*m(1, 1)+fyV*m(1, 2)+fzV*m(1, 3);
+  view.mv_vV(2) = fxV*m(2, 1)+fyV*m(2, 2)+fzV*m(2, 3);
+  view.mv_vV(3) = fxV*m(3, 1)+fyV*m(3, 2)+fzV*m(3, 3);
+}
+
 /* Transform planes in one sector before clipping. */
 void CRenderer::PreClipPlanes(void)
 {
@@ -164,25 +188,9 @@ void CRenderer::PreClipPlanes(void)
     CWorkingPlane &wpl = re_pbscCurrent->bsc_awplPlanes[ipl];
     // make gradients without fog
     ppr->MakeOoKGradient(wpl.wpl_plView, wpl.wpl_pgOoK);
-    // transform it to view space
-    const FLOAT fxO = wpl.wpl_mvRelative.mv_vO(1);
-    const FLOAT fyO = wpl.wpl_mvRelative.mv_vO(2);
-    const FLOAT fzO = wpl.wpl_mvRelative.mv_vO(3);
-    const FLOAT fxU = wpl.wpl_mvRelative.mv_vU(1);
-    const FLOAT fyU = wpl.wpl_mvRelative.mv_vU(2);
-    const FLOAT fzU = wpl.wpl_mvRelative.mv_vU(3);
-    const FLOAT fxV = wpl.wpl_mvRelative.mv_vV(1);
-    const FLOAT fyV = wpl.wpl_mvRelative.mv_vV(2);
-    const FLOAT fzV = wpl.wpl_mvRelative.mv_vV(3);
-    wpl.wpl_mvView.mv_vO(1) = fxO*m(1, 1)+fyO*m(1, 2)+fzO*m(1, 3)+v(1);
-    wpl.wpl_mvView.mv_vO(2) = fxO*m(2, 1)+fyO*m(2, 2)+fzO*m(2, 3)+v(2);
-    wpl.wpl_mvView.mv_vO(3) = fxO*m(3, 1)+fyO*m(3, 2)+fzO*m(3, 3)+v(3);
-    wpl.wpl_mvView.mv_vU(1) = fxU*m(1, 1)+fyU*m(1, 2)+fzU*m(1, 3);
-    wpl.wpl_mvView.mv_vU(2) = fxU*m(2, 1)+fyU*m(2, 2)+fzU*m(2, 3);
-    wpl.wpl_mvView.mv_vU(3) = fxU*m(3, 1)+fyU*m(3, 2)+fzU*m(3, 3);
-    wpl.wpl_mvView.mv_vV(1) = fxV*m(1, 1)+fyV*m(1, 2)+fzV*m(1, 3);
-    wpl.wpl_mvView.mv_vV(2) = fxV*m(2, 1)+fyV*m(2, 2)+fzV*m(2, 3);
-    wpl.wpl_mvView.mv_vV(3) = fxV*m(3, 1)+fyV*m(3, 2)+fzV*m(3, 3);
+#ifndef PLATFORM_DREAMCAST
+    ProjectPlaneMapping(wpl.wpl_mvRelative, m, v, wpl.wpl_mvView);
+#endif
   }}
 
   _pfRenderProfile.IncrementCounter(CRenderProfile::PCI_TRANSFORMEDPLANES, ctpl);
@@ -526,7 +534,8 @@ void CRenderer::AddScreenEdges(void)
 }
 
 // set scene rendering parameters for one polygon texture
-void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, INDEX iLayer)
+void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, INDEX iLayer,
+                                         const CMappingVectors &viewMapping)
 {
   spo.spo_aptoTextures[iLayer] = NULL;
   CTextureData *ptd = (CTextureData *)bpo.bpo_abptTextures[iLayer].bpt_toTexture.GetData();
@@ -566,20 +575,20 @@ void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, I
       CMappingDefinition mdTmp = bpo.bpo_abptTextures[iLayer].bpt_mdMapping;
       mdTmp.md_fUOffset = (FloatToInt(mdTmp.md_fUOffset*1024.0f) & mexMaskU) /1024.0f;
       mdTmp.md_fVOffset = (FloatToInt(mdTmp.md_fVOffset*1024.0f) & mexMaskV) /1024.0f;
-      const FLOAT3D vOffset = wpl.wpl_plView.ReferencePoint() - wpl.wpl_mvView.mv_vO;
-      const FLOAT fS = vOffset % wpl.wpl_mvView.mv_vU;
-      const FLOAT fT = vOffset % wpl.wpl_mvView.mv_vV;
+      const FLOAT3D vOffset = wpl.wpl_plView.ReferencePoint() - viewMapping.mv_vO;
+      const FLOAT fS = vOffset % viewMapping.mv_vU;
+      const FLOAT fT = vOffset % viewMapping.mv_vV;
       const FLOAT fU = fS*mdTmp.md_fUoS + fT*mdTmp.md_fUoT + mdTmp.md_fUOffset;
       const FLOAT fV = fS*mdTmp.md_fVoS + fT*mdTmp.md_fVoT + mdTmp.md_fVOffset;
       mdTmp.md_fUOffset += (FloatToInt(fU*1024.0f) & ~mexMaskU) /1024.0f;
       mdTmp.md_fVOffset += (FloatToInt(fV*1024.0f) & ~mexMaskV) /1024.0f;
       // make texture mapping vectors from default vectors of the plane
-      mdTmp.MakeMappingVectors( wpl.wpl_mvView, spo.spo_amvMapping[iLayer]);
+      mdTmp.MakeMappingVectors( viewMapping, spo.spo_amvMapping[iLayer]);
     }
     // if texture is clamped
     else {
       // just make texture mapping vectors from default vectors of the plane
-      bpo.bpo_abptTextures[iLayer].bpt_mdMapping.MakeMappingVectors( wpl.wpl_mvView, spo.spo_amvMapping[iLayer]);
+      bpo.bpo_abptTextures[iLayer].bpt_mdMapping.MakeMappingVectors( viewMapping, spo.spo_amvMapping[iLayer]);
     }
   }
   // if texture should be transformed
@@ -588,7 +597,7 @@ void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, I
     CMappingDefinition &mdBase = bpo.bpo_abptTextures[iLayer].bpt_mdMapping;
     CMappingDefinition &mdScroll = re_pwoWorld->wo_attTextureTransformations[iTransformation].tt_mdTransformation;
     CMappingVectors mvTmp;
-    mdBase.MakeMappingVectors( wpl.wpl_mvView, mvTmp);
+    mdBase.MakeMappingVectors( viewMapping, mvTmp);
     mdScroll.TransformMappingVectors( mvTmp, spo.spo_amvMapping[iLayer]);
   }
 }
@@ -643,6 +652,14 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   }
 
   // make texture mapping vectors from default vectors of the plane
+#ifdef PLATFORM_DREAMCAST
+  const CProjection3D &projection = *br.GetRenderProjection();
+  CMappingVectors viewMapping;
+  ProjectPlaneMapping(wpl.wpl_mvRelative, projection.pr_RotationMatrix,
+                      projection.pr_TranslationVector, viewMapping);
+#else
+  const CMappingVectors &viewMapping = wpl.wpl_mvView;
+#endif
   CMappingDefinition mdShadow;
   mdShadow.md_fUoS = 1;
   mdShadow.md_fUoT = 0;
@@ -650,7 +667,7 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   mdShadow.md_fVoT = 1;
   mdShadow.md_fUOffset = -bpo.bpo_smShadowMap.sm_mexOffsetX/1024.0f;
   mdShadow.md_fVOffset = -bpo.bpo_smShadowMap.sm_mexOffsetY/1024.0f;
-  mdShadow.MakeMappingVectors(wpl.wpl_mvView, sppo.spo_amvMapping[3]);
+  mdShadow.MakeMappingVectors(viewMapping, sppo.spo_amvMapping[3]);
   // adjust shadow blending type
   CTextureBlending &tbShadow = re_pwoWorld->wo_atbTextureBlendings[bpo.bpo_bppProperties.bpp_ubShadowBlend];
   sppo.spo_aubTextureFlags[3] = STXF_CLAMPU|STXF_CLAMPV|tbShadow.tb_ubBlendingType;
@@ -658,9 +675,9 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   sppo.spo_acolColors[3] = MulColors(bpo.bpo_colShadow, tbShadow.tb_colMultiply);
 
   // set textures for the polygon 
-  SetOneTextureParameters( bpo, sppo, 0);
-  SetOneTextureParameters( bpo, sppo, 1);
-  SetOneTextureParameters( bpo, sppo, 2);
+  SetOneTextureParameters( bpo, sppo, 0, viewMapping);
+  SetOneTextureParameters( bpo, sppo, 1, viewMapping);
+  SetOneTextureParameters( bpo, sppo, 2, viewMapping);
 
   // clear polygon flags
   sppo.spo_ulFlags = 0;
