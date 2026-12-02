@@ -257,6 +257,45 @@ void CBrushPolygonTexture::Write_t( CTStream &strm)  // throw char *
   strm<<s.bpt_colColor;
 }
 
+#ifdef PLATFORM_DREAMCAST
+void CBrushTriangleElements::Read_t(CTStream &stream, INDEX count)
+{
+  ASSERT(bte_ctElements == 0);
+  static constexpr INDEX triangle[] = {0, 1, 2};
+  static constexpr INDEX quads[][6] = {
+    {0, 1, 2, 0, 2, 3}, {0, 1, 2, 1, 3, 2},
+    {0, 1, 2, 3, 2, 1}, {0, 1, 2, 2, 3, 0},
+  };
+  if (count == 0) return;
+  if (count < 0 || count > stream.GetStreamSize() / (SLONG)sizeof(INDEX)) {
+    ThrowF_t(TRANS("Invalid brush triangle element count: %d"), (int)count);
+  }
+  const SLONG bytes = count * sizeof(INDEX);
+  if (count == 3 || count == 6) {
+    INDEX elements[6];
+    stream.Read_t(elements, bytes);
+    if (count == 3 && memcmp(elements, triangle, bytes) == 0) {
+      bte_piElements = triangle;
+    } else if (count == 6) {
+      for (const auto &quad : quads) {
+        if (memcmp(elements, quad, bytes) == 0) {
+          bte_piElements = quad;
+          break;
+        }
+      }
+    }
+    if (bte_piElements) {
+      bte_ctElements = -count;
+    } else {
+      Copy(elements, count);
+    }
+  } else {
+    New(count);
+    stream.Read_t(&(*this)[0], bytes);
+  }
+}
+#endif
+
 /*
  * Write to stream.
  */
@@ -353,7 +392,7 @@ void CBrushSector::Write_t( CTStream *postrm) // throw char *
     (*postrm)<<ctElements;
     // write all element indices
     if (ctElements>0) {
-      (*postrm).Write_t(&bpo.bpo_aiTriangleElements[0], ctElements*sizeof(INDEX));
+      (*postrm).Write_t(bpo.TriangleElements(), ctElements*sizeof(INDEX));
     }
 
     // write the shadow-map (if it exists)
@@ -593,12 +632,16 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       // read number of triangle elements
       INDEX ctElements;
       (*pistrm)>>ctElements;
+#ifdef PLATFORM_DREAMCAST
+      bpo.bpo_aiTriangleElements.Read_t(*pistrm, ctElements);
+#else
       // allocate them
       bpo.bpo_aiTriangleElements.New(ctElements);
       // read all element indices
       if (ctElements>0) {
         (*pistrm).Read_t(&bpo.bpo_aiTriangleElements[0], ctElements*sizeof(INDEX));
       }
+#endif
     }
 
     // read the shadow-map (if it exists)

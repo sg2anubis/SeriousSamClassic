@@ -780,6 +780,8 @@ failed before sustained simulation on stock RAM, on an 8,224-byte GLdc
 polygon block. Both finished in 32 MiB. The Metropolis movement replays
 ended in different views, reflected in their draw counts, so the live heap
 and loading peak are the direct comparisons for that map.
+The follow-up with the player stationary lowered the 32 MiB gameplay peak
+by 92 KiB and rendered 417 frames against 418 in the control over one minute.
 
 ### Shared brush texture mappings
 
@@ -805,6 +807,28 @@ Tomb of Ramses reached its first world frames on stock RAM before failing
 on the 134,568-byte single-shotgun animation array. Metropolis still failed
 on the 8,224-byte GLdc block before sustained simulation. Both finished
 the minute in 32 MiB, peaking 1,232 KiB and 532 KiB above the stock ceiling,
+respectively.
+
+### Shared brush triangle indices
+
+Brushes loaded from disc share the index arrays for five common triangle
+and quad layouts. The loader checks the entire sequence, and other layouts
+keep their own array. Editing a shared sequence copies it before writing.
+The renderer reads the original indices directly and the serialized format
+is unchanged. A host test checked all five patterns, arbitrary layouts, and
+copies that are edited after they are shared.
+
+| Level | Additional live heap saved | Additional 32 MiB loading / gameplay peak reduction |
+| --- | ---: | ---: |
+| Hatshepsut | 89,504 B | 96 / 92 KiB |
+| Tomb of Ramses | 127,496 B | 124 / 124 KiB |
+| Metropolis | 103,048 B | 100 / 100 KiB |
+
+The 60-polygon first-level replay passed in both RAM modes. Tomb of Ramses
+now gets past the 134,568-byte array on stock RAM and stops on a 96-byte
+model load allocation. Metropolis avoids its former GLdc allocation failure
+and stops on a 15,360-byte request during model rendering. Their completed
+32 MiB replays peaked 1,108 KiB and 432 KiB above the stock ceiling,
 respectively.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)

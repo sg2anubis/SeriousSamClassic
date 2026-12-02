@@ -305,6 +305,14 @@ trial keeps its established 80-polygon profile and standard precache.
 | --- | --- | --- |
 | 2. Sand Canyon | 60 s completed, -256 KiB / -172 KiB | 60 s completed, -256 KiB / -172 KiB |
 
+## Shared brush triangle indices with the same 60-polygon disc profile
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -1,996 KiB / -1,948 KiB | 60 s completed, -1,996 KiB / -1,948 KiB |
+| 3. Tomb of Ramses | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +700 KiB / +1,108 KiB |
+| 10. Metropolis | Failed 35.8 s into gameplay, -2,012 KiB / -4 KiB | 60 s completed, +356 KiB / +432 KiB |
+
 ## Replay details
 
 ### 1. Hatshepsut (`mips120`)
@@ -1489,6 +1497,60 @@ trial keeps its established 80-polygon profile and standard precache.
 - Logged simulation speed samples during gameplay 88, 100, 97, 100, 100, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8ce76000, live 11394456 B, free 87640 B, models 110 used / 110 total, model data 1982038 B`
 
+### 1. Hatshepsut (`mips60-shared-triangle-indices`)
+
+**16 MiB.** Replay `campaign-01-mips60-shared-triangle-indices-16`. 60 s completed.
+
+- Loading peak `0x8cdfd000` (-1,996 KiB) at vblank 26982. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce09000` (-1,948 KiB) at vblank 27441. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 5, 99, 83, 71, 95, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cbe4000, live 8745432 B, free 40824 B, models 87 used / 87 total, model data 1295678 B`
+
+**32 MiB.** Replay `campaign-01-mips60-shared-triangle-indices-32`. 60 s completed.
+
+- Loading peak `0x8cdfd000` (-1,996 KiB) at vblank 26982. GLdc opaque/punch-through/translucent capacity 240/8/200 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8ce09000` (-1,948 KiB) at vblank 27441. GLdc opaque/punch-through/translucent capacity 264/8/210 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 5, 99, 83, 71, 95, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cbe4000, live 8745432 B, free 40824 B, models 87 used / 87 total, model data 1295678 B`
+
+### 3. Tomb of Ramses (`mips60-shared-triangle-indices`)
+
+**16 MiB.** Replay `campaign-03-mips60-shared-triangle-indices-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 23965. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cec6000, live 11776416 B, free 32688 B, models 73 used / 73 total, model data 1094062 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1152 KB left of 16 MB; video RAM for textures: 3106 KB used, 1852 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 0 KB (96 bytes) by 8c05125e`
+  Allocation caller `CModelData::Read_t(CTStream*)` (:?).
+
+**32 MiB.** Replay `campaign-03-mips60-shared-triangle-indices-32`. 60 s completed.
+
+- Loading peak `0x8d09f000` (+700 KiB) at vblank 24113. GLdc opaque/punch-through/translucent capacity 142/8/160 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d105000` (+1,108 KiB) at vblank 25985. GLdc opaque/punch-through/translucent capacity 218/8/356 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 78, 97, 100, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cec6000, live 11776416 B, free 32688 B, models 73 used / 73 total, model data 1094062 B`
+
+### 10. Metropolis (`mips60-shared-triangle-indices`)
+
+**16 MiB.** Replay `campaign-10-mips60-shared-triangle-indices-16`. Failed 35.8 s into gameplay.
+
+- Loading peak `0x8cdf9000` (-2,012 KiB) at vblank 29784. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 31999. GLdc opaque/punch-through/translucent capacity 144/72/64 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 2, 0, 0%.
+- `SSDC: world model memory: after entity precache, heap break 8cca9000, live 9528080 B, free 65088 B, models 87 used / 87 total, model data 1292792 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3088 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff3000, was 0x8cfef000, diff 16384`
+- `SSDC: OUT OF MEMORY: new of 15 KB (15360 bytes) by 8c058acc`
+  Allocation caller `CProfileForm::StartTimer_internal(long)` (Engine/Base/Profiling.cpp:261).
+
+**32 MiB.** Replay `campaign-10-mips60-shared-triangle-indices-32`. 60 s completed.
+
+- Loading peak `0x8d049000` (+356 KiB) at vblank 32010. GLdc opaque/punch-through/translucent capacity 212/72/160 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8d05c000` (+432 KiB) at vblank 32943. GLdc opaque/punch-through/translucent capacity 220/72/188 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 17, 88, 100, 93, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cca9000, live 9528080 B, free 65088 B, models 87 used / 87 total, model data 1292792 B`
+
 ## Valley of the Kings allocation trace
 
 The diagnostic build adds a 128 KiB event ring. The recorded
@@ -1718,3 +1780,18 @@ extended controller inputs. All timings are emulated vblanks.
   Sampled player position from `(0.00000 18.26673 -143.50000)` at render frame 742 to `(-6.99845 26.61144 -199.30655)` at render frame 7691.
 - 32 MiB `hatshepsut-lean-180s-32`. 180 s completed. Loading / gameplay peaks -208 KiB / -172 KiB.
   Sampled player position from `(0.00000 18.26673 -143.50000)` at render frame 743 to `(-6.99845 26.61144 -199.30655)` at render frame 7678.
+
+## Metropolis stationary comparison
+
+The 32 MiB follow-up leaves the player stationary after
+NETRICSA to keep the view comparable. Both capture a full
+minute after opening cameras and deferred loads.
+
+| Build | Gameplay peak vs stock | Rendered frames |
+| --- | ---: | ---: |
+| control | +800 KiB | 418 |
+| packed | +708 KiB | 417 |
+
+The final status lines reported 481 draw calls and 8,867 vertices
+per frame in both recordings. The 30-second pilot ended during
+the initial cold load and is excluded from this comparison.

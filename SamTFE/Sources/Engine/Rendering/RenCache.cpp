@@ -843,7 +843,7 @@ void CRenderer::AddPolygonToScene( CScreenPolygon *pspo)
   // all done
   sppo.spo_ctVtx = ctVtx;
   sppo.spo_ctElements =  pbpo->bpo_aiTriangleElements.Count();
-  sppo.spo_piElements = sppo.spo_ctElements ? &pbpo->bpo_aiTriangleElements[0] : NULL;
+  sppo.spo_piElements = sppo.spo_ctElements ? pbpo->TriangleElements() : NULL;
   _sfStats.IncrementCounter(CStatForm::SCI_SCENE_TRIANGLES, sppo.spo_ctElements/3);
 }
 

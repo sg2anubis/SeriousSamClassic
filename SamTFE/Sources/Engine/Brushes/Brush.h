@@ -459,6 +459,31 @@ struct CBrushPolygonProperties {
 #endif
 };
 
+#ifdef PLATFORM_DREAMCAST
+class CBrushTriangleElements {
+  // A negative count denotes a read-only triangle pattern with static storage.
+  INDEX bte_ctElements = 0;
+  const INDEX *bte_piElements = nullptr;
+  void Clear();
+  void Copy(const INDEX *elements, INDEX count);
+public:
+  CBrushTriangleElements() = default;
+  CBrushTriangleElements(const CBrushTriangleElements &other) { *this = other; }
+  ~CBrushTriangleElements() { Clear(); }
+  void New(INDEX count);
+  void Read_t(CTStream &stream, INDEX count);
+  void MoveArray(CBrushTriangleElements &other);
+  void operator=(const CBrushTriangleElements &other);
+  void operator=(const CStaticArray<INDEX> &other) { Copy(other.sa_Array, other.Count()); }
+  INDEX Count() const { return bte_ctElements < 0 ? -bte_ctElements : bte_ctElements; }
+  const INDEX *Data() const { return bte_piElements; }
+  const INDEX &operator[](INDEX index) const { return Data()[index]; }
+  INDEX &operator[](INDEX index);
+};
+#else
+typedef CStaticArray<INDEX> CBrushTriangleElements;
+#endif
+
 class ENGINE_API CBrushPolygon {
 public:
 // implementation:
@@ -492,7 +517,7 @@ public:
   CBrushPlane *bpo_pbplPlane;                 // plane of this polygon
   CStaticArray<CBrushPolygonEdge> bpo_abpePolygonEdges;   // edges in this polygon
   CStaticArray<CBrushVertex *> bpo_apbvxTriangleVertices; // triangle vertices
-  CStaticArray<INDEX> bpo_aiTriangleElements; // element indices inside vertex arrays
+  CBrushTriangleElements bpo_aiTriangleElements; // element indices inside vertex arrays
   CBrushPolygonTexture bpo_abptTextures[3];   // texture on this polygon
   COLOR bpo_colColor;                         // color of this polygon
   COLOR bpo_colShadow;                        // color of shadow on this polygon
@@ -506,6 +531,14 @@ public:
   CRelationSrc bpo_rsOtherSideSectors;        // relation to sectors on other side of portal
   CListHead bpo_lhShadingInfos;               // for linking shading infos of entities
   INDEX bpo_iInWorld;   // index of the polygon in entire world
+
+  const INDEX *TriangleElements() const {
+#ifdef PLATFORM_DREAMCAST
+    return bpo_aiTriangleElements.Data();
+#else
+    return bpo_aiTriangleElements.sa_Array;
+#endif
+  }
 
   /* Default constructor. */
   inline CBrushPolygon(void) : bpo_ulFlags(0) {};

@@ -70,6 +70,59 @@ void CBrushPolygonTexture::SetMapping(const CMappingDefinition &mapping)
   ReleaseMapping();
   bpt_psmMapping = shared;
 }
+
+void CBrushTriangleElements::Clear()
+{
+  if (bte_ctElements > 0) delete[] bte_piElements;
+  bte_piElements = nullptr;
+  bte_ctElements = 0;
+}
+
+void CBrushTriangleElements::New(INDEX count)
+{
+  ASSERT(count >= 0 && bte_ctElements == 0);
+  if (count == 0) return;
+  bte_piElements = new INDEX[count];
+  bte_ctElements = count;
+}
+
+void CBrushTriangleElements::Copy(const INDEX *elements, INDEX count)
+{
+  INDEX *copy = count > 0 ? new INDEX[count] : nullptr;
+  if (copy) memcpy(copy, elements, count * sizeof(INDEX));
+  Clear();
+  bte_piElements = copy;
+  bte_ctElements = count;
+}
+
+void CBrushTriangleElements::operator=(const CBrushTriangleElements &other)
+{
+  if (this == &other) return;
+  if (other.bte_ctElements < 0) {
+    Clear();
+    bte_piElements = other.bte_piElements;
+    bte_ctElements = other.bte_ctElements;
+  } else {
+    Copy(other.bte_piElements, other.bte_ctElements);
+  }
+}
+
+void CBrushTriangleElements::MoveArray(CBrushTriangleElements &other)
+{
+  if (this == &other) return;
+  Clear();
+  bte_piElements = other.bte_piElements;
+  bte_ctElements = other.bte_ctElements;
+  other.bte_piElements = nullptr;
+  other.bte_ctElements = 0;
+}
+
+INDEX &CBrushTriangleElements::operator[](INDEX index)
+{
+  ASSERT(index >= 0 && index < Count());
+  if (bte_ctElements < 0) Copy(bte_piElements, Count());
+  return const_cast<INDEX *>(bte_piElements)[index];
+}
 #endif
 
 // set new absolute position for the vertex
@@ -628,7 +681,7 @@ SLONG CBrushPolygon::GetUsedMemory(void)
   // add arrays
   slUsedMemory += bpo_abpePolygonEdges.sa_Count      * sizeof(CBrushPolygonEdge);
   slUsedMemory += bpo_apbvxTriangleVertices.sa_Count * sizeof(CBrushVertex*);
-  slUsedMemory += bpo_aiTriangleElements.sa_Count    * sizeof(INDEX);
+  slUsedMemory += bpo_aiTriangleElements.Count()     * sizeof(INDEX);
   slUsedMemory += bpo_rsOtherSideSectors.Count()     * sizeof(CRelationSrc);
   // done
   return slUsedMemory;
