@@ -697,6 +697,12 @@ heap extension and released it within 26 vblanks. The stock replay failed
 at that extension. The archived results include both RAM modes and the
 earlier NETRICSA and precache trials.
 
+The Alley trace attributed the spike to version 3 texture conversion.
+It requested 196,596 bytes for expanded frames while the 98,298-byte
+packed source was live. The bounded ZIP history trial saved 31,744 bytes
+when initializing the opening message's inflater. Its gameplay peak
+changes varied by profile, and the stock Alley replay still exhausted RAM.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

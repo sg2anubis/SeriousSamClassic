@@ -44,6 +44,15 @@ The stored-message trial also stores the 842-byte entry
 `Data/Messages/Background/AlleyOfSphinxesStart.txt`. The unpacked
 message is unchanged and its archive payload grows by 361 B.
 
+The bounded ZIP history trial keeps the earlier disc content. The bundled
+raw inflater reserves its entire history buffer at open. The trial uses
+the power of two that covers the uncompressed
+entry, from 512 B up to 32 KiB. A host run using the bundled inflater
+verified 858 small archive entries byte-for-byte. It measured 31,744 B
+less initialization allocation for the 842-byte message. The replay
+peaks varied by profile, including a 24 KiB gameplay increase on
+Hatshepsut and a 20 KiB reduction on the deferred Alley replay.
+
 ## 120-polygon profile
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
@@ -181,6 +190,24 @@ message is unchanged and its archive payload grows by 361 B.
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
 | 11. Alley of the Sphinxes | Failed 0.4 s into gameplay, -668 KiB / -4 KiB | 60 s completed, +36 KiB / +80 KiB |
+
+## Combined 120-polygon profile with bounded ZIP history
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -404 KiB / -380 KiB | 60 s completed, -404 KiB / -380 KiB |
+
+## Combined 60-polygon profile with bounded ZIP history
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +36 KiB / +100 KiB |
+
+## Combined 60-polygon profile with bounded ZIP history and deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Failed 10.4 s into gameplay, -296 KiB / -64 KiB | 60 s completed, -296 KiB / +128 KiB |
 
 ## Replay details
 
@@ -1002,6 +1029,57 @@ message is unchanged and its archive payload grows by 361 B.
 - Logged simulation speed samples during gameplay 63, 100, 100, 99, 100, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506328 B, free 96344 B, models 164 used / 164 total, model data 3495141 B`
 
+### 1. Hatshepsut (`mips120-zip-window`)
+
+**16 MiB.** Replay `campaign-01-mips120-zip-window-16`. 60 s completed.
+
+- Loading peak `0x8cf8b000` (-404 KiB) at vblank 29906. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cf91000` (-380 KiB) at vblank 31060. GLdc opaque/punch-through/translucent capacity 248/8/260 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 100, 101, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cdfd000, live 10876392 B, free 115752 B, models 121 used / 121 total, model data 2599256 B`
+
+**32 MiB.** Replay `campaign-01-mips120-zip-window-32`. 60 s completed.
+
+- Loading peak `0x8cf8b000` (-404 KiB) at vblank 29906. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cf91000` (-380 KiB) at vblank 31060. GLdc opaque/punch-through/translucent capacity 248/8/260 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 100, 101, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cdfd000, live 10876392 B, free 115752 B, models 121 used / 121 total, model data 2599256 B`
+
+### 11. Alley of the Sphinxes (`mips60-zip-window`)
+
+**16 MiB.** Replay `campaign-11-mips60-zip-window-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 30894. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506296 B, free 96152 B, models 164 used / 164 total, model data 3495141 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1464 KB left of 16 MB; video RAM for textures: 4149 KB used, 809 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`
+- `Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfef000, diff 20480`
+
+**32 MiB.** Replay `campaign-11-mips60-zip-window-32`. 60 s completed.
+
+- Loading peak `0x8cff9000` (+36 KiB) at vblank 31073. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d009000` (+100 KiB) at vblank 33308. GLdc opaque/punch-through/translucent capacity 324/40/240 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 29, 99, 100, 99, 100, 98%.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506296 B, free 96152 B, models 164 used / 164 total, model data 3495141 B`
+
+### 11. Alley of the Sphinxes (`mips60-zip-window-defer`)
+
+**16 MiB.** Replay `campaign-11-mips60-zip-window-defer-16`. Failed 10.4 s into gameplay.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfe0000` (-64 KiB) at vblank 29599. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094616 B, free 99960 B, models 87 used / 87 total, model data 1123439 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 4752 KB left of 16 MB; video RAM for textures: 3215 KB used, 1743 KB left)`
+- `Out of memory. Requested sbrk_base 0x8d010000, was 0x8cfe0000, diff 196608`
+
+**32 MiB.** Replay `campaign-11-mips60-zip-window-defer-32`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d010000` (+128 KiB) at vblank 29607. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 70, 79, 100, 82, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094616 B, free 99960 B, models 87 used / 87 total, model data 1123439 B`
+
 ## Valley of the Kings allocation trace
 
 The diagnostic build adds a 128 KiB event ring. The recorded
@@ -1097,6 +1175,24 @@ link time so that template allocation callers remain distinguishable.
 Its loaded image is 176,476 bytes larger than the untraced baseline.
 The stock diagnostic stopped during model loading on a 22,544-byte
 allocation in `ModelMipInfo::Read_t` (`campaign-12-trace-distinct-16`).
+
+## Alley of the Sphinxes transient allocation
+
+The 32 MiB diagnostic `campaign-11-mips60-alley-trace-32` used
+the combined 60-polygon profile with deferred precache. Its
+trace ring and unfused compiler build add 175,904 B to the
+loaded image. The same post-dialog movement triggers a 192 KiB
+heap extension as in the normal replay.
+
+| Vblank | Event | Requested bytes |
+| --- | --- | ---: |
+| 29604 | `CTextureData::Read_t` reads packed version 3 frames | 98,298 |
+| 29612 | `Convert` allocates expanded RGBA frames in `Texture.cpp` | 196,596 |
+| 29613 | Packed frames are freed | 98,298 |
+| 29638 | Expanded frames are freed | 196,596 |
+
+Both frame arrays are live at the extension. The requested
+payload of the two arrays totals 294,894 B.
 
 ## Longer Hatshepsut replay
 
