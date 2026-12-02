@@ -591,6 +591,17 @@ among its largest live call sites. Per-phase GLdc capacities, failure
 requests and live allocation rankings for all twenty cases are in
 the [five-level Flycast matrix](benchmarks/flycast-five-level-memory-matrix.md).
 
+### Moon Mountains model-preload follow-up
+
+Adding only `nomodelpreload` to the three-switch profile cut live heap
+by 4.42 MiB immediately after dictionary preload. By the end of entity
+loading, both profiles held 69 models and the difference was 328 bytes.
+The 16 MiB replays both failed on the same 32 KiB file-stream allocation
+at the start of precache. The 32 MiB replays completed the minute, with
+loading peaks of 1,892 KiB above the stock ceiling in both cases and
+gameplay peaks of 1,892 KiB with the three switches and 1,932 KiB with
+`nomodelpreload` added. See the [Moon Mountains A/B report](benchmarks/flycast-moon-mountains-nomodelpreload.md).
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
