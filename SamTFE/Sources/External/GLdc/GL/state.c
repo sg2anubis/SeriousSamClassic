@@ -1053,7 +1053,11 @@ void _glApplyScissor(bool force) {
     }
 
     typedef union {
+#ifdef GLDC_SEGMENTED_LISTS
+        ListVertex vertex;   /* list record: 64-byte Vertex or 32-byte CompactVertex */
+#else
         Vertex vertex;
+#endif
         PVRTileClipCommand clip;
     } ScissorCommand;
 

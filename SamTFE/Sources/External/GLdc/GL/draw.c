@@ -91,8 +91,18 @@ GL_FORCE_INLINE IndexParseFunc _calcParseIndexFunc(GLenum type) {
     x = __x; y = __y; z = __z; \
 }
 
+#ifdef GLDC_COMPACT_VERTICES
+/* Serious Sam Dreamcast port: each draw is generated in this scratch buffer
+ * as 64-byte Vertex records (header in slot 0 when needed), then packed into
+ * the list as 32-byte CompactVertex records by packSubmission(). */
+static AlignedVector DRAW_SCRATCH;
+static GLboolean DRAW_SCRATCH_READY = GL_FALSE;
+#endif
+
 GL_FORCE_INLINE PolyHeader *_glSubmissionTargetHeader(SubmissionTarget* target) {
-#ifdef GLDC_SEGMENTED_LISTS
+#if defined(GLDC_COMPACT_VERTICES)
+    return (PolyHeader*) aligned_vector_at(&DRAW_SCRATCH, target->header_offset);
+#elif defined(GLDC_SEGMENTED_LISTS)
     gl_assert(target->header_offset < target->block->size);
     return (PolyHeader*)&target->block->vertices[target->header_offset];
 #else
@@ -102,7 +112,9 @@ GL_FORCE_INLINE PolyHeader *_glSubmissionTargetHeader(SubmissionTarget* target) 
 }
 
 GL_INLINE_DEBUG Vertex* _glSubmissionTargetStart(SubmissionTarget* target) {
-#ifdef GLDC_SEGMENTED_LISTS
+#if defined(GLDC_COMPACT_VERTICES)
+    return (Vertex*) aligned_vector_at(&DRAW_SCRATCH, target->start_offset);
+#elif defined(GLDC_SEGMENTED_LISTS)
     gl_assert(target->start_offset < target->block->size);
     return &target->block->vertices[target->start_offset];
 #else
@@ -711,7 +723,11 @@ GL_FORCE_INLINE void apply_poly_header(PolyHeader* header, GLboolean multiTextur
     memset(&ctx, 0, sizeof(PolyContext));
 
     ctx.list_type = activePolyList->list_type;
+#ifdef GLDC_COMPACT_VERTICES
+    ctx.fmt.color = GPU_CLRFMT_ARGBPACKED;   /* 32-byte packed-colour vertices */
+#else
     ctx.fmt.color = GPU_CLRFMT_4FLOATS;
+#endif
     ctx.fmt.uv = GPU_UVFMT_32BIT;
     ctx.gen.color_clamp = GPU_CLRCLAMP_ENABLE;
 
@@ -939,7 +955,9 @@ GL_FORCE_INLINE Vertex* emit_clipped_triangle(Vertex* dst, const Vertex* a, cons
 
 GL_FORCE_INLINE void trim_submission(SubmissionTarget* target) {
     const uint32_t size = target->start_offset + target->count;
-#ifdef GLDC_SEGMENTED_LISTS
+#if defined(GLDC_COMPACT_VERTICES)
+    aligned_vector_resize(&DRAW_SCRATCH, size);
+#elif defined(GLDC_SEGMENTED_LISTS)
     target->block->size = size;
 #else
     aligned_vector_resize(&target->output->vector, size);
@@ -1047,6 +1065,55 @@ GL_FORCE_INLINE GLuint calcScissorCapacity(GLenum mode, GLuint count, GLuint fin
     }
 }
 
+#ifdef GLDC_COMPACT_VERTICES
+GL_FORCE_INLINE uint32_t packColour(const float* argb) {
+    /* argb[] is A, R, G, B in 0..1 (A8IDX..B8IDX); clamp like the PowerVR's
+       colour clamp would */
+    uint32_t c = 0;
+    for(int i = 0; i < 4; ++i) {
+        float f = argb[i];
+        f = (f < 0.0f) ? 0.0f : (f > 1.0f) ? 1.0f : f;
+        c = (c << 8) | (uint32_t)(f * 255.0f + 0.5f);
+    }
+    return c;
+}
+
+/* Copy the draw from DRAW_SCRATCH into its list as 32-byte records. */
+static void packSubmission(SubmissionTarget* target, GLboolean header_required) {
+    const uint32_t records = target->count + (header_required ? 1 : 0);
+    if(!records) return;
+
+    PolyListBlock* block = polylist_append(target->output, records);
+    CompactVertex* dst = &block->vertices[block->size - records];
+
+    if(header_required) {
+        /* The PowerVR header is the first 32 bytes of PolyHeader. The rest
+           (meta) is only read at submission for the texture stride, so the
+           stride rides in d3/d4, which a packed-colour header leaves unused
+           (always 0xffffffff here); SceneListSubmitBlocks restores them. */
+        const PolyHeader* hs = _glSubmissionTargetHeader(target);
+        uint32_t words[8];   /* cmd, mode1-3, d1-d4 */
+        memcpy(words, hs, sizeof(words));
+        words[6] = hs->meta.texture_stride;
+        words[7] = hs->meta.texture_is_strided;
+        memcpy(dst, words, sizeof(words));
+        ++dst;
+    }
+
+    const Vertex* src = _glSubmissionTargetStart(target);
+    for(uint32_t i = 0; i < target->count; ++i, ++src, ++dst) {
+        dst->flags = src->flags;
+        dst->xyz[0] = src->xyz[0];
+        dst->xyz[1] = src->xyz[1];
+        dst->xyz[2] = src->xyz[2];
+        dst->uv[0] = src->uv[0];
+        dst->uv[1] = src->uv[1];
+        dst->argb = packColour(src->argb);
+        dst->w = src->w;
+    }
+}
+#endif
+
 GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GLenum type, const GLvoid* indices) {
     SubmissionTarget* const target = &SUBMISSION_TARGET;
     TRACE();
@@ -1097,7 +1164,16 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
     GLuint final_count = target->count;
     GLuint capacity_count = calcScissorCapacity(mode, count, final_count);
     const GLuint reserved = capacity_count + header_required;
-#ifdef GLDC_SEGMENTED_LISTS
+#if defined(GLDC_COMPACT_VERTICES)
+    if(!DRAW_SCRATCH_READY) {
+        aligned_vector_init(&DRAW_SCRATCH, sizeof(Vertex));
+        DRAW_SCRATCH_READY = GL_TRUE;
+    }
+    aligned_vector_resize(&DRAW_SCRATCH, 0);
+    aligned_vector_extend(&DRAW_SCRATCH, reserved);
+    target->block = NULL;
+    target->header_offset = 0;
+#elif defined(GLDC_SEGMENTED_LISTS)
     target->block = polylist_append(target->output, reserved);
     target->header_offset = target->block->size - reserved;
 #else
@@ -1125,10 +1201,19 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
     apply_exact_scissor_clip(target, mode, final_count);
 
     if(!target->count) {
+#ifdef GLDC_COMPACT_VERTICES
+        /* the header was applied (state marked clean), so it must still
+           reach the list even when every triangle was clipped away */
+        packSubmission(target, header_required);
+#endif
         return;
     }
 
     apply_texture_uv_transform(target);
+
+#ifdef GLDC_COMPACT_VERTICES
+    packSubmission(target, header_required);
+#endif
 
     // /*
     //    Now, if multitexturing is enabled, we want to send exactly the same vertices again, except:

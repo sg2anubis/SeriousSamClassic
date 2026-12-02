@@ -321,6 +321,32 @@ PowerVR facts (2DCHWOperation00.ppt) for later rendering work
 - Next GLdc changes to consider: trivial-accept in apply_exact_scissor_clip,
   a cheaper SceneListSubmit, pvr_get_stats in the log.
 
+## GLdc compact vertex lists (2026-12-02, untested on the console)
+- Codex measured GLdc's frame lists at ~700 KB (opaque) + ~790 KB
+  (translucent) with the player moving in Hatshepsut: every vertex is a
+  64-byte Vertex (float colours, normal, ST, offset colour - unused here).
+- DC_GLDC_COMPACT_VERTICES (default ON, needs DC_GLDC_SEGMENTED_LISTS):
+  each draw is still generated/lit/clipped as 64-byte Vertex in a reused
+  scratch buffer (draw.c DRAW_SCRATCH), then packSubmission() packs it into
+  the list as 32-byte CompactVertex records = the PowerVR packed-colour
+  textured vertex (flags, xyz, uv, ARGB8888, offset word holding w until
+  submit; specular is never on so the PowerVR ignores it). Headers are 32
+  bytes; the texture-stride meta rides in header words d3/d4 (always
+  0xffffffff for packed-colour headers) and is restored before sending.
+  platforms/sh4.c submit works on ListVertex (Vertex or CompactVertex),
+  pushes 1 store-queue block per vertex instead of 2, and interpolates
+  packed colours when clipping at the near plane.
+- Checked on the PC: GLdc (stub backend) + the real sh4.c submit loop with
+  the store queue redirected to a buffer; quads, triangles, strips, fans,
+  indexed draws, untextured, translucent list, scissor (tile clip + sw clip),
+  many vertices behind the near plane. Old vs new PowerVR streams: same
+  2392 vertices and 6 headers, identical positions/UVs/colours; only the
+  colour-format bits differ, and the stream is half the size.
+- Expect about half of the lists' RAM back (~750 KB in that replay) and less
+  CPU time in swap/PowerVR. The scratch buffer keeps the largest single draw
+  (64 B per vertex) between frames.
+- Off switch: -DDC_GLDC_COMPACT_VERTICES=OFF.
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.

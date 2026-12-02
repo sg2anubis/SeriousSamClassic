@@ -107,7 +107,7 @@ GL_FORCE_INLINE float _glFastInvert(float x) {
     return (1.0f / __builtin_sqrtf(x * x));
 }
 
-GL_FORCE_INLINE void _glPerspectiveDivideVertex(Vertex* vertex, int count) {
+GL_FORCE_INLINE void _glPerspectiveDivideVertex(ListVertex* vertex, int count) {
     TRACE();
 
     for(int v = 0; v < count; ++v) {
@@ -134,7 +134,7 @@ GL_FORCE_INLINE void _glPerspectiveDivideVertex(Vertex* vertex, int count) {
 static uintptr_t sq_dest_addr = 0;
 static size_t CURRENT_TEXTURE_STRIDE = 0;
 
-static inline void _glPushHeader(Vertex* v, size_t count)  {
+static inline void _glPushHeader(ListVertex* v, size_t count)  {
     TRACE();
 
 #if CLIP_DEBUG
@@ -145,16 +145,17 @@ static inline void _glPushHeader(Vertex* v, size_t count)  {
 }
 
 
-static inline void _glPushVertex(Vertex* v, size_t count)  {
+static inline void _glPushVertex(ListVertex* v, size_t count)  {
     TRACE();
 
 #if CLIP_DEBUG
     fprintf(stderr, "{%f, %f, %f, %f}, // %x (%x)\n", v->xyz[0], v->xyz[1], v->xyz[2], v->w, v->flags, v);
 #endif
-    sq_fast_cpy((void *)sq_dest_addr, v, count * 2);
+    /* 64-byte Vertex = two 32-byte store-queue blocks, CompactVertex = one */
+    sq_fast_cpy((void *)sq_dest_addr, v, count * (sizeof(ListVertex) / 32));
 }
 
-static inline void _glClipEdge(const Vertex* const v1, const Vertex* const v2, Vertex* vout) {
+static inline void _glClipEdge(const ListVertex* const v1, const ListVertex* const v2, ListVertex* vout) {
     const float d0 = v1->w + v1->xyz[2];
     const float d1 = v2->w + v2->xyz[2];
     const float t = (fabsf(d0) * (1.0f / sqrtf((d1 - d0) * (d1 - d0))));
@@ -170,10 +171,21 @@ static inline void _glClipEdge(const Vertex* const v1, const Vertex* const v2, V
 
     vout->w = invt * v1->w + t * v2->w;
 
+#ifdef GLDC_COMPACT_VERTICES
+    /* packed A8R8G8B8: interpolate each byte */
+    uint32_t c = 0;
+    for(int shift = 24; shift >= 0; shift -= 8) {
+        const float a = (float)((v1->argb >> shift) & 0xff);
+        const float b = (float)((v2->argb >> shift) & 0xff);
+        c |= ((uint32_t)(invt * a + t * b + 0.5f) & 0xff) << shift;
+    }
+    vout->argb = c;
+#else
     vout->argb[0] = invt * v1->argb[0] + t * v2->argb[0];
     vout->argb[1] = invt * v1->argb[1] + t * v2->argb[1];
     vout->argb[2] = invt * v1->argb[2] + t * v2->argb[2];
     vout->argb[3] = invt * v1->argb[3] + t * v2->argb[3];
+#endif
 }
 
 #define SPAN_SORT_CFG 0x005F8030
@@ -191,13 +203,13 @@ enum Visible {
     ALL_VISIBLE = 7
 };
 
-static inline bool is_header(Vertex* v) {
+static inline bool is_header(ListVertex* v) {
     return !(v->flags == GPU_CMD_VERTEX || v->flags == GPU_CMD_VERTEX_EOL);
 }
 
 #ifdef GLDC_SEGMENTED_LISTS
-static inline Vertex* next_list_vertex(PolyListBlock** block, Vertex* vertex) {
-    Vertex* next_vertex = vertex + 1;
+static inline ListVertex* next_list_vertex(PolyListBlock** block, ListVertex* vertex) {
+    ListVertex* next_vertex = vertex + 1;
     if(likely(next_vertex < (*block)->vertices + (*block)->size)) {
         return next_vertex;
     }
@@ -210,7 +222,7 @@ static inline Vertex* next_list_vertex(PolyListBlock** block, Vertex* vertex) {
 
 void SceneListSubmitBlocks(PolyListBlock* block, int n) {
 #else
-void SceneListSubmit(Vertex* vertices, int n) {
+void SceneListSubmit(ListVertex* vertices, int n) {
 #endif
     TRACE();
 
@@ -221,7 +233,7 @@ void SceneListSubmit(Vertex* vertices, int n) {
 
 #ifdef GLDC_SEGMENTED_LISTS
     while(!block->size) block = block->next;
-    Vertex* vertices = block->vertices;
+    ListVertex* vertices = block->vertices;
 #endif
 
     PVR_SET(SPAN_SORT_CFG, 0x0);
@@ -233,7 +245,7 @@ void SceneListSubmit(Vertex* vertices, int n) {
 #if CLIP_DEBUG
     fprintf(stderr, "----\n");
 
-    Vertex* vertex = vertices;
+    ListVertex* vertex = vertices;
 #ifdef GLDC_SEGMENTED_LISTS
     PolyListBlock* debug_block = block;
 #endif
@@ -255,8 +267,8 @@ void SceneListSubmit(Vertex* vertices, int n) {
        case 2. To workaround this we may queue a vertex temporarily here, in the normal
        case it will be submitted by the next iteration with the same flags it had, but
        in the invisible case it will be overridden to submit with EOL */
-    static Vertex __attribute__((aligned(32))) qv;
-    Vertex* queued_vertex = NULL;
+    static ListVertex __attribute__((aligned(32))) qv;
+    ListVertex* queued_vertex = NULL;
 
 #define QUEUE_VERTEX(v) \
     do { queued_vertex = &qv; *queued_vertex = *(v); } while(0)
@@ -267,7 +279,7 @@ void SceneListSubmit(Vertex* vertices, int n) {
     int visible_mask = 0;
     sq_dest_addr = (uintptr_t)SQ_MASK_DEST(PVR_TA_INPUT);
 
-    Vertex* v0 = vertices;
+    ListVertex* v0 = vertices;
 #ifdef GLDC_SEGMENTED_LISTS
     for(int i = 0; i < n - 1; ++i, v0 = next_list_vertex(&block, v0)) {
 #else
@@ -282,6 +294,20 @@ void SceneListSubmit(Vertex* vertices, int n) {
 
         if(is_header(v0)) {
             SUBMIT_QUEUED_VERTEX(GPU_CMD_VERTEX_EOL);
+#ifdef GLDC_COMPACT_VERTICES
+            /* 32-byte header record: the texture stride rides in d3/d4
+               (words 6/7, see packSubmission in draw.c); send the header
+               with them restored to their normal 0xffffffff */
+            uint32_t __attribute__((aligned(32))) words[8];
+            memcpy(words, v0, sizeof(words));
+            const uint32_t stride = words[6];
+            if(words[7] && stride != CURRENT_TEXTURE_STRIDE) {
+                _glPVRSetTextureStride(stride);
+                CURRENT_TEXTURE_STRIDE = stride;
+            }
+            words[6] = words[7] = 0xffffffff;
+            _glPushHeader((ListVertex*) words, 1);
+#else
             PolyHeader* header = (PolyHeader*) v0;
             if(header->meta.texture_is_strided && header->meta.texture_stride != CURRENT_TEXTURE_STRIDE) {
                 _glPVRSetTextureStride(header->meta.texture_stride);
@@ -289,18 +315,19 @@ void SceneListSubmit(Vertex* vertices, int n) {
             }
 
             _glPushHeader(v0, 1);
+#endif
             visible_mask = 0;
             continue;
         }
 
 #ifdef GLDC_SEGMENTED_LISTS
         PolyListBlock* following = block;
-        Vertex* v1 = next_list_vertex(&following, v0);
+        ListVertex* v1 = next_list_vertex(&following, v0);
         PolyListBlock* second = following;
-        Vertex* v2 = (i < n - 2) ? next_list_vertex(&second, v1) : NULL;
+        ListVertex* v2 = (i < n - 2) ? next_list_vertex(&second, v1) : NULL;
 #else
-        Vertex* v1 = v0 + 1;
-        Vertex* v2 = (i < n - 2) ? v0 + 2 : NULL;
+        ListVertex* v1 = v0 + 1;
+        ListVertex* v2 = (i < n - 2) ? v0 + 2 : NULL;
 #endif
 
         assert(!is_header(v1));
@@ -365,8 +392,8 @@ void SceneListSubmit(Vertex* vertices, int n) {
         fprintf(stderr, "0x%x 0x%x 0x%x -> %d\n", v0, v1, v2, visible_mask);
 #endif
 
-        Vertex __attribute__((aligned(32))) scratch[4];
-        Vertex* a = &scratch[0], *b = &scratch[1], *c = &scratch[2], *d = &scratch[3];
+        ListVertex __attribute__((aligned(32))) scratch[4];
+        ListVertex* a = &scratch[0], *b = &scratch[1], *c = &scratch[2], *d = &scratch[3];
 
         switch(visible_mask) {
             case ALL_VISIBLE:
@@ -392,7 +419,7 @@ void SceneListSubmit(Vertex* vertices, int n) {
                 QUEUE_VERTEX(b);
             break;
             case SECOND_VISIBLE:
-                memcpy_vertex(c, v1);
+                *c = *v1;
 
                 _glClipEdge(v0, v1, a);
                 a->flags = GPU_CMD_VERTEX;
@@ -408,7 +435,7 @@ void SceneListSubmit(Vertex* vertices, int n) {
                 QUEUE_VERTEX(b);
             break;
             case THIRD_VISIBLE:
-                memcpy_vertex(c, v2);
+                *c = *v2;
 
                 _glClipEdge(v1, v2, a);
                 a->flags = GPU_CMD_VERTEX;
@@ -422,7 +449,7 @@ void SceneListSubmit(Vertex* vertices, int n) {
                 QUEUE_VERTEX(c);
             break;
             case FIRST_AND_SECOND_VISIBLE:
-                memcpy_vertex(c, v1);
+                *c = *v1;
 
                 _glClipEdge(v2, v0, b);
                 b->flags = GPU_CMD_VERTEX;
@@ -442,8 +469,8 @@ void SceneListSubmit(Vertex* vertices, int n) {
                 QUEUE_VERTEX(a);
             break;
             case SECOND_AND_THIRD_VISIBLE:
-                memcpy_vertex(c, v1);
-                memcpy_vertex(d, v2);
+                *c = *v1;
+                *d = *v2;
 
                 _glClipEdge(v0, v1, a);
                 a->flags = GPU_CMD_VERTEX;
@@ -459,7 +486,7 @@ void SceneListSubmit(Vertex* vertices, int n) {
                 QUEUE_VERTEX(d);
             break;
             case FIRST_AND_THIRD_VISIBLE:
-                memcpy_vertex(c, v2);
+                *c = *v2;
                 c->flags = GPU_CMD_VERTEX;
 
                 _glClipEdge(v0, v1, a);

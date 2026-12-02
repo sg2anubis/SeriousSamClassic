@@ -198,6 +198,10 @@ set(DC_PLATFORM_SRCS
 # ---------------------------------------------------------------------------
 option(DC_OWN_GLDC "Build External/GLdc instead of linking kos-ports' libGL" ON)
 option(DC_GLDC_SEGMENTED_LISTS "Grow GLdc polygon lists in reusable blocks" ON)
+# 32-byte packed-colour list records instead of 64-byte float-colour ones:
+# halves the frame's vertex lists (~1.5 MB in a busy Hatshepsut view) and
+# the data copied to the PowerVR. Needs DC_GLDC_SEGMENTED_LISTS.
+option(DC_GLDC_COMPACT_VERTICES "Store GLdc polygon lists as 32-byte packed-colour vertices" ON)
 if(DC_OWN_GLDC)
   set(GLDC_DIR ${SRC}/External/GLdc)
   set(GLDC_VERSION "1.1-726-gd32a-ssdc")
@@ -227,6 +231,9 @@ if(DC_OWN_GLDC)
   if(DC_GLDC_SEGMENTED_LISTS)
     target_sources(GLdc PRIVATE ${GLDC_DIR}/GL/polygon_list.c)
     target_compile_definitions(GLdc PRIVATE GLDC_SEGMENTED_LISTS)
+    if(DC_GLDC_COMPACT_VERTICES)
+      target_compile_definitions(GLdc PRIVATE GLDC_COMPACT_VERTICES)
+    endif()
   endif()
   # same as GLdc's own release build: -ffast-math, and -O2 (not the -Os the
   # engine gets) - this is per-vertex code

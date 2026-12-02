@@ -27,3 +27,28 @@ typedef struct {
     half_float_t st[2];
     float offset_rgb[3];
 } __attribute__ ((aligned (32))) Vertex;
+
+/* Serious Sam Dreamcast port (GLDC_COMPACT_VERTICES): the frame's polygon
+ * lists hold 32-byte records instead of 64-byte Vertex. A draw is still
+ * generated, lit and clipped as Vertex in a scratch buffer, then packed into
+ * this form, which is the PowerVR's packed-colour textured vertex (flags,
+ * x, y, z, u, v, base colour, offset colour). The offset-colour word holds
+ * w until submission - the PowerVR ignores it while specular is off, which
+ * GLdc never turns on. Headers and tile-clip commands are 32 bytes too.
+ * Halves the RAM of the lists and the data copied to the PowerVR. */
+typedef struct {
+    uint32_t flags;
+    float xyz[3];
+    float uv[2];
+    uint32_t argb;   /* packed A8R8G8B8 */
+    float w;
+} __attribute__ ((aligned (32))) CompactVertex;
+
+#ifdef GLDC_COMPACT_VERTICES
+#ifndef GLDC_SEGMENTED_LISTS
+#error "GLDC_COMPACT_VERTICES needs GLDC_SEGMENTED_LISTS"
+#endif
+typedef CompactVertex ListVertex;
+#else
+typedef Vertex ListVertex;
+#endif

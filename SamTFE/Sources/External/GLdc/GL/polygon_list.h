@@ -8,7 +8,7 @@ typedef struct PolyListBlock {
     struct PolyListBlock* next;
     uint32_t size;
     uint32_t capacity;
-    Vertex vertices[] __attribute__((aligned(32)));
+    ListVertex vertices[] __attribute__((aligned(32)));
 } PolyListBlock;
 
 typedef struct {
