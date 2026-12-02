@@ -745,6 +745,17 @@ script from the checkout and the prepared archives from the data directory.
 The packaged startup setting reproduced the loading and gameplay peaks in
 both RAM modes. The Flycast harness selected the map and sent controller input.
 
+With this disc profile, the 32 MiB gameplay peak fell another 88 KiB in
+Metropolis and 172 KiB in Tomb of Ramses relative to the deferred
+80-polygon profile. Metropolis still exceeded the stock ceiling by 1,064 KiB
+on the completed 32 MiB replay. Its stock run stopped 35.6 seconds into
+the provisional gameplay window while simulation was still stalled on
+cold assets. Tomb of Ramses still stopped after adding the player on
+stock RAM. Its completed 32 MiB replay peaked 1,844 KiB over the stock
+ceiling. The paired allocation traces put resident brush polygons first
+on both maps and show another 2.2 MiB of shadow layer records and masks
+in Tomb of Ramses.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

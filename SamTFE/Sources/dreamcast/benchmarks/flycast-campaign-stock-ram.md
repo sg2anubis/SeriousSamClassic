@@ -265,6 +265,8 @@ sends controller input.
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
+| 3. Tomb of Ramses | World loaded, failure before gameplay, -8 KiB / — | 60 s completed, +1,476 KiB / +1,844 KiB |
+| 10. Metropolis | Failed 35.6 s into gameplay, -1,644 KiB / -24 KiB | 60 s completed, +728 KiB / +1,064 KiB |
 | 11. Alley of the Sphinxes | 60 s completed, -296 KiB / -136 KiB | 60 s completed, -296 KiB / -136 KiB |
 
 ## Replay details
@@ -1247,6 +1249,42 @@ sends controller input.
 - Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
 
+### 3. Tomb of Ramses (`mips60-projectile-v4-startup`)
+
+**16 MiB.** Replay `campaign-03-mips60-projectile-v4-startup-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfee000` (-8 KiB) at vblank 21456. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 16 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cf87000, live 12576224 B, free 29968 B, models 73 used / 73 total, model data 1094062 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 380 KB left of 16 MB; video RAM for textures: 3106 KB used, 1852 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfee000, diff 24576`
+
+**32 MiB.** Replay `campaign-03-mips60-projectile-v4-startup-32`. 60 s completed.
+
+- Loading peak `0x8d161000` (+1,476 KiB) at vblank 24116. GLdc opaque/punch-through/translucent capacity 142/8/160 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d1bd000` (+1,844 KiB) at vblank 24670. GLdc opaque/punch-through/translucent capacity 206/8/328 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 77, 98, 100, 100, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cf87000, live 12576224 B, free 29968 B, models 73 used / 73 total, model data 1094062 B`
+
+### 10. Metropolis (`mips60-projectile-v4-startup`)
+
+**16 MiB.** Replay `campaign-10-mips60-projectile-v4-startup-16`. Failed 35.6 s into gameplay.
+
+- Loading peak `0x8ce55000` (-1,644 KiB) at vblank 29785. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfea000` (-24 KiB) at vblank 31986. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 2, 0, 0%.
+- `SSDC: world model memory: after entity precache, heap break 8cd05000, live 9912256 B, free 64304 B, models 87 used / 87 total, model data 1292792 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 2720 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfea000, diff 28672`
+- `SSDC: OUT OF MEMORY: new of 25 KB (26048 bytes) by 8c083bb0`
+  Allocation caller `CAnyProjection3D::operator->()` (Engine/Math/Projection.h:726).
+
+**32 MiB.** Replay `campaign-10-mips60-projectile-v4-startup-32`. 60 s completed.
+
+- Loading peak `0x8d0a6000` (+728 KiB) at vblank 32010. GLdc opaque/punch-through/translucent capacity 212/72/160 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8d0fa000` (+1,064 KiB) at vblank 33978. GLdc opaque/punch-through/translucent capacity 220/72/188 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 17, 74, 0, 81, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cd05000, live 9912256 B, free 64304 B, models 87 used / 87 total, model data 1292792 B`
+
 ### 11. Alley of the Sphinxes (`mips60-projectile-v4-startup`)
 
 **16 MiB.** Replay `campaign-11-mips60-projectile-v4-startup-16`. 60 s completed.
@@ -1358,6 +1396,99 @@ link time so that template allocation callers remain distinguishable.
 Its loaded image is 176,476 bytes larger than the untraced baseline.
 The stock diagnostic stopped during model loading on a 22,544-byte
 allocation in `ModelMipInfo::Read_t` (`campaign-12-trace-distinct-16`).
+
+The next two traces use the combined 60-polygon profile with
+deferred precache and the original projectile texture.
+
+## Tomb of Ramses allocation trace
+
+The diagnostic build adds a 128 KiB event ring. The recorded
+loading and gameplay peaks are from the diagnostic run, and the
+values below count requested payload bytes. Repeated requests
+at a shared program address are grouped together.
+
+Replay `campaign-03-mips60-residency-trace-32`. Lost records / unmatched frees / duplicate live addresses 0/0/0.
+
+### Loading trace peak +1,652 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 2,170,080 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 1,485,736 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 822,920 B |
+| `CLight::CLight()` | 662,760 B |
+| `CBrushVertex::CBrushVertex()` | 440,340 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `AV_MEMCPY4` | 196,608 B |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
+| `named_array_init` | 104,448 B |
+| `InitStreams()` | 92,164 B |
+
+### Gameplay trace peak +2,080 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 2,170,080 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 1,485,736 B |
+| `CBrushShadowMap::ReadLayers_t(CTStream*)` | 822,920 B |
+| `CLight::CLight()` | 662,760 B |
+| `allocate_block` | 472,256 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `AV_MEMCPY4` | 196,608 B |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
+| `named_array_init` | 104,448 B |
+| `InitStreams()` | 92,164 B |
+
+## Metropolis allocation trace
+
+The diagnostic build adds a 128 KiB event ring. The recorded
+loading and gameplay peaks are from the diagnostic run, and the
+values below count requested payload bytes. Repeated requests
+at a shared program address are grouped together.
+
+Replay `campaign-10-mips60-residency-trace-32`. Lost records / unmatched frees / duplicate live addresses 0/0/0.
+
+### Loading trace peak +876 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 1,868,420 B |
+| `CModelData::Read_t(CTStream*)` | 688,416 B |
+| `ModelTextureVertex::ModelTextureVertex()` | 666,764 B |
+| `CStaticArray<ModelPolygon>::New(long)` | 606,892 B |
+| `CStaticArray<long>::New(long)` | 482,308 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `CModelData::Read_t(CTStream*)` | 198,144 B |
+| `AV_MEMCPY4` | 196,608 B |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
+| `AV_MEMCPY4` | 131,072 B |
+
+### Gameplay trace peak +1,236 KiB
+
+| Allocation site | Total live at peak |
+| --- | ---: |
+| `CStaticArray<CBrushPolygon>::New(long)` | 1,868,420 B |
+| `CModelData::Read_t(CTStream*)` | 688,416 B |
+| `ModelTextureVertex::ModelTextureVertex()` | 666,876 B |
+| `CStaticArray<ModelPolygon>::New(long)` | 606,924 B |
+| `CStaticArray<long>::New(long)` | 483,352 B |
+
+| Allocation site | Individual allocation |
+| --- | ---: |
+| `CModelData::Read_t(CTStream*)` | 198,144 B |
+| `AV_MEMCPY4` | 196,608 B |
+| `CTextureData::Read_t(CTStream*)` | 196,596 B |
+| `CModelData::Read_t(CTStream*)` | 139,104 B |
+| `CModelData::Read_t(CTStream*)` | 134,568 B |
 
 ## Alley of the Sphinxes transient allocation
 
