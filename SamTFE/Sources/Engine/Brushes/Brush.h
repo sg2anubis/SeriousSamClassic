@@ -296,8 +296,8 @@ public:
 #define BPT_BLEND_BLEND   2
 #define BPT_BLEND_ADD     3
 
-class ENGINE_API CBrushPolygonTexture {
 #ifdef PLATFORM_DREAMCAST
+class ENGINE_API CBrushMapping {
   struct SharedMapping {
     CMappingDefinition definition;
     SharedMapping *next;
@@ -309,16 +309,31 @@ class ENGINE_API CBrushPolygonTexture {
   static SharedMapping **FindMapping(const CMappingDefinition &mapping);
   SharedMapping *bpt_psmMapping = nullptr;
   void ReleaseMapping();
+public:
+  CBrushMapping() = default;
+  CBrushMapping(const CBrushMapping &source) { SetMapping(source.GetMapping()); }
+  CBrushMapping &operator=(const CBrushMapping &source) {
+    SetMapping(source.GetMapping());
+    return *this;
+  }
+  ~CBrushMapping() { ReleaseMapping(); }
+  const CMappingDefinition &GetMapping() const {
+    return bpt_psmMapping ? bpt_psmMapping->definition : bpt_mdIdentity;
+  }
+  void SetMapping(const CMappingDefinition &mapping);
+};
+#endif
+
+class ENGINE_API CBrushPolygonTexture {
+#ifdef PLATFORM_DREAMCAST
+  CBrushMapping bpt_mapping;
 #endif
 public:
   CTextureObject bpt_toTexture;     // texture object
 #ifdef PLATFORM_DREAMCAST
   CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
-  ~CBrushPolygonTexture() { ReleaseMapping(); }
-  const CMappingDefinition &GetMapping() const {
-    return bpt_psmMapping ? bpt_psmMapping->definition : bpt_mdIdentity;
-  }
-  void SetMapping(const CMappingDefinition &mapping);
+  const CMappingDefinition &GetMapping() const { return bpt_mapping.GetMapping(); }
+  void SetMapping(const CMappingDefinition &mapping) { bpt_mapping.SetMapping(mapping); }
 #else
   CMappingDefinition bpt_mdMapping; // mapping of texture on polygon
   const CMappingDefinition &GetMapping() const { return bpt_mdMapping; }
@@ -522,7 +537,15 @@ public:
   COLOR bpo_colColor;                         // color of this polygon
   COLOR bpo_colShadow;                        // color of shadow on this polygon
   CBrushShadowMap bpo_smShadowMap;            // shadow map of this polygon
+#ifdef PLATFORM_DREAMCAST
+  CBrushMapping bpo_shadowMapping;
+  const CMappingDefinition &GetShadowMapping() const { return bpo_shadowMapping.GetMapping(); }
+  void SetShadowMapping(const CMappingDefinition &mapping) { bpo_shadowMapping.SetMapping(mapping); }
+#else
   CMappingDefinition bpo_mdShadow;            // mapping of shadow on polygon
+  const CMappingDefinition &GetShadowMapping() const { return bpo_mdShadow; }
+  void SetShadowMapping(const CMappingDefinition &mapping) { bpo_mdShadow = mapping; }
+#endif
   CBrushPolygonProperties bpo_bppProperties;  // additional properties
   class CScreenPolygon *bpo_pspoScreenPolygon;  // used in rendering
 

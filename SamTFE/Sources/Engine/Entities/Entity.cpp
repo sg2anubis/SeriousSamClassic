@@ -1442,7 +1442,7 @@ void CEntity::FindShadingInfo(void)
     _vNearPoint = (_vNearPoint-vPolygonTranslation)*!mPolygonRotation;
 
     MEX2D vmexShadow;
-    _pbpoNear->bpo_mdShadow.GetTextureCoordinates(
+    _pbpoNear->GetShadowMapping().GetTextureCoordinates(
       _pbpoNear->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
       _vNearPoint, vmexShadow);
     CBrushShadowMap &bsm = _pbpoNear->bpo_smShadowMap;

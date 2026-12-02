@@ -31,10 +31,10 @@ template class CStaticArray<CBrushPolygon>;
 template class CStaticArray<long>;
 
 #ifdef PLATFORM_DREAMCAST
-const CMappingDefinition CBrushPolygonTexture::bpt_mdIdentity;
-CBrushPolygonTexture::SharedMapping *CBrushPolygonTexture::bpt_apMappings[MappingBucketCount];
+const CMappingDefinition CBrushMapping::bpt_mdIdentity;
+CBrushMapping::SharedMapping *CBrushMapping::bpt_apMappings[MappingBucketCount];
 
-CBrushPolygonTexture::SharedMapping **CBrushPolygonTexture::FindMapping(const CMappingDefinition &mapping)
+CBrushMapping::SharedMapping **CBrushMapping::FindMapping(const CMappingDefinition &mapping)
 {
   static_assert(sizeof(mapping) == 6 * sizeof(FLOAT), "Brush mappings must have no padding");
   const auto *bytes = reinterpret_cast<const UBYTE *>(&mapping);
@@ -47,7 +47,7 @@ CBrushPolygonTexture::SharedMapping **CBrushPolygonTexture::FindMapping(const CM
   return entry;
 }
 
-void CBrushPolygonTexture::ReleaseMapping()
+void CBrushMapping::ReleaseMapping()
 {
   SharedMapping *old = bpt_psmMapping;
   if (old && --old->references == 0) {
@@ -57,7 +57,7 @@ void CBrushPolygonTexture::ReleaseMapping()
   bpt_psmMapping = nullptr;
 }
 
-void CBrushPolygonTexture::SetMapping(const CMappingDefinition &mapping)
+void CBrushMapping::SetMapping(const CMappingDefinition &mapping)
 {
   if (&mapping == &GetMapping()) return;
   SharedMapping *shared = nullptr;
@@ -415,7 +415,7 @@ void CBrushPolygon::CopyFromSameSector(CBrushPolygon &bpoOriginal)
   bpo_abptTextures[0].CopyTextureProperties( bpoOriginal.bpo_abptTextures[0], bCopyMapping);
   bpo_abptTextures[1].CopyTextureProperties( bpoOriginal.bpo_abptTextures[1], bCopyMapping);
   bpo_abptTextures[2].CopyTextureProperties( bpoOriginal.bpo_abptTextures[2], bCopyMapping);
-  bpo_mdShadow     = bpoOriginal.bpo_mdShadow;
+  SetShadowMapping(bpoOriginal.GetShadowMapping());
   bpo_pbscSector   = bpoOriginal.bpo_pbscSector;
 
   // copy all edges
@@ -661,7 +661,7 @@ CBrushPolygon &CBrushPolygon::CopyPolygon(CBrushPolygon &bp)
   bpo_colColor=bp.bpo_colColor;
   bpo_ulFlags=bp.bpo_ulFlags;
   bpo_colShadow=bp.bpo_colShadow;
-  bpo_mdShadow=bp.bpo_mdShadow;
+  SetShadowMapping(bp.GetShadowMapping());
   bpo_bppProperties=bp.bpo_bppProperties;
   bpo_pspoScreenPolygon=NULL;
   bpo_boxBoundingBox=bp.bpo_boxBoundingBox;

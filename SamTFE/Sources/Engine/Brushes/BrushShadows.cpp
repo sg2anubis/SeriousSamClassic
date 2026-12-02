@@ -111,7 +111,7 @@ void CBrushPolygon::DiscardShadows(void)
 void CBrushPolygon::InitializeShadowMap(void)
 {
   // reset shadow mapping to be default for its plane
-  bpo_mdShadow = CMappingDefinition();
+  SetShadowMapping(CMappingDefinition());
   // init the bounding box of the shadow map as empty
   MEXaabbox2D boxPolygonMap;
   // for each edge in polygon
@@ -121,7 +121,7 @@ void CBrushPolygon::InitializeShadowMap(void)
     itbpe->GetVertexCoordinatesRelative(v0, v1);
     // find mapping coordinates for first vertex
     MEX2D vTexture;
-    bpo_mdShadow.GetTextureCoordinates(
+    GetShadowMapping().GetTextureCoordinates(
       bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, v0, vTexture);
     // add the vertex to the box
     boxPolygonMap |= vTexture;
@@ -533,7 +533,7 @@ void CBrushShadowMap::FindLightRectangle(CLightSource &ls, class CLightRectangle
     vHotPoint = (vHotPoint-vPolygonTranslation)*!mPolygonRotation;
 
     Vector<MEX, 2> vmexHotPoint;
-    bpoPolygon.bpo_mdShadow.GetTextureCoordinates(
+    bpoPolygon.GetShadowMapping().GetTextureCoordinates(
       bpoPolygon.bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, vHotPoint, vmexHotPoint);
 
     if( !(bpoPolygon.bpo_ulFlags&BPOF_DARKCORNERS)) {

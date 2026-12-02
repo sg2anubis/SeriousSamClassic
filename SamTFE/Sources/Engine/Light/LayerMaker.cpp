@@ -236,7 +236,7 @@ void CLayerMaker::CalculateData(void)
   Vector<MEX, 2> vmex0;
   vmex0(1) = -lm_mexOffsetU; //+(1<<(lm_iMipLevel-1));
   vmex0(2) = -lm_mexOffsetV; //+(1<<(lm_iMipLevel-1));
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
       lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
       vmex0, lm_vO);
   lm_vO = lm_vO*mPolygonRotation+vPolygonTranslation;
@@ -246,11 +246,11 @@ void CLayerMaker::CalculateData(void)
   vmexU(2) = (0<<lm_iMipLevel)-lm_mexOffsetV; //+(1<<(lm_iMipLevel-1));
   vmexV(1) = (0<<lm_iMipLevel)-lm_mexOffsetU; //+(1<<(lm_iMipLevel-1));
   vmexV(2) = (1<<lm_iMipLevel)-lm_mexOffsetV; //+(1<<(lm_iMipLevel-1));
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
       lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
       vmexU, lm_vStepU);
   lm_vStepU = lm_vStepU*mPolygonRotation+vPolygonTranslation;
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
       lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
       vmexV, lm_vStepV);
   lm_vStepV = lm_vStepV*mPolygonRotation+vPolygonTranslation;
