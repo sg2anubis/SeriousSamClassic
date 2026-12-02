@@ -95,6 +95,9 @@ static CStaticStackArray<CCompMessage> _acmMessages;
 
 // message image data
 static CTextureObject _toPicture;
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptCompactNetricsa;
+#endif
 
 // text/graphics colors
 static COLOR _colLight;
@@ -792,7 +795,12 @@ void RenderMessagePicture(CDrawPort *pdp)
   try {
     // load image
     _toPicture.SetData_t(cm.cm_fnmPicture);
-    ((CTextureData*)_toPicture.GetData())->Force(TEX_CONSTANT);
+#ifdef PLATFORM_DREAMCAST
+    if (!dc_bOptCompactNetricsa)
+#endif
+    {
+      ((CTextureData*)_toPicture.GetData())->Force(TEX_CONSTANT);
+    }
   // if failed
   } catch (const char *strError) {
     // report error

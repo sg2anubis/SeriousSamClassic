@@ -421,6 +421,28 @@ movement sequence with a peak 456 KiB above the stock ceiling.
 That is 680 KiB below the GLdc-block baseline. The 32 MiB run
 settled about 665 KiB lower in live RAM than that baseline.
 
+### NETRICSA picture memory
+
+The optional `compactnetricsa` setting in `DCOPTS.TXT` keeps message
+pictures within the normal Dreamcast texture budget. It avoids a
+second load at full resolution after the initial budgeted load.
+NETRICSA still draws its messages, text and pictures. The tested
+texture profile uses smaller picture textures, capped at the normal
+64-by-64 texture area for square images.
+
+The same setting reduces the ZIP read window for assets under
+`Textures/Computer/` to 4 KiB. Deflated images used a 32 KiB window
+previously. Image layout and the source archive bytes are independent
+of that read window.
+
+The original Hatshepsut replay used to fail in 16 MiB when loading
+the first NETRICSA texture. With `compactnetricsa`, both RAM modes
+loaded the background and first message picture and kept rendering.
+On the matched 32 MiB run, the peak fell 468 KiB, from 456 KiB above
+the stock ceiling to 12 KiB below it. The ordinary compressed
+archives worked. An additional Flycast comparison using ZIP-stored
+computer textures lowered the peak another 44 KiB.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints

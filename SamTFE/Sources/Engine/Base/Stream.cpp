@@ -952,6 +952,19 @@ CTFileStream::~CTFileStream(void)
 extern "C" int dbgio_printf(const char *fmt, ...);
 #define DC_ZIP_WINDOW (32*1024)
 #define DC_STORED_ZIP_WINDOW (16*1024)
+extern "C" int dc_bOptCompactNetricsa;
+
+static BOOL DCIsComputerPicture(const char *path)
+{
+  const char *prefix = "textures/computer/";
+  for (; *prefix != 0; ++prefix, ++path) {
+    char c = *path;
+    if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    if (c == '\\') c = '/';
+    if (c != *prefix) return FALSE;
+  }
+  return TRUE;
+}
 #endif
 
 void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=OM_READ*/)
@@ -999,6 +1012,14 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       fstrm_slWindowStart = -1;
       fstrm_slWindowLen = 0;
       fstrm_slWindowCapacity = UNZIPIsStored(fstrm_iZipHandle) ? DC_STORED_ZIP_WINDOW : DC_ZIP_WINDOW;
+      if (dc_bOptCompactNetricsa && DCIsComputerPicture((const char *)fnFileName)) {
+        // The picture loader consumes sequential scanlines. It does not need
+        // the large read-ahead window used by assets with frequent seeks.
+        fstrm_slWindowCapacity = 4*1024;
+        if (dc_bVerboseLog && fstrm_slZipSize >= 64*1024) {
+          dbgio_printf("SSDC: NETRICSA ZIP read window: 4096 B\n");
+        }
+      }
       if (fstrm_slZipSize > fstrm_slWindowCapacity) {
         fstrm_pubZipBuffer = new UBYTE[fstrm_slWindowCapacity];
         fstrm_slWindowStart = 0;
