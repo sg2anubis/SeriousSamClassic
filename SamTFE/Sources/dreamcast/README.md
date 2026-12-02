@@ -639,8 +639,15 @@ were paired with `smallgllists`, `lazyeffectframes`, `streamaica`,
 `streamtexframes` and `shareglblocks`. This kept standard entity precache
 and the original compressed assets. The 32 MiB comparison showed a
 472 KiB lower gameplay peak. The stock run had 208 KiB of loading
-headroom and 172 KiB during gameplay. Each reported pass is a direct
-level start in Flycast.
+headroom and 172 KiB during gameplay. A three-minute follow-up in both
+modes held that gameplay peak and recorded changes in the player's world
+position. Each reported pass is a direct level start in Flycast.
+
+The campaign table covers all 15 levels in both RAM modes with the four
+Moon Mountains switches. Every level completed the 32 MiB replay. Karnak
+had the largest stock-RAM gap at 11,820 KiB above the stock ceiling during
+gameplay. The table also records the stock pass on Moon Mountains, the
+first-level profile above, and follow-up trials on tighter maps.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
