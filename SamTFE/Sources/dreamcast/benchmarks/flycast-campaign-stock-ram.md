@@ -17,8 +17,10 @@ between maps, and physical hardware remain to be validated.
 
 The smaller-footprint profile also sets `smallgllists`, `lazyeffectframes`,
 `streamaica`, `streamtexframes` and `shareglblocks`. The deferred-precache
-profile uses the original four switches and sets `gam_iPrecachePolicy=0`
-before starting the session.
+sets `gam_iPrecachePolicy=0` before starting the session. The stored
+NETRICSA tests use ZIP-stored computer images with identical extracted
+content. The 80-polygon trial changes the cap in the smaller-footprint
+profile and can select coarser existing mips.
 
 ## 120-polygon profile
 
@@ -29,6 +31,19 @@ before starting the session.
 | 3. Tomb of Ramses | Loading failed, -16 KiB / — | 60 s completed, +2,888 KiB / +3,548 KiB |
 | 4. Valley of the Kings | Loading failed, -4 KiB / — | 60 s completed, +7,236 KiB / +7,468 KiB |
 | 5. Moon Mountains | 60 s completed, -844 KiB / -804 KiB | 60 s completed, -844 KiB / -804 KiB |
+| 7. Dunes | 60 s completed, -1,976 KiB / -1,812 KiB | 60 s completed, -1,976 KiB / -1,812 KiB |
+
+## 120-polygon profile with a smaller loading footprint
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 2. Sand Canyon | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +340 KiB / +392 KiB |
+
+## 120-polygon profile with entity precache deferred
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 2. Sand Canyon | Failed 1.6 s into gameplay, -560 KiB / -8 KiB | 60 s completed, +332 KiB / +664 KiB |
 
 ## Replay details
 
@@ -115,3 +130,54 @@ before starting the session.
 - Gameplay peak `0x8cf27000` (-804 KiB) at vblank 29435. GLdc opaque/punch-through/translucent capacity 304/48/204 KiB. Draw scratch 128 KiB.
 - Logged simulation speed samples during gameplay 81, 100, 100, 100, 99, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8ce20000, live 11030576 B, free 107520 B, models 123 used / 123 total, model data 2908161 B`
+
+### 7. Dunes (`mips120`)
+
+**16 MiB.** Replay `campaign-07-mips120-16`. 60 s completed.
+
+- Loading peak `0x8ce02000` (-1,976 KiB) at vblank 28896. GLdc opaque/punch-through/translucent capacity 220/48/176 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8ce2b000` (-1,812 KiB) at vblank 29361. GLdc opaque/punch-through/translucent capacity 280/48/304 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 13, 100, 100, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ccf2000, live 9725120 B, free 175984 B, models 134 used / 134 total, model data 3125042 B`
+
+**32 MiB.** Replay `campaign-07-mips120-32`. 60 s completed.
+
+- Loading peak `0x8ce02000` (-1,976 KiB) at vblank 28896. GLdc opaque/punch-through/translucent capacity 220/48/176 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8ce2b000` (-1,812 KiB) at vblank 29361. GLdc opaque/punch-through/translucent capacity 280/48/304 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 13, 100, 100, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ccf2000, live 9725120 B, free 175984 B, models 134 used / 134 total, model data 3125042 B`
+
+### 2. Sand Canyon (`mips120-lean`)
+
+**16 MiB.** Replay `campaign-02-mips120-lean-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 25928. GLdc opaque/punch-through/translucent capacity 268/8/88 KiB. Draw scratch 64 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ceff000, live 11963800 B, free 87704 B, models 110 used / 110 total, model data 2166510 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1028 KB left of 16 MB; video RAM for textures: 3898 KB used, 1060 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`
+- `GLdc: cannot allocate 8224 B for a polygon block`
+
+**32 MiB.** Replay `campaign-02-mips120-lean-32`. 60 s completed.
+
+- Loading peak `0x8d045000` (+340 KiB) at vblank 26067. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d052000` (+392 KiB) at vblank 27945. GLdc opaque/punch-through/translucent capacity 480/8/152 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 60, 101, 99, 99, 98, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8ceff000, live 11963800 B, free 87704 B, models 110 used / 110 total, model data 2166510 B`
+
+### 2. Sand Canyon (`mips120-defer`)
+
+**16 MiB.** Replay `campaign-02-mips120-defer-16`. Failed 1.6 s into gameplay.
+
+- Loading peak `0x8cf64000` (-560 KiB) at vblank 24331. GLdc opaque/punch-through/translucent capacity 96/48/96 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfee000` (-8 KiB) at vblank 24487. GLdc opaque/punch-through/translucent capacity 240/48/96 KiB. Draw scratch 64 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cdf6000, live 10746960 B, free 219104 B, models 71 used / 71 total, model data 1171412 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1892 KB left of 16 MB; video RAM for textures: 3742 KB used, 1216 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfee000, diff 8192`
+- `GLdc: cannot allocate 8224 B for a polygon block`
+
+**32 MiB.** Replay `campaign-02-mips120-defer-32`. 60 s completed.
+
+- Loading peak `0x8d043000` (+332 KiB) at vblank 24554. GLdc opaque/punch-through/translucent capacity 350/48/188 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d096000` (+664 KiB) at vblank 24866. GLdc opaque/punch-through/translucent capacity 350/48/212 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 5, 81, 86, 95, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cdf6000, live 10746960 B, free 219104 B, models 71 used / 71 total, model data 1171412 B`
