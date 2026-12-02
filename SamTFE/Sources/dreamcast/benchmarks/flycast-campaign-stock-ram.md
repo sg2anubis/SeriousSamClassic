@@ -65,6 +65,10 @@ staged archive. The nine RGB frames use the original unpacking formula
 and the animation metadata is byte-identical. The repacker verified
 2,266 unchanged archive entries.
 
+The disc startup profile reads `gam_iPrecachePolicy=0` from
+`Scripts/Game_startup.ini`. The replay harness selects the level and
+sends controller input.
+
 ## 120-polygon profile
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
@@ -252,6 +256,12 @@ and the animation metadata is byte-identical. The repacker verified
 | 11. Alley of the Sphinxes | Failed 0.3 s into gameplay, -668 KiB / -4 KiB | 60 s completed, +40 KiB / +84 KiB |
 
 ## Combined 60-polygon profile with the streamable Headman projectile and deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | 60 s completed, -296 KiB / -136 KiB | 60 s completed, -296 KiB / -136 KiB |
+
+## Streamable Headman projectile and deferred precache from the disc startup script
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
@@ -1231,6 +1241,22 @@ and the animation metadata is byte-identical. The repacker verified
 - `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
 
 **32 MiB.** Replay `campaign-11-mips60-projectile-v4-defer-32`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28501. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfce000` (-136 KiB) at vblank 29571. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
+
+### 11. Alley of the Sphinxes (`mips60-projectile-v4-startup`)
+
+**16 MiB.** Replay `campaign-11-mips60-projectile-v4-startup-16`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28501. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfce000` (-136 KiB) at vblank 29571. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 17, 71, 80, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094776 B, free 100024 B, models 87 used / 87 total, model data 1123439 B`
+
+**32 MiB.** Replay `campaign-11-mips60-projectile-v4-startup-32`. 60 s completed.
 
 - Loading peak `0x8cfa6000` (-296 KiB) at vblank 28501. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
 - Gameplay peak `0x8cfce000` (-136 KiB) at vblank 29571. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.

@@ -723,8 +723,27 @@ python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
   SamTFE/SE1_10b.gro /path/to/test-data/SE1_10b.gro
 ```
 
-Omit `--projectile-v4` for the Sand Canyon and Oasis profiles. The Alley
-replay sets `gam_iPrecachePolicy=0` before starting the level.
+Omit `--projectile-v4` for the Sand Canyon and Oasis profiles. For the
+Alley disc, append `gam_iPrecachePolicy = 0;` to the test checkout's
+`SamTFE/Scripts/Game_startup.ini` and put these lines in the test-data
+directory's `DCOPTS.TXT`:
+
+```text
+uploadonlyshadows
+compactrainmaps
+compactnetricsa
+lowrammodelmips=60
+smallgllists
+lazyeffectframes
+streamaica
+streamtexframes
+shareglblocks
+```
+
+Pass the test-data directory to `make_disc.sh`. It copies the startup
+script from the checkout and the prepared archives from the data directory.
+The packaged startup setting reproduced the loading and gameplay peaks in
+both RAM modes. The Flycast harness selected the map and sent controller input.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
