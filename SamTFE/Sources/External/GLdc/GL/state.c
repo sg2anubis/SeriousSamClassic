@@ -1100,7 +1100,12 @@ void _glApplyScissor(bool force) {
         c.clip.ey = CLAMP((pvr_y1 - 1) >> 5, 0, max_ty);
     }
 
+#ifdef GLDC_SEGMENTED_LISTS
+    PolyListBlock* block = polylist_append(target, 1);
+    block->vertices[block->size - 1] = c.vertex;
+#else
     aligned_vector_push_back(&target->vector, &c.vertex, 1);
+#endif
 
     GPUState.scissor_rect.applied_lists |= active_list_bit;
     GPUState.is_dirty = GL_TRUE;

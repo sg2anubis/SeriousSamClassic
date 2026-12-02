@@ -96,6 +96,16 @@ static void DCInstallCrashHandlers(void)
 //   nocddma   - never let the CD drive DMA straight into game buffers
 //   nosky     - don't render the level's background (sky) world; the
 //               world's background colour shows instead (Render.cpp)
+//   nomodelpreload - load world-state models on first reference
+//   fullmodelvertices - retain all animation vertices for comparison
+//   lowrammodelmips[=N] - use coarser existing mips for large world models (default 220 polygons)
+//   smallgllists - start GLdc with smaller polygon list reservations
+//   smallglimmediate - start GLdc with less immediate-mode scratch space
+//   lazyeffectframes - allocate effect display pixels when first needed
+//   uploadonlyshadows - keep static lightmap pixels only during upload
+//   compactrainmaps - keep a single channel for eligible rain height maps
+//   streamaica - convert WAV samples in bounded blocks during AICA upload
+//   streamtexframes - upload eligible animated textures one frame at a time
 // They exist to narrow down bugs without rebuilding: edit the file, remake
 // the disc.
 #include <stdio.h>
@@ -108,6 +118,16 @@ extern "C" int dc_bOptNoSound = 0;
 extern "C" int dc_bVerboseLog = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
+extern "C" int dc_bOptNoModelPreload = 0;
+extern "C" int dc_bOptFullModelVertices = 0;
+extern "C" int dc_iOptWorldModelPolygons = 0;
+extern "C" int dc_bOptSmallGLLists = 0;
+extern "C" int dc_bOptSmallGLImmediate = 0;
+extern "C" int dc_bOptLazyEffectFrames = 0;
+extern "C" int dc_bOptUploadOnlyShadows = 0;
+extern "C" int dc_bOptCompactRainMaps = 0;
+extern "C" int dc_bOptStreamAica = 0;
+extern "C" int dc_bOptStreamTexFrames = 0;
 
 extern "C" char _executable_start, end;
 
@@ -123,10 +143,26 @@ extern "C" void DCReadOptions(void)
   if (f == NULL) return;
   char acLine[64];
   while (fgets(acLine, sizeof(acLine), f) != NULL) {
+    acLine[strcspn(acLine, "\r\n")] = '\0';
     if (strncmp(acLine, "nosound", 7) == 0) dc_bOptNoSound = 1;
     if (strncmp(acLine, "verbose", 7) == 0) dc_bVerboseLog = 1;
     if (strncmp(acLine, "nocddma", 7) == 0) dc_bOptNoCDDMA = 1;
     if (strncmp(acLine, "nosky", 5) == 0) dc_bOptNoSky = 1;
+    if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
+    if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
+    if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;
+    if (strncmp(acLine, "lowrammodelmips=", 16) == 0) {
+      char *pEnd;
+      long limit = strtol(acLine + 16, &pEnd, 10);
+      if (*pEnd == '\0' && limit > 0 && limit <= 600) dc_iOptWorldModelPolygons = (int)limit;
+    }
+    if (strcmp(acLine, "smallgllists") == 0) dc_bOptSmallGLLists = 1;
+    if (strcmp(acLine, "smallglimmediate") == 0) dc_bOptSmallGLImmediate = 1;
+    if (strcmp(acLine, "lazyeffectframes") == 0) dc_bOptLazyEffectFrames = 1;
+    if (strcmp(acLine, "uploadonlyshadows") == 0) dc_bOptUploadOnlyShadows = 1;
+    if (strcmp(acLine, "compactrainmaps") == 0) dc_bOptCompactRainMaps = 1;
+    if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
+    if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
   }
   fclose(f);
   dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
@@ -163,12 +199,19 @@ extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
 // reports big blocks like AllocMemory does. Not used with the heap guard,
 // which has its own operator new.
 #ifndef DC_MEMGUARD
+#ifdef DC_ALLOC_TRACE
+extern "C" void *DCTraceMalloc(size_t size, void *caller);
+#endif
 #include <new>
 
 static void *DCNew(size_t size, void *pvCaller)
 {
   if (size == 0) size = 1;
+#ifdef DC_ALLOC_TRACE
+  void *p = DCTraceMalloc(size, pvCaller);
+#else
   void *p = malloc(size);
+#endif
   if (size >= 128*1024 || p == NULL) {
     dbgio_printf("SSDC: %s: new of %lu KB (%lu bytes) by %08lx\n",
       p ? "big allocation" : "OUT OF MEMORY",

@@ -158,9 +158,16 @@ struct ENGINE_API ModelTextureVertex {
     INDEX mtv_iSurfaceVx;
   };
   INDEX mtv_iTransformedVertex;
+#ifndef PLATFORM_DREAMCAST
   FLOAT3D mtv_vU, mtv_vV;                         // bump directions
+#endif
 };
 
+#ifdef PLATFORM_DREAMCAST
+struct ModelTextureBumpDirections {
+  FLOAT3D vU, vV;
+};
+#else
 static inline CTStream &operator>>(CTStream &strm, ModelTextureVertex &mtv)
 {
     strm>>mtv.mtv_UVW;
@@ -182,10 +189,16 @@ static inline CTStream &operator<<(CTStream &strm, const ModelTextureVertex &mtv
     strm<<mtv.mtv_vV;
     return(strm);
 }
+#endif
 
 struct ENGINE_API ModelPolygonVertex
 {
+#ifdef PLATFORM_DREAMCAST
+  INDEX mpv_iTransformedVertex;
+#else
 	struct TransformedVertexData *mpv_ptvTransformedVertex; // buffer where vertices really rotate
+#endif
+  struct TransformedVertexData &ProjectedVertex() const;
 	struct ModelTextureVertex *mpv_ptvTextureVertex;		// needed by modeler to calculate U,V
 	void Read_t( CTStream *istrFile);   // throw char *
 	void Write_t( CTStream *ostrFile);  // throw char *
@@ -204,7 +217,11 @@ struct ENGINE_API ModelPolygon
 	INDEX mp_Surface;																// in which surface this polygon belongs
 	SLONG mp_slVisibility;                          // how this poligon is visible
   BOOL  mp_bClipped;                              // is polygon clipped
+#ifdef PLATFORM_DREAMCAST
+  void Read_t(CTStream *istrFile, CStaticStackArray<ModelPolygonVertex> &aVertices);
+#else
   void Read_t( CTStream *istrFile);       // throw char *
+#endif
 	void Write_t( CTStream *ostrFile);      // throw char *
 };
 

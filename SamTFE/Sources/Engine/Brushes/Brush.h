@@ -38,7 +38,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define BVXF_SELECTED             (1L<<1)  // vertex is selected
 class ENGINE_API CBrushVertex {
 public:
+#ifndef PLATFORM_DREAMCAST
   class CWorkingVertex *bvx_pwvxWorking;  // used for rendering and ray casting
+#endif
   FLOAT3D  bvx_vAbsolute;
   FLOAT3D  bvx_vRelative;               // relative coordinates used for collision
   DOUBLE3D bvx_vdPreciseRelative;       // precise relative coordinates used for editing
@@ -47,7 +49,12 @@ public:
   CBrushSector *bvx_pbscSector;         // back-pointer to sector
 
   /* Default constructor. */
-  inline CBrushVertex(void) : bvx_pwvxWorking(NULL), bvx_ulFlags(0) {};
+  inline CBrushVertex(void)
+#ifndef PLATFORM_DREAMCAST
+    : bvx_pwvxWorking(NULL), bvx_ulFlags(0) {};
+#else
+    : bvx_ulFlags(0) {};
+#endif
   /* Clear the object. */
   inline void Clear(void) {};
 
@@ -559,7 +566,9 @@ public:
   CStaticArray<CBrushPlane> bsc_abplPlanes;     // planes
   CStaticArray<CBrushPolygon> bsc_abpoPolygons; // polygons
 
+#ifndef PLATFORM_DREAMCAST
   CStaticArray<CWorkingVertex> bsc_awvxVertices;  // working vertices
+#endif
   CStaticArray<CWorkingPlane> bsc_awplPlanes;     // working planes
   CStaticArray<CWorkingEdge> bsc_awedEdges;       // working edges
 
@@ -777,7 +786,13 @@ class ENGINE_API CBrush3D : public CBrushBase {
 public:
 // implementation:
   CListNode br_lnInActiveBrushes;     // for linking in list of active brushes in renderer
+#if defined(PLATFORM_DREAMCAST)
+  CAnyProjection3D *br_pprProjection = NULL;  // owned by the active renderer
+  CAnyProjection3D &GetRenderProjection() { return *br_pprProjection; }
+#else
   CAnyProjection3D br_prProjection;   // projection currently used by this brush
+  CAnyProjection3D &GetRenderProjection() { return br_prProjection; }
+#endif
   CEntity *br_penEntity;              // back pointer from brush to its entity
   class CFieldSettings *br_pfsFieldSettings;// field settings for field brushes
   ULONG br_ulFlags;                   // brush flags

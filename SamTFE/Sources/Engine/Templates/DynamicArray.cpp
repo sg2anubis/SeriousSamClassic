@@ -170,8 +170,13 @@ Type *CDynamicArray<Type>::AllocBlock(INDEX iCount) {
   Type *ptBlock;
   CDABlockInfo *pbi;
 
-  // allocate the memory and call constructors for all members (+1 for cache-prefetch opt)
+  // Allocate a block without changing the addresses of existing objects.
+#ifdef PLATFORM_DREAMCAST
+  ptBlock = new Type[iCount];
+#else
+  // The desktop build keeps a spare element for cache prefetch.
   ptBlock = new Type[iCount+1];     // call vector constructor, for better performance
+#endif
   // allocate the block info
   pbi = new CDABlockInfo;
   // add the block to list

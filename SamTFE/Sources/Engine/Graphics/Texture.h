@@ -70,6 +70,10 @@ public:
     ULONG *td_pulObjects;
   };
   ULONG *td_pulFrames;          // all frames with their mip-maps and private palettes
+#ifdef PLATFORM_DREAMCAST
+  UBYTE *td_pubRainHeights;
+  const UBYTE *GetDCRainHeights(void);
+#endif
   UBYTE *td_pubBuffer1, *td_pubBuffer2;       // buffers for effect textures
   PIX td_pixBufferWidth, td_pixBufferHeight;  // effect buffer dimensions
   class CTextureData *td_ptdBaseTexture;      // base texure for effects (if any)

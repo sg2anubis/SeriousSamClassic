@@ -91,6 +91,11 @@ void APIENTRY glKosInitEx(GLdcConfig* config) {
     PT_LIST.list_type = GPU_LIST_PT_POLY;
     TR_LIST.list_type = GPU_LIST_TR_POLY;
 
+#ifdef GLDC_SEGMENTED_LISTS
+    polylist_init(&OP_LIST, config->initial_op_capacity);
+    polylist_init(&PT_LIST, config->initial_pt_capacity);
+    polylist_init(&TR_LIST, config->initial_tr_capacity);
+#else
     aligned_vector_init(&OP_LIST.vector, sizeof(Vertex));
     aligned_vector_init(&PT_LIST.vector, sizeof(Vertex));
     aligned_vector_init(&TR_LIST.vector, sizeof(Vertex));
@@ -98,12 +103,19 @@ void APIENTRY glKosInitEx(GLdcConfig* config) {
     aligned_vector_reserve(&OP_LIST.vector, config->initial_op_capacity);
     aligned_vector_reserve(&PT_LIST.vector, config->initial_pt_capacity);
     aligned_vector_reserve(&TR_LIST.vector, config->initial_tr_capacity);
+#endif
 }
 
 void APIENTRY glKosShutdown() {
+#ifdef GLDC_SEGMENTED_LISTS
+    polylist_destroy(&OP_LIST);
+    polylist_destroy(&PT_LIST);
+    polylist_destroy(&TR_LIST);
+#else
     aligned_vector_clear(&OP_LIST.vector);
     aligned_vector_clear(&PT_LIST.vector);
     aligned_vector_clear(&TR_LIST.vector);
+#endif
 
     ShutdownGPU();
     _initialized = false;
@@ -115,24 +127,27 @@ void APIENTRY glKosInit() {
     glKosInitEx(&config);
 }
 
+static void submit_list(PolyList* list) {
+#ifdef GLDC_SEGMENTED_LISTS
+    const uint32_t size = polylist_size(list);
+#else
+    const uint32_t size = aligned_vector_size(&list->vector);
+#endif
+    if(size > 2) {
+        SceneListBegin(list->list_type);
+#ifdef GLDC_SEGMENTED_LISTS
+        SceneListSubmitBlocks(list->first, size);
+#else
+        SceneListSubmit(aligned_vector_front(&list->vector), size);
+#endif
+        SceneListFinish();
+    }
+}
+
 void _glSubmitQueuedScene(void) {
-    if(aligned_vector_header(&OP_LIST.vector)->size > 2) {
-        SceneListBegin(GPU_LIST_OP_POLY);
-        SceneListSubmit((Vertex*) aligned_vector_front(&OP_LIST.vector), aligned_vector_size(&OP_LIST.vector));
-        SceneListFinish();
-    }
-
-    if(aligned_vector_header(&PT_LIST.vector)->size > 2) {
-        SceneListBegin(GPU_LIST_PT_POLY);
-        SceneListSubmit((Vertex*) aligned_vector_front(&PT_LIST.vector), aligned_vector_size(&PT_LIST.vector));
-        SceneListFinish();
-    }
-
-    if(aligned_vector_header(&TR_LIST.vector)->size > 2) {
-        SceneListBegin(GPU_LIST_TR_POLY);
-        SceneListSubmit((Vertex*) aligned_vector_front(&TR_LIST.vector), aligned_vector_size(&TR_LIST.vector));
-        SceneListFinish();
-    }
+    submit_list(&OP_LIST);
+    submit_list(&PT_LIST);
+    submit_list(&TR_LIST);
 }
 
 bool _glBeginQueuedScene(void) {
@@ -154,9 +169,15 @@ void _glFinishQueuedScene(void) {
     _glSubmitQueuedScene();
     _glFramebufferFinishScene();
 
+#ifdef GLDC_SEGMENTED_LISTS
+    polylist_clear(&OP_LIST);
+    polylist_clear(&PT_LIST);
+    polylist_clear(&TR_LIST);
+#else
     aligned_vector_clear(&OP_LIST.vector);
     aligned_vector_clear(&PT_LIST.vector);
     aligned_vector_clear(&TR_LIST.vector);
+#endif
 
     SCENE_ACTIVE = false;
     // FBO_TRACE("GLdc: SceneFinish complete\n");

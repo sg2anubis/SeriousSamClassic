@@ -411,7 +411,9 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
   (*pistrm)>>ctVertices;
   // create that much vertices
   bsc_abvxVertices.New(ctVertices);
+#ifndef PLATFORM_DREAMCAST
   bsc_awvxVertices.New(ctVertices);
+#endif
   // for each vertex
   {FOREACHINSTATICARRAY(bsc_abvxVertices, CBrushVertex, itbvx) {
     // read precise vertex coordinates

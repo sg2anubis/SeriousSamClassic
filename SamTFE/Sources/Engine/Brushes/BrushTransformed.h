@@ -48,10 +48,14 @@ public:
  */
 class CWorkingPlane {
 public:
+#ifndef PLATFORM_DREAMCAST
   FLOATplane3D wpl_plRelative;  // coordinates in brush space
+#endif
   CMappingVectors wpl_mvRelative;  // mapping vectors in brush space
   FLOATplane3D wpl_plView;      // coordinates in view space
+#ifndef PLATFORM_DREAMCAST
   CMappingVectors wpl_mvView;   // mapping vectors in view space
+#endif
   CPlanarGradients wpl_pgOoK;   // plane gradients in default mapping
   BOOL wpl_bVisible;            // set if the plane is visible
   /* Clear the object. */

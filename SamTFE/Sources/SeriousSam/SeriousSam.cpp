@@ -1836,7 +1836,10 @@ static inline void warn_profiling(void)
 // heap below, so run the real main() in a thread with a big stack instead.
 // measured: loading a level uses < 20 KB (watchdog prints "stack never used").
 // 128 KB leaves room for rendering; was 256 KB, which wasted RAM.
-#define DC_GAME_STACK_SIZE (128 * 1024)
+#ifndef DC_GAME_STACK_KIB
+#define DC_GAME_STACK_KIB 128
+#endif
+#define DC_GAME_STACK_SIZE (DC_GAME_STACK_KIB * 1024)
 static int SamMain(int argc, char **argv);
 static int    _dc_argc;
 static char **_dc_argv;

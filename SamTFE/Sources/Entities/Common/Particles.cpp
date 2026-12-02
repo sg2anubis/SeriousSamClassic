@@ -1733,11 +1733,26 @@ void Particles_Rain(CEntity *pen, FLOAT fGridSize, INDEX ctGrids, FLOAT fFactor,
   FLOAT fSizeZ = boxRainMap.Size()(3);
   PIX pixRainMapW = 1;
   PIX pixRainMapH = 1;
+#ifdef PLATFORM_DREAMCAST
+  const UBYTE *rainHeights = NULL;
+  bool triedRainHeights = false;
+#endif
   
   if( ptdRainMap != NULL)
   {
     pixRainMapW = ptdRainMap->GetPixWidth();
     pixRainMapH = ptdRainMap->GetPixHeight();
+#ifdef PLATFORM_DREAMCAST
+    // Once first sampled, use native dimensions as the full CPU map would.
+    if (ptdRainMap->td_pubRainHeights != NULL) {
+      rainHeights = ptdRainMap->GetDCRainHeights();
+      if (rainHeights != NULL) {
+        triedRainHeights = true;
+        pixRainMapW = ptdRainMap->GetWidth();
+        pixRainMapH = ptdRainMap->GetHeight();
+      }
+    }
+#endif
   }
 
   //INDEX ctDiscarded=0;
@@ -1772,8 +1787,17 @@ void Particles_Rain(CEntity *pen, FLOAT fGridSize, INDEX ctGrids, FLOAT fFactor,
 
         if (pixX>=0 && pixX<pixRainMapW 
           &&pixZ>=0 && pixZ<pixRainMapH) {
-          COLOR col = ptdRainMap->GetTexel( pixX, pixZ);
-          FLOAT fRainMapY = fMinY+((col>>8)&0xFF)/255.0f*fSizeY;
+          UBYTE height;
+#ifdef PLATFORM_DREAMCAST
+          if (!triedRainHeights) {
+            rainHeights = ptdRainMap->GetDCRainHeights();
+            triedRainHeights = true;
+          }
+          if (rainHeights != NULL) height = rainHeights[pixZ * ptdRainMap->GetWidth() + pixX];
+          else
+#endif
+          height = (UBYTE)(ptdRainMap->GetTexel(pixX, pixZ) >> 8);
+          FLOAT fRainMapY = fMinY+height/255.0f*fSizeY;
 
           FLOAT fRainY = vRender(2);
           // if tested raindrop is below ceiling

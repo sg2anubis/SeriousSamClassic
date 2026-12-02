@@ -92,13 +92,23 @@ GL_FORCE_INLINE IndexParseFunc _calcParseIndexFunc(GLenum type) {
 }
 
 GL_FORCE_INLINE PolyHeader *_glSubmissionTargetHeader(SubmissionTarget* target) {
+#ifdef GLDC_SEGMENTED_LISTS
+    gl_assert(target->header_offset < target->block->size);
+    return (PolyHeader*)&target->block->vertices[target->header_offset];
+#else
     gl_assert(target->header_offset < aligned_vector_size(&target->output->vector));
     return aligned_vector_at(&target->output->vector, target->header_offset);
+#endif
 }
 
 GL_INLINE_DEBUG Vertex* _glSubmissionTargetStart(SubmissionTarget* target) {
+#ifdef GLDC_SEGMENTED_LISTS
+    gl_assert(target->start_offset < target->block->size);
+    return &target->block->vertices[target->start_offset];
+#else
     gl_assert(target->start_offset < aligned_vector_size(&target->output->vector));
     return aligned_vector_at(&target->output->vector, target->start_offset);
+#endif
 }
 
 Vertex* _glSubmissionTargetEnd(SubmissionTarget* target) {
@@ -927,6 +937,15 @@ GL_FORCE_INLINE Vertex* emit_clipped_triangle(Vertex* dst, const Vertex* a, cons
     return dst;
 }
 
+GL_FORCE_INLINE void trim_submission(SubmissionTarget* target) {
+    const uint32_t size = target->start_offset + target->count;
+#ifdef GLDC_SEGMENTED_LISTS
+    target->block->size = size;
+#else
+    aligned_vector_resize(&target->output->vector, size);
+#endif
+}
+
 static void apply_exact_scissor_clip(SubmissionTarget* target, GLenum mode, GLuint input_count) {
     if(!_glIsScissorTestEnabled() || _glGetPolygonMode() != GL_FILL) {
         return;
@@ -951,7 +970,7 @@ static void apply_exact_scissor_clip(SubmissionTarget* target, GLenum mode, GLui
 
     if(r.x1 <= r.x0 || r.y1 <= r.y0) {
         target->count = 0;
-        aligned_vector_resize(&target->output->vector, target->start_offset);
+        trim_submission(target);
         return;
     }
 
@@ -972,7 +991,7 @@ static void apply_exact_scissor_clip(SubmissionTarget* target, GLenum mode, GLui
     }
 
     target->count = (GLuint)(dst - base);
-    aligned_vector_resize(&target->output->vector, target->start_offset + target->count);
+    trim_submission(target);
 }
 
 
@@ -1067,20 +1086,29 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
 
     _glApplyScissor(false);
 
-    uint32_t vector_size = aligned_vector_size(&target->output->vector);
-    GLboolean header_required = (vector_size == 0) || _glGPUStateIsDirty();
+#ifdef GLDC_SEGMENTED_LISTS
+    const uint32_t list_size = polylist_size(target->output);
+#else
+    const uint32_t list_size = aligned_vector_size(&target->output->vector);
+#endif
+    GLboolean header_required = (list_size == 0) || _glGPUStateIsDirty();
 
     target->count = calcFinalVertices(mode, count);
     GLuint final_count = target->count;
     GLuint capacity_count = calcScissorCapacity(mode, count, final_count);
-    target->header_offset = vector_size;
+    const GLuint reserved = capacity_count + header_required;
+#ifdef GLDC_SEGMENTED_LISTS
+    target->block = polylist_append(target->output, reserved);
+    target->header_offset = target->block->size - reserved;
+#else
+    target->header_offset = list_size;
+    aligned_vector_extend(&target->output->vector, reserved);
+#endif
     target->start_offset = target->header_offset + (header_required ? 1 : 0);
 
     gl_assert(target->start_offset >= target->header_offset);
     gl_assert(target->count);
 
-    /* Make room for the vertices and header */
-    aligned_vector_extend(&target->output->vector, capacity_count + (header_required));
     target->count = final_count;
 
     if(header_required) {

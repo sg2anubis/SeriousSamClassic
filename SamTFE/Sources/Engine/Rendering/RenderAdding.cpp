@@ -477,7 +477,7 @@ addBrush:
 
   // get relevant mip factor for that brush and current rendering prefs
   CBrushMip *pbm = brBrush.GetBrushMipByDistance(
-    _wrpWorldRenderPrefs.GetCurrentMipBrushingFactor(brBrush.br_prProjection->MipFactor()));
+    _wrpWorldRenderPrefs.GetCurrentMipBrushingFactor(brBrush.GetRenderProjection()->MipFactor()));
   // if brush mip exists for that mip factor
   if (pbm!=NULL) {
     // if entity selecting by laso requested
@@ -874,7 +874,7 @@ void CRenderer::AddZoningSectorsAroundBox(const FLOATaabbox3D &boxNear)
 
     // get relevant mip factor for that brush and current rendering prefs
     CBrushMip *pbm = brBrush.GetBrushMipByDistance(
-      _wrpWorldRenderPrefs.GetCurrentMipBrushingFactor(brBrush.br_prProjection->MipFactor()));
+      _wrpWorldRenderPrefs.GetCurrentMipBrushingFactor(brBrush.GetRenderProjection()->MipFactor()));
     // if brush mip exists for that mip factor
     if (pbm!=NULL) {
       // for each sector

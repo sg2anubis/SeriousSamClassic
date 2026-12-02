@@ -31,8 +31,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/DynamicContainer.cpp>
 
 #include <Engine/Templates/Stock_CModelData.h>
+extern UBYTE aubGouraudConv[16384];
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+extern "C" int dc_bOptFullModelVertices;
+extern "C" int dc_iOptWorldModelPolygons;
 #endif
 
 #ifdef PLATFORM_DREAMCAST
@@ -44,6 +47,111 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 // the player's own body (Models/Player/...): in first person only the hands and
 // weapon are drawn, so a low-detail body is enough; it was ~1 MB at full detail
 #define DC_MAX_PLAYER_POLYGONS 200
+
+static ModelFrameVertex8 DCConvertFrameVertex(const ModelFrameVertex16 &mfv16)
+{
+  ModelFrameVertex8 mfv8;
+  mfv8.mfv_SBPoint(1) = mfv16.mfv_SWPoint(1) >> 8;
+  mfv8.mfv_SBPoint(2) = mfv16.mfv_SWPoint(2) >> 8;
+  mfv8.mfv_SBPoint(3) = mfv16.mfv_SWPoint(3) >> 8;
+  const INDEX iHofs = mfv16.mfv_ubNormH >> 1;
+  const INDEX iPofs = mfv16.mfv_ubNormP >> 1;
+  mfv8.mfv_NormIndex = aubGouraudConv[iHofs * 128 + iPofs];
+  return mfv8;
+}
+
+// These are still serialized indices when this runs. Surface and patch lists
+// index mip-local texture vertices or polygons and keep their original order.
+template<class Remap>
+static void DCRemapModelReferences(CModelData &md, Remap remap)
+{
+  for (INDEX iMip = 0; iMip < md.md_MipCt; ++iMip) {
+    ModelMipInfo &mmi = md.md_MipInfos[iMip];
+    FOREACHINSTATICARRAY(mmi.mmpi_TextureVertices, ModelTextureVertex, itmtv) {
+      itmtv->mtv_iTransformedVertex = remap(itmtv->mtv_iTransformedVertex);
+    }
+    FOREACHINSTATICARRAY(mmi.mmpi_Polygons, ModelPolygon, itmp) {
+      FOREACHINSTATICARRAY(itmp->mp_PolygonVertices, ModelPolygonVertex, itmv) {
+        itmv->mpv_iTransformedVertex = remap(itmv->mpv_iTransformedVertex);
+      }
+    }
+  }
+  FOREACHINDYNAMICARRAY(md.md_aampAttachedPosition, CAttachedModelPosition, itamp) {
+    itamp->amp_iCenterVertex = remap(itamp->amp_iCenterVertex);
+    itamp->amp_iFrontVertex = remap(itamp->amp_iFrontVertex);
+    itamp->amp_iUpVertex = remap(itamp->amp_iUpVertex);
+  }
+}
+
+static void DCReadDeferredFrames(CModelData &md, CTStream &strm, SLONG slFrameData,
+                                BOOL bConvert)
+{
+  const SLONG slContinue = strm.GetPos_t();
+  const INDEX ctOriginal = md.md_VerticesCt;
+  CStaticArray<INDEX> aiRemap;
+  aiRemap.New(ctOriginal);
+  const ULONG ulRetainedMips = md.md_MipCt == 32 ? ~0UL : (1UL << md.md_MipCt) - 1;
+  for (INDEX i = 0; i < ctOriginal; ++i) {
+    aiRemap[i] = (md.md_VertexMipMask[i] & ulRetainedMips) ? 0 : -1;
+  }
+  DCRemapModelReferences(md, [&](INDEX iOld) {
+    if (iOld < 0 || iOld >= ctOriginal) {
+      ThrowF_t(TRANS("Invalid model vertex index: %d"), (int)iOld);
+    }
+    aiRemap[iOld] = 0;
+    return iOld;
+  });
+
+  INDEX ctKept = 0;
+  for (INDEX i = 0; i < ctOriginal; ++i) {
+    if (aiRemap[i] >= 0) aiRemap[i] = ctKept++;
+  }
+  // Keep a valid stride even for a model with no referenced geometry.
+  if (ctKept == 0) aiRemap[0] = ctKept++;
+
+  if (ctKept != ctOriginal) {
+    CStaticArray<FLOAT3D> avMain;
+    CStaticArray<ULONG> aulMasks;
+    avMain.New(ctKept);
+    aulMasks.New(ctKept);
+    for (INDEX i = 0; i < ctOriginal; ++i) {
+      const INDEX iNew = aiRemap[i];
+      if (iNew < 0) continue;
+      avMain[iNew] = md.md_MainMipVertices[i];
+      aulMasks[iNew] = md.md_VertexMipMask[i];
+    }
+    md.md_MainMipVertices.MoveArray(avMain);
+    md.md_VertexMipMask.MoveArray(aulMasks);
+    DCRemapModelReferences(md, [&](INDEX iOld) { return aiRemap[iOld]; });
+    md.md_VerticesCt = ctKept;
+  }
+
+  strm.SetPos_t(slFrameData);
+  md.md_FrameVertices8.New(ctKept * md.md_FramesCt);
+  // Process one frame in bounded batches. Only final storage is allocated.
+  ModelFrameVertex16 a16[256];
+  ModelFrameVertex8 a8[256];
+  for (INDEX iFrame = 0; iFrame < md.md_FramesCt; ++iFrame) {
+    ModelFrameVertex8 *pFrame = &md.md_FrameVertices8[iFrame * ctKept];
+    for (INDEX iFirst = 0; iFirst < ctOriginal; ) {
+      const INDEX ctRead = Min((INDEX)256, ctOriginal - iFirst);
+      if (bConvert) strm.Read_t(a16, ctRead * sizeof(a16[0]));
+      else strm.Read_t(a8, ctRead * sizeof(a8[0]));
+      for (INDEX i = 0; i < ctRead; ++i) {
+        const INDEX iNew = aiRemap[iFirst + i];
+        if (iNew >= 0) pFrame[iNew] = bConvert ? DCConvertFrameVertex(a16[i]) : a8[i];
+      }
+      iFirst += ctRead;
+    }
+  }
+  strm.SetPos_t(slContinue);
+  if (ctKept != ctOriginal) {
+    dbgio_printf("SSDC: compact frames: %s, %d -> %d vertices x %d frames, saved %ld B\n",
+                 (const char *)strm.GetDescription(), (int)ctOriginal, (int)ctKept,
+                 (int)md.md_FramesCt,
+                 (long)((ctOriginal - ctKept) * md.md_FramesCt * sizeof(ModelFrameVertex8)));
+  }
+}
 #endif
 
 template class CStaticArray<MappingSurface>;
@@ -54,7 +162,6 @@ template class CStaticArray<PolygonsPerPatch>;
 template class CDynamicArray<CAttachedModelPosition>;
 
 
-extern UBYTE aubGouraudConv[16384];
 
 // model LOD biasing control
 extern FLOAT mdl_fLODMul;
@@ -307,7 +414,6 @@ void CModelPatch::Write_t(CTStream *strFile)
  */
 CModelData::CModelData()
 {
-	INDEX i;
   md_bPreparedForRendering = FALSE;
 
 	md_VerticesCt = 0;															// number of vertices in model
@@ -317,9 +423,11 @@ CModelData::CModelData()
   md_bIsEdited = FALSE; // not edited by default
 
 	// invalidate mip-model info data
-  for( i=0; i<MAX_MODELMIPS; i++) {
+#ifndef PLATFORM_DREAMCAST
+  for( INDEX i=0; i<MAX_MODELMIPS; i++) {
 		md_MipInfos[i].mmpi_PolygonsCt = 0;
 	}
+#endif
 
   md_Flags = 0;		                                // model flags (flat, reflection mapping)
   md_ShadowQuality = 0;
@@ -346,12 +454,18 @@ void CModelData::Clear(void)
   md_FrameVertices8.Clear();
   md_FrameInfos.Clear();
   md_MainMipVertices.Clear();
+#ifndef PLATFORM_DREAMCAST
   md_TransformedVertices.Clear();
+#endif
   md_VertexMipMask.Clear();
   md_aampAttachedPosition.Clear();
   md_acbCollisionBox.Clear();
 
+#ifdef PLATFORM_DREAMCAST
+  md_MipInfos.Clear();
+#else
   for( i=0; i<md_MipCt;           i++) md_MipInfos[i].Clear();
+#endif
   for( i=0; i<MAX_COLOR_NAMES;    i++) md_ColorNames[i].Clear();
   for( i=0; i<MAX_TEXTUREPATCHES; i++) md_mpPatches[i].mp_toTexture.SetData_t( CTString(""));
 
@@ -370,15 +484,25 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_FrameVertices8.Count()*sizeof(struct ModelFrameVertex8);
   slUsed += md_FrameInfos.Count()*sizeof(struct ModelFrameInfo);
   slUsed += md_MainMipVertices.Count()*sizeof(FLOAT3D);
+#ifndef PLATFORM_DREAMCAST
   slUsed += md_TransformedVertices.Count()*sizeof(struct TransformedVertexData);
+#endif
   slUsed += md_VertexMipMask.Count()*sizeof(ULONG);
   slUsed += md_acbCollisionBox.Count()*sizeof(CModelCollisionBox);
   slUsed += md_aampAttachedPosition.Count()*sizeof(CAttachedModelPosition);
+#ifdef PLATFORM_DREAMCAST
+  if (md_MipInfos.Count() > 0) {
+    slUsed += md_MipInfos.Count() * sizeof(ModelMipInfo);
+  }
+#endif
 
   for(INDEX i=0; i<md_MipCt; i++) {
     slUsed += md_MipInfos[i].mmpi_aPolygonsPerPatch.Count()*sizeof(struct PolygonsPerPatch);
 	  slUsed += md_MipInfos[i].mmpi_Polygons.Count()*sizeof(struct ModelPolygon);
     slUsed += md_MipInfos[i].mmpi_TextureVertices.Count()*sizeof(struct ModelTextureVertex);
+#ifdef PLATFORM_DREAMCAST
+    slUsed += md_MipInfos[i].mmpi_aBumpDirections.Count() * sizeof(ModelTextureBumpDirections);
+#endif
     slUsed += md_MipInfos[i].mmpi_MappingSurfaces.Count()*sizeof(struct MappingSurface);
   }
 
@@ -496,7 +620,11 @@ ModelTextureVertex::ModelTextureVertex(void)
 void ModelPolygonVertex::Write_t( CTStream *pFile)  // throw char *
 {
   // DG: this looks like a 64-bit issue, but most probably isn't as PtrToIndices() should have been called before this
+#ifdef PLATFORM_DREAMCAST
+  (*pFile) << mpv_iTransformedVertex;
+#else
   (*pFile) << (INDEX) (size_t) mpv_ptvTransformedVertex;
+#endif
   (*pFile) << (INDEX) (size_t) mpv_ptvTextureVertex;
 }
 //------------------------------------------ READ
@@ -507,7 +635,11 @@ void ModelPolygonVertex::Read_t( CTStream *pFile) // throw char *
   // DG: this looks like a 64-bit issue, but most probably isn't as IndicesToPtrs() should be
   //     called afterwards to restore actually valid pointers.
   (*pFile) >> itmp;
+#ifdef PLATFORM_DREAMCAST
+  mpv_iTransformedVertex = itmp;
+#else
   mpv_ptvTransformedVertex = (struct TransformedVertexData *) (size_t) itmp;
+#endif
   (*pFile) >> itmp;
   mpv_ptvTextureVertex = (ModelTextureVertex *) (size_t) itmp;
 }
@@ -525,6 +657,35 @@ void ModelPolygon::Write_t( CTStream *pFile) // throw char *
   (*pFile) << mp_Surface;
 };
 //------------------------------------------ READ
+#ifdef PLATFORM_DREAMCAST
+void ModelPolygon::Read_t(CTStream *pFile, CStaticStackArray<ModelPolygonVertex> &aVertices)
+{
+  const BOOL bOld = pFile->PeekID_t() == CChunkID("MDPL");
+  INDEX ctVertices;
+  if (bOld) {
+    pFile->ExpectID_t("MDPL");
+    pFile->ReadFullChunk_t(CChunkID("IMPV"), &ctVertices, sizeof(ctVertices));
+  } else {
+    pFile->ExpectID_t("MDP2");
+    *pFile >> ctVertices;
+  }
+  if (ctVertices < 0 ||
+      (int64_t)aVertices.Count() + ctVertices > 0x7fffffffL / sizeof(ModelPolygonVertex)) {
+    ThrowF_t(TRANS("Invalid model polygon vertex count: %d"), (int)ctVertices);
+  }
+  // Save the count and bind each slice after the mip's buffer stops growing.
+  mp_PolygonVertices.sa_Count = ctVertices;
+  if (ctVertices > 0) {
+    ModelPolygonVertex *pVertices = aVertices.Push(ctVertices);
+    for (INDEX i = 0; i < ctVertices; ++i) pVertices[i].Read_t(pFile);
+  }
+  *pFile >> mp_RenderFlags >> mp_ColorAndAlpha >> mp_Surface;
+  if (bOld) {
+    ULONG ulDummy;
+    *pFile >> ulDummy >> ulDummy;
+  }
+}
+#else
 void ModelPolygon::Read_t( CTStream *pFile)  // throw char *
 {
   INDEX ctVertices;
@@ -557,6 +718,7 @@ void ModelPolygon::Read_t( CTStream *pFile)  // throw char *
     (*pFile) >> mp_Surface;
   }
 };
+#endif
 //----------------------------------------------------------------------------------
 // TEMPORARY - REMOVE THIS!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 // POLYGON RENDER CONSTANTS
@@ -772,7 +934,11 @@ void CModelData::LinkDataForSurfaces(BOOL bFirstMip)
       for( INDEX iVertex = 0; iVertex<pMMI->mmpi_Polygons[iPolygon].mp_PolygonVertices.Count(); iVertex++)
       {
         ModelPolygonVertex *pmpvPolygonVertex = &pMMI->mmpi_Polygons[iPolygon].mp_PolygonVertices[iVertex];
+#ifdef PLATFORM_DREAMCAST
+        INDEX iTransformed = pmpvPolygonVertex->mpv_iTransformedVertex;
+#else
         INDEX iTransformed = md_TransformedVertices.Index( pmpvPolygonVertex->mpv_ptvTransformedVertex);
+#endif
         pmpvPolygonVertex->mpv_ptvTextureVertex->mtv_iTransformedVertex = iTransformed;
       }
     }}
@@ -884,8 +1050,25 @@ void ModelMipInfo::Write_t( CTStream *pFile)  // throw char *
   // Save count, array of texture vertices
   iMembersCt = mmpi_TextureVertices.Count();
   (*pFile) << iMembersCt;
+#ifdef PLATFORM_DREAMCAST
+  pFile->WriteID_t("TXV2");
+  constexpr SLONG slTXV2VertexBytes = sizeof(ModelTextureVertex) + sizeof(ModelTextureBumpDirections);
+  static_assert(slTXV2VertexBytes == 52, "TXV2 vertex size changed");
+  pFile->WriteSize_t(iMembersCt * slTXV2VertexBytes);
+  const FLOAT3D vZero(0, 0, 0);
+  for (INDEX i = 0; i < iMembersCt; ++i) {
+    const ModelTextureVertex &vertex = mmpi_TextureVertices[i];
+    *pFile << vertex.mtv_UVW << vertex.mtv_UV << vertex.mtv_iSurfaceVx << vertex.mtv_iTransformedVertex;
+    if (mmpi_aBumpDirections.Count() > 0) {
+      *pFile << mmpi_aBumpDirections[i].vU << mmpi_aBumpDirections[i].vV;
+    } else {
+      *pFile << vZero << vZero;
+    }
+  }
+#else
   pFile->WriteFullChunk_t( CChunkID("TXV2"), &mmpi_TextureVertices[ 0], iMembersCt *
                            sizeof(struct ModelTextureVertex));
+#endif
 
   // Save count, call write for array of mapping surfaces
   iMembersCt = mmpi_MappingSurfaces.Count();
@@ -925,15 +1108,63 @@ void ModelMipInfo::Read_t(CTStream *pFile,
   // Load count, allocate array and call Read for array of model polygons
   pFile->ReadFullChunk_t( CChunkID("IPOL"), &mmpi_PolygonsCt, sizeof(INDEX));
   BYTESWAP(mmpi_PolygonsCt);
+#ifdef PLATFORM_DREAMCAST
+  if (mmpi_PolygonsCt < 0 || mmpi_PolygonsCt > pFile->GetStreamSize() / 20) {
+    ThrowF_t(TRANS("Invalid model polygon count: %d"), (int)mmpi_PolygonsCt);
+  }
+#endif
   mmpi_Polygons.New( mmpi_PolygonsCt);
+#ifdef PLATFORM_DREAMCAST
+  // Reserve space for triangles in one allocation. Grow for larger faces.
+  mmpi_aPolygonVertices.SetAllocationStep(64);
+  mmpi_aPolygonVertices.New(mmpi_PolygonsCt * 3);
+  FOREACHINSTATICARRAY(mmpi_Polygons, ModelPolygon, it) {
+    it->Read_t(pFile, mmpi_aPolygonVertices);
+  }
+  INDEX iFirst = 0;
+  FOREACHINSTATICARRAY(mmpi_Polygons, ModelPolygon, it) {
+    const INDEX ctVertices = it->mp_PolygonVertices.Count();
+    if (ctVertices > 0) it->mp_PolygonVertices.sa_Array = &mmpi_aPolygonVertices[iFirst];
+    iFirst += ctVertices;
+  }
+#else
   {FOREACHINSTATICARRAY(mmpi_Polygons, ModelPolygon, it)
   {
     it.Current().Read_t( pFile);
   }}
+#endif
 
   // Load count, allocate and load array of texture vertices
   (*pFile) >> iMembersCt;
   mmpi_TextureVertices.New( iMembersCt);
+#ifdef PLATFORM_DREAMCAST
+  const CChunkID cidVertices = pFile->GetID_t();
+  if (!bReadPolygonsPerSurface && cidVertices != CChunkID("TXVT")) {
+    ThrowF_t(TRANS("Invalid texture vertex chunk in model"));
+  }
+  pFile->GetSize_t();
+  const BOOL bBumpDirections = bReadPolygonsPerSurface && cidVertices == CChunkID("TXV2");
+  const FLOAT3D vZero(0, 0, 0);
+  for (INDEX i = 0; i < iMembersCt; ++i) {
+    ModelTextureVertex &vertex = mmpi_TextureVertices[i];
+    *pFile >> vertex.mtv_UVW >> vertex.mtv_UV >> vertex.mtv_iSurfaceVx;
+    if (bReadPolygonsPerSurface) *pFile >> vertex.mtv_iTransformedVertex;
+    if (bBumpDirections) {
+      ModelTextureBumpDirections bump;
+      *pFile >> bump.vU >> bump.vV;
+      if (mmpi_aBumpDirections.Count() == 0 &&
+          (memcmp(&bump.vU, &vZero, sizeof(vZero)) != 0 ||
+           memcmp(&bump.vV, &vZero, sizeof(vZero)) != 0)) {
+        mmpi_aBumpDirections.New(iMembersCt);
+        for (INDEX j = 0; j < i; ++j) {
+          mmpi_aBumpDirections[j].vU = vZero;
+          mmpi_aBumpDirections[j].vV = vZero;
+        }
+      }
+      if (mmpi_aBumpDirections.Count() > 0) mmpi_aBumpDirections[i] = bump;
+    }
+  }
+#else
   if( bReadPolygonsPerSurface)
   {
     // chunk ID will tell us if we should read new format that contains bump normals
@@ -976,6 +1207,8 @@ void ModelMipInfo::Read_t(CTStream *pFile,
       mmpi_TextureVertices[ iVertex].mtv_vV = FLOAT3D(0,0,0);
     }
   }
+
+#endif
 
   // Load count, allcate array and call Read for array of mapping surfaces
   (*pFile) >> iMembersCt;
@@ -1050,12 +1283,14 @@ void CModelData::PtrsToIndices()
     {
       FOREACHINSTATICARRAY(it1.Current().mp_PolygonVertices, ModelPolygonVertex, it2)
       {
+#ifndef PLATFORM_DREAMCAST
         for( j=0; j<md_TransformedVertices.Count(); j++)
         {
           if( it2.Current().mpv_ptvTransformedVertex == &md_TransformedVertices[ j])
             break;
         }
         it2.Current().mpv_ptvTransformedVertex = (struct TransformedVertexData *)(size_t)j;
+#endif
 
         for( j=0; j<md_MipInfos[ i].mmpi_TextureVertices.Count(); j++)
         {
@@ -1085,8 +1320,10 @@ void CModelData::IndicesToPtrs()
         //struct ModelPolygonVertex * pMPV = &it2.Current();
         // DG: this looks like a 64-bit issue but is most probably ok, as the pointers
         //     should contain indices from PtrToIndices()
+#ifndef PLATFORM_DREAMCAST
         j = (INDEX) (size_t) it2.Current().mpv_ptvTransformedVertex;
         it2.Current().mpv_ptvTransformedVertex = &md_TransformedVertices[ j];
+#endif
         // DG: same here
         j = (INDEX) (size_t) it2.Current().mpv_ptvTextureVertex;
         it2.Current().mpv_ptvTextureVertex = &md_MipInfos[ i].mmpi_TextureVertices[ j];
@@ -1398,7 +1635,9 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   // Read vertices and frames ct
   pFile->ReadFullChunk_t( CChunkID("IVTX"), &md_VerticesCt, sizeof(INDEX));
   BYTESWAP(md_VerticesCt);
+#ifndef PLATFORM_DREAMCAST
   md_TransformedVertices.New( md_VerticesCt);
+#endif
   pFile->ReadFullChunk_t( CChunkID("IFRM"), &md_FramesCt, sizeof(INDEX));
   BYTESWAP(md_FramesCt);
 
@@ -1409,10 +1648,34 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   // them straight into the 8-bit format (half the size), a batch at a time so
   // the 16-bit array never exists. First-person weapons stay 16-bit: they are
   // so close to the camera that 8-bit precision makes them visibly wobble.
-  BOOL bDCConvertedTo8Bit = FALSE;
-  if( (md_Flags & MF_COMPRESSED_16BIT) && pFile->PeekID_t()==CChunkID("AV17")
-   && strstr((const char *)pFile->GetDescription(), "Weapons")==NULL
-   && strstr((const char *)pFile->GetDescription(), "WEAPONS")==NULL)
+  const CChunkID cidDCFrames = pFile->PeekID_t();
+  const CTString strDCModel = pFile->GetDescription();
+  const BOOL bDCWeapon = strstr((const char *)strDCModel, "Weapons") != NULL ||
+                         strstr((const char *)strDCModel, "WEAPONS") != NULL;
+  const BOOL bDCConvertedTo8Bit = (md_Flags & MF_COMPRESSED_16BIT) &&
+                                 cidDCFrames == CChunkID("AV17") && !bDCWeapon;
+  SLONG slDCFrameData = -1;
+  // Large current-format models merit discovering the retained references before
+  // allocating frames. Smaller animations and legacy layouts use the direct read.
+  if (!dc_bOptFullModelVertices && !bDCWeapon && bHasDiffuseColor &&
+      md_VerticesCt > 0 && md_FramesCt > 1 &&
+      (int64_t)md_VerticesCt * md_FramesCt >= 8192 &&
+      (bDCConvertedTo8Bit || (!(md_Flags & MF_COMPRESSED_16BIT) &&
+                             cidDCFrames == CChunkID("AFVX")))) {
+    pFile->ExpectID_t(cidDCFrames);
+    const SLONG slSize = pFile->GetSize_t();
+    const SLONG slPosition = pFile->GetPos_t();
+    const int64_t ctExpected = (int64_t)md_VerticesCt * md_FramesCt *
+                               (bDCConvertedTo8Bit ? sizeof(ModelFrameVertex16) :
+                                                    sizeof(ModelFrameVertex8));
+    if (slSize != ctExpected || slPosition < 0 || slSize > pFile->GetStreamSize() - slPosition) {
+      ThrowF_t(TRANS("Chunk size not equal as expected size"));
+    }
+    slDCFrameData = slPosition;
+    pFile->Seek_t(slSize, CTStream::SD_CUR);
+    md_Flags &= ~MF_COMPRESSED_16BIT;
+  }
+  else if (bDCConvertedTo8Bit)
   {
     const INDEX ctVtx = md_VerticesCt * md_FramesCt;
     pFile->ExpectID_t( CChunkID("AV17"));
@@ -1425,19 +1688,11 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
       const INDEX ct = Min( (INDEX)256, ctVtx-iVtx);
       pFile->Read_t( amfv16, ct*sizeof(struct ModelFrameVertex16));
       for( INDEX i=0; i<ct; i++) {
-        const ModelFrameVertex16 &mfv16 = amfv16[i];
-        ModelFrameVertex8 &mfv8 = md_FrameVertices8[iVtx+i];
-        mfv8.mfv_SBPoint(1) = mfv16.mfv_SWPoint(1) >>8;
-        mfv8.mfv_SBPoint(2) = mfv16.mfv_SWPoint(2) >>8;
-        mfv8.mfv_SBPoint(3) = mfv16.mfv_SWPoint(3) >>8;
-        const INDEX iHofs = mfv16.mfv_ubNormH>>1;
-        const INDEX iPofs = mfv16.mfv_ubNormP>>1;
-        mfv8.mfv_NormIndex = aubGouraudConv[iHofs*128+iPofs];
+        md_FrameVertices8[iVtx+i] = DCConvertFrameVertex(amfv16[i]);
       }
       iVtx += ct;
     }
     // the stretch is read further down; it gets scaled to match there
-    bDCConvertedTo8Bit = TRUE;
     md_Flags &= ~MF_COMPRESSED_16BIT;
   }
   else
@@ -1531,6 +1786,12 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   // Read mip levels counter
   pFile->ReadFullChunk_t( CChunkID("IMIP"), &md_MipCt, sizeof(INDEX));
   BYTESWAP(md_MipCt);
+#ifdef PLATFORM_DREAMCAST
+  if (md_MipCt <= 0 || md_MipCt > MAX_MODELMIPS) {
+    ThrowF_t(TRANS("Invalid model mip count: %d"), (int)md_MipCt);
+  }
+  md_MipInfos.New(md_MipCt);
+#endif
 
   // Read mip factors array
   pFile->ReadFullChunk_t( CChunkID("FMIP"), &md_MipSwitchFactors[0], MAX_MODELMIPS * sizeof(float));
@@ -1553,7 +1814,8 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   const INDEX ctDCMaxPolygons =
       (strstr(strDCFile, "Models/Player/")!=NULL || strstr(strDCFile, "MODELS/PLAYER/")!=NULL
     || strstr(strDCFile, "Models\\Player\\")!=NULL)
-      ? DC_MAX_PLAYER_POLYGONS : DC_MAX_MODEL_POLYGONS;
+      ? DC_MAX_PLAYER_POLYGONS :
+        (dc_iOptWorldModelPolygons > 0 ? dc_iOptWorldModelPolygons : DC_MAX_MODEL_POLYGONS);
 #endif
   // force set mdl_bFineQuality TRUE because otherwise weapon models can break.
   mdl_bFineQuality = TRUE;
@@ -1802,6 +2064,9 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
 
   // Read AnimData
   CAnimData::Read_t( pFile);
+#ifdef PLATFORM_DREAMCAST
+  if (slDCFrameData < 0)
+#endif
   IndicesToPtrs();
 
   // old models don't have saved polygons per surface
@@ -1856,6 +2121,13 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
 
   md_bHasAlpha = _bHasAlpha;
 
+#ifdef PLATFORM_DREAMCAST
+  if (slDCFrameData >= 0) {
+    DCReadDeferredFrames(*this, *pFile, slDCFrameData, bDCConvertedTo8Bit);
+    IndicesToPtrs();
+  }
+#endif
+
   // precalculate rendering data
   extern void PrepareModelForRendering(CModelData &md);
   PrepareModelForRendering(*this);
@@ -1909,6 +2181,10 @@ void ModelMipInfo::Clear()
 {
   mmpi_PolygonsCt = 0;                                      // reset number of polygons
   mmpi_Polygons.Clear();                                    // clear static arrays ...
+#ifdef PLATFORM_DREAMCAST
+  mmpi_aPolygonVertices.Clear();
+  mmpi_aBumpDirections.Clear();
+#endif
   mmpi_TextureVertices.Clear();
   mmpi_MappingSurfaces.Clear();
   mmpi_aPolygonsPerPatch.Clear();
@@ -1921,7 +2197,13 @@ ModelPolygon::ModelPolygon()
 //--------------------------------------------------------------------------------------------
 ModelPolygon::~ModelPolygon()
 {
+#ifdef PLATFORM_DREAMCAST
+  // The polygon only views a slice of the mip's vertex buffer.
+  mp_PolygonVertices.sa_Count = 0;
+  mp_PolygonVertices.sa_Array = NULL;
+#else
   mp_PolygonVertices.Clear();
+#endif
 }
 //--------------------------------------------------------------------------------------------
 ModelMipInfo::~ModelMipInfo()
@@ -2388,11 +2670,46 @@ void CModelObject::SetSurfaceRenderFlags( INDEX iCurrentMip, INDEX iCurrentSurfa
 }
 
 //--------------------------------------------------------------------------------------------
+#ifdef PLATFORM_DREAMCAST
+static CStaticArray<TransformedVertexData> _aProjectedModelVertices;
+
+void CModelData::PrepareProjectedVertices()
+{
+  // Projection results are consumed on the game thread before projecting
+  // another model. Grow without copying the previous model's scratch data.
+  if (_aProjectedModelVertices.Count() < md_VerticesCt) {
+    _aProjectedModelVertices.Clear();
+    _aProjectedModelVertices.New(md_VerticesCt);
+  }
+}
+#endif
+
+TransformedVertexData &CModelData::ProjectedVertex(INDEX iVertex)
+{
+#ifdef PLATFORM_DREAMCAST
+  return _aProjectedModelVertices[iVertex];
+#else
+  return md_TransformedVertices[iVertex];
+#endif
+}
+
+TransformedVertexData &ModelPolygonVertex::ProjectedVertex() const
+{
+#ifdef PLATFORM_DREAMCAST
+  return _aProjectedModelVertices[mpv_iTransformedVertex];
+#else
+  return *mpv_ptvTransformedVertex;
+#endif
+}
+
 void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipModel)
 {
   FLOAT3D f3dVertex;
 
   CModelData *pMD = (CModelData *) GetData();
+#ifdef PLATFORM_DREAMCAST
+  pMD->PrepareProjectedVertices();
+#endif
   pProjection->ObjectHandleL() = pMD->md_vCompressedCenter;
   pProjection->ObjectStretchL() = pMD->md_Stretch;
   // apply dynamic stretch
@@ -2416,7 +2733,7 @@ void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipM
         f3dVertex(1) = (float) pFrame[ i].mfv_SWPoint(1);
         f3dVertex(2) = (float) pFrame[ i].mfv_SWPoint(2);
         f3dVertex(3) = (float) pFrame[ i].mfv_SWPoint(3);
-        pProjection->ProjectCoordinate( f3dVertex, pMD->md_TransformedVertices[ i].tvd_TransformedPoint);
+        pProjection->ProjectCoordinate( f3dVertex, pMD->ProjectedVertex(i).tvd_TransformedPoint);
       }
     }
   }
@@ -2430,7 +2747,7 @@ void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipM
         f3dVertex(1) = (float) pFrame[ i].mfv_SBPoint(1);
         f3dVertex(2) = (float) pFrame[ i].mfv_SBPoint(2);
         f3dVertex(3) = (float) pFrame[ i].mfv_SBPoint(3);
-        pProjection->ProjectCoordinate( f3dVertex, pMD->md_TransformedVertices[ i].tvd_TransformedPoint);
+        pProjection->ProjectCoordinate( f3dVertex, pMD->ProjectedVertex(i).tvd_TransformedPoint);
       }
     }
   }
@@ -2453,7 +2770,7 @@ void CModelObject::ColorizeRegion( CDrawPort *pDP, CProjection3D *pProjection, P
     pPoly = &pMD->md_MipInfos[ mo_iLastRenderMipLevel].mmpi_Polygons[ j];
     for( INDEX i=0; i<pPoly->mp_PolygonVertices.Count(); i++)
     {
-      pTransformedVertice = pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex;
+      pTransformedVertice = &pPoly->mp_PolygonVertices[i].ProjectedVertex();
       PIXaabbox2D ptBox = PIXaabbox2D( PIX2D( (SWORD) pTransformedVertice->tvd_TransformedPoint(1),
                                        pixDPHeight - (SWORD) pTransformedVertice->tvd_TransformedPoint(2)));
       if( !((box & ptBox).IsEmpty()) )
@@ -2494,7 +2811,7 @@ void CModelObject::ApplySurfaceToPolygonsInRegion( CDrawPort *pDP, CProjection3D
     pPoly = &pMD->md_MipInfos[ mo_iLastRenderMipLevel].mmpi_Polygons[ j];
     for( INDEX i=0; i<pPoly->mp_PolygonVertices.Count(); i++)
     {
-      pTransformedVertice = pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex;
+      pTransformedVertice = &pPoly->mp_PolygonVertices[i].ProjectedVertex();
       PIXaabbox2D ptBox = PIXaabbox2D( PIX2D( (SWORD) pTransformedVertice->tvd_TransformedPoint(1),
                                        pixDPHeight - (SWORD) pTransformedVertice->tvd_TransformedPoint(2)));
       if( !((box & ptBox).IsEmpty()) )
@@ -2628,16 +2945,16 @@ struct ModelPolygon *CModelObject::PolygonHitModelData(CModelData *pMD,
       // get next vertex index (first is i)
       INDEX next = (i+1) % pPoly->mp_PolygonVertices.Count();
       // add edge to intersection object
-      Intersector.AddEdge( pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex->tvd_TransformedPoint(1),
-                         pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex->tvd_TransformedPoint(2),
-                         pPoly->mp_PolygonVertices[ next].mpv_ptvTransformedVertex->tvd_TransformedPoint(1),
-                         pPoly->mp_PolygonVertices[ next].mpv_ptvTransformedVertex->tvd_TransformedPoint(2));
+      Intersector.AddEdge( pPoly->mp_PolygonVertices[ i].ProjectedVertex().tvd_TransformedPoint(1),
+                         pPoly->mp_PolygonVertices[ i].ProjectedVertex().tvd_TransformedPoint(2),
+                         pPoly->mp_PolygonVertices[ next].ProjectedVertex().tvd_TransformedPoint(1),
+                         pPoly->mp_PolygonVertices[ next].ProjectedVertex().tvd_TransformedPoint(2));
     }
     if( Intersector.IsIntersecting())
     {
-      FLOAT3D f3dTr0 = pPoly->mp_PolygonVertices[ 0].mpv_ptvTransformedVertex->tvd_TransformedPoint;
-      FLOAT3D f3dTr1 = pPoly->mp_PolygonVertices[ 1].mpv_ptvTransformedVertex->tvd_TransformedPoint;
-      FLOAT3D f3dTr2 = pPoly->mp_PolygonVertices[ 2].mpv_ptvTransformedVertex->tvd_TransformedPoint;
+      FLOAT3D f3dTr0 = pPoly->mp_PolygonVertices[ 0].ProjectedVertex().tvd_TransformedPoint;
+      FLOAT3D f3dTr1 = pPoly->mp_PolygonVertices[ 1].ProjectedVertex().tvd_TransformedPoint;
+      FLOAT3D f3dTr2 = pPoly->mp_PolygonVertices[ 2].ProjectedVertex().tvd_TransformedPoint;
       FLOATplane3D fplPlane = FLOATplane3D( f3dTr0, f3dTr1, f3dTr2);
 
       FLOAT3D f3dHitted3DPoint = FLOAT3D(0,0,0);
@@ -2781,7 +3098,7 @@ INDEX CModelObject::PickVertexIndex( CDrawPort *pDP, CProjection3D *pProjection,
   {
     if( pMD->md_VertexMipMask[ iVertex] & ulVtxMask)
     {
-      FLOAT3D vProjected = pMD->md_TransformedVertices[ iVertex].tvd_TransformedPoint;
+      FLOAT3D vProjected = pMD->ProjectedVertex(iVertex).tvd_TransformedPoint;
       vProjected(3) = 0.0f;
       FLOAT3D vUncompressedVertex;
       if( pMD->md_Flags & MF_COMPRESSED_16BIT)

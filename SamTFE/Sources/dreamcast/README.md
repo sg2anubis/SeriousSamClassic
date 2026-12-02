@@ -56,6 +56,8 @@ Build options (`-DNAME=ON/OFF`):
 | `DC_HW_SOUND` | ON | Sounds on the AICA's hardware channels from sound RAM |
 | `DC_PROFILE` | ON | Engine profiling timers in the serial log |
 | `DC_ENGINE_OS` | ON | Optimise engine and game code for size (hot paths stay -O2) |
+| `DC_OWN_GLDC` | OFF | Build the vendored GLdc instead of linking the SDK library |
+| `DC_GLDC_SEGMENTED_LISTS` | ON | Grow the vendored GLdc polygon lists in reusable blocks |
 | `DC_GC_SECTIONS` | ON | Drop unused code and data at link time |
 | `DC_HEAPGUARD` | OFF | Wrap malloc/free/new/delete with corruption checks |
 
@@ -83,6 +85,341 @@ read at startup. Put one word per line:
 | `nocddma` | Never let the CD drive DMA straight into game buffers |
 | `verbose` | Much more detail in the serial log |
 | `nosky` | Don't draw the level's sky (for speed tests) |
+| `nomodelpreload` | Load world-state models on first reference to measure model residency |
+| `fullmodelvertices` | Disable animation vertex compaction for comparison |
+
+### Hatshepsut model preload benchmark
+
+Flycast, New Game on Normal, with sound, sky, and CD DMA enabled. A clean
+`b25bb73` build in 16 MiB mode failed during model preload on a 10,972-byte
+allocation for model texture vertices. The same disc in 32 MiB mode loaded
+Hatshepsut and reached the opening cutscene. Its largest sampled heap break
+through the test was `0x8d5f6000`, 6,168 KiB beyond the stock KallistiOS limit
+of `0x8cff0000`.
+
+The preload comparison used the same instrumented ELF in both 32 MiB runs,
+with Flycast fast GD-ROM loading enabled for both. The only game option that
+differed was `nomodelpreload`.
+
+| Checkpoint | Eager model preload | First reference | Live heap saved |
+|---|---:|---:|---:|
+| After dictionary preload | 14,449,144 B | 7,941,272 B | 6,507,872 B |
+| After entity state and dictionary release | 15,975,728 B | 15,975,352 B | 376 B |
+| After entity precache | 17,932,264 B | 17,932,000 B | 264 B |
+
+Both runs had 87 referenced models after entity loading and 121 after
+precaching. Both reached a sampled heap break of `0x8d5f6000` within 30 seconds
+of the opening cutscene. The route from the start of model preload to the cutscene
+was about one second longer at 60 Hz with first-reference loading.
+That mode reached past 50% of entity loading on 16 MiB before a 271,156-byte
+allocation for 8-bit animation vertices failed. Eager preload remains the
+default. Further reductions require reducing the resident cost of the models
+or other data used by the level.
+
+### Hatshepsut resident model memory
+
+The 32 MiB vertex comparison used the same SH-4 executable with
+`nomodelpreload` on both discs. The control also set `fullmodelvertices`.
+Flycast fast GD-ROM loading was enabled for both. The route selected
+New Game on Normal and let the cutscene play without input.
+
+Vertex compaction retained the vertices referenced by the remaining mips,
+polygons, texture vertices, and attachment points. Seven models dropped
+1,291,504 bytes of frame data by the opening cutscene. Live heap savings
+were 932,408 bytes after entity loading and 932,288 bytes after entity
+precache. The sampled heap peak through the first 30 seconds of the cutscene
+fell from `0x8d5f7000` to `0x8d49b000` (1,392 KiB). A second pass through
+the selected frame data added about 33 seconds between the start of model
+loading and the cutscene in this run. Both runs rendered into gameplay after
+the intro.
+
+With vertex compaction on 16 MiB, the game passed the previous 271,156-byte
+animation vertex allocation failure. A later 32-byte polygon-vertex
+allocation failed during entity loading at a heap break of `0x8cfef000`.
+
+Sizing the mip record array to the model's declared count then reduced
+`sizeof(CModelData)` from 5,332 to 1,756 bytes on SH-4 before the separately
+allocated array. Compared with vertex compaction alone, live heap fell
+276,656 bytes after entity loading and 388,304 bytes after precache. Together,
+the two changes saved 1,320,592 live heap bytes at the precache checkpoint.
+The combined peak through the first 30 seconds of the cutscene was
+`0x8d43a000`, 1,780 KiB below the full-vertex control and 4,392 KiB above
+the stock heap ceiling. Over 135 seconds from the first cutscene start,
+including the transition into gameplay, the combined peak was 7,492 KiB
+above the stock ceiling, 2,072 KiB below the matched control.
+The combined 16 MiB run reached the 75% entity-loading checkpoint before
+a 516-byte model preparation allocation failed. The 32 MiB run loaded
+Hatshepsut and rendered the cutscene.
+
+### Projection scratch, polygon pools, and link size
+
+These Flycast runs selected Hatshepsut on Normal, with fast GD-ROM,
+`nomodelpreload`, and the default entity precache policy. Each row compares
+the change in isolation against the indicated parent configuration. Peak
+heap break is measured through 180 seconds after the first cutscene begins.
+
+| Change | Comparison | Live heap saved after entity state | Live heap saved after precache | Heap peak saved |
+| --- | --- | ---: | ---: | ---: |
+| Share the model projection workspace | Dynamic mip slots | 373,456 B | 515,472 B | 872 KiB |
+| Pool polygon vertices by model mip | Shared projection workspace | 310,024 B | 384,008 B | 380 KiB |
+| Link-time optimization | Shared projection workspace | 9,672 B | 9,672 B | 68 KiB |
+| All three plus smaller GLdc reservations | Dynamic mip slots | 1,037,592 B | 1,253,544 B | 1,792 KiB |
+
+The projection workspace is reused across model draws and polygon queries.
+The polygon arena replaces thousands of short per-polygon allocations.
+Both model changes preserve the indices and the on-disc format. Both
+32 MiB runs reached the first cutscene after about 507 seconds at 60 Hz,
+and continued rendering after the cutscene ended.
+
+Set `smallgllists` in `DCOPTS.TXT` to try smaller initial GLdc lists.
+Initial reservations fall from 480 to 144 KiB. The default capacities are
+unchanged otherwise. During the later scene the tested lists grew to 1,152
+KiB combined, compared with 1,248 KiB for the pooled-vertices run with
+default lists. The SH-4 GCC link-time optimization experiment used
+`-flto=4 -ffat-lto-objects` in both `CMAKE_C_FLAGS` and `CMAKE_CXX_FLAGS`.
+It removed 339,636 bytes from text, data and BSS combined. This was a
+local build option and the link emitted existing-code declaration and
+one-definition-rule warnings. The 32 MiB run completed the same route.
+
+With all changes enabled, the stock-RAM run passed the 75% entity-loading
+checkpoint and failed when opening an archive entry for another asset.
+The failed request was for a 32,768-byte zip read window, with a break at
+`0x8cfea000`. In 32 MiB, entity-state loading finished at `0x8d09f000`
+(700 KiB over stock) and the gameplay-route peak reached `0x8d670000`
+(6,656 KiB over stock). The comparison uses `0x8cff0000` as the stock heap
+ceiling, which leaves 64 KiB above it for the KallistiOS stack. The combined
+image used 3,602,528 bytes of text, data and BSS. KallistiOS and the image
+placed the start of the heap at roughly 3,582 KiB from the RAM base.
+
+A separate 32 MiB diagnostic used the mip-slot executable and set the
+entity precache policy to zero from the Flycast harness. This saved
+1,844,960 live heap bytes at the end of precache. At 180 seconds after the
+first cutscene begins, the high-water mark fell by 540 KiB because assets
+loaded on demand during the route. Combined with the multi-megabyte gap
+above, that result calls for measuring asset residency through gameplay
+before deciding where to trim the remaining load.
+
+### World loading on stock RAM
+
+The checks below build on the combined model, LTO and small-GLdc variant.
+Figures are successive differences in live heap in 32 MiB Flycast, using
+the entity-state and entity-precache checkpoints from the serial log.
+
+| Change | After entity state | After entity precache |
+| --- | ---: | ---: |
+| Omit unused array prefetch padding | 543,032 B | 564,408 B |
+| Defer the display buffer for each effect texture | 448,192 B | 453,608 B |
+| Pool projections for active brushes | 543,840 B | 543,856 B |
+| Omit bump vectors on model mips where every vector is zero | 159,864 B | 180,624 B |
+
+The `lazyeffectframes` option allowed stock-RAM Flycast to complete world
+and entity loading for Hatshepsut for the first time in this series. It
+left the effect-state and base-texture buffers in place. Regular textures
+released their temporary CPU frame buffers on upload. The saved effect
+display buffers totaled 447,824 bytes at the entity-state checkpoint.
+
+The brush change moves projection storage from each brush to a renderer
+pool used during scanning. The allocation trace identified a 559,108-byte
+block of brush records for the first level. The model bump-vector change
+preserves TXV2 serialization and all nonzero bump vectors. With both
+changes, 16 MiB Flycast completed the entity-state checkpoint at
+`0x8cf01000`, with 956 KiB below the stock heap ceiling. The same build
+with default precache still failed later in precaching. A separate
+no-precache 16 MiB diagnostic passed that checkpoint and hit a
+91,760-byte allocation before the intro. The 32 MiB tests rendered
+through the intro. One run also skipped the camera via the Dreamcast Use
+button and replayed movement inputs. These checks were in Flycast.
+
+The diagnostic `DC_ALLOC_TRACE` CMake option emits allocation and free
+events in a guest RAM ring for Flycast. It adds 128 KiB of BSS and is off
+in budget comparisons. `verbose` logs RAM used for texture pixels and
+effect buffers. The allocation trace found roughly 78,000 live heap
+blocks after entity-state load. Requested payload was 13,067,814 bytes
+versus 13,728,544 bytes in use per `mallinfo` in that trace build. The
+difference includes allocator overhead and alignment. After the opening
+scene changes, GLdc list growth can briefly hold both the old and new
+render buffers. A lower live heap at load does not guarantee a lower
+gameplay heap break.
+
+### Later 16 MiB load limits
+
+The `smallglimmediate` option reduces GLdc's immediate-mode reservation
+from 192 to 16 KiB. The three polygon-list options are independent of
+this scratch allocation. In 32 MiB Flycast, startup and the entity-state
+checkpoint each saved 176 KiB from the immediate-mode change.
+
+The `streamaica` option reuses the original PCM conversion and Yamaha ADPCM
+encoding while writing to AICA in 1 KiB blocks. Host comparison against the
+original encoder produced identical sample counts, rates and ADPCM bytes
+for 78 mono and stereo cases, including lengths above the AICA limit.
+`wind.wav` passed its previous stock-RAM failure point. The log recorded
+322,312 bytes of PCM processed with 1,088 bytes of streaming upload state.
+The next default-precache failure was loading a large animated texture.
+
+The stored-model media experiment repacked `.mdl` entries in an isolated
+disc staging directory as stored ZIP members and checked the entry names,
+sizes and CRCs. A stored entry uses a 16 KiB file window and no zlib decoder.
+Deflated entries keep the 32 KiB window. Resident memory was effectively
+unchanged. The test disc grew by about 19.4 MB, and its 32 MiB run reached
+the entity-state checkpoint about 10 seconds later than the deflated
+control with Flycast fast GD-ROM. This is a packaging experiment.
+
+With the array, model and texture-effect changes, WAV streaming and
+small GLdc reservations, a stock-RAM diagnostic with entity precache
+disabled reached the first Hatshepsut cutscene camera. It then exhausted
+the heap on a 2,048-byte allocation in the model rendering path. This was
+a load milestone. The game had no remaining heap headroom for gameplay.
+
+Set `lowrammodelmips` to test a lower detail limit for world models. The
+option changes the leading-mip polygon limit from 600 to 220 and keeps
+the existing player and weapon rules. It still selects the final mip if
+none are below the limit. The 32 MiB comparison saved 1,471,568 live heap
+bytes after entity state and the same amount after precache. At that
+point 16 MiB Flycast also completed entity precache and started the first
+Hatshepsut cutscene with the normal precache policy. Model geometry can
+look coarser with this option. A separate stock-RAM run with precache
+disabled skipped the intro and then exhausted RAM while GLdc was growing
+the opaque polygon list for the gameplay view.
+
+For eligible RGB animations with a colored first frame, `streamtexframes`
+uses the normal texture conversion and upload settings with one CPU pixel
+buffer. The grenade and particle explosion textures each had 23 frames.
+Each now stages 21,844 bytes of pixels at a time instead of 502,412 bytes,
+saving 480,568 bytes during its load. The 32 MiB run retained essentially
+the same live heap after precache. The stock run with the 220-polygon
+model profile played the first 106 seconds of the opening cameras before
+the next scene failed growing renderer scratch.
+
+On the Dreamcast, the brush projection pool now resets its used count
+each frame and keeps the allocated blocks. The previous consolidation
+tried to replace six small blocks with one 156,288-byte block while
+cleaning up a busy view. Retaining the blocks eliminated that request.
+The same change does not bound the rest of the renderer's working set.
+
+The optional build setting `DC_GAME_STACK_KIB=64` saved 64 KiB from the
+game thread's reservation. The default is 128 KiB. The stack paint was
+sampled across startup, loading and the 32 MiB scripted route. The
+largest observed use so far was 19,280 bytes. This test covers Hatshepsut.
+
+`lowrammodelmips=120` is the more aggressive test of the same model
+policy. It saved a further 593,856 live bytes after entity state and
+695,016 bytes after precache compared with the 220-polygon profile in
+the 64 KiB stack build. This test lowers model detail further. The
+weapon and player limits are the same in both profiles.
+
+Two GLdc growth experiments retained the same geometry. Reserving 256 KiB
+for each of the opaque and translucent lists at startup added 384 KiB of
+resident RAM and made the 16 MiB camera-skip route fail earlier. A local
+realloc-backed version of GLdc's aligned vectors increased the matched
+32 MiB heap peak by 208 KiB in the 220-polygon tests. The branch uses the
+SDK GLdc for these builds. The original allocation behavior is documented
+in [GLdc's aligned-vector source](https://gitlab.com/simulant/GLdc/-/raw/master/containers/aligned_vector.c).
+
+With normal entity precache and the 120-polygon profile, the 16 MiB
+Flycast run finished loading Hatshepsut and exited both opening cameras
+using the regular controller action. The first movement sequence failed
+while GLdc was growing its opaque polygon list. The 118,784-byte heap
+extension would have ended at 0x8cff8000, 32 KiB above the stock
+KallistiOS heap ceiling. The matched 32 MiB control completed the brief
+movement sequence and peaked 1,600 KiB above that ceiling. Live heap
+after precache was 11,201,800 bytes in both runs.
+
+Testing the existing shadow cache settings at 128 KiB and a 0.1-second
+flush delay lowered the settled 32 MiB lightmap cache from 432 to
+125 KiB. The total live heap fell about 315 KiB. The 32 MiB peak remained
+1,600 KiB over the stock ceiling, and the 16 MiB run still exhausted
+memory when starting gameplay. The cache settings were changed in the
+Flycast harness for this test.
+
+The Dreamcast brush renderer now reads relative vertices and plane
+equations from the existing brush records. Those coordinates were
+previously copied into separate working arrays during brush setup.
+View-space results and the world-file representation use the existing
+formats. In the paired 16 and 32 MiB runs this saved 148,128 live bytes
+after entity state and 148,168 bytes after precache. The 16 MiB run
+grew the opaque list to 144 KiB at gameplay entry, then failed on a
+request to extend the heap by 147,456 bytes. On 32 MiB the peak fell
+148 KiB, leaving it 1,452 KiB above the stock ceiling. Both 32 MiB
+builds produced 773 frames during the first 45 seconds after the final
+camera transition.
+
+The 32 MiB allocation trace captured 1,179,648 bytes held by GLdc's
+aligned-vector allocations at the gameplay-entry heap peak. After list
+growth, that fell to 884,736 bytes. The 294,912-byte difference is the
+measured scope for avoiding overlapping list buffers at this transition.
+The same trace had 442,936 bytes of CPU lightmap pixels at the peak.
+A first-use weather map added about 170 KiB of CPU texture staging,
+and a later NETRICSA texture upload requested another 341 KiB
+temporarily. The trace build adds 128 KiB of instrumentation and was
+used for attribution. The paired builds above provide the heap peaks.
+
+The four rendering settings in `f348bf2` were tested through the
+Flycast harness with the same disc and normal precache. The 16 MiB
+run failed on the same 147,456-byte heap extension. The 32 MiB run
+rendered 801 frames versus 773 in the first 45 seconds after the
+second camera. The three GLdc list capacities matched the control.
+The tuned run's heap peak was 92 KiB higher, with the same 11,053,632
+live bytes after precache. The branch's rendering settings were
+kept at their existing values.
+
+### GLdc polygon list growth
+
+With `DC_OWN_GLDC=ON`, GLdc appends polygon records to reusable blocks
+while keeping each draw's clipping workspace contiguous. The PowerVR
+submitter reads those blocks in the original list order and carries
+the clipping state across block boundaries. `DC_GLDC_SEGMENTED_LISTS=OFF`
+selects the contiguous list code in the same vendored library for A/B
+testing. The immediate-mode vertex vector uses the original allocator.
+
+On the matched 32 MiB Hatshepsut replay, the 32 KiB block trial reduced
+the peak by 260 KiB and finished with 128 KiB more list capacity than
+the contiguous control. The 8 KiB blocks use 4 KiB rounding for larger
+draws. That build reduced the peak by 300 KiB, from 1,436 to 1,136 KiB
+over the stock heap ceiling. It finished with 80 KiB more list capacity
+than the control. The settled heap break was 548 KiB lower, with about
+83 KiB more live memory. The 8 KiB build rendered 802 frames in the first
+45 seconds after the second camera, compared with 798 in the control.
+
+The 16 MiB builds used normal precache and cleared both opening cameras.
+The contiguous list first failed on a 147,456-byte heap extension.
+The 8 KiB block build grew the opaque list to 328 KiB, then failed
+on a 24,576-byte heap extension, 16 KiB above the stock ceiling.
+Stable gameplay still needs more resident savings. The tests use the
+120-polygon profile, the 64 KiB game stack and LTO.
+
+### Resident brush data and lightmaps
+
+View-space brush mapping vectors are now built when a screen polygon
+needs them. The renderer uses the existing projection arithmetic and
+the brush records still contain the original coordinates and mapping.
+This saved 106,088 live bytes after entity state and 106,120 bytes
+after precache.
+
+The optional `uploadonlyshadows` setting in `DCOPTS.TXT` stages static
+lightmap pixels only when they need to be uploaded. Dynamic lightmaps
+keep their original CPU cache. The original eviction policy still
+accounts for uploaded maps. The Hatshepsut replay reported 432 KiB
+of CPU lightmap cache before this change and 0 KiB with it enabled.
+
+The screen-polygon stack now reuses its blocks between frames. This
+removed a 151,556-byte consolidation allocation at gameplay entry.
+These changes lowered the 32 MiB peak from 1,136 to 592 KiB above the
+stock heap ceiling. The 16 MiB run got through the weather-map reload
+and reached a later GLdc allocation, but stopped before movement.
+
+The optional `compactrainmaps` setting streams the blue channel of a
+version-4, single-frame weather texture into a CPU height map. Rain
+sampling uses that channel directly. Unsupported formats and textures
+with color adjustments use the regular texture reader. Hatshepsut
+used 32,768 bytes for its height samples and avoided the 170 KiB
+full-color mip chain reload at gameplay entry.
+
+With all four changes enabled, stock Flycast rendered at least 12
+frames after the second camera before running out of memory as the
+NETRICSA texture began loading. The 32 MiB replay completed the
+movement sequence with a peak 456 KiB above the stock ceiling.
+That is 680 KiB below the GLdc-block baseline. The 32 MiB run
+settled about 665 KiB lower in live RAM than that baseline.
 
 ### Reading the log
 

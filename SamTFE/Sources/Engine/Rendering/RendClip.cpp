@@ -39,7 +39,7 @@ __forceinline ULONG CRenderer::GetPolygonVisibility(const CBrushPolygon &bpo)
     pwplPolygonPlane = &wplReverse;
     pwplPolygonPlane->wpl_plView = -bpo.bpo_pbplPlane->bpl_pwplWorking->wpl_plView;
     pwplPolygonPlane->wpl_bVisible = 
-      re_pbrCurrent->br_prProjection->IsViewerPlaneVisible(pwplPolygonPlane->wpl_plView);
+      re_pbrCurrent->GetRenderProjection()->IsViewerPlaneVisible(pwplPolygonPlane->wpl_plView);
   }
 
   // if the poly is double-sided and detail

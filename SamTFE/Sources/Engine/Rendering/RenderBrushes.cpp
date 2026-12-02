@@ -47,13 +47,13 @@ void CRenderer::DrawBrushPolygonVerticesAndEdges(CBrushPolygon &bpo)
       // clip the edge line
       FLOAT3D vClipped0 = tv0;
       FLOAT3D vClipped1 = tv1;
-      ULONG ulClipFlags = br.br_prProjection->ClipLine(vClipped0, vClipped1);
+      ULONG ulClipFlags = br.GetRenderProjection()->ClipLine(vClipped0, vClipped1);
       // if the edge remains after clipping to front plane
       if (ulClipFlags != LCF_EDGEREMOVED) {
         // project the vertices
         FLOAT3D v3d0, v3d1;
-        br.br_prProjection->PostClip(vClipped0, v3d0);
-        br.br_prProjection->PostClip(vClipped1, v3d1);
+        br.GetRenderProjection()->PostClip(vClipped0, v3d0);
+        br.GetRenderProjection()->PostClip(vClipped1, v3d1);
         // make 2d vertices
         FLOAT fI0 = v3d0(1); FLOAT fJ0 = v3d0(2);
         FLOAT fI1 = v3d1(1); FLOAT fJ1 = v3d1(2);
@@ -83,13 +83,13 @@ void CRenderer::DrawBrushPolygonVerticesAndEdges(CBrushPolygon &bpo)
     // clip the edge line
     FLOAT3D vClipped0 = tv0;
     FLOAT3D vClipped1 = tv1;
-    ULONG ulClipFlags = br.br_prProjection->ClipLine(vClipped0, vClipped1);
+    ULONG ulClipFlags = br.GetRenderProjection()->ClipLine(vClipped0, vClipped1);
     // if the edge remains after clipping to front plane
     if (ulClipFlags != LCF_EDGEREMOVED) {
       // project the vertices
       FLOAT3D v3d0, v3d1;
-      br.br_prProjection->PostClip(vClipped0, v3d0);
-      br.br_prProjection->PostClip(vClipped1, v3d1);
+      br.GetRenderProjection()->PostClip(vClipped0, v3d0);
+      br.GetRenderProjection()->PostClip(vClipped1, v3d1);
       // make 2d vertices
       FLOAT fI0 = v3d0(1); FLOAT fJ0 = v3d0(2);
       FLOAT fI1 = v3d1(1); FLOAT fJ1 = v3d1(2);
@@ -210,13 +210,13 @@ void CRenderer::DrawFieldBrushSectorEdges(CBrushSector &bscSector)
       // clip the edge line
       FLOAT3D vClipped0 = tv0;
       FLOAT3D vClipped1 = tv1;
-      ULONG ulClipFlags = br.br_prProjection->ClipLine(vClipped0, vClipped1);
+      ULONG ulClipFlags = br.GetRenderProjection()->ClipLine(vClipped0, vClipped1);
       // if the edge remains after clipping to front plane
       if (ulClipFlags != LCF_EDGEREMOVED) {
         // project the vertices
         FLOAT3D v3d0, v3d1;
-        br.br_prProjection->PostClip(vClipped0, v3d0);
-        br.br_prProjection->PostClip(vClipped1, v3d1);
+        br.GetRenderProjection()->PostClip(vClipped0, v3d0);
+        br.GetRenderProjection()->PostClip(vClipped1, v3d1);
         // make 2d vertices
         FLOAT2D v2d0, v2d1;
         v2d0(1) = v3d0(1); v2d0(2) = v3d0(2);
@@ -258,28 +258,31 @@ void CRenderer::PrepareBrush(CEntity *penBrush)
   re_cenDrawn.Add(penBrush);
 
   // set up a projection for the brush
+#if defined(PLATFORM_DREAMCAST)
+  brBrush.br_pprProjection = &re_aprBrushProjections.Push();
+#endif
   if (re_bBackgroundEnabled && (penBrush->en_ulFlags & ENF_BACKGROUND)) {
-    brBrush.br_prProjection = re_prBackgroundProjection;
+    brBrush.GetRenderProjection() = re_prBackgroundProjection;
   } else {
-    brBrush.br_prProjection = re_prProjection;
+    brBrush.GetRenderProjection() = re_prProjection;
   }
 
   // prepare the brush projection
   if (penBrush->en_ulPhysicsFlags&EPF_MOVABLE) {
     // for moving brushes    
-    brBrush.br_prProjection->ObjectPlacementL() = penBrush->GetLerpedPlacement();
-    brBrush.br_prProjection->ObjectStretchL() = FLOAT3D(1.0f, 1.0f, 1.0f);
-    brBrush.br_prProjection->ObjectFaceForwardL() = FALSE;
-    brBrush.br_prProjection->Prepare();
+    brBrush.GetRenderProjection()->ObjectPlacementL() = penBrush->GetLerpedPlacement();
+    brBrush.GetRenderProjection()->ObjectStretchL() = FLOAT3D(1.0f, 1.0f, 1.0f);
+    brBrush.GetRenderProjection()->ObjectFaceForwardL() = FALSE;
+    brBrush.GetRenderProjection()->Prepare();
   } else {
     // for static brushes
-    CProjection3D &pr = *brBrush.br_prProjection;
+    CProjection3D &pr = *brBrush.GetRenderProjection();
     const FLOATmatrix3D &mRot = penBrush->en_mRotation;
     //const FLOAT3D       &vRot = penBrush->en_plPlacement.pl_PositionVector;
     // fixup projection to use placement of this brush
     pr.pr_mDirectionRotation = pr.pr_ViewerRotationMatrix*mRot;
     pr.pr_RotationMatrix     = pr.pr_mDirectionRotation;
-    brBrush.br_prProjection->ObjectPlacementL() = penBrush->en_plPlacement;
+    brBrush.GetRenderProjection()->ObjectPlacementL() = penBrush->en_plPlacement;
     pr.pr_TranslationVector = pr.pr_ObjectPlacement.pl_PositionVector - pr.pr_vViewerPosition;
     pr.pr_TranslationVector = pr.pr_TranslationVector*pr.pr_ViewerRotationMatrix;
     pr.pr_Prepared = TRUE;

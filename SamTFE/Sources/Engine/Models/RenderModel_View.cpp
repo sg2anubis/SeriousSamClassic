@@ -525,7 +525,8 @@ static void PrepareModelMipForRendering( CModelData &md, INDEX iMip)
     // for each vertex
     for( INDEX iVxInSurface=0; iVxInSurface<ms.ms_ctSrfVx; iVxInSurface++) {
       // get texture vertex
-      ModelTextureVertex &mtv = amtv[ms.ms_aiTextureVertices[iVxInSurface]];
+      const INDEX iTextureVertex = ms.ms_aiTextureVertices[iVxInSurface];
+      ModelTextureVertex &mtv = amtv[iTextureVertex];
       // remember index for elements preparing
       mtv.mtv_iSurfaceVx = iSrfVx;
       // remember index for rendering
@@ -536,8 +537,19 @@ static void PrepareModelMipForRendering( CModelData &md, INDEX iMip)
 
       // assign bump mapping normals (only if surface has bump mapping)
       if( bBump) {
+#ifdef PLATFORM_DREAMCAST
+        if (mmi.mmpi_aBumpDirections.Count() > 0) {
+          const ModelTextureBumpDirections &bump = mmi.mmpi_aBumpDirections[iTextureVertex];
+          mmi.mmpi_avBumpU[iSrfVx] = bump.vU;
+          mmi.mmpi_avBumpV[iSrfVx] = bump.vV;
+        } else {
+          mmi.mmpi_avBumpU[iSrfVx] = FLOAT3D(0, 0, 0);
+          mmi.mmpi_avBumpV[iSrfVx] = FLOAT3D(0, 0, 0);
+        }
+#else
         mmi.mmpi_avBumpU[iSrfVx] = mtv.mtv_vU;
         mmi.mmpi_avBumpV[iSrfVx] = mtv.mtv_vV;
+#endif
       }
       //
 

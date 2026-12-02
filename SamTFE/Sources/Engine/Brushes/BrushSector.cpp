@@ -89,13 +89,15 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
   for(INDEX ivx=0; ivx<bsc_abvxVertices.Count(); ivx++) {
     // make the original vertex point to absolute vertex
     bsc_abvxVertices[ivx].bvx_pvdPreciseAbsolute = &avdAbsoluteVertices[ivx];
-    bsc_abvxVertices[ivx].bvx_pwvxWorking = &bsc_awvxVertices[ivx];
     // transform original there
     prRelativeToAbsolute.ProjectCoordinate(bsc_abvxVertices[ivx].bvx_vdPreciseRelative, avdAbsoluteVertices[ivx]);
     // remember the absolute and relative coordinates in lower precision
     bsc_abvxVertices[ivx].bvx_vAbsolute = DOUBLEtoFLOAT(avdAbsoluteVertices[ivx]);
-    bsc_awvxVertices[ivx].wvx_vRelative =
     bsc_abvxVertices[ivx].bvx_vRelative = DOUBLEtoFLOAT(bsc_abvxVertices[ivx].bvx_vdPreciseRelative);
+#ifndef PLATFORM_DREAMCAST
+    bsc_abvxVertices[ivx].bvx_pwvxWorking = &bsc_awvxVertices[ivx];
+    bsc_awvxVertices[ivx].wvx_vRelative = bsc_abvxVertices[ivx].bvx_vRelative;
+#endif
     // add vertex to relative box
     bsc_boxRelative |= bsc_abvxVertices[ivx].bvx_vRelative;
   }
@@ -113,10 +115,12 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
     prRelativeToAbsolute.Project(bsc_abplPlanes[ipl].bpl_pldPreciseRelative, apldAbsolutePlanes[ipl]);
     // remember the absolute and relative coordinates in lower precision
     bsc_abplPlanes[ipl].bpl_plAbsolute = DOUBLEtoFLOAT(apldAbsolutePlanes[ipl]);
-    bsc_awplPlanes[ipl].wpl_plRelative =
     bsc_abplPlanes[ipl].bpl_plRelative = DOUBLEtoFLOAT(bsc_abplPlanes[ipl].bpl_pldPreciseRelative);
+#ifndef PLATFORM_DREAMCAST
+    bsc_awplPlanes[ipl].wpl_plRelative = bsc_abplPlanes[ipl].bpl_plRelative;
+#endif
     // make default mapping coordinates for the plane
-    bsc_awplPlanes[ipl].wpl_mvRelative.FromPlane(bsc_awplPlanes[ipl].wpl_plRelative);
+    bsc_awplPlanes[ipl].wpl_mvRelative.FromPlane(bsc_abplPlanes[ipl].bpl_plRelative);
     // remember major axes of the plane in apsolute space
     GetMajorAxesForPlane(bsc_abplPlanes[ipl].bpl_plAbsolute,
       bsc_abplPlanes[ipl].bpl_iPlaneMajorAxis1,
@@ -265,7 +269,9 @@ void CBrushSector::FindEntitiesInSector(void)
 void CBrushSector::Clear(void)
 {
   bsc_abvxVertices.Clear();
+#ifndef PLATFORM_DREAMCAST
   bsc_awvxVertices.Clear();
+#endif
   bsc_abedEdges.Clear();
   bsc_awedEdges.Clear();
   bsc_abplPlanes.Clear();
@@ -417,9 +423,14 @@ void CBrushSector::MakePlanesFromVertices(void)
     }
     // construct this plane from normal vector and one point
 	  bpl.bpl_pldPreciseRelative = DOUBLEplane3D(vNormal, vAnyVertex);
+#ifdef PLATFORM_DREAMCAST
+    bpl.bpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
+    wpl.wpl_mvRelative.FromPlane(bpl.bpl_plRelative);
+#else
     wpl.wpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
     // make default mapping coordinates for the plane
     wpl.wpl_mvRelative.FromPlane(wpl.wpl_plRelative);
+#endif
   }
 }
 
@@ -726,7 +737,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
   selPolygon.Clear();
 
   // create new arrays
+#ifndef PLATFORM_DREAMCAST
   CStaticArray<CWorkingVertex> awvxVerticesNew;
+#endif
   CStaticArray<CBrushVertex> abvxVerticesNew;
   CStaticArray<CBrushEdge> abedEdgesNew;
   CStaticArray<CBrushPolygon> abpoPolygonsNew;
@@ -737,7 +750,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
 
   // allocate arrays
   abvxVerticesNew.New( ctOldVertices+ctPolygonsToRemove);
+#ifndef PLATFORM_DREAMCAST
   awvxVerticesNew.New( ctOldVertices+ctPolygonsToRemove);
+#endif
   abedEdgesNew.New( ctOldEdges+ctPolygonsToRemove*6);
   abpoPolygonsNew.New( ctOldPolygons-ctPolygonsToRemove+ctNewTriangles);
 
@@ -746,15 +761,19 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
   for( iVtx=0; iVtx<ctOldVertices; iVtx++)
   {
     abvxVerticesNew[iVtx] = bsc_abvxVertices[iVtx];
+#ifndef PLATFORM_DREAMCAST
     awvxVerticesNew[iVtx] = bsc_awvxVertices[iVtx];
+#endif
   }
   // note that iVtx points to first new vertex
 
+#ifndef PLATFORM_DREAMCAST
   // initialize working vertex ptrs
   for( INDEX iVtxTemp=0; iVtxTemp<abvxVerticesNew.Count(); iVtxTemp++)
   {
     abvxVerticesNew[iVtxTemp].bvx_pwvxWorking = &awvxVerticesNew[iVtxTemp];
   }
+#endif
   
   // copy old edges to new edge array
   INDEX iEdge;
@@ -993,7 +1012,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
   }}
 
   // copy new arrays over old ones
+#ifndef PLATFORM_DREAMCAST
   bsc_awvxVertices.MoveArray( awvxVerticesNew);
+#endif
   bsc_abvxVertices.MoveArray( abvxVerticesNew);
   bsc_abedEdges.MoveArray( abedEdgesNew);
   bsc_abpoPolygons.MoveArray( abpoPolygonsNew);

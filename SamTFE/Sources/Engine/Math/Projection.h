@@ -432,6 +432,7 @@ private:
 public:
   /* Default constructor. */
   inline CAnyProjection3D(void) : ap_CurrentProjection(NULL) {};
+  void Clear() { ap_CurrentProjection = NULL; }
   /* Copy constructor. */
   inline CAnyProjection3D(const CAnyProjection3D &apOriginal) { operator=(apOriginal);}
   /* Start being CSimpleProjection3D. */

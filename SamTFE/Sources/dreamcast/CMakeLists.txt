@@ -197,6 +197,7 @@ set(DC_PLATFORM_SRCS
 # -DDC_OWN_GLDC=OFF links kos-ports' libGL again.
 # ---------------------------------------------------------------------------
 option(DC_OWN_GLDC "Build External/GLdc instead of linking kos-ports' libGL" ON)
+option(DC_GLDC_SEGMENTED_LISTS "Grow GLdc polygon lists in reusable blocks" ON)
 if(DC_OWN_GLDC)
   set(GLDC_DIR ${SRC}/External/GLdc)
   set(GLDC_VERSION "1.1-726-gd32a-ssdc")
@@ -223,9 +224,13 @@ if(DC_OWN_GLDC)
     ${CMAKE_CURRENT_BINARY_DIR}/gldc_version.c)
   set_target_properties(GLdc PROPERTIES C_STANDARD 99)
   target_compile_definitions(GLdc PRIVATE BACKEND_KOSPVR)
+  if(DC_GLDC_SEGMENTED_LISTS)
+    target_sources(GLdc PRIVATE ${GLDC_DIR}/GL/polygon_list.c)
+    target_compile_definitions(GLdc PRIVATE GLDC_SEGMENTED_LISTS)
+  endif()
   # same as GLdc's own release build: -ffast-math, and -O2 (not the -Os the
   # engine gets) - this is per-vertex code
-  target_compile_options(GLdc PRIVATE -ffast-math -O2 -Wno-unused-function)
+  target_compile_options(GLdc PRIVATE -fno-lto -ffast-math -O2 -Wno-unused-function)
   target_include_directories(GLdc PUBLIC ${GLDC_DIR}/include)
   # render-to-texture needs pvr_scene_begin_rtt, which not every KOS has
   include(CheckSymbolExists)
@@ -350,11 +355,24 @@ if(DC_HEAPGUARD)
     -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc
     -Wl,--wrap=memalign)
 endif()
+option(DC_ALLOC_TRACE "Expose allocation events to the Flycast memory harness" OFF)
+if(DC_ALLOC_TRACE)
+  if(DC_HEAPGUARD)
+    message(FATAL_ERROR "DC_ALLOC_TRACE and DC_HEAPGUARD both wrap the heap allocator")
+  endif()
+  target_sources(serioussam PRIVATE ${SRC}/Engine/Base/Dreamcast/DCAllocTrace.c)
+  target_compile_definitions(Engine PRIVATE DC_ALLOC_TRACE)
+  target_link_options(serioussam PRIVATE
+    -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc
+    -Wl,--wrap=memalign)
+endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives
 # reference each other, so let the linker rescan them as a group.
 # fs_read is wrapped for the "nocddma" test switch (DCPosix.cpp)
 target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read)
+set(DC_GAME_STACK_KIB 128 CACHE STRING "Dreamcast game thread stack size in KiB")
+target_compile_definitions(serioussam PRIVATE DC_GAME_STACK_KIB=${DC_GAME_STACK_KIB})
 if(DC_GC_SECTIONS)
   target_link_options(serioussam PRIVATE -Wl,--gc-sections)
 endif()

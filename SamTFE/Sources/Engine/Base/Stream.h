@@ -241,6 +241,9 @@ public:
   void DictionaryReadEnd_t(void);
   // preload all files mentioned in the dictionary
   void DictionaryPreload_t(void);
+#ifdef PLATFORM_DREAMCAST
+  void DictionaryPreload_t(BOOL bPreloadModels);
+#endif
 };
 
 /*
@@ -259,6 +262,7 @@ private:
   // unpacked whole into RAM (see Open_t)
   SLONG fstrm_slWindowStart; // file offset of the window, -1 = whole file buffered
   SLONG fstrm_slWindowLen;   // bytes currently in the window
+  SLONG fstrm_slWindowCapacity;
 #endif
 
   BOOL fstrm_bReadOnly;  // set if file is opened in read-only mode

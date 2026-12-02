@@ -1822,6 +1822,7 @@ static SLONG slCachedShadowMemory=0, slDynamicShadowMemory=0;
 #ifdef PLATFORM_DREAMCAST
 // lightmap cache size for the Dreamcast memory report (DCGLBridge.c)
 extern "C" { long dc_slShadowCacheBytes = 0; }
+static SLONG slUploadOnlyShadowMemory = 0;
 #endif
 static INDEX ctCachedShadows=0, ctFlatShadows=0, ctDynamicShadows=0;
 __extern BOOL _bShadowsUpdated = TRUE;
@@ -1841,10 +1842,13 @@ void CGfxLibrary::ReduceShadows(void)
   {
     _bShadowsUpdated = FALSE;
     slCachedShadowMemory=0; slDynamicShadowMemory=0;
+#ifdef PLATFORM_DREAMCAST
+    slUploadOnlyShadowMemory = 0;
+#endif
     ctCachedShadows=0; ctFlatShadows=0; ctDynamicShadows=0;
     {FORDELETELIST( CShadowMap, sm_lnInGfx, _pGfx->gl_lhCachedShadows, itsm) { 
       CShadowMap &sm = *itsm;
-      ASSERT( sm.sm_pulCachedShadowMap!=NULL); // must be cached
+      ASSERT( sm.HasCachedShadow());
       ASSERT( sm.sm_slMemoryUsed>0 && sm.sm_slMemoryUsed<=SHADOWMAXBYTES); // and have valid size
       // remove acient shadowmaps from list (if allowed)
       const TIME tmDelta = (tvNow-sm.sm_tvLastDrawn).GetSeconds();
@@ -1858,10 +1862,13 @@ void CGfxLibrary::ReduceShadows(void)
       if( bDynamic) { slDynamicShadowMemory += sm.sm_slMemoryUsed;    ctDynamicShadows++; }
       if( !bFlat)   { slCachedShadowMemory  += sm.sm_slMemoryUsed;    ctCachedShadows++;  }
       else          { slCachedShadowMemory  += sizeof(sm.sm_colFlat); ctFlatShadows++;    }
+#ifdef PLATFORM_DREAMCAST
+      if (sm.sm_ulFlags & SMF_DC_UPLOAD_ONLY) slUploadOnlyShadowMemory += sm.sm_slMemoryUsed;
+#endif
     }}
   }
 #ifdef PLATFORM_DREAMCAST
-  dc_slShadowCacheBytes = slCachedShadowMemory + slDynamicShadowMemory;
+  dc_slShadowCacheBytes = slCachedShadowMemory + slDynamicShadowMemory - slUploadOnlyShadowMemory;
 #endif
   // update statistics counters
   _pfGfxProfile.IncrementCounter(CGfxProfile::PCI_CACHEDSHADOWBYTES,  slCachedShadowMemory);
@@ -1907,6 +1914,9 @@ void CGfxLibrary::ReduceShadows(void)
     const TIME tmDelta = (tvNow-sm.sm_tvLastDrawn).GetSeconds();
     if( tmDelta<tmFlushDelay || ulUsedShadowMemory<ulShadowCacheSize) break;
     // uncache shadow (this returns ammount of memory that has been freed)
+#ifdef PLATFORM_DREAMCAST
+    if (sm.sm_ulFlags & SMF_DC_UPLOAD_ONLY) ulUsedShadowMemory -= sm.sm_slMemoryUsed;
+#endif
     ulUsedShadowMemory -= sm.Uncache();
     ASSERT( ulUsedShadowMemory>=0);
   }}

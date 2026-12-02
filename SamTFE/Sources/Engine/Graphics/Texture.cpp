@@ -27,6 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Templates/DynamicArray.h>
 #include <Engine/Templates/DynamicArray.cpp>
+#include <Engine/Templates/DynamicContainer.cpp>
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <Engine/Templates/StaticArray.cpp>
 
@@ -46,6 +47,12 @@ extern FLOAT gfx_tmProbeDecay;
 
 // special mode flag when loading texture for exporting
 static BOOL _bExport = FALSE;
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptLazyEffectFrames;
+extern "C" int dc_bOptCompactRainMaps;
+extern "C" int dc_bOptStreamTexFrames;
+extern "C" int dc_bVerboseLog;
+#endif
 
 // singleton object for texture settings
 struct TextureSettings TS = {0};
@@ -201,6 +208,9 @@ CTextureData::CTextureData()
   td_pulObjects = NULL;
   td_ulObject = NONE;
   td_pulFrames = NULL;
+#ifdef PLATFORM_DREAMCAST
+  td_pubRainHeights = NULL;
+#endif
 
   td_pubBuffer1      = NULL; // reset effect buffers
   td_pubBuffer2      = NULL;
@@ -336,6 +346,30 @@ static ULONG GetEffectBufferSize( CTextureData *pTD)
   return ulSize;
 }
 
+
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_printf(const char *, ...);
+
+extern "C" void DCTexture_ReportMainMemory(void)
+{
+  if (_pTextureStock == NULL) return;
+  CDynamicContainer<CTextureData> &textures = _pTextureStock->st_ctObjects;
+  ULONG ulWaiting = 0, ulStatic = 0, ulEffect = 0, ulEffectFrames = 0;
+  for (INDEX i = 0; i < textures.Count(); ++i) {
+    CTextureData &texture = textures[i];
+    if (texture.td_pulFrames != NULL) {
+      const ULONG ulFrames = texture.td_ctFrames * texture.td_slFrameSize;
+      if (texture.td_ptegEffect != NULL) ulEffectFrames += ulFrames;
+      else if (texture.td_ulFlags & TEX_STATIC) ulStatic += ulFrames;
+      else ulWaiting += ulFrames;
+    }
+    if (texture.td_pubBuffer1 != NULL) ulEffect += GetEffectBufferSize(&texture);
+    if (texture.td_pubBuffer2 != NULL) ulEffect += GetEffectBufferSize(&texture);
+  }
+  dbgio_printf("SSDC: texture RAM: %d entries, pending %lu B, static %lu B, effects %lu B, effect frames %lu B\n",
+               (int)textures.Count(), ulWaiting, ulStatic, ulEffect, ulEffectFrames);
+}
+#endif
 
 // initializes td_pixBufferWidth & td_pixBufferHeight
 static void InitEffectBufferDimensions( CTextureData *pTD)
@@ -709,6 +743,66 @@ static void DCReadShrunkFrame_t( CTStream *inFile, ULONG *pulDst, PIX pixW, PIX 
   }
   FreeMemory( pubStrip);
 }
+
+static BOOL DCStreamOpaqueAnimation_t(CTStream *input, CTextureData &texture)
+{
+  extern INDEX tex_bColorizeMipmaps;
+  if (tex_bColorizeMipmaps || texture.td_ctFrames <= 1 ||
+      (texture.td_ulFlags & (TEX_STATIC | TEX_ALPHACHANNEL)) ||
+      (int64_t)texture.td_slFrameSize * texture.td_ctFrames < 128 * 1024) return FALSE;
+
+  const PIX width = texture.GetPixWidth();
+  const PIX height = texture.GetPixHeight();
+  const PIX maxArea = texture.td_ulFlags & TEX_CONSTANT ? 4096 * 4096 : TS.ts_pixAnimSize;
+  if (ClampTextureSize(maxArea, _pGfx->gl_pixMaxTextureDimension, width, height) != 0) return FALSE;
+
+  CStaticArray<ULONG> pixels;
+  pixels.New(texture.td_slFrameSize / BYTES_PER_TEXEL);
+  const INDEX filter = texture.td_ulFlags & TEX_CONSTANT
+      ? 0 : Clamp(tex_iFiltering, (INDEX)-6, (INDEX)6);
+  const BOOL adjustColor = !(texture.td_ulFlags & TEX_KEEPCOLOR) &&
+                           (_slTexSaturation != 256 || _slTexHueShift != 0);
+  const SLONG start = input->GetPos_t();
+  INDEX dither = 0;
+  for (INDEX frame = 0; frame < texture.td_ctFrames; ++frame) {
+    DCReadShrunkFrame_t(input, &pixels[0], width, height, 0, FALSE);
+    if (adjustColor) {
+      AdjustBitmapColor(&pixels[0], &pixels[0], width, height, _slTexHueShift, _slTexSaturation);
+    }
+    MakeMipmaps(texture.td_ctFineMipLevels, &pixels[0], width, height, filter);
+    if (frame == 0) {
+      // With one colored frame the whole animation's format is known. Use
+      // the regular loader when the later frames could change that decision.
+      if (IsGray(&pixels[0], width * height)) {
+        input->Seek_t(start, CTStream::SD_BEG);
+        return FALSE;
+      }
+      if (filter != 0) texture.td_ulFlags |= TEX_FILTERED;
+      if (adjustColor) texture.td_ulFlags |= TEX_SATURATED;
+      texture.td_ulInternalFormat = DetermineInternalFormat(&texture);
+      extern INDEX AdjustDitheringType_OGL(GLenum format, INDEX ditherType);
+      tex_iDithering = Clamp(tex_iDithering, (INDEX)0, (INDEX)10);
+      dither = AdjustDitheringType_OGL((GLenum)texture.td_ulInternalFormat, tex_iDithering);
+      if (dither != 0) texture.td_ulFlags |= TEX_DITHERED;
+      texture.td_tpLocal.tp_bSingleMipmap = gap_bAllowSingleMipmap && texture.td_ctFineMipLevels < 2;
+      if (texture.td_tpLocal.tp_bSingleMipmap) texture.td_ulFlags |= TEX_SINGLEMIPMAP;
+      texture.td_pulObjects = (ULONG*)AllocMemory(texture.td_ctFrames * sizeof(ULONG));
+      for (INDEX i = 0; i < texture.td_ctFrames; ++i) texture.td_pulObjects[i] = NONE;
+    }
+    if (dither != 0) DitherMipmaps(dither, &pixels[0], &pixels[0], width, height);
+    gfxGenerateTexture(texture.td_pulObjects[frame]);
+    gfxSetTexture(texture.td_pulObjects[frame], texture.td_tpLocal);
+    gfxUploadTexture(&pixels[0], width, height, texture.td_ulInternalFormat, FALSE);
+  }
+  texture.td_tpLocal.Clear();
+  texture.SetAsCurrent();
+  if (dc_bVerboseLog) {
+    dbgio_printf("SSDC: streamed texture %s: %lu B in one frame, %lu B for all frames\n",
+                 (const char *)input->GetDescription(), (unsigned long)texture.td_slFrameSize,
+                 (unsigned long)(texture.td_slFrameSize * texture.td_ctFrames));
+  }
+  return TRUE;
+}
 #endif
 
 // reads 32/24-bit texture from file and eventually converts it to 8-bit pixel format
@@ -788,6 +882,10 @@ void CTextureData::Read_t( CTStream *inFile)
         continue;
       }
 #ifdef PLATFORM_DREAMCAST
+      if (dc_bOptStreamTexFrames && iVersion == 4 && !_bExport && bHasContext && eAPI == GAT_OGL &&
+          !bAlphaChannel && DCStreamOpaqueAnimation_t(inFile, *this)) {
+        continue;
+      }
       // shrink while reading if the big mips would be dropped anyway
       // (same rule as RemoveOversizedMipmaps below)
       if( iVersion==4 && !_bExport) {
@@ -939,7 +1037,15 @@ void CTextureData::Read_t( CTStream *inFile)
       }
       // allocate memory for effect frame buffer
       SLONG slFrameSize = GetMipmapOffset( 15, GetPixWidth(), GetPixHeight()) *BYTES_PER_TEXEL;
+#ifdef PLATFORM_DREAMCAST
+      // SetAsCurrent allocates output at the actual rendering resolution.
+      // Keep the eager allocation for export, which reads the pixels directly.
+      if (!dc_bOptLazyEffectFrames || _bExport) {
+        td_pulFrames = (ULONG*)AllocMemory(slFrameSize);
+      }
+#else
       td_pulFrames = (ULONG*)AllocMemory( slFrameSize);
+#endif
       // remember once again new frame size just for the sake of old effect textures
       td_slFrameSize = slFrameSize;
       // mark that effect texture needs to be static
@@ -1235,6 +1341,14 @@ void CTextureData::Export_t( class CImageInfo &iiExportedImage, INDEX iFrame)
 void CTextureData::Force( ULONG ulTexFlags) 
 {
   ASSERT( td_ctFrames>0);
+#ifdef PLATFORM_DREAMCAST
+  // A caller asking for CPU pixels may read them without binding the texture.
+  // Restore the original buffer allocation in that case.
+  if (dc_bOptLazyEffectFrames && td_ptegEffect != NULL && td_pulFrames == NULL &&
+      td_slFrameSize > 0 && (ulTexFlags & TEX_STATIC)) {
+    td_pulFrames = (ULONG*)AllocMemory(td_slFrameSize);
+  }
+#endif
   const BOOL bReload = (td_pulFrames==NULL        && (ulTexFlags&TEX_STATIC))
                    || ((td_ulFlags&TEX_DISPOSED)  && (ulTexFlags&TEX_CONSTANT))
                    || ((td_ulFlags&TEX_SATURATED) && (ulTexFlags&TEX_KEEPCOLOR));
@@ -1543,6 +1657,12 @@ void CTextureData::Clear(void)
 {
   // unbind texture from OpenGL or Direct3D memory
   Unbind();
+#ifdef PLATFORM_DREAMCAST
+  if (td_pubRainHeights != NULL) {
+    FreeMemory(td_pubRainHeights);
+    td_pubRainHeights = NULL;
+  }
+#endif
 
   // free allocated memory and reset pointer
   if( td_pulFrames!=NULL && td_slFrameSize!=0) {
@@ -1814,6 +1934,9 @@ SLONG CTextureData::GetUsedMemory(void)
   if( (td_ulFlags&TEX_STATIC) && td_pulFrames!=NULL) {
     slUsed += td_ctFrames*td_slFrameSize;
   }
+#ifdef PLATFORM_DREAMCAST
+  if (td_pubRainHeights != NULL) slUsed += GetWidth() * GetHeight();
+#endif
 
   // add eventual uploaded size and finito
   const SLONG slUploadSize = gfxGetTextureSize( ulTexObject, !td_tpLocal.tp_bSingleMipmap);
@@ -1821,6 +1944,61 @@ SLONG CTextureData::GetUsedMemory(void)
 }
 
 
+
+#ifdef PLATFORM_DREAMCAST
+const UBYTE *CTextureData::GetDCRainHeights(void)
+{
+  // Constant CPU textures normally skip filtering and dithering, but can
+  // still have hue or saturation applied. Keep those on the ordinary path.
+  if (!dc_bOptCompactRainMaps || td_ptegEffect != NULL || td_ctFrames != 1 ||
+      (!(td_ulFlags & TEX_KEEPCOLOR) && (_slTexSaturation != 256 || _slTexHueShift != 0))) {
+    return NULL;
+  }
+  if (td_pubRainHeights != NULL) return td_pubRainHeights;
+  if ((td_ulFlags & (TEX_STATIC|TEX_CONSTANT)) == (TEX_STATIC|TEX_CONSTANT) && td_pulFrames != NULL) {
+    return NULL; // the regular CPU map is already available
+  }
+
+  UBYTE *samples = NULL;
+  try {
+    CTFileStream input;
+    input.Open_t(GetName());
+    input.ExpectID_t("TVER");
+    INDEX version;
+    input >> version;
+    if (version != 4) return NULL;
+    input.ExpectID_t("TDAT");
+    ULONG flags;
+    MEX width, height;
+    INDEX fineMips, firstMip, frames;
+    input >> flags >> width >> height >> fineMips >> firstMip >> frames;
+    if (firstMip != 0 || frames != 1 || width <= 0 || height <= 0 ||
+        width != GetWidth() || height != GetHeight() ||
+        width > 512 || height > 512) {
+      return NULL;
+    }
+    input.ExpectID_t("FRMS");
+    const INDEX stride = (flags & TEX_ALPHACHANNEL) ? 4 : 3;
+    const PIX count = width * height;
+    UBYTE inputPixels[256 * 4];
+    samples = (UBYTE *)AllocMemory(count);
+    for (PIX start = 0; start < count; start += 256) {
+      const PIX batch = Min((PIX)256, count - start);
+      input.Read_t(inputPixels, batch * stride);
+      for (PIX pixel = 0; pixel < batch; ++pixel) samples[start + pixel] = inputPixels[pixel * stride + 2];
+    }
+  } catch (const char *) {
+    if (samples != NULL) FreeMemory(samples);
+    return NULL;
+  }
+  td_pubRainHeights = samples;
+  if (dc_bVerboseLog) {
+    CPrintF("SSDC: rain height samples %s: %ld B\n", (const char *)GetName(),
+            (long)(GetWidth() * GetHeight()));
+  }
+  return td_pubRainHeights;
+}
+#endif
 
 // get texel from texture's largest mip-map
 COLOR CTextureData::GetTexel( MEX mexU, MEX mexV)

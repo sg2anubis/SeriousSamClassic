@@ -19,6 +19,10 @@
 #include <GL/glkos.h>
 
 extern int dbgio_printf(const char *fmt, ...);
+extern int dc_bOptSmallGLLists;
+extern int dc_bOptSmallGLImmediate;
+extern int dc_bVerboseLog;
+extern void DCTexture_ReportMainMemory(void);
 
 /* per-frame work counters for the timing line (DCGL_MemoryReport) */
 static unsigned _ctDrawCalls = 0, _ctDrawVerts = 0, _ctBinds = 0;
@@ -611,7 +615,21 @@ static int _bGLInitialized = 0;
 void DCGL_Init(void)
 {
   if (!_bGLInitialized) {
-    glKosInit();
+    if (dc_bOptSmallGLLists || dc_bOptSmallGLImmediate) {
+      GLdcConfig config;
+      glKosInitConfig(&config);
+      // GLdc can grow all three lists in 256-entry increments. Avoid
+      // reserving large geometry buffers during menus and level loading.
+      if (dc_bOptSmallGLLists) {
+        config.initial_op_capacity = 1024;
+        config.initial_tr_capacity = 1024;
+        config.initial_pt_capacity = 256;
+      }
+      if (dc_bOptSmallGLImmediate) config.initial_immediate_capacity = 256;
+      glKosInitEx(&config);
+    } else {
+      glKosInit();
+    }
     _bGLInitialized = 1;
   }
 }
@@ -707,6 +725,7 @@ static void DCGL_MemoryReport(void)
                dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024, dc_slSoundSpuBytes / 1024,
                DCGL_ctLiveTextures, DCGL_MAX_TEXTURE_NAMES,
                _ctRefusedTextures > 0 ? " - RAN OUT" : "");
+  if (dc_bVerboseLog) DCTexture_ReportMainMemory();
 }
 
 void DCGL_SwapBuffers(void)

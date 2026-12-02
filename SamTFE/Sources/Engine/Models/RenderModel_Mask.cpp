@@ -80,7 +80,7 @@ static void RenderOneSide( CRenderModel &rm, const INDEX iVisibility)
     BOOL bTransparency = ms.ms_sttTranslucencyType!=STT_OPAQUE;
     for( INDEX ivx=0; ivx<ms.ms_aiTextureVertices.Count(); ivx++) {
       ModelTextureVertex    &mtv = mmiMip.mmpi_TextureVertices[ms.ms_aiTextureVertices[ivx]];
-      TransformedVertexData &tvd = rm.rm_pmdModelData->md_TransformedVertices[mtv.mtv_iTransformedVertex];
+      TransformedVertexData &tvd = rm.rm_pmdModelData->ProjectedVertex(mtv.mtv_iTransformedVertex);
       // adjust texture coordinates for texture mapping and clipping
       tvd.tvd_fU = (mtv.mtv_UV(1)>>iMipLevel);
       tvd.tvd_fV = (mtv.mtv_UV(2)>>iMipLevel);
@@ -103,8 +103,8 @@ static void RenderOneSide( CRenderModel &rm, const INDEX iVisibility)
         INDEX ivx1=0;
         {for( INDEX ivx=0; ivx<mpPolygon.mp_PolygonVertices.Count(); ivx++)
         {
-          TransformedVertexData &tvd0 = *mpPolygon.mp_PolygonVertices[ivx0].mpv_ptvTransformedVertex;
-          TransformedVertexData &tvd1 = *mpPolygon.mp_PolygonVertices[ivx1].mpv_ptvTransformedVertex;
+          TransformedVertexData &tvd0 = mpPolygon.mp_PolygonVertices[ivx0].ProjectedVertex();
+          TransformedVertexData &tvd1 = mpPolygon.mp_PolygonVertices[ivx1].ProjectedVertex();
           FLOAT fd0 = fFrontClipDistance-tvd0.tvd_fZ;
           FLOAT fd1 = fFrontClipDistance-tvd1.tvd_fZ;
           // if first vertex is in
@@ -337,10 +337,10 @@ static void RenderOneSide( CRenderModel &rm, const INDEX iVisibility)
       else
       {
         // draw all triangles as a triangle fan
-        PolyVertex2D &pvx0 = mpPolygon.mp_PolygonVertices[0].mpv_ptvTransformedVertex->tvd_pv2;
+        PolyVertex2D &pvx0 = mpPolygon.mp_PolygonVertices[0].ProjectedVertex().tvd_pv2;
         {for( INDEX ivx=1; ivx<mpPolygon.mp_PolygonVertices.Count()-1; ivx++) {
-          PolyVertex2D &pvx1 = mpPolygon.mp_PolygonVertices[ivx+0].mpv_ptvTransformedVertex->tvd_pv2;
-          PolyVertex2D &pvx2 = mpPolygon.mp_PolygonVertices[ivx+1].mpv_ptvTransformedVertex->tvd_pv2;
+          PolyVertex2D &pvx1 = mpPolygon.mp_PolygonVertices[ivx+0].ProjectedVertex().tvd_pv2;
+          PolyVertex2D &pvx2 = mpPolygon.mp_PolygonVertices[ivx+1].ProjectedVertex().tvd_pv2;
           DrawTriangle_Mask( _pubMask, _slMaskWidth, _slMaskHeight, &pvx0, &pvx1, &pvx2, bTransparency);
         }}
         _pfModelProfile.IncrementCounter(CModelProfile::PCI_MASK_TRIANGLES, mpPolygon.mp_PolygonVertices.Count()-2);
@@ -364,6 +364,9 @@ void CModelObject::RenderModel_Mask( CRenderModel &rm)
     return;
   }
 
+#ifdef PLATFORM_DREAMCAST
+  rm.rm_pmdModelData->PrepareProjectedVertices();
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_MASK_INITMODELRENDERING);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_MASK_INITMODELRENDERING);
 
@@ -427,7 +430,7 @@ void CModelObject::RenderModel_Mask( CRenderModel &rm)
   // for each vertex
   for( INDEX ivx=0; ivx<rm.rm_pmdModelData->md_VerticesCt; ivx++)
   {
-    TransformedVertexData &tvd = rm.rm_pmdModelData->md_TransformedVertices[ ivx];
+    TransformedVertexData &tvd = rm.rm_pmdModelData->ProjectedVertex(ivx);
     tvd.tvd_bClipped = FALSE;   // initially, vertex is not clipped
     float fxOld, fyOld, fzOld;
     if( b16BitCompression) {
@@ -472,9 +475,9 @@ void CModelObject::RenderModel_Mask( CRenderModel &rm)
     ModelPolygon &mp = *itmp;
     ulRenderFlags = mmiMip.mmpi_MappingSurfaces[mp.mp_Surface].ms_ulRenderingFlags;
     // get first three of polygon's transformed vertices
-    const TransformedVertexData &tvd0 = *mp.mp_PolygonVertices[0].mpv_ptvTransformedVertex;
-    const TransformedVertexData &tvd1 = *mp.mp_PolygonVertices[1].mpv_ptvTransformedVertex;
-    const TransformedVertexData &tvd2 = *mp.mp_PolygonVertices[2].mpv_ptvTransformedVertex;
+    const TransformedVertexData &tvd0 = mp.mp_PolygonVertices[0].ProjectedVertex();
+    const TransformedVertexData &tvd1 = mp.mp_PolygonVertices[1].ProjectedVertex();
+    const TransformedVertexData &tvd2 = mp.mp_PolygonVertices[2].ProjectedVertex();
 
     // calculate polygon normal with front plane clipping
     FLOAT fD1X = tvd2.tvd_fX - tvd1.tvd_fX;
@@ -519,7 +522,7 @@ void CModelObject::RenderModel_Mask( CRenderModel &rm)
     if( mp.mp_slVisibility != VISIBLE_NOT) {
       // for all vertices
       {for( INDEX ivx=0; ivx<mp.mp_PolygonVertices.Count(); ivx++) {
-        const TransformedVertexData &tvd = *mp.mp_PolygonVertices[ivx].mpv_ptvTransformedVertex;
+        const TransformedVertexData &tvd = mp.mp_PolygonVertices[ivx].ProjectedVertex();
         // if vertex is clipped to near plane
         if( tvd.tvd_bClipped) {
           // mark that the polygon needs clipping

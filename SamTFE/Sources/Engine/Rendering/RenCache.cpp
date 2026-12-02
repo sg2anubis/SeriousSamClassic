@@ -73,19 +73,27 @@ void CRenderer::PreClipVertices(void)
 {
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_TRANSFORMVERTICES);
 
-  const FLOATmatrix3D &m = re_pbrCurrent->br_prProjection->pr_RotationMatrix;
-  const FLOAT3D       &v = re_pbrCurrent->br_prProjection->pr_TranslationVector;
+  const FLOATmatrix3D &m = re_pbrCurrent->GetRenderProjection()->pr_RotationMatrix;
+  const FLOAT3D       &v = re_pbrCurrent->GetRenderProjection()->pr_TranslationVector;
   re_pbscCurrent->bsc_ivvx0 = re_iViewVx0 = re_avvxViewVertices.Count();
-  INDEX ctvx = re_pbscCurrent->bsc_awvxVertices.Count(); 
+#ifdef PLATFORM_DREAMCAST
+  INDEX ctvx = re_pbscCurrent->bsc_abvxVertices.Count();
+#else
+  INDEX ctvx = re_pbscCurrent->bsc_awvxVertices.Count();
+#endif
   CViewVertex *avvx = re_avvxViewVertices.Push(ctvx);
   // for each vertex in sector 
   for( INDEX ivx=0; ivx<ctvx; ivx++)
   {
-    const CWorkingVertex &wvx = re_pbscCurrent->bsc_awvxVertices[ivx];
+#ifdef PLATFORM_DREAMCAST
+    const FLOAT3D &vRelative = re_pbscCurrent->bsc_abvxVertices[ivx].bvx_vRelative;
+#else
+    const FLOAT3D &vRelative = re_pbscCurrent->bsc_awvxVertices[ivx].wvx_vRelative;
+#endif
     // transform it to view space
-    const FLOAT fx = wvx.wvx_vRelative(1);
-    const FLOAT fy = wvx.wvx_vRelative(2);
-    const FLOAT fz = wvx.wvx_vRelative(3);
+    const FLOAT fx = vRelative(1);
+    const FLOAT fy = vRelative(2);
+    const FLOAT fz = vRelative(3);
     avvx[ivx].vvx_vView(1) = fx*m(1, 1)+fy*m(1, 2)+fz*m(1, 3)+v(1);
     avvx[ivx].vvx_vView(2) = fx*m(2, 1)+fy*m(2, 2)+fz*m(2, 3)+v(2);
     avvx[ivx].vvx_vView(3) = fx*m(3, 1)+fy*m(3, 2)+fz*m(3, 3)+v(3);
@@ -98,27 +106,55 @@ void CRenderer::PreClipVertices(void)
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_TRANSFORMVERTICES);
 }
 
+static inline void ProjectPlaneMapping(const CMappingVectors &relative, const FLOATmatrix3D &m,
+                                       const FLOAT3D &v, CMappingVectors &view)
+{
+  // transform it to view space
+  const FLOAT fxO = relative.mv_vO(1);
+  const FLOAT fyO = relative.mv_vO(2);
+  const FLOAT fzO = relative.mv_vO(3);
+  const FLOAT fxU = relative.mv_vU(1);
+  const FLOAT fyU = relative.mv_vU(2);
+  const FLOAT fzU = relative.mv_vU(3);
+  const FLOAT fxV = relative.mv_vV(1);
+  const FLOAT fyV = relative.mv_vV(2);
+  const FLOAT fzV = relative.mv_vV(3);
+  view.mv_vO(1) = fxO*m(1, 1)+fyO*m(1, 2)+fzO*m(1, 3)+v(1);
+  view.mv_vO(2) = fxO*m(2, 1)+fyO*m(2, 2)+fzO*m(2, 3)+v(2);
+  view.mv_vO(3) = fxO*m(3, 1)+fyO*m(3, 2)+fzO*m(3, 3)+v(3);
+  view.mv_vU(1) = fxU*m(1, 1)+fyU*m(1, 2)+fzU*m(1, 3);
+  view.mv_vU(2) = fxU*m(2, 1)+fyU*m(2, 2)+fzU*m(2, 3);
+  view.mv_vU(3) = fxU*m(3, 1)+fyU*m(3, 2)+fzU*m(3, 3);
+  view.mv_vV(1) = fxV*m(1, 1)+fyV*m(1, 2)+fzV*m(1, 3);
+  view.mv_vV(2) = fxV*m(2, 1)+fyV*m(2, 2)+fzV*m(2, 3);
+  view.mv_vV(3) = fxV*m(3, 1)+fyV*m(3, 2)+fzV*m(3, 3);
+}
+
 /* Transform planes in one sector before clipping. */
 void CRenderer::PreClipPlanes(void)
 {
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_TRANSFORMPLANES);
 
   INDEX ctpl =re_pbscCurrent->bsc_awplPlanes.Count(); 
-  CProjection3D *ppr = &*re_pbrCurrent->br_prProjection;
+  CProjection3D *ppr = &*re_pbrCurrent->GetRenderProjection();
   const FLOATmatrix3D &m = ppr->pr_RotationMatrix;
   const FLOAT3D       &v = ppr->pr_TranslationVector;
 
   // if the projection is perspective
-  if (re_pbrCurrent->br_prProjection.IsPerspective()) {
+  if (re_pbrCurrent->GetRenderProjection().IsPerspective()) {
 
     // for each plane in sector 
     for(INDEX ipl=0; ipl<ctpl; ipl++){
       // transform it to view space
       CWorkingPlane &wpl = re_pbscCurrent->bsc_awplPlanes[ipl];
-      const FLOAT fx = wpl.wpl_plRelative(1);
-      const FLOAT fy = wpl.wpl_plRelative(2);
-      const FLOAT fz = wpl.wpl_plRelative(3);
-      //const FLOAT fd = wpl.wpl_plRelative.Distance();
+#ifdef PLATFORM_DREAMCAST
+      const FLOATplane3D &plRelative = re_pbscCurrent->bsc_abplPlanes[ipl].bpl_plRelative;
+#else
+      const FLOATplane3D &plRelative = wpl.wpl_plRelative;
+#endif
+      const FLOAT fx = plRelative(1);
+      const FLOAT fy = plRelative(2);
+      const FLOAT fz = plRelative(3);
       wpl.wpl_plView(1) = fx*m(1, 1)+fy*m(1, 2)+fz*m(1, 3);
       wpl.wpl_plView(2) = fx*m(2, 1)+fy*m(2, 2)+fz*m(2, 3);
       wpl.wpl_plView(3) = fx*m(3, 1)+fy*m(3, 2)+fz*m(3, 3);
@@ -126,7 +162,7 @@ void CRenderer::PreClipPlanes(void)
         wpl.wpl_plView(1)*v(1)+
         wpl.wpl_plView(2)*v(2)+
         wpl.wpl_plView(3)*v(3)+
-        wpl.wpl_plRelative.Distance();
+        plRelative.Distance();
       // test if the plane is visible
       wpl.wpl_bVisible = (wpl.wpl_plView.Distance() < -0.01f);
     }
@@ -137,7 +173,11 @@ void CRenderer::PreClipPlanes(void)
     for(INDEX ipl=0; ipl<ctpl; ipl++){
       // transform it to view space
       CWorkingPlane &wpl = re_pbscCurrent->bsc_awplPlanes[ipl];
+#ifdef PLATFORM_DREAMCAST
+      ppr->Project(re_pbscCurrent->bsc_abplPlanes[ipl].bpl_plRelative, wpl.wpl_plView);
+#else
       ppr->Project(wpl.wpl_plRelative, wpl.wpl_plView);
+#endif
       // test if the plane is visible
       wpl.wpl_bVisible = ppr->IsViewerPlaneVisible(wpl.wpl_plView);
     }
@@ -148,25 +188,9 @@ void CRenderer::PreClipPlanes(void)
     CWorkingPlane &wpl = re_pbscCurrent->bsc_awplPlanes[ipl];
     // make gradients without fog
     ppr->MakeOoKGradient(wpl.wpl_plView, wpl.wpl_pgOoK);
-    // transform it to view space
-    const FLOAT fxO = wpl.wpl_mvRelative.mv_vO(1);
-    const FLOAT fyO = wpl.wpl_mvRelative.mv_vO(2);
-    const FLOAT fzO = wpl.wpl_mvRelative.mv_vO(3);
-    const FLOAT fxU = wpl.wpl_mvRelative.mv_vU(1);
-    const FLOAT fyU = wpl.wpl_mvRelative.mv_vU(2);
-    const FLOAT fzU = wpl.wpl_mvRelative.mv_vU(3);
-    const FLOAT fxV = wpl.wpl_mvRelative.mv_vV(1);
-    const FLOAT fyV = wpl.wpl_mvRelative.mv_vV(2);
-    const FLOAT fzV = wpl.wpl_mvRelative.mv_vV(3);
-    wpl.wpl_mvView.mv_vO(1) = fxO*m(1, 1)+fyO*m(1, 2)+fzO*m(1, 3)+v(1);
-    wpl.wpl_mvView.mv_vO(2) = fxO*m(2, 1)+fyO*m(2, 2)+fzO*m(2, 3)+v(2);
-    wpl.wpl_mvView.mv_vO(3) = fxO*m(3, 1)+fyO*m(3, 2)+fzO*m(3, 3)+v(3);
-    wpl.wpl_mvView.mv_vU(1) = fxU*m(1, 1)+fyU*m(1, 2)+fzU*m(1, 3);
-    wpl.wpl_mvView.mv_vU(2) = fxU*m(2, 1)+fyU*m(2, 2)+fzU*m(2, 3);
-    wpl.wpl_mvView.mv_vU(3) = fxU*m(3, 1)+fyU*m(3, 2)+fzU*m(3, 3);
-    wpl.wpl_mvView.mv_vV(1) = fxV*m(1, 1)+fyV*m(1, 2)+fzV*m(1, 3);
-    wpl.wpl_mvView.mv_vV(2) = fxV*m(2, 1)+fyV*m(2, 2)+fzV*m(2, 3);
-    wpl.wpl_mvView.mv_vV(3) = fxV*m(3, 1)+fyV*m(3, 2)+fzV*m(3, 3);
+#ifndef PLATFORM_DREAMCAST
+    ProjectPlaneMapping(wpl.wpl_mvRelative, m, v, wpl.wpl_mvView);
+#endif
   }}
 
   _pfRenderProfile.IncrementCounter(CRenderProfile::PCI_TRANSFORMEDPLANES, ctpl);
@@ -179,12 +203,12 @@ void CRenderer::PreClipPlanes(void)
 void CRenderer::PostClipVertices(void)
 {
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_PROJECTVERTICES);
-  //const FLOATmatrix3D &m = re_pbrCurrent->br_prProjection->pr_RotationMatrix;
-  //const FLOAT3D       &v = re_pbrCurrent->br_prProjection->pr_TranslationVector;
+  //const FLOATmatrix3D &m = re_pbrCurrent->GetRenderProjection()->pr_RotationMatrix;
+  //const FLOAT3D       &v = re_pbrCurrent->GetRenderProjection()->pr_TranslationVector;
 
   // if the projection is perspective
-  if (re_pbrCurrent->br_prProjection.IsPerspective()) {
-    CPerspectiveProjection3D &prPerspective = (CPerspectiveProjection3D &)*re_pbrCurrent->br_prProjection;
+  if (re_pbrCurrent->GetRenderProjection().IsPerspective()) {
+    CPerspectiveProjection3D &prPerspective = (CPerspectiveProjection3D &)*re_pbrCurrent->GetRenderProjection();
 
     fCenterI = prPerspective.pr_ScreenCenter(1);
     fCenterJ = prPerspective.pr_ScreenCenter(2);
@@ -210,7 +234,7 @@ void CRenderer::PostClipVertices(void)
       CViewVertex &vvx = re_avvxViewVertices[ivx];
       // transform it to view space
       FLOAT3D v;
-      re_pbrCurrent->br_prProjection->PostClip(vvx.vvx_vView, v);
+      re_pbrCurrent->GetRenderProjection()->PostClip(vvx.vvx_vView, v);
       vvx.vvx_fI = v(1);
       vvx.vvx_fJ = v(2);
     }
@@ -240,8 +264,8 @@ void CRenderer::SetupFogAndHaze(void)
     if( bsc.bsc_pbmBrushMip->bm_pbrBrush->br_penEntity->GetFog(bsc.GetFogType(), fp)) {
       // activate fog if not already active
       if( !_fog_bActive) {
-        StartFog( fp, br.br_prProjection->pr_vViewerPosition,
-                      br.br_prProjection->pr_ViewerRotationMatrix);
+        StartFog( fp, br.GetRenderProjection()->pr_vViewerPosition,
+                      br.GetRenderProjection()->pr_ViewerRotationMatrix);
       }
       // mark that current sector has fog
       re_bCurrentSectorHasFog = TRUE;
@@ -254,7 +278,7 @@ void CRenderer::SetupFogAndHaze(void)
   { // if the sector has haze
     CHazeParameters hp;
     FLOAT3D vViewDir;
-    FLOATmatrix3D &mAbsToView = bsc.bsc_pbmBrushMip->bm_pbrBrush->br_prProjection->pr_ViewerRotationMatrix;
+    FLOATmatrix3D &mAbsToView = bsc.bsc_pbmBrushMip->bm_pbrBrush->GetRenderProjection()->pr_ViewerRotationMatrix;
     vViewDir(1) = -mAbsToView(3, 1);
     vViewDir(2) = -mAbsToView(3, 2);
     vViewDir(3) = -mAbsToView(3, 3);
@@ -286,8 +310,8 @@ void CRenderer::SetupFogAndHaze(void)
       if( re_bViewerInHaze || (hp.hp_ulFlags&HPF_VISIBLEFROMOUTSIDE)) {
         // activate haze if not already active
         if( !_haze_bActive) {
-          StartHaze( hp, br.br_prProjection->pr_vViewerPosition,
-                         br.br_prProjection->pr_ViewerRotationMatrix);
+          StartHaze( hp, br.GetRenderProjection()->pr_vViewerPosition,
+                         br.GetRenderProjection()->pr_ViewerRotationMatrix);
         }
         // mark that current sector has haze
         re_bCurrentSectorHasHaze = TRUE;
@@ -510,7 +534,8 @@ void CRenderer::AddScreenEdges(void)
 }
 
 // set scene rendering parameters for one polygon texture
-void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, INDEX iLayer)
+void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, INDEX iLayer,
+                                         const CMappingVectors &viewMapping)
 {
   spo.spo_aptoTextures[iLayer] = NULL;
   CTextureData *ptd = (CTextureData *)bpo.bpo_abptTextures[iLayer].bpt_toTexture.GetData();
@@ -550,20 +575,20 @@ void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, I
       CMappingDefinition mdTmp = bpo.bpo_abptTextures[iLayer].bpt_mdMapping;
       mdTmp.md_fUOffset = (FloatToInt(mdTmp.md_fUOffset*1024.0f) & mexMaskU) /1024.0f;
       mdTmp.md_fVOffset = (FloatToInt(mdTmp.md_fVOffset*1024.0f) & mexMaskV) /1024.0f;
-      const FLOAT3D vOffset = wpl.wpl_plView.ReferencePoint() - wpl.wpl_mvView.mv_vO;
-      const FLOAT fS = vOffset % wpl.wpl_mvView.mv_vU;
-      const FLOAT fT = vOffset % wpl.wpl_mvView.mv_vV;
+      const FLOAT3D vOffset = wpl.wpl_plView.ReferencePoint() - viewMapping.mv_vO;
+      const FLOAT fS = vOffset % viewMapping.mv_vU;
+      const FLOAT fT = vOffset % viewMapping.mv_vV;
       const FLOAT fU = fS*mdTmp.md_fUoS + fT*mdTmp.md_fUoT + mdTmp.md_fUOffset;
       const FLOAT fV = fS*mdTmp.md_fVoS + fT*mdTmp.md_fVoT + mdTmp.md_fVOffset;
       mdTmp.md_fUOffset += (FloatToInt(fU*1024.0f) & ~mexMaskU) /1024.0f;
       mdTmp.md_fVOffset += (FloatToInt(fV*1024.0f) & ~mexMaskV) /1024.0f;
       // make texture mapping vectors from default vectors of the plane
-      mdTmp.MakeMappingVectors( wpl.wpl_mvView, spo.spo_amvMapping[iLayer]);
+      mdTmp.MakeMappingVectors( viewMapping, spo.spo_amvMapping[iLayer]);
     }
     // if texture is clamped
     else {
       // just make texture mapping vectors from default vectors of the plane
-      bpo.bpo_abptTextures[iLayer].bpt_mdMapping.MakeMappingVectors( wpl.wpl_mvView, spo.spo_amvMapping[iLayer]);
+      bpo.bpo_abptTextures[iLayer].bpt_mdMapping.MakeMappingVectors( viewMapping, spo.spo_amvMapping[iLayer]);
     }
   }
   // if texture should be transformed
@@ -572,7 +597,7 @@ void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, I
     CMappingDefinition &mdBase = bpo.bpo_abptTextures[iLayer].bpt_mdMapping;
     CMappingDefinition &mdScroll = re_pwoWorld->wo_attTextureTransformations[iTransformation].tt_mdTransformation;
     CMappingVectors mvTmp;
-    mdBase.MakeMappingVectors( wpl.wpl_mvView, mvTmp);
+    mdBase.MakeMappingVectors( viewMapping, mvTmp);
     mdScroll.TransformMappingVectors( mvTmp, spo.spo_amvMapping[iLayer]);
   }
 }
@@ -627,6 +652,14 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   }
 
   // make texture mapping vectors from default vectors of the plane
+#ifdef PLATFORM_DREAMCAST
+  const CProjection3D &projection = *br.GetRenderProjection();
+  CMappingVectors viewMapping;
+  ProjectPlaneMapping(wpl.wpl_mvRelative, projection.pr_RotationMatrix,
+                      projection.pr_TranslationVector, viewMapping);
+#else
+  const CMappingVectors &viewMapping = wpl.wpl_mvView;
+#endif
   CMappingDefinition mdShadow;
   mdShadow.md_fUoS = 1;
   mdShadow.md_fUoT = 0;
@@ -634,7 +667,7 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   mdShadow.md_fVoT = 1;
   mdShadow.md_fUOffset = -bpo.bpo_smShadowMap.sm_mexOffsetX/1024.0f;
   mdShadow.md_fVOffset = -bpo.bpo_smShadowMap.sm_mexOffsetY/1024.0f;
-  mdShadow.MakeMappingVectors(wpl.wpl_mvView, sppo.spo_amvMapping[3]);
+  mdShadow.MakeMappingVectors(viewMapping, sppo.spo_amvMapping[3]);
   // adjust shadow blending type
   CTextureBlending &tbShadow = re_pwoWorld->wo_atbTextureBlendings[bpo.bpo_bppProperties.bpp_ubShadowBlend];
   sppo.spo_aubTextureFlags[3] = STXF_CLAMPU|STXF_CLAMPV|tbShadow.tb_ubBlendingType;
@@ -642,9 +675,9 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   sppo.spo_acolColors[3] = MulColors(bpo.bpo_colShadow, tbShadow.tb_colMultiply);
 
   // set textures for the polygon 
-  SetOneTextureParameters( bpo, sppo, 0);
-  SetOneTextureParameters( bpo, sppo, 1);
-  SetOneTextureParameters( bpo, sppo, 2);
+  SetOneTextureParameters( bpo, sppo, 0, viewMapping);
+  SetOneTextureParameters( bpo, sppo, 1, viewMapping);
+  SetOneTextureParameters( bpo, sppo, 2, viewMapping);
 
   // clear polygon flags
   sppo.spo_ulFlags = 0;

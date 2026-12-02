@@ -47,10 +47,12 @@ void CBrushVertex::SetAbsolutePosition(const DOUBLE3D &vAbsolute)
   bvx_vdPreciseRelative = vRelative;
   bvx_vAbsolute = DOUBLEtoFLOAT(vAbsolute);
   bvx_vRelative = DOUBLEtoFLOAT(vRelative);
+#ifndef PLATFORM_DREAMCAST
   if(bvx_pwvxWorking!=NULL)
   {
     bvx_pwvxWorking->wvx_vRelative = bvx_vRelative;
   }
+#endif
 }
 
 /*

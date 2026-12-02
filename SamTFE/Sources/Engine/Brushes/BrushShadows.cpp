@@ -554,7 +554,7 @@ void CBrushShadowMap::CheckLayersUpToDate(void)
   // do nothing if the shadow map is not cached at all or hasn't got any animating lights
   if( ((sm_pulDynamicShadowMap==NULL || (sm_ulFlags&SMF_DYNAMICBLACK))
    && !(sm_ulFlags&SMF_ANIMATINGLIGHTS))
-   ||   sm_pulCachedShadowMap==NULL) return;
+   ||   !HasCachedShadow()) return;
 
   // for each layer
   FOREACHINLIST( CBrushShadowLayer, bsl_lnInShadowMap, bsm_lhLayers, itbsl)

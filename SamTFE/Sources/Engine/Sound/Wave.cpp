@@ -69,7 +69,14 @@ inline ULONG PCMWaveInput::GetData_t(CTStream *pCstrInput)
 inline void PCMWaveInput::StoreData(ULONG ulData)
 {
   ASSERT( pwi_wfeDesired.wBitsPerSample==16);
-  *pwi_pswMemory++ = ((SWORD)(ulData>>8) -0x8000);  // (shift) restore data format
+  const SWORD swSample = (SWORD)(ulData >> 8) - 0x8000;
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+  if (pwi_pfnSample != NULL) {
+    pwi_pfnSample(pwi_pvSampleContext, swSample);
+    return;
+  }
+#endif
+  *pwi_pswMemory++ = swSample;
 }
 
 
@@ -284,6 +291,20 @@ void PCMWaveInput::LoadData_t(CTStream *pCstrInput, SWORD *pswMemory, WAVEFORMAT
   pwi_bDataLoaded = TRUE;
 }
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+void PCMWaveInput::LoadDataToSink_t(CTStream *input, WAVEFORMATEX &desired,
+                                   void (*sample)(void *, SWORD), void *context)
+{
+  if (!pwi_bInfoLoaded || desired.nSamplesPerSec > pwi_wfeWave.nSamplesPerSec) {
+    throw TRANS("PCM Wave Input: invalid streaming sample rate");
+  }
+  pwi_pfnSample = sample;
+  pwi_pvSampleContext = context;
+  LoadData_t(input, NULL, desired);
+  pwi_pfnSample = NULL;
+  pwi_pvSampleContext = NULL;
+}
+#endif
 
 
 /*

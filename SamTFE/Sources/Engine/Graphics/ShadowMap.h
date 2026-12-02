@@ -27,6 +27,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define SMF_ANIMATINGLIGHTS (1UL<<3)    // set when shadowmap has at least one animating light
 #define SMF_WANTSPROBE      (1UL<<20)   // set if wants to be probed
 #define SMF_PROBED          (1UL<<21)   // set if last binding was as probe-texture
+#ifdef PLATFORM_DREAMCAST
+#define SMF_DC_UPLOAD_ONLY  (1UL<<4)    // static texels are generated when needed for upload
+#define SMF_DC_NEEDS_UPLOAD (1UL<<5)    // a prepared mip has not been uploaded yet
+#endif
 
 
 // class that holds information about shadow cluster map of each scene polygon
@@ -96,6 +100,7 @@ public:
 
   // cache the shadow map
   void Cache( INDEX iWantedMipLevel);
+  void MixStaticMipRange(INDEX iFirstMipLevel, INDEX iLastMipLevel);
   // update dynamic layers of the shadow map (returns mip in which shadow needs to be uploaded)
   ULONG UpdateDynamicLayers(void);
   // invalidate the shadow map
@@ -107,6 +112,12 @@ public:
   void Prepare(void);
   // set shadow as current for accelerator
   void SetAsCurrent(void);
+  inline BOOL HasCachedShadow(void) const {
+#ifdef PLATFORM_DREAMCAST
+    if (sm_ulFlags & SMF_DC_UPLOAD_ONLY) return TRUE;
+#endif
+    return sm_pulCachedShadowMap != NULL;
+  }
 
   // returns whether the shadowmap is flat or not
   inline BOOL IsFlat(void) {

@@ -104,6 +104,9 @@ extern "C" { long dc_slSoundBytes = 0; }
 #endif
 #if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
 void DCVoices_ReleaseData(CSoundData *psd);   // Dreamcast/DCVoices.cpp
+extern "C" int dc_bOptStreamAica;
+extern "C" int dc_bVerboseLog;
+extern "C" int dbgio_printf(const char *, ...);
 static INDEX _ctDCSpuFull = 0;
 #endif
 
@@ -194,28 +197,50 @@ void CSoundData::Read_t(CTStream *inFile)  // throw char *
 
     // if library is active create buffer and load sound data
     if (_pSound->IsActive()) {
-      // create Buffer
       sd_slBufferSampleSize = CpwiLoad.GetDataLength(sd_wfeFormat);
-      SLONG slBufferSize = CpwiLoad.DetermineBufferSize(sd_wfeFormat);
-      sd_pswBuffer = (SWORD*)AllocMemory( slBufferSize+8);
-#ifdef PLATFORM_DREAMCAST
-      dc_slSoundBytes += (long)(sd_slBufferSampleSize * sd_wfeFormat.nChannels * 2 + 8);
-#endif
-      // load data into buffer
-      CpwiLoad.LoadData_t( inFile, sd_pswBuffer, sd_wfeFormat);
-      // copy first sample to the last one (this is needed for linear interpolation)
-      (ULONG&)(((UBYTE*)sd_pswBuffer)[slBufferSize]) = *(ULONG*)sd_pswBuffer;
 #if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
-      // into sound RAM as ADPCM; the main RAM copy isn't needed after that
-      // (the AICA plays it, not the software mixer)
-      if (DCAica_Upload(&sd_dcSample, sd_pswBuffer, sd_slBufferSampleSize,
-                        sd_wfeFormat.nChannels, sd_wfeFormat.nSamplesPerSec) != 0) {
+      int iUpload = -1;
+      if (dc_bOptStreamAica) {
+        DCAicaUpload upload;
+        if (DCAica_BeginUpload(&upload, sd_slBufferSampleSize, sd_wfeFormat.nChannels,
+                               sd_wfeFormat.nSamplesPerSec) == 0) {
+          try {
+            CpwiLoad.LoadDataToSink_t(inFile, sd_wfeFormat, DCAica_AppendSample, &upload);
+            iUpload = DCAica_FinishUpload(&upload, &sd_dcSample);
+            const ULONG ulPcmBytes = CpwiLoad.DetermineBufferSize(sd_wfeFormat);
+            if (iUpload == 0 && dc_bVerboseLog && ulPcmBytes >= 128 * 1024) {
+              dbgio_printf("SSDC: streamed WAV %s: %lu B PCM through %lu B of upload state\n",
+                           (const char *)fnm, (unsigned long)ulPcmBytes, (unsigned long)sizeof(upload));
+            }
+          } catch (...) {
+            DCAica_AbortUpload(&upload);
+            throw;
+          }
+        }
+      } else
+#endif
+      {
+        SLONG slBufferSize = CpwiLoad.DetermineBufferSize(sd_wfeFormat);
+        sd_pswBuffer = (SWORD*)AllocMemory(slBufferSize + 8);
+#ifdef PLATFORM_DREAMCAST
+        dc_slSoundBytes += (long)(sd_slBufferSampleSize * sd_wfeFormat.nChannels * 2 + 8);
+#endif
+        CpwiLoad.LoadData_t(inFile, sd_pswBuffer, sd_wfeFormat);
+        // Append the first sample for the software mixer's interpolation.
+        (ULONG&)(((UBYTE*)sd_pswBuffer)[slBufferSize]) = *(ULONG*)sd_pswBuffer;
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+        iUpload = DCAica_Upload(&sd_dcSample, sd_pswBuffer, sd_slBufferSampleSize,
+                                sd_wfeFormat.nChannels, sd_wfeFormat.nSamplesPerSec);
+        ClearBufferPCM_DC();
+#endif
+      }
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+      if (iUpload != 0) {
         if (_ctDCSpuFull++ < 10) {
           CPrintF("SSDC: sound RAM full - '%s' (%d KB) won't play\n",
                   (const char *) fnm, (int)(sd_slBufferSampleSize * sd_wfeFormat.nChannels * 2 / 1024));
         }
       }
-      ClearBufferPCM_DC();
 #endif
     }
   }
