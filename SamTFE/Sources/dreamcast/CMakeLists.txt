@@ -291,6 +291,17 @@ if(DC_HEAPGUARD)
     -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc
     -Wl,--wrap=memalign)
 endif()
+option(DC_ALLOC_TRACE "Expose allocation events to the Flycast memory harness" OFF)
+if(DC_ALLOC_TRACE)
+  if(DC_HEAPGUARD)
+    message(FATAL_ERROR "DC_ALLOC_TRACE and DC_HEAPGUARD both wrap the heap allocator")
+  endif()
+  target_sources(serioussam PRIVATE ${SRC}/Engine/Base/Dreamcast/DCAllocTrace.c)
+  target_compile_definitions(Engine PRIVATE DC_ALLOC_TRACE)
+  target_link_options(serioussam PRIVATE
+    -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc
+    -Wl,--wrap=memalign)
+endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives
 # reference each other, so let the linker rescan them as a group.

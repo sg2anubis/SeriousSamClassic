@@ -97,6 +97,10 @@ extern "C" int dbgio_printf(const char *fmt, ...);  // straight to the serial po
 #ifdef DC_MEMGUARD
 extern "C" void *DCGuardAlloc(size_t size, void *pvCaller);  // DCMemGuard.cpp
 #endif
+#ifdef DC_ALLOC_TRACE
+extern "C" void *DCTraceMalloc(size_t size, void *caller);
+extern "C" void *DCTraceRealloc(void *previous, size_t size, void *caller);
+#endif
 
 #undef AllocMemory
 
@@ -114,6 +118,8 @@ void *AllocMemory( SLONG memsize)
 #ifdef DC_MEMGUARD
   // record who asked for the block (instead of just "AllocMemory")
   pmem = DCGuardAlloc( memsize, __builtin_return_address(0));
+#elif defined(DC_ALLOC_TRACE)
+  pmem = DCTraceMalloc(memsize, __builtin_return_address(0));
 #else
   pmem = malloc( memsize);
 #endif
@@ -194,7 +200,11 @@ void ResizeMemory( void **ppv, SLONG slSize )
   if (_bCheckAllAllocations) {
     _CrtCheckMemory();
   }
+#ifdef DC_ALLOC_TRACE
+  void *pv = DCTraceRealloc(*ppv, slSize, __builtin_return_address(0));
+#else
   void *pv = realloc(*ppv, slSize);
+#endif
   // memory handler asures no null results here?!
   if (pv==NULL) {
     _CrtCheckMemory();

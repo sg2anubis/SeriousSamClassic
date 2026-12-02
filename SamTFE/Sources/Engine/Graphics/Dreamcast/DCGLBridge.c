@@ -20,6 +20,8 @@
 
 extern int dbgio_printf(const char *fmt, ...);
 extern int dc_bOptSmallGLLists;
+extern int dc_bVerboseLog;
+extern void DCTexture_ReportMainMemory(void);
 
 /* per-frame work counters for the timing line (DCGL_MemoryReport) */
 static unsigned _ctDrawCalls = 0, _ctDrawVerts = 0, _ctBinds = 0;
@@ -652,6 +654,7 @@ static void DCGL_MemoryReport(void)
                dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024, dc_slSoundSpuBytes / 1024,
                DCGL_ctLiveTextures, DCGL_MAX_TEXTURE_NAMES,
                _ctRefusedTextures > 0 ? " - RAN OUT" : "");
+  if (dc_bVerboseLog) DCTexture_ReportMainMemory();
 }
 
 void DCGL_SwapBuffers(void)

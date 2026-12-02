@@ -173,12 +173,19 @@ extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
 // reports big blocks like AllocMemory does. Not used with the heap guard,
 // which has its own operator new.
 #ifndef DC_MEMGUARD
+#ifdef DC_ALLOC_TRACE
+extern "C" void *DCTraceMalloc(size_t size, void *caller);
+#endif
 #include <new>
 
 static void *DCNew(size_t size, void *pvCaller)
 {
   if (size == 0) size = 1;
+#ifdef DC_ALLOC_TRACE
+  void *p = DCTraceMalloc(size, pvCaller);
+#else
   void *p = malloc(size);
+#endif
   if (size >= 128*1024 || p == NULL) {
     dbgio_printf("SSDC: %s: new of %lu KB (%lu bytes) by %08lx\n",
       p ? "big allocation" : "OUT OF MEMORY",

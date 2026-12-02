@@ -27,6 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Templates/DynamicArray.h>
 #include <Engine/Templates/DynamicArray.cpp>
+#include <Engine/Templates/DynamicContainer.cpp>
 #include <Engine/Templates/Stock_CTextureData.h>
 #include <Engine/Templates/StaticArray.cpp>
 
@@ -336,6 +337,30 @@ static ULONG GetEffectBufferSize( CTextureData *pTD)
   return ulSize;
 }
 
+
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dbgio_printf(const char *, ...);
+
+extern "C" void DCTexture_ReportMainMemory(void)
+{
+  if (_pTextureStock == NULL) return;
+  CDynamicContainer<CTextureData> &textures = _pTextureStock->st_ctObjects;
+  ULONG ulWaiting = 0, ulStatic = 0, ulEffect = 0, ulEffectFrames = 0;
+  for (INDEX i = 0; i < textures.Count(); ++i) {
+    CTextureData &texture = textures[i];
+    if (texture.td_pulFrames != NULL) {
+      const ULONG ulFrames = texture.td_ctFrames * texture.td_slFrameSize;
+      if (texture.td_ptegEffect != NULL) ulEffectFrames += ulFrames;
+      else if (texture.td_ulFlags & TEX_STATIC) ulStatic += ulFrames;
+      else ulWaiting += ulFrames;
+    }
+    if (texture.td_pubBuffer1 != NULL) ulEffect += GetEffectBufferSize(&texture);
+    if (texture.td_pubBuffer2 != NULL) ulEffect += GetEffectBufferSize(&texture);
+  }
+  dbgio_printf("SSDC: texture RAM: %d entries, pending %lu B, static %lu B, effects %lu B, effect frames %lu B\n",
+               (int)textures.Count(), ulWaiting, ulStatic, ulEffect, ulEffectFrames);
+}
+#endif
 
 // initializes td_pixBufferWidth & td_pixBufferHeight
 static void InitEffectBufferDimensions( CTextureData *pTD)
