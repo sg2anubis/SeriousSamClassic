@@ -201,6 +201,9 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
 - Result (a1ad60a): WORKS. Weapon Item 8.8 -> 1.0 ms for the same 384
   particles. Opening spot ~137 -> ~131 ms (7.5 fps). Lightning is now the top
   particle cost: 6-10 ms, 17 entities, 300-500 lines (~20 us per line).
+- Lightning (untested): RenderOneLightningBranch uses 5 knees per branch on
+  Dreamcast instead of 10 (about half the lines). User OK with visual cuts
+  that save time ("it won't be one to one").
 - Next big lead: GLdc draw-call cost varies a lot - opening spot 580 calls
   = 23 ms (40 us/call), flyover 660-700 calls = 88-108 ms (130-155 us/call).
   Find what makes those calls expensive (near-plane clipping of big

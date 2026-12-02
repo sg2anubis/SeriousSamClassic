@@ -1853,7 +1853,13 @@ void RenderOneLightningBranch( FLOAT3D vSrc, FLOAT3D vDst, FLOAT fPath,
   FLOAT fRandomDivider = 1.0f;
   FLOAT3D vZ = vDst-vSrc;
   FLOAT fLen = vZ.Length();
+#if defined(PLATFORM_DREAMCAST)
+  // Dreamcast: 5 knees per branch instead of 10 - about half the line
+  // segments (lightning cost 6-10 ms a frame in the Hatshepsut storm)
+  FLOAT fKneeLen = fLen/5.0f;
+#else
   FLOAT fKneeLen = fLen/10.0f;
+#endif
   FLOAT3D vRenderDest;
   BOOL bRenderInProgress = TRUE;
   FLOAT fPassedTime = fTimeNow-fTimeStart;
