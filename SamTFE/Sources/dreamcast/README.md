@@ -407,6 +407,20 @@ These changes lowered the 32 MiB peak from 1,136 to 592 KiB above the
 stock heap ceiling. The 16 MiB run got through the weather-map reload
 and reached a later GLdc allocation, but stopped before movement.
 
+The optional `compactrainmaps` setting streams the blue channel of a
+version-4, single-frame weather texture into a CPU height map. Rain
+sampling uses that channel directly. Unsupported formats and textures
+with color adjustments use the regular texture reader. Hatshepsut
+used 32,768 bytes for its height samples and avoided the 170 KiB
+full-color mip chain reload at gameplay entry.
+
+With all four changes enabled, stock Flycast rendered at least 12
+frames after the second camera before running out of memory as the
+NETRICSA texture began loading. The 32 MiB replay completed the
+movement sequence with a peak 456 KiB above the stock ceiling.
+That is 680 KiB below the GLdc-block baseline. The 32 MiB run
+settled about 665 KiB lower in live RAM than that baseline.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
