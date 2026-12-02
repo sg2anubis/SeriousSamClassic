@@ -41,8 +41,8 @@ static PolyListBlock* take_best_spare(PolyList* list, uint32_t count) {
     static unsigned int reports;
     if(dc_bVerboseLog && donor != list && reports < 24) {
         fprintf(stderr, "SSDC: GLdc shared polygon block: list %u -> %u, %lu B for %lu B\n",
-                donor->list_type, list->list_type, (unsigned long)(block->capacity * sizeof(Vertex)),
-                (unsigned long)(count * sizeof(Vertex)));
+                donor->list_type, list->list_type, (unsigned long)(block->capacity * sizeof(ListVertex)),
+                (unsigned long)(count * sizeof(ListVertex)));
         ++reports;
     }
     return block;
