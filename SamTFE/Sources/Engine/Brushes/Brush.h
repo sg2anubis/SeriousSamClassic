@@ -777,7 +777,13 @@ class ENGINE_API CBrush3D : public CBrushBase {
 public:
 // implementation:
   CListNode br_lnInActiveBrushes;     // for linking in list of active brushes in renderer
+#if defined(PLATFORM_DREAMCAST)
+  CAnyProjection3D *br_pprProjection = NULL;  // owned by the active renderer
+  CAnyProjection3D &GetRenderProjection() { return *br_pprProjection; }
+#else
   CAnyProjection3D br_prProjection;   // projection currently used by this brush
+  CAnyProjection3D &GetRenderProjection() { return br_prProjection; }
+#endif
   CEntity *br_penEntity;              // back pointer from brush to its entity
   class CFieldSettings *br_pfsFieldSettings;// field settings for field brushes
   ULONG br_ulFlags;                   // brush flags

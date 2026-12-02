@@ -306,7 +306,7 @@ void CRenderer::PassPortal(CScreenPolygon &spo)
         _wrpWorldRenderPrefs.GetCurrentMipBrushingFactor(0.0f));
     } else {
       pbmRelevantMip = brBrush.GetBrushMipByDistance(
-        _wrpWorldRenderPrefs.GetCurrentMipBrushingFactor(brBrush.br_prProjection->MipFactor()));
+        _wrpWorldRenderPrefs.GetCurrentMipBrushingFactor(brBrush.GetRenderProjection()->MipFactor()));
     }
     // if relevant brush mip is same as the sector's brush mip
     if (pbmSectorMip==pbmRelevantMip) {
@@ -371,7 +371,7 @@ void CRenderer::AddActiveSector(CBrushSector &bscSector)
   _sfStats.IncrementCounter(CStatForm::SCI_SECTORS);
 
   // if projection is perspective
-  if( br.br_prProjection.IsPerspective()) {
+  if( br.GetRenderProjection().IsPerspective()) {
     // prepare fog/haze
     SetupFogAndHaze();
   }
@@ -388,7 +388,7 @@ void CRenderer::AddActiveSector(CBrushSector &bscSector)
     // make screen polygons for nondetail polygons in current sector
     MakeNonDetailScreenPolygons();
     // clip all polygons to all clip planes
-    if( bscSector.bsc_ulFlags&BSCF_NEEDSCLIPPING) ClipToAllPlanes( br.br_prProjection);
+    if( bscSector.bsc_ulFlags&BSCF_NEEDSCLIPPING) ClipToAllPlanes( br.GetRenderProjection());
     // project vertices to 2d
     PostClipVertices();
     // make final edges for all polygons in current sector

@@ -358,6 +358,9 @@ public:
   PIX re_pixBottomScanLineJ;  // J coordinate of the bottom scanline
 
   CListHead re_lhActiveBrushes;     // list of active brushes
+#if defined(PLATFORM_DREAMCAST)
+  CDynamicStackArray<CAnyProjection3D> re_aprBrushProjections;
+#endif
   CListHead re_lhActiveSectors;     // list of active sectors
   CListHead re_lhActiveTerrains;    // list of active terrains
 

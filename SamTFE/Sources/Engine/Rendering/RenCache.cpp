@@ -73,8 +73,8 @@ void CRenderer::PreClipVertices(void)
 {
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_TRANSFORMVERTICES);
 
-  const FLOATmatrix3D &m = re_pbrCurrent->br_prProjection->pr_RotationMatrix;
-  const FLOAT3D       &v = re_pbrCurrent->br_prProjection->pr_TranslationVector;
+  const FLOATmatrix3D &m = re_pbrCurrent->GetRenderProjection()->pr_RotationMatrix;
+  const FLOAT3D       &v = re_pbrCurrent->GetRenderProjection()->pr_TranslationVector;
   re_pbscCurrent->bsc_ivvx0 = re_iViewVx0 = re_avvxViewVertices.Count();
   INDEX ctvx = re_pbscCurrent->bsc_awvxVertices.Count(); 
   CViewVertex *avvx = re_avvxViewVertices.Push(ctvx);
@@ -104,12 +104,12 @@ void CRenderer::PreClipPlanes(void)
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_TRANSFORMPLANES);
 
   INDEX ctpl =re_pbscCurrent->bsc_awplPlanes.Count(); 
-  CProjection3D *ppr = &*re_pbrCurrent->br_prProjection;
+  CProjection3D *ppr = &*re_pbrCurrent->GetRenderProjection();
   const FLOATmatrix3D &m = ppr->pr_RotationMatrix;
   const FLOAT3D       &v = ppr->pr_TranslationVector;
 
   // if the projection is perspective
-  if (re_pbrCurrent->br_prProjection.IsPerspective()) {
+  if (re_pbrCurrent->GetRenderProjection().IsPerspective()) {
 
     // for each plane in sector 
     for(INDEX ipl=0; ipl<ctpl; ipl++){
@@ -179,12 +179,12 @@ void CRenderer::PreClipPlanes(void)
 void CRenderer::PostClipVertices(void)
 {
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_PROJECTVERTICES);
-  //const FLOATmatrix3D &m = re_pbrCurrent->br_prProjection->pr_RotationMatrix;
-  //const FLOAT3D       &v = re_pbrCurrent->br_prProjection->pr_TranslationVector;
+  //const FLOATmatrix3D &m = re_pbrCurrent->GetRenderProjection()->pr_RotationMatrix;
+  //const FLOAT3D       &v = re_pbrCurrent->GetRenderProjection()->pr_TranslationVector;
 
   // if the projection is perspective
-  if (re_pbrCurrent->br_prProjection.IsPerspective()) {
-    CPerspectiveProjection3D &prPerspective = (CPerspectiveProjection3D &)*re_pbrCurrent->br_prProjection;
+  if (re_pbrCurrent->GetRenderProjection().IsPerspective()) {
+    CPerspectiveProjection3D &prPerspective = (CPerspectiveProjection3D &)*re_pbrCurrent->GetRenderProjection();
 
     fCenterI = prPerspective.pr_ScreenCenter(1);
     fCenterJ = prPerspective.pr_ScreenCenter(2);
@@ -210,7 +210,7 @@ void CRenderer::PostClipVertices(void)
       CViewVertex &vvx = re_avvxViewVertices[ivx];
       // transform it to view space
       FLOAT3D v;
-      re_pbrCurrent->br_prProjection->PostClip(vvx.vvx_vView, v);
+      re_pbrCurrent->GetRenderProjection()->PostClip(vvx.vvx_vView, v);
       vvx.vvx_fI = v(1);
       vvx.vvx_fJ = v(2);
     }
@@ -240,8 +240,8 @@ void CRenderer::SetupFogAndHaze(void)
     if( bsc.bsc_pbmBrushMip->bm_pbrBrush->br_penEntity->GetFog(bsc.GetFogType(), fp)) {
       // activate fog if not already active
       if( !_fog_bActive) {
-        StartFog( fp, br.br_prProjection->pr_vViewerPosition,
-                      br.br_prProjection->pr_ViewerRotationMatrix);
+        StartFog( fp, br.GetRenderProjection()->pr_vViewerPosition,
+                      br.GetRenderProjection()->pr_ViewerRotationMatrix);
       }
       // mark that current sector has fog
       re_bCurrentSectorHasFog = TRUE;
@@ -254,7 +254,7 @@ void CRenderer::SetupFogAndHaze(void)
   { // if the sector has haze
     CHazeParameters hp;
     FLOAT3D vViewDir;
-    FLOATmatrix3D &mAbsToView = bsc.bsc_pbmBrushMip->bm_pbrBrush->br_prProjection->pr_ViewerRotationMatrix;
+    FLOATmatrix3D &mAbsToView = bsc.bsc_pbmBrushMip->bm_pbrBrush->GetRenderProjection()->pr_ViewerRotationMatrix;
     vViewDir(1) = -mAbsToView(3, 1);
     vViewDir(2) = -mAbsToView(3, 2);
     vViewDir(3) = -mAbsToView(3, 3);
@@ -286,8 +286,8 @@ void CRenderer::SetupFogAndHaze(void)
       if( re_bViewerInHaze || (hp.hp_ulFlags&HPF_VISIBLEFROMOUTSIDE)) {
         // activate haze if not already active
         if( !_haze_bActive) {
-          StartHaze( hp, br.br_prProjection->pr_vViewerPosition,
-                         br.br_prProjection->pr_ViewerRotationMatrix);
+          StartHaze( hp, br.GetRenderProjection()->pr_vViewerPosition,
+                         br.GetRenderProjection()->pr_ViewerRotationMatrix);
         }
         // mark that current sector has haze
         re_bCurrentSectorHasHaze = TRUE;

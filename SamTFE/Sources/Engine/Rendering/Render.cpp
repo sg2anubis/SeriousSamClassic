@@ -205,6 +205,9 @@ void RendererInfo(void)
     slMem += re.re_amiMirrors.da_Count*sizeof(CMirror);
     slMem += re.re_avvxViewVertices.sa_Count*sizeof(CViewVertex);
     slMem += re.re_aiEdgeVxMain.sa_Count*sizeof(INDEX);
+#if defined(PLATFORM_DREAMCAST)
+    slMem += re.re_aprBrushProjections.da_Count*sizeof(CAnyProjection3D);
+#endif
   }
 
   CPrintF("Temporary memory used: %dk\n", slMem/1024);
@@ -237,6 +240,9 @@ void ClearRenderer(void)
     re.re_amiMirrors.Clear();
     re.re_avvxViewVertices.Clear();
     re.re_aiEdgeVxMain.Clear();
+#if defined(PLATFORM_DREAMCAST)
+    re.re_aprBrushProjections.Clear();
+#endif
   }
 
   CPrintF("Renderer buffers cleared.\n");
@@ -562,8 +568,14 @@ void CRenderer::CleanupScanning(void)
   {FORDELETELIST(CBrush3D, br_lnInActiveBrushes, re_lhActiveBrushes, itbr) {
     // remove it from list
     itbr->br_lnInActiveBrushes.Remove();
+#if defined(PLATFORM_DREAMCAST)
+    itbr->br_pprProjection = NULL;
+#endif
   }}
   ASSERT(re_lhActiveBrushes.IsEmpty());
+#if defined(PLATFORM_DREAMCAST)
+  re_aprBrushProjections.PopAll();
+#endif
 
   // for all active terrains
   {FORDELETELIST(CTerrain, tr_lnInActiveTerrains, re_lhActiveTerrains, ittr) {
@@ -993,6 +1005,9 @@ void CRenderer::Render(void)
  */
 CRenderer::CRenderer(void)
 {
+#if defined(PLATFORM_DREAMCAST)
+  re_aprBrushProjections.SetAllocationStep(16);
+#endif
   // setup self index
   INDEX i = this-_areRenderers;
   ASSERT(i>=0 && i<MAX_RENDERERS);
