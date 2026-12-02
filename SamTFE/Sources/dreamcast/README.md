@@ -239,6 +239,35 @@ scene changes, GLdc list growth can briefly hold both the old and new
 render buffers. A lower live heap at load does not guarantee a lower
 gameplay heap break.
 
+### Later 16 MiB load limits
+
+The `smallglimmediate` option reduces GLdc's immediate-mode reservation
+from 192 to 16 KiB. The three polygon-list options are independent of
+this scratch allocation. In 32 MiB Flycast, startup and the entity-state
+checkpoint each saved 176 KiB from the immediate-mode change.
+
+The `streamaica` option reuses the original PCM conversion and Yamaha ADPCM
+encoding while writing to AICA in 1 KiB blocks. Host comparison against the
+original encoder produced identical sample counts, rates and ADPCM bytes
+for 78 mono and stereo cases, including lengths above the AICA limit.
+`wind.wav` passed its previous stock-RAM failure point. The log recorded
+322,312 bytes of PCM processed with 1,088 bytes of streaming upload state.
+The next default-precache failure was loading a large animated texture.
+
+The stored-model media experiment repacked `.mdl` entries in an isolated
+disc staging directory as stored ZIP members and checked the entry names,
+sizes and CRCs. A stored entry uses a 16 KiB file window and no zlib decoder.
+Deflated entries keep the 32 KiB window. Resident memory was effectively
+unchanged. The test disc grew by about 19.4 MB, and its 32 MiB run reached
+the entity-state checkpoint about 10 seconds later than the deflated
+control with Flycast fast GD-ROM. This is a packaging experiment.
+
+With the array, model and texture-effect changes, WAV streaming and
+small GLdc reservations, a stock-RAM diagnostic with entity precache
+disabled reached the first Hatshepsut cutscene camera. It then exhausted
+the heap on a 2,048-byte allocation in the model rendering path. This was
+a load milestone. The game had no remaining heap headroom for gameplay.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
