@@ -656,6 +656,13 @@ The stock loading and gameplay peaks had 236 KiB and 136 KiB of headroom.
 Compared with the four-switch 32 MiB run, gameplay used 436 KiB less heap
 at its peak. The 80-polygon cap can select coarser existing world models.
 
+Sand Canyon completed the minute in both modes with the same smaller
+loading profile and stored NETRICSA textures, using a 60-polygon cap.
+Standard entity precache and the original sound archive were used. The
+16 MiB replay had 80 KiB of loading headroom and 20 KiB during gameplay.
+The 32 MiB gameplay peak dropped 52 KiB from the otherwise identical
+80-polygon profile. The 60-polygon cap can further reduce model detail.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.
