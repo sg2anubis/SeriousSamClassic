@@ -524,6 +524,37 @@ capacity. The smallest-fit build had a 72 KiB peak above that ceiling.
 This branch retains the smallest-fit allocator. The batching change
 was left out because it increased the measured peak.
 
+### Packed polygon records on the merged build
+
+Claude's `dreamcast-merged` commit `1307aba` was tested in a separate
+worktree with `DC_GLDC_COMPACT_VERTICES` enabled and disabled. Both
+builds used vendored segmented GLdc, a 64 KiB game stack, LTO, normal
+entity precache and stored models and computer textures. Both program
+images occupied 3,607,056 bytes of text, data and BSS.
+
+| Polygon records | Flycast RAM | Peak through 45 s after second camera | List capacity | Draw scratch |
+| --- | ---: | ---: | ---: | ---: |
+| 64 bytes | 16 MiB | 16 KiB below ceiling at failure | 960 KiB | 0 KiB |
+| 64 bytes | 32 MiB | 252 KiB above ceiling | 1,208 KiB | 0 KiB |
+| 32 bytes | 16 MiB | 308 KiB below ceiling | 576 KiB | 80 KiB |
+| 32 bytes | 32 MiB | 308 KiB below ceiling | 576 KiB | 80 KiB |
+
+The matched 32 MiB peak fell 560 KiB. The unpacked stock run stopped
+on a 28,704-byte polygon block request. Both packed runs loaded
+Hatshepsut, closed NETRICSA, moved Sam through the opening area and
+continued rendering the scene through the 120-second checkpoint.
+By then the heap peak was 284 KiB below the ceiling in both modes.
+Their first 45 seconds produced 469 frames each, compared with 480
+in the unpacked 32 MiB run.
+
+A separate stock run used the exact same packed executable and kept
+the original compressed computer textures. It loaded and closed
+NETRICSA and stayed in gameplay for about 63 seconds after the second
+camera, until a scripted button opened the in-game menu. The peak
+stayed 264 KiB below the ceiling. The computer-texture repack was
+unnecessary for this replay. Validation on a physical Dreamcast is
+still pending.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
