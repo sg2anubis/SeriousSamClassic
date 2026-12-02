@@ -501,6 +501,19 @@ top chunk and 71 other chunks. The largest was 16,528 bytes. The
 which KallistiOS rejects. This run could not identify the caller of
 the original replay's 20 KiB extension.
 
+Choosing the smallest fitting spare across all lists further reduced
+the 32 MiB peak from 252 KiB to 72 KiB above the stock ceiling. The
+diagnostic build used for this comparison added 108 bytes to the
+program image and used 1,032 KiB of polygon block capacity at the end
+of the 45-second window, down from 1,220 KiB in the first sharing
+trial. Both runs produced 476 frames in that window.
+
+The smallest-fit 16 MiB replay still failed on a 53,280-byte polygon
+block at frame 746. The largest spare was 24 KiB in either used list,
+and the largest free chunk in the heap was 16,528 bytes. Those sizes
+motivate testing smaller submissions when a full draw cannot fit in
+reusable polygon storage.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
