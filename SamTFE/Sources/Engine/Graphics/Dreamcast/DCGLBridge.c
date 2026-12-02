@@ -20,6 +20,7 @@
 
 extern int dbgio_printf(const char *fmt, ...);
 extern int dc_bOptSmallGLLists;
+extern int dc_bOptSmallGLImmediate;
 extern int dc_bVerboseLog;
 extern void DCTexture_ReportMainMemory(void);
 
@@ -547,14 +548,17 @@ static int _bGLInitialized = 0;
 void DCGL_Init(void)
 {
   if (!_bGLInitialized) {
-    if (dc_bOptSmallGLLists) {
+    if (dc_bOptSmallGLLists || dc_bOptSmallGLImmediate) {
       GLdcConfig config;
       glKosInitConfig(&config);
       // GLdc can grow all three lists in 256-entry increments. Avoid
       // reserving large geometry buffers during menus and level loading.
-      config.initial_op_capacity = 1024;
-      config.initial_tr_capacity = 1024;
-      config.initial_pt_capacity = 256;
+      if (dc_bOptSmallGLLists) {
+        config.initial_op_capacity = 1024;
+        config.initial_tr_capacity = 1024;
+        config.initial_pt_capacity = 256;
+      }
+      if (dc_bOptSmallGLImmediate) config.initial_immediate_capacity = 256;
       glKosInitEx(&config);
     } else {
       glKosInit();

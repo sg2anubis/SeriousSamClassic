@@ -99,6 +99,7 @@ static void DCInstallCrashHandlers(void)
 //   nomodelpreload - load world-state models on first reference
 //   fullmodelvertices - retain all animation vertices for comparison
 //   smallgllists - start GLdc with smaller polygon list reservations
+//   smallglimmediate - start GLdc with less immediate-mode scratch space
 //   lazyeffectframes - allocate effect display pixels when first needed
 //   streamaica - convert WAV samples in bounded blocks during AICA upload
 // They exist to narrow down bugs without rebuilding: edit the file, remake
@@ -116,6 +117,7 @@ extern "C" int dc_bOptNoSky = 0;
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
 extern "C" int dc_bOptSmallGLLists = 0;
+extern "C" int dc_bOptSmallGLImmediate = 0;
 extern "C" int dc_bOptLazyEffectFrames = 0;
 extern "C" int dc_bOptStreamAica = 0;
 
@@ -141,6 +143,7 @@ extern "C" void DCReadOptions(void)
     if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
     if (strcmp(acLine, "smallgllists") == 0) dc_bOptSmallGLLists = 1;
+    if (strcmp(acLine, "smallglimmediate") == 0) dc_bOptSmallGLImmediate = 1;
     if (strcmp(acLine, "lazyeffectframes") == 0) dc_bOptLazyEffectFrames = 1;
     if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
   }
