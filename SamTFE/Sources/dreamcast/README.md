@@ -602,6 +602,26 @@ loading peaks of 1,892 KiB above the stock ceiling in both cases and
 gameplay peaks of 1,892 KiB with the three switches and 1,932 KiB with
 `nomodelpreload` added. See the [Moon Mountains A/B report](benchmarks/flycast-moon-mountains-nomodelpreload.md).
 
+### Moon Mountains on 16 MiB with a world-model cap
+
+Moon Mountains loaded and completed its first minute of gameplay in
+16 MiB Flycast with standard entity precache and this `DCOPTS.TXT`:
+
+```text
+uploadonlyshadows
+compactrainmaps
+compactnetricsa
+lowrammodelmips=120
+```
+
+The loading and gameplay peaks were 844 KiB and 804 KiB below the
+stock ceiling. The cap cut the matched 32 MiB gameplay peak by 2,696 KiB
+and can select coarser existing world-model mips. Deferring entity
+precache alone let the 16 MiB run load before it failed on a 198,144-byte
+allocation early in gameplay. The combined profile completed the minute
+with 808 KiB of headroom. These were direct level starts in Flycast.
+See the [entity precache and model residency report](benchmarks/flycast-moon-mountains-residency.md).
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
