@@ -848,6 +848,23 @@ sustained simulation. Tomb failed a 14,336-byte allocation and Metropolis
 could not allocate a 61,472-byte GLdc polygon block while it had 36 KiB of
 heap growth left.
 
+### Packing compact GLdc draws across blocks
+
+The packed vertex path fills the space left in the current list block and
+continues in 8 KiB blocks. Metropolis no longer needs a contiguous 61,472 B
+block to record that draw. A host comparison submitted 240 matching command
+streams through the Dreamcast clipping and list traversal code, including
+texture headers, tile clipping and strips spanning block boundaries.
+
+On the same 60-polygon disc profile with `smallglimmediate`, the completed
+32 MiB gameplay peaks fell 44 KiB on Metropolis and 112 KiB on Tomb of
+Ramses. These are movement replay peaks. The resulting views differed, so
+they include changes in the rendering workload. The stock Metropolis run
+reached a smaller polygon block allocation after first running out of RAM
+initializing the Crosshair1 texture inflater. Tomb still ran out of stock
+RAM before sustained simulation. Alley of the Sphinxes passed the minute in
+both modes with 500 KiB of gameplay headroom relative to the stock ceiling.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.
