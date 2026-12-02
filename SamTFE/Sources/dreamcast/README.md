@@ -663,15 +663,25 @@ Standard entity precache and the original sound archive were used. The
 The 32 MiB gameplay peak dropped 52 KiB from the otherwise identical
 80-polygon profile. The 60-polygon cap can further reduce model detail.
 
-With `streamaica` enabled, the WAV read-window change reduces compressed
-archive staging from 32 KiB to 4 KiB per open WAV. In the smaller
-Hatshepsut profile, gameplay peak fell another 36 KiB in both RAM modes.
+With `streamaica` enabled, the WAV read-window change reduces the
+compressed archive staging cap from 32 KiB to 4 KiB per open WAV. In the
+smaller Hatshepsut profile, gameplay peak fell another 36 KiB in both modes.
 Sand Canyon also completed the minute with the 80-polygon cap,
 stored NETRICSA textures, two stored WAVs and deferred precache. The
 matched 32 MiB gameplay peak fell 24 KiB. The 16 MiB replay previously
 failed after 15.1 seconds and completed the minute with 12 KiB of headroom
 after the read-window change. The 60-polygon profile above uses standard
 precache and has greater headroom on this route.
+
+Dreamcast model polygon references now occupy four bytes each for the
+stock assets, down from eight. Larger indices retain their full values
+through a fallback representation. The
+[compact model reference benchmarks](benchmarks/flycast-compact-model-refs.md)
+show gameplay peak reductions of 208 to 324 KiB in the matched 32 MiB
+tests. With both source changes, Hatshepsut finished its 16 MiB replay
+with 404 KiB of gameplay headroom. Sand Canyon ran the 80-polygon profile
+with 68 KiB to spare, using stored NETRICSA textures, standard entity
+precache, and the original compressed sound archive.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both

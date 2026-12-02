@@ -72,7 +72,7 @@ static void DCRemapModelReferences(CModelData &md, Remap remap)
     }
     FOREACHINSTATICARRAY(mmi.mmpi_Polygons, ModelPolygon, itmp) {
       FOREACHINSTATICARRAY(itmp->mp_PolygonVertices, ModelPolygonVertex, itmv) {
-        itmv->mpv_iTransformedVertex = remap(itmv->mpv_iTransformedVertex);
+        itmv->SetTransformedIndex(remap(itmv->TransformedIndex()));
       }
     }
   }
@@ -616,32 +616,116 @@ ModelTextureVertex::ModelTextureVertex(void)
   mtv_iTransformedVertex = 0;
   mtv_Done = FALSE;
 }
+
+#ifdef PLATFORM_DREAMCAST
+static_assert(sizeof(ModelPolygonVertex) == 4, "Dreamcast model polygon reference size");
+
+ModelPolygonVertex::WideIndices *ModelPolygonVertex::GetWideIndices() const
+{
+  return (mpv_Indices & 1) ? reinterpret_cast<WideIndices *>(mpv_Indices & ~uintptr_t(1)) : NULL;
+}
+
+void ModelPolygonVertex::ReleaseWideIndices() noexcept
+{
+  WideIndices *wide = GetWideIndices();
+  if (wide != NULL && --wide->references == 0) delete wide;
+}
+
+INDEX ModelPolygonVertex::TransformedIndex() const
+{
+  if (const WideIndices *wide = GetWideIndices()) return wide->transformed;
+  return INDEX(mpv_Indices >> 17);
+}
+
+INDEX ModelPolygonVertex::TextureIndex() const
+{
+  if (const WideIndices *wide = GetWideIndices()) return wide->texture;
+  return INDEX((mpv_Indices >> 1) & 0xffff);
+}
+
+void ModelPolygonVertex::SetIndices(INDEX transformed, INDEX texture)
+{
+  uintptr_t encoded;
+  if (ULONG(transformed) <= 0x7fff && ULONG(texture) <= 0xffff) {
+    encoded = (uintptr_t(transformed) << 17) | (uintptr_t(texture) << 1);
+  } else {
+    encoded = reinterpret_cast<uintptr_t>(new WideIndices{transformed, texture, 1}) | 1;
+  }
+  ReleaseWideIndices();
+  mpv_Indices = encoded;
+}
+
+void ModelPolygonVertex::SetTransformedIndex(INDEX transformed)
+{
+  // Frame compaction keeps or lowers the original vertex index.
+  if (WideIndices *wide = GetWideIndices()) {
+    if (wide->references == 1) wide->transformed = transformed;
+    else SetIndices(transformed, wide->texture);
+  } else {
+    ASSERT(ULONG(transformed) <= 0x7fff);
+    mpv_Indices = (uintptr_t(transformed) << 17) | (mpv_Indices & 0x1ffff);
+  }
+}
+
+ModelPolygonVertex::ModelPolygonVertex(const ModelPolygonVertex &other) noexcept
+  : mpv_Indices(other.mpv_Indices)
+{
+  if (WideIndices *wide = GetWideIndices()) ++wide->references;
+}
+
+ModelPolygonVertex &ModelPolygonVertex::operator=(const ModelPolygonVertex &other) noexcept
+{
+  if (WideIndices *wide = other.GetWideIndices()) ++wide->references;
+  ReleaseWideIndices();
+  mpv_Indices = other.mpv_Indices;
+  return *this;
+}
+
+ModelPolygonVertex::~ModelPolygonVertex()
+{
+  ReleaseWideIndices();
+}
+#endif
+
+ModelTextureVertex &ModelPolygonVertex::TextureVertex(CStaticArray<ModelTextureVertex> &vertices) const
+{
+#ifdef PLATFORM_DREAMCAST
+  return vertices[TextureIndex()];
+#else
+  (void)vertices;
+  return *mpv_ptvTextureVertex;
+#endif
+}
+
 //------------------------------------------ WRITE
 void ModelPolygonVertex::Write_t( CTStream *pFile)  // throw char *
 {
   // DG: this looks like a 64-bit issue, but most probably isn't as PtrToIndices() should have been called before this
 #ifdef PLATFORM_DREAMCAST
-  (*pFile) << mpv_iTransformedVertex;
+  (*pFile) << TransformedIndex() << TextureIndex();
 #else
   (*pFile) << (INDEX) (size_t) mpv_ptvTransformedVertex;
-#endif
   (*pFile) << (INDEX) (size_t) mpv_ptvTextureVertex;
+#endif
 }
 //------------------------------------------ READ
 void ModelPolygonVertex::Read_t( CTStream *pFile) // throw char *
 {
+#ifdef PLATFORM_DREAMCAST
+  INDEX transformed, texture;
+  *pFile >> transformed >> texture;
+  if (transformed < 0 || texture < 0) ThrowF_t(TRANS("Invalid model polygon vertex index"));
+  SetIndices(transformed, texture);
+#else
   INDEX itmp;
 
   // DG: this looks like a 64-bit issue, but most probably isn't as IndicesToPtrs() should be
   //     called afterwards to restore actually valid pointers.
   (*pFile) >> itmp;
-#ifdef PLATFORM_DREAMCAST
-  mpv_iTransformedVertex = itmp;
-#else
   mpv_ptvTransformedVertex = (struct TransformedVertexData *) (size_t) itmp;
-#endif
   (*pFile) >> itmp;
   mpv_ptvTextureVertex = (ModelTextureVertex *) (size_t) itmp;
+#endif
 }
 //--------------------------------------------------------------------------------------------
 //------------------------------------------ WRITE
@@ -935,11 +1019,11 @@ void CModelData::LinkDataForSurfaces(BOOL bFirstMip)
       {
         ModelPolygonVertex *pmpvPolygonVertex = &pMMI->mmpi_Polygons[iPolygon].mp_PolygonVertices[iVertex];
 #ifdef PLATFORM_DREAMCAST
-        INDEX iTransformed = pmpvPolygonVertex->mpv_iTransformedVertex;
+        INDEX iTransformed = pmpvPolygonVertex->TransformedIndex();
 #else
         INDEX iTransformed = md_TransformedVertices.Index( pmpvPolygonVertex->mpv_ptvTransformedVertex);
 #endif
-        pmpvPolygonVertex->mpv_ptvTextureVertex->mtv_iTransformedVertex = iTransformed;
+        pmpvPolygonVertex->TextureVertex(pMMI->mmpi_TextureVertices).mtv_iTransformedVertex = iTransformed;
       }
     }}
 
@@ -1002,7 +1086,7 @@ void CModelData::LinkDataForSurfaces(BOOL bFirstMip)
         {
           // get texture vertex
           ModelTextureVertex *ptv =
-            mpPolygon.mp_PolygonVertices[ iVertex].mpv_ptvTextureVertex;
+            &mpPolygon.mp_PolygonVertices[iVertex].TextureVertex(pMMI->mmpi_TextureVertices);
           // if it is not added yet
           if( !cmtvInSurface.IsMember( ptv))
           {
@@ -1275,6 +1359,7 @@ void ModelMipInfo::Read_t(CTStream *pFile,
  */
 void CModelData::PtrsToIndices()
 {
+#ifndef PLATFORM_DREAMCAST
   INDEX i, j;
 
   for( i=0; i<md_MipCt; i++)
@@ -1283,14 +1368,12 @@ void CModelData::PtrsToIndices()
     {
       FOREACHINSTATICARRAY(it1.Current().mp_PolygonVertices, ModelPolygonVertex, it2)
       {
-#ifndef PLATFORM_DREAMCAST
         for( j=0; j<md_TransformedVertices.Count(); j++)
         {
           if( it2.Current().mpv_ptvTransformedVertex == &md_TransformedVertices[ j])
             break;
         }
         it2.Current().mpv_ptvTransformedVertex = (struct TransformedVertexData *)(size_t)j;
-#endif
 
         for( j=0; j<md_MipInfos[ i].mmpi_TextureVertices.Count(); j++)
         {
@@ -1301,6 +1384,7 @@ void CModelData::PtrsToIndices()
       }
     }
   }
+#endif
 }
 
 //--------------------------------------------------------------------------------------------
@@ -1309,6 +1393,18 @@ void CModelData::PtrsToIndices()
  */
 void CModelData::IndicesToPtrs()
 {
+#ifdef PLATFORM_DREAMCAST
+  for (INDEX i = 0; i < md_MipCt; ++i) {
+    ModelMipInfo &mmi = md_MipInfos[i];
+    FOREACHINSTATICARRAY(mmi.mmpi_Polygons, ModelPolygon, polygon) {
+      FOREACHINSTATICARRAY(polygon->mp_PolygonVertices, ModelPolygonVertex, vertex) {
+        if (vertex->TransformedIndex() >= md_VerticesCt || vertex->TextureIndex() >= mmi.mmpi_TextureVertices.Count()) {
+          ThrowF_t(TRANS("Invalid model polygon vertex index"));
+        }
+      }
+    }
+  }
+#else
   INDEX i, j;
 
   for( i=0; i<md_MipCt; i++)
@@ -1320,16 +1416,15 @@ void CModelData::IndicesToPtrs()
         //struct ModelPolygonVertex * pMPV = &it2.Current();
         // DG: this looks like a 64-bit issue but is most probably ok, as the pointers
         //     should contain indices from PtrToIndices()
-#ifndef PLATFORM_DREAMCAST
         j = (INDEX) (size_t) it2.Current().mpv_ptvTransformedVertex;
         it2.Current().mpv_ptvTransformedVertex = &md_TransformedVertices[ j];
-#endif
         // DG: same here
         j = (INDEX) (size_t) it2.Current().mpv_ptvTextureVertex;
         it2.Current().mpv_ptvTextureVertex = &md_MipInfos[ i].mmpi_TextureVertices[ j];
       }
     }
   }
+#endif
 }
 
 CModelCollisionBox::CModelCollisionBox(void)
@@ -2696,7 +2791,7 @@ TransformedVertexData &CModelData::ProjectedVertex(INDEX iVertex)
 TransformedVertexData &ModelPolygonVertex::ProjectedVertex() const
 {
 #ifdef PLATFORM_DREAMCAST
-  return _aProjectedModelVertices[mpv_iTransformedVertex];
+  return _aProjectedModelVertices[TransformedIndex()];
 #else
   return *mpv_ptvTransformedVertex;
 #endif

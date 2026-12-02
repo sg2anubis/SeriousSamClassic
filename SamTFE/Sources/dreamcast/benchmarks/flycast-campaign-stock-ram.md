@@ -30,6 +30,11 @@ is active. Sand Canyon keeps the same two stored WAVs and deferred
 precache as its control. Hatshepsut uses original archive compression
 and standard entity precache.
 
+The combined model-reference and WAV-window runs use standard entity
+precache and unchanged sound archive entries. The 80-polygon combined
+profile stores the NETRICSA textures. It keeps the same model mips as
+the 80-polygon control.
+
 ## 120-polygon profile
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
@@ -115,12 +120,27 @@ and standard entity precache.
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
 | 1. Hatshepsut | 60 s completed, -208 KiB / -208 KiB | 60 s completed, -208 KiB / -208 KiB |
+| 2. Sand Canyon | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +340 KiB / +416 KiB |
 
 ## Smaller 80-polygon profile with stored textures, two stored WAVs and 4 KiB WAV read windows
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
 | 2. Sand Canyon | 60 s completed, -92 KiB / -12 KiB | 60 s completed, -92 KiB / -12 KiB |
+
+## Smaller 120-polygon profile with compact model references and WAV read windows
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -404 KiB / -404 KiB | 60 s completed, -404 KiB / -404 KiB |
+| 2. Sand Canyon | World loaded, failure before gameplay, -12 KiB / — | 60 s completed, +160 KiB / +180 KiB |
+
+## Smaller 80-polygon profile with stored textures, compact model references and WAV read windows
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 2. Sand Canyon | 60 s completed, -156 KiB / -68 KiB | 60 s completed, -156 KiB / -68 KiB |
+| 6. Oasis | 60 s completed, -496 KiB / -396 KiB | 60 s completed, -496 KiB / -396 KiB |
 
 ## Replay details
 
@@ -646,6 +666,23 @@ and standard entity precache.
 - Logged simulation speed samples during gameplay 53, 100, 99, 100, 100, 97%.
 - `SSDC: world model memory: after entity precache, heap break 8ce2b000, live 11072336 B, free 110784 B, models 121 used / 121 total, model data 2599256 B`
 
+### 2. Sand Canyon (`mips120-wav-window`)
+
+**16 MiB.** Replay `campaign-02-mips120-wav-window-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 25259. GLdc opaque/punch-through/translucent capacity 268/8/88 KiB. Draw scratch 64 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ceff000, live 11963824 B, free 87648 B, models 110 used / 110 total, model data 2166510 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1028 KB left of 16 MB; video RAM for textures: 3898 KB used, 1060 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`
+- `GLdc: cannot allocate 8224 B for a polygon block`
+
+**32 MiB.** Replay `campaign-02-mips120-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8d045000` (+340 KiB) at vblank 25398. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d058000` (+416 KiB) at vblank 27426. GLdc opaque/punch-through/translucent capacity 476/8/156 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 92, 100, 100, 96, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ceff000, live 11963824 B, free 87648 B, models 110 used / 110 total, model data 2166510 B`
+
 ### 2. Sand Canyon (`mips80-wav-window`)
 
 **16 MiB.** Replay `campaign-02-mips80-wav-window-16`. 60 s completed.
@@ -662,6 +699,71 @@ and standard entity precache.
 - Logged simulation speed samples during gameplay 52, 96, 86, 100, 99, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8cd6e000, live 10186936 B, free 222040 B, models 71 used / 71 total, model data 994776 B`
 
+### 1. Hatshepsut (`mips120-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-01-mips120-modelrefs-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cf8b000` (-404 KiB) at vblank 29912. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cf8b000` (-404 KiB) at vblank 30033. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 101, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cdfb000, live 10876648 B, free 107528 B, models 121 used / 121 total, model data 2599256 B`
+
+**32 MiB.** Replay `campaign-01-mips120-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cf8b000` (-404 KiB) at vblank 29912. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cf8b000` (-404 KiB) at vblank 30033. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 101, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cdfb000, live 10876648 B, free 107528 B, models 121 used / 121 total, model data 2599256 B`
+
+### 2. Sand Canyon (`mips120-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-02-mips120-modelrefs-wav-window-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfed000` (-12 KiB) at vblank 25262. GLdc opaque/punch-through/translucent capacity 366/8/112 KiB. Draw scratch 80 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ced3000, live 11781312 B, free 87600 B, models 110 used / 110 total, model data 2166510 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1204 KB left of 16 MB; video RAM for textures: 3898 KB used, 1060 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfed000, diff 12288`
+- `GLdc: cannot allocate 12320 B for a polygon block`
+
+**32 MiB.** Replay `campaign-02-mips120-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8d018000` (+160 KiB) at vblank 25400. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d01d000` (+180 KiB) at vblank 27288. GLdc opaque/punch-through/translucent capacity 484/8/148 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 93, 100, 97, 100, 98, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8ced3000, live 11781312 B, free 87600 B, models 110 used / 110 total, model data 2166510 B`
+
+### 2. Sand Canyon (`mips80-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-02-mips80-modelrefs-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cfc9000` (-156 KiB) at vblank 26145. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfdf000` (-68 KiB) at vblank 27893. GLdc opaque/punch-through/translucent capacity 460/8/172 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 88, 100, 95, 102, 98, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8ce8f000, live 11499656 B, free 90728 B, models 110 used / 110 total, model data 1982038 B`
+
+**32 MiB.** Replay `campaign-02-mips80-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cfc9000` (-156 KiB) at vblank 26145. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfdf000` (-68 KiB) at vblank 27893. GLdc opaque/punch-through/translucent capacity 460/8/172 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 88, 100, 95, 102, 98, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8ce8f000, live 11499656 B, free 90728 B, models 110 used / 110 total, model data 1982038 B`
+
+### 6. Oasis (`mips80-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-06-mips80-modelrefs-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cf74000` (-496 KiB) at vblank 31224. GLdc opaque/punch-through/translucent capacity 256/40/224 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cf8d000` (-396 KiB) at vblank 34046. GLdc opaque/punch-through/translucent capacity 256/40/236 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 100, 100, 100, 100, 100, 97%.
+- `SSDC: world model memory: after entity precache, heap break 8ce41000, live 11135600 B, free 135296 B, models 141 used / 141 total, model data 3233608 B`
+
+**32 MiB.** Replay `campaign-06-mips80-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cf74000` (-496 KiB) at vblank 31224. GLdc opaque/punch-through/translucent capacity 256/40/224 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cf8d000` (-396 KiB) at vblank 34046. GLdc opaque/punch-through/translucent capacity 256/40/236 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 100, 100, 100, 100, 100, 97%.
+- `SSDC: world model memory: after entity precache, heap break 8ce41000, live 11135600 B, free 135296 B, models 141 used / 141 total, model data 3233608 B`
+
 ## Valley of the Kings allocation trace
 
 The diagnostic build adds a 128 KiB event ring. The recorded
@@ -677,7 +779,7 @@ Replay `campaign-04-mips120-trace-32`. Lost records / unmatched frees / duplicat
 | --- | ---: |
 | `CStaticArray<CBrushPolygon>::New(long)` | 3,358,236 B |
 | `LTO-folded four-byte CStaticArray elements` | 1,517,832 B |
-| `CStaticArray<ModelPolygonVertex>::New(long)` | 1,433,712 B |
+| `LTO-folded eight-byte CStaticArray elements` | 1,433,712 B |
 | `CBrushShadowMap::ReadLayers_t(CTStream*)` | 974,512 B |
 | `CStaticArray<BSPNode<double, 3> >::New(long)` | 733,392 B |
 
@@ -695,7 +797,7 @@ Replay `campaign-04-mips120-trace-32`. Lost records / unmatched frees / duplicat
 | --- | ---: |
 | `CStaticArray<CBrushPolygon>::New(long)` | 3,358,236 B |
 | `LTO-folded four-byte CStaticArray elements` | 1,517,832 B |
-| `CStaticArray<ModelPolygonVertex>::New(long)` | 1,433,712 B |
+| `LTO-folded eight-byte CStaticArray elements` | 1,433,712 B |
 | `CBrushShadowMap::ReadLayers_t(CTStream*)` | 974,512 B |
 | `allocate_block` | 831,520 B |
 
