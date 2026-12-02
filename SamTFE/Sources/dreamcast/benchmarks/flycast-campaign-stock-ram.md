@@ -77,6 +77,9 @@ The packed and control Metropolis movement routes finished with different
 draw counts. The after-setup live heap and loading peaks are directly
 comparable. The gameplay peaks include the different rendered views.
 
+An initial-window failure means the route timer started and the replay
+recorded no subsequent simulation speed sample of at least 50%.
+
 Shared brush mappings use byte-for-byte equality. The 60-polygon trial
 keeps the packed shadow trial disc data and settings. The Sand Canyon
 trial keeps its established 80-polygon profile and standard precache.
@@ -116,7 +119,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 2. Sand Canyon | Failed 1.6 s into gameplay, -560 KiB / -8 KiB | 60 s completed, +332 KiB / +664 KiB |
+| 2. Sand Canyon | Failed 1.6 s into initial window, -560 KiB / -8 KiB | 60 s completed, +332 KiB / +664 KiB |
 
 ## Smaller 120-polygon profile with entity precache deferred
 
@@ -191,33 +194,33 @@ trial keeps its established 80-polygon profile and standard precache.
 | --- | --- | --- |
 | 2. Sand Canyon | 60 s completed, -156 KiB / -68 KiB | 60 s completed, -156 KiB / -68 KiB |
 | 6. Oasis | 60 s completed, -496 KiB / -396 KiB | 60 s completed, -496 KiB / -396 KiB |
-| 11. Alley of the Sphinxes | Failed 0.2 s into gameplay, -532 KiB / -16 KiB | 60 s completed, +184 KiB / +224 KiB |
+| 11. Alley of the Sphinxes | Failed 0.2 s into initial window, -532 KiB / -16 KiB | 60 s completed, +184 KiB / +224 KiB |
 
 ## Smaller 60-polygon profile with stored textures, compact model references and WAV read windows
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Failed 0.3 s into gameplay, -668 KiB / -12 KiB | 60 s completed, +40 KiB / +80 KiB |
+| 11. Alley of the Sphinxes | Failed 0.3 s into initial window, -668 KiB / -12 KiB | 60 s completed, +40 KiB / +80 KiB |
 
 ## Combined 80-polygon profile with stored textures and deferred precache
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
 | 3. Tomb of Ramses | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +1,540 KiB / +2,016 KiB |
-| 10. Metropolis | Failed 35.6 s into gameplay, -1,552 KiB / -4 KiB | 60 s completed, +792 KiB / +1,152 KiB |
-| 11. Alley of the Sphinxes | Failed 10.2 s into gameplay, -168 KiB / -4 KiB | 60 s completed, -168 KiB / +284 KiB |
+| 10. Metropolis | Failed 35.6 s into initial window, -1,552 KiB / -4 KiB | 60 s completed, +792 KiB / +1,152 KiB |
+| 11. Alley of the Sphinxes | Failed 10.2 s into initial window, -168 KiB / -4 KiB | 60 s completed, -168 KiB / +284 KiB |
 
 ## Combined 60-polygon profile with stored textures and deferred precache
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Failed 10.4 s into gameplay, -296 KiB / -44 KiB | 60 s completed, -296 KiB / +148 KiB |
+| 11. Alley of the Sphinxes | Failed 10.4 s into initial window, -296 KiB / -44 KiB | 60 s completed, -296 KiB / +148 KiB |
 
 ## Combined 60-polygon profile with a stored NETRICSA opening message
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Failed 0.4 s into gameplay, -668 KiB / -4 KiB | 60 s completed, +36 KiB / +80 KiB |
+| 11. Alley of the Sphinxes | Failed 0.4 s into initial window, -668 KiB / -4 KiB | 60 s completed, +36 KiB / +80 KiB |
 
 ## Combined 120-polygon profile with bounded ZIP history
 
@@ -235,7 +238,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Failed 10.4 s into gameplay, -296 KiB / -64 KiB | 60 s completed, -296 KiB / +128 KiB |
+| 11. Alley of the Sphinxes | Failed 10.4 s into initial window, -296 KiB / -64 KiB | 60 s completed, -296 KiB / +128 KiB |
 
 ## Combined 120-polygon profile with in-place version 3 texture conversion
 
@@ -253,19 +256,19 @@ trial keeps its established 80-polygon profile and standard precache.
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Failed 10.2 s into gameplay, -296 KiB / -140 KiB | 60 s completed, -296 KiB / +52 KiB |
+| 11. Alley of the Sphinxes | Failed 10.2 s into initial window, -296 KiB / -140 KiB | 60 s completed, -296 KiB / +52 KiB |
 
 ## Combined 60-polygon profile with in-place texture conversion, bounded ZIP history and deferred precache
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Failed 10.2 s into gameplay, -296 KiB / -160 KiB | 60 s completed, -296 KiB / +32 KiB |
+| 11. Alley of the Sphinxes | Failed 10.2 s into initial window, -296 KiB / -160 KiB | 60 s completed, -296 KiB / +32 KiB |
 
 ## Combined 60-polygon profile with the streamable Headman projectile animation
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Failed 0.3 s into gameplay, -668 KiB / -4 KiB | 60 s completed, +40 KiB / +84 KiB |
+| 11. Alley of the Sphinxes | Failed 0.3 s into initial window, -668 KiB / -4 KiB | 60 s completed, +40 KiB / +84 KiB |
 
 ## Combined 60-polygon profile with the streamable Headman projectile and deferred precache
 
@@ -279,7 +282,7 @@ trial keeps its established 80-polygon profile and standard precache.
 | --- | --- | --- |
 | 1. Hatshepsut | 60 s completed, -1,636 KiB / -1,588 KiB | 60 s completed, -1,636 KiB / -1,588 KiB |
 | 3. Tomb of Ramses | World loaded, failure before gameplay, -8 KiB / — | 60 s completed, +1,476 KiB / +1,844 KiB |
-| 10. Metropolis | Failed 35.6 s into gameplay, -1,644 KiB / -24 KiB | 60 s completed, +728 KiB / +1,064 KiB |
+| 10. Metropolis | Failed 35.6 s into initial window, -1,644 KiB / -24 KiB | 60 s completed, +728 KiB / +1,064 KiB |
 | 11. Alley of the Sphinxes | 60 s completed, -296 KiB / -136 KiB | 60 s completed, -296 KiB / -136 KiB |
 
 ## Packed shadow layer rectangles with the same 60-polygon disc profile
@@ -288,7 +291,7 @@ trial keeps its established 80-polygon profile and standard precache.
 | --- | --- | --- |
 | 1. Hatshepsut | 60 s completed, -1,768 KiB / -1,720 KiB | 60 s completed, -1,768 KiB / -1,720 KiB |
 | 3. Tomb of Ramses | World loaded, failure before gameplay, -40 KiB / — | 60 s completed, +1,064 KiB / +1,508 KiB |
-| 10. Metropolis | Failed 35.8 s into gameplay, -1,736 KiB / -4 KiB | 60 s completed, +632 KiB / +708 KiB |
+| 10. Metropolis | Failed 35.8 s into initial window, -1,736 KiB / -4 KiB | 60 s completed, +632 KiB / +708 KiB |
 
 ## Shared brush texture mappings and packed shadow rectangles with deferred precache
 
@@ -311,7 +314,21 @@ trial keeps its established 80-polygon profile and standard precache.
 | --- | --- | --- |
 | 1. Hatshepsut | 60 s completed, -1,996 KiB / -1,948 KiB | 60 s completed, -1,996 KiB / -1,948 KiB |
 | 3. Tomb of Ramses | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +700 KiB / +1,108 KiB |
-| 10. Metropolis | Failed 35.8 s into gameplay, -2,012 KiB / -4 KiB | 60 s completed, +356 KiB / +432 KiB |
+| 10. Metropolis | Failed 35.8 s into initial window, -2,012 KiB / -4 KiB | 60 s completed, +356 KiB / +432 KiB |
+| 11. Alley of the Sphinxes | 60 s completed, -448 KiB / -288 KiB | 60 s completed, -448 KiB / -288 KiB |
+
+## Shared brush triangle indices with the 80-polygon Sand Canyon profile
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 2. Sand Canyon | 60 s completed, -344 KiB / -280 KiB | 60 s completed, -344 KiB / -280 KiB |
+
+## Shared triangle indices with the smaller immediate-mode GLdc reservation
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 3. Tomb of Ramses | Failed 0.9 s into initial window, -80 KiB / -4 KiB | 60 s completed, +524 KiB / +932 KiB |
+| 10. Metropolis | Failed 35.8 s into initial window, -2,188 KiB / -36 KiB | 60 s completed, +180 KiB / +256 KiB |
 
 ## Replay details
 
@@ -661,7 +678,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 2. Sand Canyon (`mips120-defer`)
 
-**16 MiB.** Replay `campaign-02-mips120-defer-16`. Failed 1.6 s into gameplay.
+**16 MiB.** Replay `campaign-02-mips120-defer-16`. Failed 1.6 s into initial window.
 
 - Loading peak `0x8cf64000` (-560 KiB) at vblank 24331. GLdc opaque/punch-through/translucent capacity 96/48/96 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfee000` (-8 KiB) at vblank 24487. GLdc opaque/punch-through/translucent capacity 240/48/96 KiB. Draw scratch 64 KiB.
@@ -1001,7 +1018,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips80-modelrefs-wav-window`)
 
-**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-16`. Failed 0.2 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-16`. Failed 0.2 s into initial window.
 
 - Loading peak `0x8cf6b000` (-532 KiB) at vblank 30868. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfec000` (-16 KiB) at vblank 30894. GLdc opaque/punch-through/translucent capacity 230/48/176 KiB. Draw scratch 80 KiB.
@@ -1020,7 +1037,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips60-modelrefs-wav-window`)
 
-**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-16`. Failed 0.3 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-16`. Failed 0.3 s into initial window.
 
 - Loading peak `0x8cf49000` (-668 KiB) at vblank 30869. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfed000` (-12 KiB) at vblank 30899. GLdc opaque/punch-through/translucent capacity 268/48/256 KiB. Draw scratch 80 KiB.
@@ -1060,7 +1077,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 10. Metropolis (`mips80-modelrefs-wav-window-defer`)
 
-**16 MiB.** Replay `campaign-10-mips80-modelrefs-wav-window-defer-16-r2`. Failed 35.6 s into gameplay.
+**16 MiB.** Replay `campaign-10-mips80-modelrefs-wav-window-defer-16-r2`. Failed 35.6 s into initial window.
 
 - Loading peak `0x8ce6c000` (-1,552 KiB) at vblank 29786. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfef000` (-4 KiB) at vblank 31924. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
@@ -1080,7 +1097,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips80-modelrefs-wav-window-defer`)
 
-**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-16-r2`. Failed 10.2 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-16-r2`. Failed 10.2 s into initial window.
 
 - Loading peak `0x8cfc6000` (-168 KiB) at vblank 28511. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
 - Gameplay peak `0x8cfef000` (-4 KiB) at vblank 29574. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
@@ -1098,7 +1115,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips60-modelrefs-wav-window-defer`)
 
-**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-defer-16`. Failed 10.4 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-defer-16`. Failed 10.4 s into initial window.
 
 - Loading peak `0x8cfa6000` (-296 KiB) at vblank 28511. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
 - Gameplay peak `0x8cfe5000` (-44 KiB) at vblank 29605. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
@@ -1116,7 +1133,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips60-modelrefs-wav-window-stored-message`)
 
-**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-stored-message-16`. Failed 0.4 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-stored-message-16`. Failed 0.4 s into initial window.
 
 - Loading peak `0x8cf49000` (-668 KiB) at vblank 30899. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfef000` (-4 KiB) at vblank 30932. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
@@ -1168,7 +1185,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips60-zip-window-defer`)
 
-**16 MiB.** Replay `campaign-11-mips60-zip-window-defer-16`. Failed 10.4 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips60-zip-window-defer-16`. Failed 10.4 s into initial window.
 
 - Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
 - Gameplay peak `0x8cfe0000` (-64 KiB) at vblank 29599. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
@@ -1221,7 +1238,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips60-v3frames-defer`)
 
-**16 MiB.** Replay `campaign-11-mips60-v3frames-defer-16`. Failed 10.2 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips60-v3frames-defer-16`. Failed 10.2 s into initial window.
 
 - Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
 - Gameplay peak `0x8cfcd000` (-140 KiB) at vblank 29568. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
@@ -1239,7 +1256,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips60-v3frames-zip-defer`)
 
-**16 MiB.** Replay `campaign-11-mips60-v3frames-zip-defer-16`. Failed 10.2 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips60-v3frames-zip-defer-16`. Failed 10.2 s into initial window.
 
 - Loading peak `0x8cfa6000` (-296 KiB) at vblank 28505. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
 - Gameplay peak `0x8cfc8000` (-160 KiB) at vblank 29562. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
@@ -1257,7 +1274,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 11. Alley of the Sphinxes (`mips60-projectile-v4`)
 
-**16 MiB.** Replay `campaign-11-mips60-projectile-v4-16`. Failed 0.3 s into gameplay.
+**16 MiB.** Replay `campaign-11-mips60-projectile-v4-16`. Failed 0.3 s into initial window.
 
 - Loading peak `0x8cf49000` (-668 KiB) at vblank 30851. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfef000` (-4 KiB) at vblank 30883. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
@@ -1327,7 +1344,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 10. Metropolis (`mips60-projectile-v4-startup`)
 
-**16 MiB.** Replay `campaign-10-mips60-projectile-v4-startup-16`. Failed 35.6 s into gameplay.
+**16 MiB.** Replay `campaign-10-mips60-projectile-v4-startup-16`. Failed 35.6 s into initial window.
 
 - Loading peak `0x8ce55000` (-1,644 KiB) at vblank 29785. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfea000` (-24 KiB) at vblank 31986. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
@@ -1397,7 +1414,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 10. Metropolis (`mips60-shadow-rectangles`)
 
-**16 MiB.** Replay `campaign-10-mips60-shadow-rectangles-16`. Failed 35.8 s into gameplay.
+**16 MiB.** Replay `campaign-10-mips60-shadow-rectangles-16`. Failed 35.8 s into initial window.
 
 - Loading peak `0x8ce3e000` (-1,736 KiB) at vblank 29784. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfef000` (-4 KiB) at vblank 31994. GLdc opaque/punch-through/translucent capacity 40/40/32 KiB. Draw scratch 32 KiB.
@@ -1533,7 +1550,7 @@ trial keeps its established 80-polygon profile and standard precache.
 
 ### 10. Metropolis (`mips60-shared-triangle-indices`)
 
-**16 MiB.** Replay `campaign-10-mips60-shared-triangle-indices-16`. Failed 35.8 s into gameplay.
+**16 MiB.** Replay `campaign-10-mips60-shared-triangle-indices-16`. Failed 35.8 s into initial window.
 
 - Loading peak `0x8cdf9000` (-2,012 KiB) at vblank 29784. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
 - Gameplay peak `0x8cfef000` (-4 KiB) at vblank 31999. GLdc opaque/punch-through/translucent capacity 144/72/64 KiB. Draw scratch 32 KiB.
@@ -1550,6 +1567,76 @@ trial keeps its established 80-polygon profile and standard precache.
 - Gameplay peak `0x8d05c000` (+432 KiB) at vblank 32943. GLdc opaque/punch-through/translucent capacity 220/72/188 KiB. Draw scratch 128 KiB.
 - Logged simulation speed samples during gameplay 17, 88, 100, 93, 99, 100%.
 - `SSDC: world model memory: after entity precache, heap break 8cca9000, live 9528080 B, free 65088 B, models 87 used / 87 total, model data 1292792 B`
+
+### 11. Alley of the Sphinxes (`mips60-shared-triangle-indices`)
+
+**16 MiB.** Replay `campaign-11-mips60-shared-triangle-indices-16`. 60 s completed.
+
+- Loading peak `0x8cf80000` (-448 KiB) at vblank 28510. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfa8000` (-288 KiB) at vblank 29580. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 16, 71, 79, 100, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cb2c000, live 7933408 B, free 99184 B, models 87 used / 87 total, model data 1123439 B`
+
+**32 MiB.** Replay `campaign-11-mips60-shared-triangle-indices-32`. 60 s completed.
+
+- Loading peak `0x8cf80000` (-448 KiB) at vblank 28510. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfa8000` (-288 KiB) at vblank 29580. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 16, 71, 79, 100, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cb2c000, live 7933408 B, free 99184 B, models 87 used / 87 total, model data 1123439 B`
+
+### 2. Sand Canyon (`mips80-shared-triangle-indices`)
+
+**16 MiB.** Replay `campaign-02-mips80-shared-triangle-indices-16`. 60 s completed.
+
+- Loading peak `0x8cf9a000` (-344 KiB) at vblank 26154. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfaa000` (-280 KiB) at vblank 27891. GLdc opaque/punch-through/translucent capacity 472/8/160 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 87, 100, 97, 101, 99, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8ce60000, live 11302152 B, free 89160 B, models 110 used / 110 total, model data 1982038 B`
+
+**32 MiB.** Replay `campaign-02-mips80-shared-triangle-indices-32`. 60 s completed.
+
+- Loading peak `0x8cf9a000` (-344 KiB) at vblank 26154. GLdc opaque/punch-through/translucent capacity 378/8/184 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfaa000` (-280 KiB) at vblank 27891. GLdc opaque/punch-through/translucent capacity 472/8/160 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 87, 100, 97, 101, 99, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8ce60000, live 11302152 B, free 89160 B, models 110 used / 110 total, model data 1982038 B`
+
+### 3. Tomb of Ramses (`mips60-triangle-small-immediate`)
+
+**16 MiB.** Replay `campaign-03-mips60-triangle-small-immediate-16`. Failed 0.9 s into initial window.
+
+- Loading peak `0x8cfdc000` (-80 KiB) at vblank 23981. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 24092. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ce9a000, live 11596192 B, free 32688 B, models 73 used / 73 total, model data 1094062 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1328 KB left of 16 MB; video RAM for textures: 3106 KB used, 1852 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff3000, was 0x8cfef000, diff 16384`
+- `SSDC: OUT OF MEMORY: new of 14 KB (14336 bytes) by 8c08007a`
+  Allocation caller `CStaticArray<CLensFlareInfo>::New(long)` (Engine/Templates/StaticArray.cpp:48 (discriminator 7)).
+
+**32 MiB.** Replay `campaign-03-mips60-triangle-small-immediate-32`. 60 s completed.
+
+- Loading peak `0x8d073000` (+524 KiB) at vblank 24113. GLdc opaque/punch-through/translucent capacity 142/8/160 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d0d9000` (+932 KiB) at vblank 25985. GLdc opaque/punch-through/translucent capacity 218/8/356 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 78, 97, 100, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce9a000, live 11596192 B, free 32688 B, models 73 used / 73 total, model data 1094062 B`
+
+### 10. Metropolis (`mips60-triangle-small-immediate`)
+
+**16 MiB.** Replay `campaign-10-mips60-triangle-small-immediate-16`. Failed 35.8 s into initial window.
+
+- Loading peak `0x8cdcd000` (-2,188 KiB) at vblank 29784. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfe7000` (-36 KiB) at vblank 31999. GLdc opaque/punch-through/translucent capacity 144/72/64 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 2, 0, 0%.
+- `SSDC: world model memory: after entity precache, heap break 8cc7d000, live 9347856 B, free 65088 B, models 87 used / 87 total, model data 1292792 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3264 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfe7000, diff 61440`
+- `GLdc: cannot allocate 61472 B for a polygon block`
+
+**32 MiB.** Replay `campaign-10-mips60-triangle-small-immediate-32`. 60 s completed.
+
+- Loading peak `0x8d01d000` (+180 KiB) at vblank 32010. GLdc opaque/punch-through/translucent capacity 212/72/160 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8d030000` (+256 KiB) at vblank 32943. GLdc opaque/punch-through/translucent capacity 220/72/188 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 17, 88, 100, 93, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc7d000, live 9347856 B, free 65088 B, models 87 used / 87 total, model data 1292792 B`
 
 ## Valley of the Kings allocation trace
 
@@ -1795,3 +1882,16 @@ minute after opening cameras and deferred loads.
 The final status lines reported 481 draw calls and 8,867 vertices
 per frame in both recordings. The 30-second pilot ended during
 the initial cold load and is excluded from this comparison.
+
+## Three-minute Hatshepsut replay with standard precache
+
+This build uses packed shadow rectangles, shared mappings and
+shared triangle indices, with the 120-polygon cap and original
+archive compression. Standard entity precache remains enabled.
+The pilot with a menu-opening input is excluded. This replay
+validates the game remains unpaused throughout the full window.
+
+- 16 MiB `campaign-01-mips120-shared-triangle-indices-soak-16`. 180 s completed. Loading / gameplay peaks -776 KiB / -740 KiB.
+  Simulation speed samples 53, 100, 99, 101, 100, 99, 99, 99, 99, 90, 88, 79, 81, 79, 80, 80, 78, 80%.
+- 32 MiB `campaign-01-mips120-shared-triangle-indices-soak-32`. 180 s completed. Loading / gameplay peaks -776 KiB / -740 KiB.
+  Simulation speed samples 53, 100, 99, 101, 100, 99, 99, 99, 99, 90, 88, 79, 81, 79, 80, 80, 78, 80%.

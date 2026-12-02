@@ -821,15 +821,32 @@ copies that are edited after they are shared.
 | Level | Additional live heap saved | Additional 32 MiB loading / gameplay peak reduction |
 | --- | ---: | ---: |
 | Hatshepsut | 89,504 B | 96 / 92 KiB |
+| Sand Canyon | 92,304 B | 88 / 108 KiB |
 | Tomb of Ramses | 127,496 B | 124 / 124 KiB |
 | Metropolis | 103,048 B | 100 / 100 KiB |
+| Alley of the Sphinxes | 49,096 B | 48 / 44 KiB |
 
-The 60-polygon first-level replay passed in both RAM modes. Tomb of Ramses
-now gets past the 134,568-byte array on stock RAM and stops on a 96-byte
-model load allocation. Metropolis avoids its former GLdc allocation failure
+Hatshepsut passed three uninterrupted minutes in both RAM modes using the
+120-polygon profile, standard precache and the original compressed archives.
+The stock replay had 776 KiB of loading and 740 KiB of gameplay headroom.
+Sand Canyon and Alley of the Sphinxes also passed in both modes, with 280 KiB
+and 288 KiB of stock gameplay headroom respectively.
+
+With the 60-polygon profile, Tomb of Ramses now gets past the 134,568-byte
+array on stock RAM and stops on a 96-byte model load allocation.
+Metropolis avoids its former GLdc allocation failure
 and stops on a 15,360-byte request during model rendering. Their completed
 32 MiB replays peaked 1,108 KiB and 432 KiB above the stock ceiling,
 respectively.
+
+Adding `smallglimmediate` to the same disc profile shrank GLdc's initial
+immediate-mode allocation from 192 to 16 KiB. Both maps saved another
+176 KiB of live heap after world setup and at the completed 32 MiB gameplay
+peak. Their peaks remained 932 KiB over the stock ceiling on Tomb of Ramses
+and 256 KiB over on Metropolis. The 16 MiB runs still stopped before
+sustained simulation. Tomb failed a 14,336-byte allocation and Metropolis
+could not allocate a 61,472-byte GLdc polygon block while it had 36 KiB of
+heap growth left.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
