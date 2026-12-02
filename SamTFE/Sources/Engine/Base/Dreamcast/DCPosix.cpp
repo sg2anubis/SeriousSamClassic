@@ -150,37 +150,66 @@ extern "C" void DCReadOptions(void)
   dbgio_printf("SSDC: program image %lu KB (code+data+globals), heap starts at %lu KB\n",
                (unsigned long)((uintptr_t)&end - (uintptr_t)&_executable_start) / 1024,
                (unsigned long)((uintptr_t)&end - 0x8c000000u) / 1024);
-  FILE *f = fopen("/cd/DCOPTS.TXT", "r");
-  if (f == NULL) f = fopen("/cd/dcopts.txt", "r");
-  if (f == NULL) return;
-  char acLine[64];
-  while (fgets(acLine, sizeof(acLine), f) != NULL) {
-    acLine[strcspn(acLine, "\r\n")] = '\0';
-    if (strncmp(acLine, "nosound", 7) == 0) dc_bOptNoSound = 1;
-    if (strncmp(acLine, "verbose", 7) == 0) dc_bVerboseLog = 1;
-    if (strncmp(acLine, "nocddma", 7) == 0) dc_bOptNoCDDMA = 1;
-    if (strncmp(acLine, "nosky", 5) == 0) dc_bOptNoSky = 1;
-    if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
-    if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
-    if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;
-    if (strncmp(acLine, "lowrammodelmips=", 16) == 0) {
+  FILE *f = fopen("/cd/DCOPTS.TXT", "rb");
+  if (f == NULL) f = fopen("/cd/dcopts.txt", "rb");
+  if (f == NULL) {
+    dbgio_printf("SSDC: DCOPTS.TXT: not on the disc - all switches off\n");
+    return;
+  }
+  // Windows editors save in several ways: drop a UTF-8 or UTF-16 byte order
+  // mark and the zero bytes of UTF-16; any spaces, tabs or line breaks
+  // separate the switches; upper or lower case
+  char achFile[2048];
+  size_t ctRead = fread(achFile, 1, sizeof(achFile) - 1, f);
+  fclose(f);
+  size_t ctText = 0;
+  for (size_t i = 0; i < ctRead; i++) {
+    unsigned char c = (unsigned char)achFile[i];
+    if (c == 0 || c == 0xef || c == 0xbb || c == 0xbf || c == 0xff || c == 0xfe) continue;
+    achFile[ctText++] = (char)c;
+  }
+  achFile[ctText] = '\0';
+  char acSwitches[512] = "";
+  // one switch per word: one per line, or several on a line
+  for (char *acLine = strtok(achFile, " \t\r\n"); acLine != NULL; acLine = strtok(NULL, " \t\r\n")) {
+    for (char *pch = acLine; *pch; pch++) if (*pch >= 'A' && *pch <= 'Z') *pch += 'a' - 'A';
+    int bKnown = 1;
+    if (strcmp(acLine, "nosound") == 0) dc_bOptNoSound = 1;
+    else if (strcmp(acLine, "verbose") == 0) dc_bVerboseLog = 1;
+    else if (strcmp(acLine, "nocddma") == 0) dc_bOptNoCDDMA = 1;
+    else if (strcmp(acLine, "nosky") == 0) dc_bOptNoSky = 1;
+    else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
+    else if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
+    else if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;
+    else if (strncmp(acLine, "lowrammodelmips=", 16) == 0) {
       char *pEnd;
       long limit = strtol(acLine + 16, &pEnd, 10);
       if (*pEnd == '\0' && limit > 0 && limit <= 600) dc_iOptWorldModelPolygons = (int)limit;
+      else bKnown = 0;
     }
-    if (strcmp(acLine, "smallgllists") == 0) dc_bOptSmallGLLists = 1;
-    if (strcmp(acLine, "smallglimmediate") == 0) dc_bOptSmallGLImmediate = 1;
-    if (strcmp(acLine, "lazyeffectframes") == 0) dc_bOptLazyEffectFrames = 1;
-    if (strcmp(acLine, "uploadonlyshadows") == 0) dc_bOptUploadOnlyShadows = 1;
-    if (strcmp(acLine, "compactrainmaps") == 0) dc_bOptCompactRainMaps = 1;
-    if (strcmp(acLine, "compactnetricsa") == 0) dc_bOptCompactNetricsa = 1;
-    if (strcmp(acLine, "shareglblocks") == 0) dc_bOptShareGLBlocks = 1;
-    if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
-    if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
-    if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
-    if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
+    else if (strcmp(acLine, "smallgllists") == 0) dc_bOptSmallGLLists = 1;
+    else if (strcmp(acLine, "smallglimmediate") == 0) dc_bOptSmallGLImmediate = 1;
+    else if (strcmp(acLine, "lazyeffectframes") == 0) dc_bOptLazyEffectFrames = 1;
+    else if (strcmp(acLine, "uploadonlyshadows") == 0) dc_bOptUploadOnlyShadows = 1;
+    else if (strcmp(acLine, "compactrainmaps") == 0) dc_bOptCompactRainMaps = 1;
+    else if (strcmp(acLine, "compactnetricsa") == 0) dc_bOptCompactNetricsa = 1;
+    else if (strcmp(acLine, "shareglblocks") == 0) dc_bOptShareGLBlocks = 1;
+    else if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
+    else if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
+    else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
+    else if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
+    else bKnown = 0;
+    if (bKnown) {
+      if (strlen(acSwitches) + strlen(acLine) + 2 < sizeof(acSwitches)) {
+        strcat(acSwitches, " ");
+        strcat(acSwitches, acLine);
+      }
+    } else {
+      dbgio_printf("SSDC: DCOPTS.TXT: unknown switch '%s' ignored\n", acLine);
+    }
   }
-  fclose(f);
+  // every switch that took effect, so a log shows what the disc ran with
+  dbgio_printf("SSDC: DCOPTS.TXT switches on:%s\n", acSwitches[0] ? acSwitches : " (none)");
   dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
                dc_bOptNoSound ? "OFF" : "on", dc_bOptNoCDDMA ? "OFF" : "on",
                dc_bVerboseLog ? "on" : "off", dc_bOptNoSky ? "OFF" : "on");

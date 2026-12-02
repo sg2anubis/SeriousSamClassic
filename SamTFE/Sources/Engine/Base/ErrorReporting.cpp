@@ -48,6 +48,9 @@ extern BOOL _bFullScreen;
 /*
  * Report error and terminate program.
  */
+#ifdef PLATFORM_DREAMCAST
+extern "C" void DCCrash_Show(const char *strWhat, const char *strDetail, unsigned long ulSP);  // DCCrashScreen.c
+#endif
 static BOOL _bInFatalError = FALSE;
 void FatalError(const char *strFormat, ...)
 {
@@ -104,6 +107,11 @@ void FatalError(const char *strFormat, ...)
   EnableWindowsKeys();
 #elif defined(PLATFORM_DREAMCAST)
   dbgio_printf("*** SSDC FATAL ERROR: %s\n", (const char *) strBuffer);
+  // on the TV too (DCCrashScreen.c); exit() would just reboot the console
+  {
+    DCCrash_Show("fatal error:", (const char *) strBuffer,
+                 (unsigned long)__builtin_frame_address(0));
+  }
 #else
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, TRANSV("Fatal Error"), strBuffer, NULL);
   SDL_Quit();
