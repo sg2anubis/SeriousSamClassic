@@ -382,6 +382,12 @@ decoded opening message and crosshair bytes identical.
 | --- | --- | --- |
 | 10. Metropolis | Failed 12.2 s into initial window, -36 KiB / -8 KiB | 60 s completed, -36 KiB / +16 KiB |
 
+## 30-polygon profile with the same stored assets
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 10. Metropolis | 60 s completed, -48 KiB / -16 KiB | 60 s completed, -48 KiB / -16 KiB |
+
 ## Replay details
 
 ### 1. Hatshepsut (`mips120`)
@@ -1888,6 +1894,23 @@ decoded opening message and crosshair bytes identical.
 - Gameplay peak `0x8cff4000` (+16 KiB) at vblank 33170. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
 - Logged simulation speed samples during gameplay 17, 70, 101, 100, 93, 101%.
 - `SSDC: world model memory: after entity precache, heap break 8cc70000, live 9293360 B, free 64672 B, models 87 used / 87 total, model data 1261000 B`
+
+### 10. Metropolis (`mips30-gl-batched-scratch-stored-projectile`)
+
+**16 MiB.** Replay `campaign-10-mips30-gl-batched-scratch-stored-projectile-16`. 60 s completed.
+
+- Loading peak `0x8cfe4000` (-48 KiB) at vblank 32030. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfec000` (-16 KiB) at vblank 33840. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 17, 79, 97, 96, 95, 101%.
+- Sampled player movement from `(-42.00000 -7.99875 34.00000)` to `(-36.42965 -7.99603 20.74729)` over render frames 553 to 1048.
+- `SSDC: world model memory: after entity precache, heap break 8cc68000, live 9258472 B, free 66792 B, models 87 used / 87 total, model data 1240808 B`
+
+**32 MiB.** Replay `campaign-10-mips30-gl-batched-scratch-stored-projectile-32`. 60 s completed.
+
+- Loading peak `0x8cfe4000` (-48 KiB) at vblank 32030. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfec000` (-16 KiB) at vblank 33840. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 17, 79, 97, 96, 95, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8cc68000, live 9258472 B, free 66792 B, models 87 used / 87 total, model data 1240808 B`
 
 ## Valley of the Kings allocation trace
 

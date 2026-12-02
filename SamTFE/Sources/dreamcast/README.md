@@ -911,6 +911,12 @@ To reproduce the Metropolis media, use the archive commands above with
 `1_00c.gro`. Keep the deferred-precache startup script and the same disc
 settings, with `smallglimmediate` and `lowrammodelmips=40`.
 
+Reducing only the world-model cap to `lowrammodelmips=30` completed the
+first minute in both RAM modes with the 64 KiB game thread stack. The stock
+run had 48 KiB of loading headroom and 16 KiB during gameplay. Sampled
+player coordinates confirmed movement. The 32 MiB gameplay peak dropped
+32 KiB relative to the otherwise identical 40-polygon profile.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.
