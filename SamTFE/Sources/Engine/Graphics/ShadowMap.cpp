@@ -29,6 +29,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #if defined(PLATFORM_DREAMCAST)
 #include <Engine/Base/ListIterator.inl>
 extern "C" int DCGL_TextureNamesLow(void);
+extern "C" int dc_bOptUploadOnlyShadows;
 // GLdc has only 1087 texture names and Serious Engine keeps one per cached
 // lightmap. When they run low, give back the names of the lightmaps drawn
 // longest ago (the cache list is oldest first), as the cache would when it
@@ -141,6 +142,9 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
 
   // determine whether shadowmap is all flat (once flat - always flat!)
   if( IsShadowFlat(sm_colFlat)) {
+#ifdef PLATFORM_DREAMCAST
+    sm_ulFlags &= ~(SMF_DC_UPLOAD_ONLY|SMF_DC_NEEDS_UPLOAD);
+#endif
     // release memory if allocated
     if( bCached) {
       ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
@@ -154,6 +158,23 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
     _pfGfxProfile.StopTimer( CGfxProfile::PTI_CACHESHADOW);
     return;
   }
+
+#ifdef PLATFORM_DREAMCAST
+  if (dc_bOptUploadOnlyShadows && _pGfx->gl_eCurrentAPI == GAT_OGL && !HasDynamicLayers()) {
+    if (bCached && !bWasFlat) FreeMemory(sm_pulCachedShadowMap);
+    sm_pulCachedShadowMap = NULL;
+    sm_slMemoryUsed = slSize;
+    sm_iFirstCachedMipLevel = iWantedMipLevel;
+    sm_ulFlags |= SMF_DC_UPLOAD_ONLY|SMF_DC_NEEDS_UPLOAD;
+    if (!sm_lnInGfx.IsLinked()) _pGfx->gl_lhCachedShadows.AddTail(sm_lnInGfx);
+    _pfGfxProfile.StopTimer(CGfxProfile::PTI_CACHESHADOW);
+    return;
+  }
+  if (sm_ulFlags & SMF_DC_UPLOAD_ONLY) {
+    sm_ulFlags &= ~(SMF_DC_UPLOAD_ONLY|SMF_DC_NEEDS_UPLOAD);
+    sm_iFirstCachedMipLevel = 31;  // no resident lower mips to reuse
+  }
+#endif
 
   // if not yet allocated
   if( !bCached || bWasFlat)
@@ -186,7 +207,15 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
   INDEX iLastMipLevelToCache = Min( sm_iLastMipLevel, sm_iFirstCachedMipLevel-1);
   sm_iFirstCachedMipLevel = iWantedMipLevel;
   ASSERT( iWantedMipLevel <= iLastMipLevelToCache); 
+  MixStaticMipRange(iWantedMipLevel, iLastMipLevelToCache);
 
+  // add it to shadow list
+  if( !sm_lnInGfx.IsLinked()) _pGfx->gl_lhCachedShadows.AddTail( sm_lnInGfx);
+  _pfGfxProfile.StopTimer( CGfxProfile::PTI_CACHESHADOW);
+}
+
+void CShadowMap::MixStaticMipRange(INDEX iFirstMipLevel, INDEX iLastMipLevel)
+{
   // colorize shadowmap?
   extern INDEX shd_bColorize;
   if( _bMultiPlayer) shd_bColorize = FALSE; // don't allow in multiplayer mode!
@@ -203,11 +232,7 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
     for( INDEX iPix=0; iPix<sm_slMemoryUsed/4; iPix++) sm_pulCachedShadowMap[iPix] = ByteSwap(colSize);
   }
   // no colorization - just mix the layers in
-  else MixLayers( iWantedMipLevel, iLastMipLevelToCache);
-
-  // add it to shadow list
-  if( !sm_lnInGfx.IsLinked()) _pGfx->gl_lhCachedShadows.AddTail( sm_lnInGfx);
-  _pfGfxProfile.StopTimer( CGfxProfile::PTI_CACHESHADOW);
+  else MixLayers(iFirstMipLevel, iLastMipLevel);
 }
 
 
@@ -233,6 +258,16 @@ ULONG CShadowMap::UpdateDynamicLayers(void)
 
   _pfGfxProfile.StartTimer( CGfxProfile::PTI_CACHESHADOW);
 
+#ifdef PLATFORM_DREAMCAST
+  const BOOL bNeedsStaticUpload = (sm_ulFlags & SMF_DC_NEEDS_UPLOAD) != 0;
+  if (sm_ulFlags & SMF_DC_UPLOAD_ONLY) {
+    sm_pulCachedShadowMap = (ULONG *)AllocMemory(sm_slMemoryUsed);
+    MixStaticMipRange(sm_iFirstCachedMipLevel, sm_iLastMipLevel);
+    sm_ulFlags &= ~(SMF_DC_UPLOAD_ONLY|SMF_DC_NEEDS_UPLOAD);
+    _bShadowsUpdated = TRUE;
+  }
+#endif
+
   // allocate the memory if not yet allocated
   if( sm_pulDynamicShadowMap==NULL) {
     ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
@@ -255,7 +290,12 @@ ULONG CShadowMap::UpdateDynamicLayers(void)
   _pfGfxProfile.StopTimer( CGfxProfile::PTI_CACHESHADOW);
 
   // skip if there was nothing to mix-in
-  if( sm_ulFlags&SMF_DYNAMICBLACK) return 31;
+  if( sm_ulFlags&SMF_DYNAMICBLACK) {
+#ifdef PLATFORM_DREAMCAST
+    if (bNeedsStaticUpload) return sm_iFirstCachedMipLevel;
+#endif
+    return 31;
+  }
   _bShadowsUpdated = TRUE;
   return iFinestMipLevel;
 }
@@ -537,11 +577,14 @@ void CShadowMap::Prepare(void)
   }
 
   // cache if it is not cached at all of not in this mip level
-  if( sm_pulCachedShadowMap==NULL || iWantedMipLevel<sm_iFirstCachedMipLevel) {
+  if( !HasCachedShadow() || iWantedMipLevel<sm_iFirstCachedMipLevel) {
     Cache( iWantedMipLevel);
     ASSERT( sm_iFirstCachedMipLevel<31);
     sm_iFirstUploadMipLevel = sm_iFirstCachedMipLevel;
   }
+#ifdef PLATFORM_DREAMCAST
+  if (sm_ulFlags & SMF_DC_NEEDS_UPLOAD) sm_iFirstUploadMipLevel = sm_iFirstCachedMipLevel;
+#endif
 
   // update the dynamic layers if they're invalid
   if( sm_ulFlags&SMF_DYNAMICINVALID) {
@@ -577,7 +620,10 @@ void CShadowMap::Prepare(void)
 // provide the data for uploading 
 void CShadowMap::SetAsCurrent(void)
 {
-  ASSERT( sm_pulCachedShadowMap!=NULL && sm_iFirstCachedMipLevel<31);
+#ifdef PLATFORM_DREAMCAST
+  if (dc_bOptUploadOnlyShadows && !HasCachedShadow()) Prepare(); // evicted since grouping
+#endif
+  ASSERT( HasCachedShadow() && sm_iFirstCachedMipLevel<31);
 
   // eventually re-adjust LOD bias
   extern FLOAT _fCurrentLODBias;
@@ -610,6 +656,13 @@ void CShadowMap::SetAsCurrent(void)
       sm_pixUploadWidth = sm_pixUploadHeight = 0;
       sm_ulInternalFormat = NONE;
     }
+#ifdef PLATFORM_DREAMCAST
+    const BOOL bUploadOnly = (sm_ulFlags & SMF_DC_UPLOAD_ONLY) != 0;
+    if (bUploadOnly) {
+      sm_pulCachedShadowMap = (ULONG *)AllocMemory(sm_slMemoryUsed);
+      MixStaticMipRange(sm_iFirstCachedMipLevel, sm_iLastMipLevel);
+    }
+#endif
     // determine shadow map pointer (static or dynamic shadow)
     ULONG *pulShadowMap = sm_pulCachedShadowMap;
     BOOL bSingleMipmap  = FALSE;
@@ -672,8 +725,16 @@ void CShadowMap::SetAsCurrent(void)
       gfxSetTexture( sm_ulObject, sm_tpLocal);
       gfxUploadTexture( pulShadowMap, pixWidth, pixHeight, ulInternalFormat, bUseSubImage);
     }
+#ifdef PLATFORM_DREAMCAST
+    if (bUploadOnly) {
+      FreeMemory(sm_pulCachedShadowMap);
+      sm_pulCachedShadowMap = NULL;
+      sm_ulFlags &= ~SMF_DC_NEEDS_UPLOAD;
+      sm_iFirstUploadMipLevel = 31;
+    }
+#endif
     // paranoid android
-    ASSERT( sm_iFirstCachedMipLevel<31 && sm_pulCachedShadowMap!=NULL);
+    ASSERT( sm_iFirstCachedMipLevel<31 && HasCachedShadow());
     return;
   }
 
@@ -708,7 +769,7 @@ BOOL CShadowMap::GetUsedMemory( SLONG &slStaticSize, SLONG &slDynamicSize, SLONG
 
   // determine uploaded portion size
   slUploadSize = 0;
-  const PIX pixMemoryUsed = Max(slStaticSize,slDynamicSize)/BYTES_PER_TEXEL;
+  const PIX pixMemoryUsed = HasCachedShadow() ? sm_slMemoryUsed/BYTES_PER_TEXEL : 0;
   if( pixMemoryUsed==0) return bFlat; // done if no memory is used
 
   if( sm_ulObject!=NONE) {
