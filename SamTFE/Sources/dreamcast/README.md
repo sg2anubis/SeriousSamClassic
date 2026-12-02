@@ -688,6 +688,15 @@ Hatshepsut, Sand Canyon, Moon Mountains, Oasis, Dunes, Suburbs and Sewers.
 The campaign table records the disc profile and memory headroom for each
 of those direct starts.
 
+With deferred precache and the 80-polygon profile, Tomb of Ramses loaded
+in 16 MiB before a model preparation allocation failed. Metropolis ran
+35.6 seconds of gameplay and stopped on a 75,780-byte screen-polygon
+allocation. Alley of the Sphinxes ran 10.4 seconds in the 60-polygon
+deferred-precache profile. Its matched 32 MiB replay accepted a 192 KiB
+heap extension and released it within 26 vblanks. The stock replay failed
+at that extension. The archived results include both RAM modes and the
+earlier NETRICSA and precache trials.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

@@ -12,6 +12,10 @@ after the opening cameras and NETRICSA clear. Each completed gameplay
 window includes confirmed simulation progress. A dash in a peak field
 indicates that the replay stopped before that phase.
 
+The corrected deferred-precache replays restart the gameplay timer if
+NETRICSA opens after rendering has begun. This keeps delayed opening
+dialogs out of the completed gameplay window.
+
 These are isolated emulator replays. Full-level completion, transitions
 between maps, and physical hardware remain to be validated.
 
@@ -162,7 +166,21 @@ message is unchanged and its archive payload grows by 361 B.
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
-| 11. Alley of the Sphinxes | Window interrupted by NETRICSA, -3,336 KiB / -164 KiB | Window interrupted by NETRICSA, -3,336 KiB / -164 KiB |
+| 3. Tomb of Ramses | World loaded, failure before gameplay, -4 KiB / — | 60 s completed, +1,540 KiB / +2,016 KiB |
+| 10. Metropolis | Failed 35.6 s into gameplay, -1,552 KiB / -4 KiB | 60 s completed, +792 KiB / +1,152 KiB |
+| 11. Alley of the Sphinxes | Failed 10.2 s into gameplay, -168 KiB / -4 KiB | 60 s completed, -168 KiB / +284 KiB |
+
+## Combined 60-polygon profile with stored textures and deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Failed 10.4 s into gameplay, -296 KiB / -44 KiB | 60 s completed, -296 KiB / +148 KiB |
+
+## Combined 60-polygon profile with a stored NETRICSA opening message
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Failed 0.4 s into gameplay, -668 KiB / -4 KiB | 60 s completed, +36 KiB / +80 KiB |
 
 ## Replay details
 
@@ -881,7 +899,7 @@ message is unchanged and its archive payload grows by 361 B.
 - `Out of memory. Requested sbrk_base 0x8cff5000, was 0x8cfed000, diff 32768`
 - `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
 - `SSDC: OUT OF MEMORY: new of 1 KB (1456 bytes) by 8c0bad34`
-  Allocation caller `CClientInterface::Send(void const*, long, long)` (??:?).
+  Allocation caller `CClientInterface::Send(void const*, long, long)` (Engine/Network/ClientInterface.cpp:138).
 - `Cannot load message'Data/Messages/Background/AlleyOfSphinxesStart.txt': (/cd/1_00c.gro/Data/Messages/Background/AlleyOfSphinxesStart.txt) Cannot init inflation - ZLIB error: Z_MEM_ERROR     - (null)`
 
 **32 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-32`. 60 s completed.
@@ -891,21 +909,98 @@ message is unchanged and its archive payload grows by 361 B.
 - Logged simulation speed samples during gameplay 67, 100, 99, 99, 100, 99%.
 - `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506072 B, free 96600 B, models 164 used / 164 total, model data 3495141 B`
 
+### 3. Tomb of Ramses (`mips80-modelrefs-wav-window-defer`)
+
+**16 MiB.** Replay `campaign-03-mips80-modelrefs-wav-window-defer-16-r2`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 21457. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 16 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cf94000, live 12626424 B, free 33016 B, models 73 used / 73 total, model data 1125210 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 328 KB left of 16 MB; video RAM for textures: 3106 KB used, 1852 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 2 KB (2200 bytes) by 8c05129a`
+  Allocation caller `CModelData::Read_t(CTStream*)` (:?).
+
+**32 MiB.** Replay `campaign-03-mips80-modelrefs-wav-window-defer-32-r2`. 60 s completed.
+
+- Loading peak `0x8d171000` (+1,540 KiB) at vblank 24119. GLdc opaque/punch-through/translucent capacity 142/8/160 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d1e8000` (+2,016 KiB) at vblank 26268. GLdc opaque/punch-through/translucent capacity 234/8/324 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 77, 98, 93, 44, 102, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cf94000, live 12626424 B, free 33016 B, models 73 used / 73 total, model data 1125210 B`
+
+### 10. Metropolis (`mips80-modelrefs-wav-window-defer`)
+
+**16 MiB.** Replay `campaign-10-mips80-modelrefs-wav-window-defer-16-r2`. Failed 35.6 s into gameplay.
+
+- Loading peak `0x8ce6c000` (-1,552 KiB) at vblank 29786. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 31924. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 2, 0, 0%.
+- `SSDC: world model memory: after entity precache, heap break 8cd19000, live 9991384 B, free 67096 B, models 87 used / 87 total, model data 1341040 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 2632 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfef000, diff 20480`
+- `SSDC: OUT OF MEMORY: new of 74 KB (75780 bytes) by 8c0788b6`
+  Allocation caller `CDynamicStackArray<CScreenPolygon>::Push()` (Engine/Templates/DynamicStackArray.cpp:69).
+
+**32 MiB.** Replay `campaign-10-mips80-modelrefs-wav-window-defer-32-r2`. 60 s completed.
+
+- Loading peak `0x8d0b6000` (+792 KiB) at vblank 32199. GLdc opaque/punch-through/translucent capacity 212/72/160 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8d110000` (+1,152 KiB) at vblank 32970. GLdc opaque/punch-through/translucent capacity 220/72/188 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 17, 79, 95, 97, 95, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cd19000, live 9991384 B, free 67096 B, models 87 used / 87 total, model data 1341040 B`
+
 ### 11. Alley of the Sphinxes (`mips80-modelrefs-wav-window-defer`)
 
-**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-16`. Window interrupted by NETRICSA.
+**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-16-r2`. Failed 10.2 s into gameplay.
 
-- Loading peak `0x8ccae000` (-3,336 KiB) at vblank 25846. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
-- Gameplay peak `0x8cfc7000` (-164 KiB) at vblank 28999. GLdc opaque/punch-through/translucent capacity 268/48/300 KiB. Draw scratch 80 KiB.
-- Logged simulation speed samples during gameplay 2, 0, 0, 0, 0, 16%.
+- Loading peak `0x8cfc6000` (-168 KiB) at vblank 28511. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 29574. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 16%.
+- `SSDC: world model memory: after entity precache, heap break 8cb6e000, live 8210184 B, free 99304 B, models 87 used / 87 total, model data 1195143 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 4640 KB left of 16 MB; video RAM for textures: 3215 KB used, 1743 KB left)`
+- `Out of memory. Requested sbrk_base 0x8d007000, was 0x8cfef000, diff 98304`
+
+**32 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-32-r2`. 60 s completed.
+
+- Loading peak `0x8cfc6000` (-168 KiB) at vblank 28511. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d037000` (+284 KiB) at vblank 29613. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 16, 71, 81, 99, 100, 99%.
 - `SSDC: world model memory: after entity precache, heap break 8cb6e000, live 8210184 B, free 99304 B, models 87 used / 87 total, model data 1195143 B`
 
-**32 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-32`. Window interrupted by NETRICSA.
+### 11. Alley of the Sphinxes (`mips60-modelrefs-wav-window-defer`)
 
-- Loading peak `0x8ccae000` (-3,336 KiB) at vblank 25846. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
-- Gameplay peak `0x8cfc7000` (-164 KiB) at vblank 28999. GLdc opaque/punch-through/translucent capacity 268/48/300 KiB. Draw scratch 80 KiB.
-- Logged simulation speed samples during gameplay 2, 0, 0, 0, 0, 16%.
-- `SSDC: world model memory: after entity precache, heap break 8cb6e000, live 8210184 B, free 99304 B, models 87 used / 87 total, model data 1195143 B`
+**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-defer-16`. Failed 10.4 s into gameplay.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28511. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfe5000` (-44 KiB) at vblank 29605. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 16%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094608 B, free 100192 B, models 87 used / 87 total, model data 1123439 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 4752 KB left of 16 MB; video RAM for textures: 3215 KB used, 1743 KB left)`
+- `Out of memory. Requested sbrk_base 0x8d015000, was 0x8cfe5000, diff 196608`
+
+**32 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-defer-32`. 60 s completed.
+
+- Loading peak `0x8cfa6000` (-296 KiB) at vblank 28511. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d015000` (+148 KiB) at vblank 29613. GLdc opaque/punch-through/translucent capacity 268/56/292 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 16, 71, 80, 95, 86, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cb52000, live 8094608 B, free 100192 B, models 87 used / 87 total, model data 1123439 B`
+
+### 11. Alley of the Sphinxes (`mips60-modelrefs-wav-window-stored-message`)
+
+**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-stored-message-16`. Failed 0.4 s into gameplay.
+
+- Loading peak `0x8cf49000` (-668 KiB) at vblank 30899. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 30932. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506328 B, free 96344 B, models 164 used / 164 total, model data 3495141 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1464 KB left of 16 MB; video RAM for textures: 4149 KB used, 809 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 1 KB (1456 bytes) by 8c0bad34`
+  Allocation caller `CClientInterface::Send(void const*, long, long)` (Engine/Network/ClientInterface.cpp:138).
+
+**32 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-stored-message-32`. 60 s completed.
+
+- Loading peak `0x8cff9000` (+36 KiB) at vblank 31107. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d004000` (+80 KiB) at vblank 31881. GLdc opaque/punch-through/translucent capacity 308/48/260 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 63, 100, 100, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506328 B, free 96344 B, models 164 used / 164 total, model data 3495141 B`
 
 ## Valley of the Kings allocation trace
 
