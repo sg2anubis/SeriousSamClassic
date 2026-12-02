@@ -741,7 +741,13 @@ void CRenderer::DrawToScreen(void)
   }
 
   // clean all buffers after rendering
+#ifdef PLATFORM_DREAMCAST
+  // Polygons are pushed one at a time. Keep the blocks and avoid replacing
+  // them with a single large allocation after a busy view.
+  re_aspoScreenPolygons.da_ctUsed = 0;
+#else
   re_aspoScreenPolygons.PopAll();
+#endif
   re_admDelayedModels.PopAll();
   re_cenDrawn.PopAll();
   re_avvxViewVertices.PopAll();

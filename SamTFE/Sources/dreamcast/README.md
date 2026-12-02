@@ -387,6 +387,26 @@ on a 24,576-byte heap extension, 16 KiB above the stock ceiling.
 Stable gameplay still needs more resident savings. The tests use the
 120-polygon profile, the 64 KiB game stack and LTO.
 
+### Resident brush data and lightmaps
+
+View-space brush mapping vectors are now built when a screen polygon
+needs them. The renderer uses the existing projection arithmetic and
+the brush records still contain the original coordinates and mapping.
+This saved 106,088 live bytes after entity state and 106,120 bytes
+after precache.
+
+The optional `uploadonlyshadows` setting in `DCOPTS.TXT` stages static
+lightmap pixels only when they need to be uploaded. Dynamic lightmaps
+keep their original CPU cache. The original eviction policy still
+accounts for uploaded maps. The Hatshepsut replay reported 432 KiB
+of CPU lightmap cache before this change and 0 KiB with it enabled.
+
+The screen-polygon stack now reuses its blocks between frames. This
+removed a 151,556-byte consolidation allocation at gameplay entry.
+These changes lowered the 32 MiB peak from 1,136 to 592 KiB above the
+stock heap ceiling. The 16 MiB run got through the weather-map reload
+and reached a later GLdc allocation, but stopped before movement.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
