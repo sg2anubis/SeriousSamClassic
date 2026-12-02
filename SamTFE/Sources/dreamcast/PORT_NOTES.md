@@ -214,6 +214,11 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   shrunk to whole 32-px PowerVR tiles so the hardware tile clip alone keeps
   the bars clean (60 px bars become 64). Small rects (menu text) unchanged.
   GLdc source for reading: github.com/Kazade/GLdc at d32a07c.
+- Results (2026-12-01 late): lightning 6-10 -> 1-1.7 ms. Cutscene scissor
+  fix (5925a0d): flyover frames with ~690 draw calls GLdc 86-89 -> 38-40 ms,
+  whole frame 185-199 -> 138-146 ms; cutscene 5-8 fps -> 7-10 fps. Opening
+  spot in gameplay 125 ms / 8 fps. Pause menu: 48 draw calls cost 21 ms of
+  GLdc (small scissor rects -> per-primitive path for text) - could batch.
 - Next big lead: GLdc draw-call cost varies a lot - opening spot 580 calls
   = 23 ms (40 us/call), flyover 660-700 calls = 88-108 ms (130-155 us/call).
   Find what makes those calls expensive (near-plane clipping of big
