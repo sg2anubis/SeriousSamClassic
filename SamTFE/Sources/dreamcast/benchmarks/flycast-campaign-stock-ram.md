@@ -90,6 +90,12 @@ and `Sounds/Misc/RollingStone.wav` with identical extracted bytes.
 | --- | --- | --- |
 | 2. Sand Canyon | Failed 12.1 s into gameplay, -92 KiB / -24 KiB | 60 s completed, -92 KiB / +20 KiB |
 
+## Smaller 80-polygon profile with stored textures and two stored WAVs
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 2. Sand Canyon | Failed 15.1 s into gameplay, -48 KiB / -4 KiB | 60 s completed, -48 KiB / +12 KiB |
+
 ## Replay details
 
 ### 1. Hatshepsut (`mips120`)
@@ -528,6 +534,26 @@ and `Sounds/Misc/RollingStone.wav` with identical extracted bytes.
 - Gameplay peak `0x8cff5000` (+20 KiB) at vblank 27215. GLdc opaque/punch-through/translucent capacity 428/8/204 KiB. Draw scratch 80 KiB.
 - Logged simulation speed samples during gameplay 55, 97, 83, 99, 99, 99%.
 - `SSDC: world model memory: after entity precache, heap break 8cd6e000, live 10186944 B, free 222064 B, models 71 used / 71 total, model data 994776 B`
+
+### 2. Sand Canyon (`mips80-lean-stored-audio-defer`)
+
+**16 MiB.** Replay `campaign-02-mips80-lean-stored-audio-defer-16`. Failed 15.1 s into gameplay.
+
+- Loading peak `0x8cfe4000` (-48 KiB) at vblank 25243. GLdc opaque/punch-through/translucent capacity 378/8/196 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 26467. GLdc opaque/punch-through/translucent capacity 412/8/220 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 64%.
+- `SSDC: world model memory: after entity precache, heap break 8cd6e000, live 10186872 B, free 222136 B, models 71 used / 71 total, model data 994776 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 2460 KB left of 16 MB; video RAM for textures: 3742 KB used, 1216 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 20 KB (21136 bytes) by 8c1c87d8`
+  Allocation caller `CTFileStream::Open_t(CTFileName const&, CTStream::OpenMode) [clone .constprop.0]` (Engine/Base/Stream.cpp:1031).
+
+**32 MiB.** Replay `campaign-02-mips80-lean-stored-audio-defer-32`. 60 s completed.
+
+- Loading peak `0x8cfe4000` (-48 KiB) at vblank 25254. GLdc opaque/punch-through/translucent capacity 378/8/196 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cff3000` (+12 KiB) at vblank 26775. GLdc opaque/punch-through/translucent capacity 412/8/220 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 61, 97, 87, 96, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cd6e000, live 10186848 B, free 222160 B, models 71 used / 71 total, model data 994776 B`
 
 ## Valley of the Kings allocation trace
 

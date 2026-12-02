@@ -656,6 +656,10 @@ The stock loading and gameplay peaks had 236 KiB and 136 KiB of headroom.
 Compared with the four-switch 32 MiB run, gameplay used 436 KiB less heap
 at its peak. The 80-polygon cap can select coarser existing world models.
 
+The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
+lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
+stock Sand Canyon replays still exhausted RAM before the movement test.
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
