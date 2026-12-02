@@ -491,8 +491,7 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_aampAttachedPosition.Count()*sizeof(CAttachedModelPosition);
 #ifdef PLATFORM_DREAMCAST
   if (md_MipInfos.Count() > 0) {
-    // CStaticArray reserves one extra element for prefetch.
-    slUsed += (md_MipInfos.Count() + 1) * sizeof(ModelMipInfo);
+    slUsed += md_MipInfos.Count() * sizeof(ModelMipInfo);
   }
 #endif
 
@@ -500,6 +499,9 @@ SLONG CModelData::GetUsedMemory(void)
     slUsed += md_MipInfos[i].mmpi_aPolygonsPerPatch.Count()*sizeof(struct PolygonsPerPatch);
 	  slUsed += md_MipInfos[i].mmpi_Polygons.Count()*sizeof(struct ModelPolygon);
     slUsed += md_MipInfos[i].mmpi_TextureVertices.Count()*sizeof(struct ModelTextureVertex);
+#ifdef PLATFORM_DREAMCAST
+    slUsed += md_MipInfos[i].mmpi_aBumpDirections.Count() * sizeof(ModelTextureBumpDirections);
+#endif
     slUsed += md_MipInfos[i].mmpi_MappingSurfaces.Count()*sizeof(struct MappingSurface);
   }
 
@@ -1047,8 +1049,25 @@ void ModelMipInfo::Write_t( CTStream *pFile)  // throw char *
   // Save count, array of texture vertices
   iMembersCt = mmpi_TextureVertices.Count();
   (*pFile) << iMembersCt;
+#ifdef PLATFORM_DREAMCAST
+  pFile->WriteID_t("TXV2");
+  constexpr SLONG slTXV2VertexBytes = sizeof(ModelTextureVertex) + sizeof(ModelTextureBumpDirections);
+  static_assert(slTXV2VertexBytes == 52, "TXV2 vertex size changed");
+  pFile->WriteSize_t(iMembersCt * slTXV2VertexBytes);
+  const FLOAT3D vZero(0, 0, 0);
+  for (INDEX i = 0; i < iMembersCt; ++i) {
+    const ModelTextureVertex &vertex = mmpi_TextureVertices[i];
+    *pFile << vertex.mtv_UVW << vertex.mtv_UV << vertex.mtv_iSurfaceVx << vertex.mtv_iTransformedVertex;
+    if (mmpi_aBumpDirections.Count() > 0) {
+      *pFile << mmpi_aBumpDirections[i].vU << mmpi_aBumpDirections[i].vV;
+    } else {
+      *pFile << vZero << vZero;
+    }
+  }
+#else
   pFile->WriteFullChunk_t( CChunkID("TXV2"), &mmpi_TextureVertices[ 0], iMembersCt *
                            sizeof(struct ModelTextureVertex));
+#endif
 
   // Save count, call write for array of mapping surfaces
   iMembersCt = mmpi_MappingSurfaces.Count();
@@ -1117,6 +1136,34 @@ void ModelMipInfo::Read_t(CTStream *pFile,
   // Load count, allocate and load array of texture vertices
   (*pFile) >> iMembersCt;
   mmpi_TextureVertices.New( iMembersCt);
+#ifdef PLATFORM_DREAMCAST
+  const CChunkID cidVertices = pFile->GetID_t();
+  if (!bReadPolygonsPerSurface && cidVertices != CChunkID("TXVT")) {
+    ThrowF_t(TRANS("Invalid texture vertex chunk in model"));
+  }
+  pFile->GetSize_t();
+  const BOOL bBumpDirections = bReadPolygonsPerSurface && cidVertices == CChunkID("TXV2");
+  const FLOAT3D vZero(0, 0, 0);
+  for (INDEX i = 0; i < iMembersCt; ++i) {
+    ModelTextureVertex &vertex = mmpi_TextureVertices[i];
+    *pFile >> vertex.mtv_UVW >> vertex.mtv_UV >> vertex.mtv_iSurfaceVx;
+    if (bReadPolygonsPerSurface) *pFile >> vertex.mtv_iTransformedVertex;
+    if (bBumpDirections) {
+      ModelTextureBumpDirections bump;
+      *pFile >> bump.vU >> bump.vV;
+      if (mmpi_aBumpDirections.Count() == 0 &&
+          (memcmp(&bump.vU, &vZero, sizeof(vZero)) != 0 ||
+           memcmp(&bump.vV, &vZero, sizeof(vZero)) != 0)) {
+        mmpi_aBumpDirections.New(iMembersCt);
+        for (INDEX j = 0; j < i; ++j) {
+          mmpi_aBumpDirections[j].vU = vZero;
+          mmpi_aBumpDirections[j].vV = vZero;
+        }
+      }
+      if (mmpi_aBumpDirections.Count() > 0) mmpi_aBumpDirections[i] = bump;
+    }
+  }
+#else
   if( bReadPolygonsPerSurface)
   {
     // chunk ID will tell us if we should read new format that contains bump normals
@@ -1159,6 +1206,8 @@ void ModelMipInfo::Read_t(CTStream *pFile,
       mmpi_TextureVertices[ iVertex].mtv_vV = FLOAT3D(0,0,0);
     }
   }
+
+#endif
 
   // Load count, allcate array and call Read for array of mapping surfaces
   (*pFile) >> iMembersCt;
@@ -2132,6 +2181,7 @@ void ModelMipInfo::Clear()
   mmpi_Polygons.Clear();                                    // clear static arrays ...
 #ifdef PLATFORM_DREAMCAST
   mmpi_aPolygonVertices.Clear();
+  mmpi_aBumpDirections.Clear();
 #endif
   mmpi_TextureVertices.Clear();
   mmpi_MappingSurfaces.Clear();

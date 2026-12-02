@@ -158,9 +158,16 @@ struct ENGINE_API ModelTextureVertex {
     INDEX mtv_iSurfaceVx;
   };
   INDEX mtv_iTransformedVertex;
+#ifndef PLATFORM_DREAMCAST
   FLOAT3D mtv_vU, mtv_vV;                         // bump directions
+#endif
 };
 
+#ifdef PLATFORM_DREAMCAST
+struct ModelTextureBumpDirections {
+  FLOAT3D vU, vV;
+};
+#else
 static inline CTStream &operator>>(CTStream &strm, ModelTextureVertex &mtv)
 {
     strm>>mtv.mtv_UVW;
@@ -182,6 +189,7 @@ static inline CTStream &operator<<(CTStream &strm, const ModelTextureVertex &mtv
     strm<<mtv.mtv_vV;
     return(strm);
 }
+#endif
 
 struct ENGINE_API ModelPolygonVertex
 {

@@ -50,6 +50,8 @@ struct ENGINE_API ModelMipInfo
 {
 #ifdef PLATFORM_DREAMCAST
   CStaticStackArray<struct ModelPolygonVertex> mmpi_aPolygonVertices;
+  // Empty when every texture vertex has the default zero bump vectors.
+  CStaticArray<struct ModelTextureBumpDirections> mmpi_aBumpDirections;
 #endif
   ModelMipInfo();                                 // constructor
   ~ModelMipInfo();                                // destructor
