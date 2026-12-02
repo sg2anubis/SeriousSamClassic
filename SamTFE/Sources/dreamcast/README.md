@@ -642,9 +642,9 @@ matched 16 MiB and 32 MiB replays with the Moon Mountains switches. In
 Sand Canyon the cap cut the 32 MiB gameplay peak by 2,308 KiB. The 16 MiB
 replay completed loading and exhausted RAM on a 59,396-byte renderer
 allocation before the movement test. Expanded RAM helps quantify the
-remaining gap even when the stock replay stops early. Dunes and Suburbs
-completed the first minute in both modes with 1,812 KiB and 2,156 KiB of
-stock heap headroom in gameplay, respectively.
+remaining gap even when the stock replay stops early. Dunes, Suburbs and
+Sewers completed the first minute in both modes with 1,812 KiB, 2,156 KiB
+and 2,616 KiB of stock heap headroom in gameplay, respectively.
 
 Hatshepsut completed loading, the opening cameras, NETRICSA and the first
 minute of movement in both modes when the four Moon Mountains switches
@@ -652,8 +652,33 @@ were paired with `smallgllists`, `lazyeffectframes`, `streamaica`,
 `streamtexframes` and `shareglblocks`. This kept standard entity precache
 and the original compressed assets. The 32 MiB comparison showed a
 472 KiB lower gameplay peak. The stock run had 208 KiB of loading
-headroom and 172 KiB during gameplay. Each reported pass is a direct
-level start in Flycast.
+headroom and 172 KiB during gameplay. A three-minute follow-up in both
+modes held that gameplay peak and recorded changes in the player's world
+position. Each reported pass is a direct level start in Flycast.
+
+The campaign table covers all 15 levels in both RAM modes with the four
+Moon Mountains switches. Every level completed the 32 MiB replay. Karnak
+had the largest stock-RAM gap at 11,820 KiB above the stock ceiling during
+gameplay. The table also records the stock pass on Moon Mountains, the
+first-level profile above, and follow-up trials on tighter maps.
+
+Oasis completed the minute on 16 MiB and 32 MiB with the smaller loading
+profile, an 80-polygon cap and ZIP-stored NETRICSA textures. The decoded
+textures matched the original archive. Entity precache stayed enabled.
+The stock loading and gameplay peaks had 236 KiB and 136 KiB of headroom.
+Compared with the four-switch 32 MiB run, gameplay used 436 KiB less heap
+at its peak. The 80-polygon cap can select coarser existing world models.
+
+Sand Canyon completed the minute in both modes with the same smaller
+loading profile and stored NETRICSA textures, using a 60-polygon cap.
+Standard entity precache and the original sound archive were used. The
+16 MiB replay had 80 KiB of loading headroom and 20 KiB during gameplay.
+The 32 MiB gameplay peak dropped 52 KiB from the otherwise identical
+80-polygon profile. The 60-polygon cap can further reduce model detail.
+
+The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
+lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
+stock Sand Canyon replays still exhausted RAM before the movement test.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
