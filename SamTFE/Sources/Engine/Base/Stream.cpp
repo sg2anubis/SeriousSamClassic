@@ -858,7 +858,16 @@ void CTStream::DictionaryReadEnd_t(void)
     strm_afnmDictionary.Clear();
   }
 }
+#ifdef PLATFORM_DREAMCAST
 void CTStream::DictionaryPreload_t(void)
+{
+  DictionaryPreload_t(TRUE);
+}
+
+void CTStream::DictionaryPreload_t(BOOL bPreloadModels)
+#else
+void CTStream::DictionaryPreload_t(void)
+#endif
 {
   INDEX ctFileNames = strm_afnmDictionary.Count();
   // for each filename
@@ -870,7 +879,11 @@ void CTStream::DictionaryPreload_t(void)
     try {
       if (strExt==".tex") {
         fnm.fnm_pserPreloaded = _pTextureStock->Obtain_t(fnm);
-      } else if (strExt==".mdl") {
+      } else if (strExt==".mdl"
+#ifdef PLATFORM_DREAMCAST
+        && bPreloadModels
+#endif
+      ) {
         fnm.fnm_pserPreloaded = _pModelStock->Obtain_t(fnm);
       }
     } catch (const char *strError) {

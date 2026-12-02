@@ -83,6 +83,35 @@ read at startup. Put one word per line:
 | `nocddma` | Never let the CD drive DMA straight into game buffers |
 | `verbose` | Much more detail in the serial log |
 | `nosky` | Don't draw the level's sky (for speed tests) |
+| `nomodelpreload` | Load world-state models on first reference to measure model residency |
+
+### Hatshepsut model preload benchmark
+
+Flycast, New Game on Normal, with sound, sky, and CD DMA enabled. A clean
+`b25bb73` build in 16 MiB mode failed during model preload on a 10,972-byte
+allocation for model texture vertices. The same disc in 32 MiB mode loaded
+Hatshepsut and reached the opening cutscene. Its largest sampled heap break
+through the test was `0x8d5f6000`, 6,168 KiB beyond the stock KallistiOS limit
+of `0x8cff0000`.
+
+The preload comparison used the same instrumented ELF in both 32 MiB runs,
+with Flycast fast GD-ROM loading enabled for both. The only game option that
+differed was `nomodelpreload`.
+
+| Checkpoint | Eager model preload | First reference | Live heap saved |
+|---|---:|---:|---:|
+| After dictionary preload | 14,449,144 B | 7,941,272 B | 6,507,872 B |
+| After entity state and dictionary release | 15,975,728 B | 15,975,352 B | 376 B |
+| After entity precache | 17,932,264 B | 17,932,000 B | 264 B |
+
+Both runs had 87 referenced models after entity loading and 121 after
+precaching. Both reached a sampled heap break of `0x8d5f6000` within 30 seconds
+of the opening cutscene. The route from the start of model preload to the cutscene
+was about one second longer at 60 Hz with first-reference loading.
+That mode reached past 50% of entity loading on 16 MiB before a 271,156-byte
+allocation for 8-bit animation vertices failed. Eager preload remains the
+default. Further reductions require reducing the resident cost of the models
+or other data used by the level.
 
 ### Reading the log
 

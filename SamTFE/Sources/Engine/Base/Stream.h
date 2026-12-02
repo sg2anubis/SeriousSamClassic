@@ -241,6 +241,9 @@ public:
   void DictionaryReadEnd_t(void);
   // preload all files mentioned in the dictionary
   void DictionaryPreload_t(void);
+#ifdef PLATFORM_DREAMCAST
+  void DictionaryPreload_t(BOOL bPreloadModels);
+#endif
 };
 
 /*

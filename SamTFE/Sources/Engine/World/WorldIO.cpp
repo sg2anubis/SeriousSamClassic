@@ -64,7 +64,23 @@ void CWorld::Save_t(const CTFileName &fnmWorld) // throw char *
 }
 
 #ifdef PLATFORM_DREAMCAST
+#include <malloc.h>
+#include <Engine/Templates/Stock_CModelData.h>
+
 extern "C" int dbgio_printf(const char *fmt, ...);
+extern "C" void *mm_sbrk(unsigned long increment);
+extern "C" int dc_bOptNoModelPreload;
+
+static void DCReportWorldModelMemory(const char *strPhase)
+{
+  const struct mallinfo miHeap = mallinfo();
+  const unsigned long ulBreak = (unsigned long)mm_sbrk(0);
+  dbgio_printf("SSDC: world model memory: %s, heap break %08lx, live %d B, free %d B, "
+               "models %d used / %d total, model data %ld B\n",
+               strPhase, ulBreak, miHeap.uordblks, miHeap.fordblks,
+               (int)_pModelStock->GetUsedCount(), (int)_pModelStock->GetTotalCount(),
+               (long)_pModelStock->CalculateUsedMemory());
+}
 #ifdef DC_MEMGUARD
 extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
 #define DC_WTRACE(msg) (dbgio_printf("SSDC: world: %s\n", msg), DCHeapCheck("world: " msg, 0))
@@ -265,7 +281,14 @@ void CWorld::ReadState_t( CTStream *istr) // throw char *
   SetProgressDescription(TRANS("loading models"));
   CallProgressHook_t(0.0f);
   wo_slStateDictionaryOffset = istr->DictionaryReadBegin_t();
+#ifdef PLATFORM_DREAMCAST
+  DCReportWorldModelMemory("before dictionary preload");
+  istr->DictionaryPreload_t(!dc_bOptNoModelPreload);
+  DCReportWorldModelMemory(dc_bOptNoModelPreload ? "after texture-only preload" :
+                           "after texture and model preload");
+#else
   istr->DictionaryPreload_t();
+#endif
   CallProgressHook_t(1.0f);
   istr->ExpectID_t("WSTA"); // world state
 
@@ -308,12 +331,18 @@ void CWorld::ReadState_t( CTStream *istr) // throw char *
   }
   istr->DictionaryReadEnd_t();
 
+#ifdef PLATFORM_DREAMCAST
+  DCReportWorldModelMemory("after entity state and dictionary release");
+#endif
   SetProgressDescription(TRANS("precaching"));
   CallProgressHook_t(0.0f);
   // precache data needed by entities
   if( gam_iPrecachePolicy==PRECACHE_SMART) {
     PrecacheEntities_t();
   }
+#ifdef PLATFORM_DREAMCAST
+  DCReportWorldModelMemory("after entity precache");
+#endif
   CallProgressHook_t(1.0f);
 
   _pfWorldEditingProfile.StopTimer(CWorldEditingProfile::PTI_READSTATE);
