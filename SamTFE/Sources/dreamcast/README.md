@@ -268,6 +268,17 @@ disabled reached the first Hatshepsut cutscene camera. It then exhausted
 the heap on a 2,048-byte allocation in the model rendering path. This was
 a load milestone. The game had no remaining heap headroom for gameplay.
 
+Set `lowrammodelmips` to test a lower detail limit for world models. The
+option changes the leading-mip polygon limit from 600 to 220 and keeps
+the existing player and weapon rules. It still selects the final mip if
+none are below the limit. The 32 MiB comparison saved 1,471,568 live heap
+bytes after entity state and the same amount after precache. At that
+point 16 MiB Flycast also completed entity precache and started the first
+Hatshepsut cutscene with the normal precache policy. Model geometry can
+look coarser with this option. A separate stock-RAM run with precache
+disabled skipped the intro and then exhausted RAM while GLdc was growing
+the opaque polygon list for the gameplay view.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
