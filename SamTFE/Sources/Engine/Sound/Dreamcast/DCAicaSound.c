@@ -67,18 +67,31 @@ static inline void YmzStep(int code, int *piHistory, int *piStepSize)
   *piHistory  = Clamp(iNew, -32768, 32767);
 }
 
+static int EncodeAdpcmSample(int sample, int *history, int *stepSize)
+{
+  int step = (sample & -8) - *history;
+  int code = Clamp((abs(step) * 4) / *stepSize, 0, 7);
+  if (step < 0) code |= 8;
+  YmzStep(code, history, stepSize);
+  return code;
+}
+
 static void EncodeAdpcm(uint8_t *pOut, const int16_t *pIn, int n)
 {
   int iStepSize = 127, iHistory = 0;
   for (int i = 0; i < n; i++) {
-    int iStep = ((int) pIn[i] & -8) - iHistory;   /* drop 3 bits of noise */
-    int iCode = (abs(iStep) * 4) / iStepSize;    /* = (|step|<<16)/(stepsize<<14) */
-    iCode = Clamp(iCode, 0, 7);
-    if (iStep < 0) iCode |= 8;
+    int iCode = EncodeAdpcmSample(pIn[i], &iHistory, &iStepSize);
     if (i & 1) pOut[i >> 1] |= (uint8_t)(iCode << 4);
     else       pOut[i >> 1]  = (uint8_t) iCode;
-    YmzStep(iCode, &iHistory, &iStepSize);
   }
+}
+
+static int16_t InterpolatePcm(int left, int right, int fraction)
+{
+  // Preserve the legacy SH-4 32-bit multiply and signed high half.
+  const uint32_t hi = ((uint32_t)(right - left) * (uint32_t)fraction) >> 16;
+  const int delta = hi < 32768 ? (int)hi : (int)hi - 65536;
+  return (int16_t)(left + delta);
 }
 
 /* ---------------------------------------------------------------- samples */
@@ -117,7 +130,7 @@ int DCAica_Upload(DCAicaSample *ps, const int16_t *pcm, int nFrames, int nChanne
         s0 = (pcm[i0 * nChannels] + pcm[i0 * nChannels + 1]) / 2;
         s1 = (pcm[i1 * nChannels] + pcm[i1 * nChannels + 1]) / 2;
       }
-      pTemp[i] = (int16_t)(s0 + (((s1 - s0) * iFrac) >> 16));
+      pTemp[i] = InterpolatePcm(s0, s1, iFrac);
     }
     pMono = pTemp;
   }
@@ -141,6 +154,95 @@ int DCAica_Upload(DCAicaSample *ps, const int16_t *pcm, int nFrames, int nChanne
   ps->rate = (uint32_t) iOutRate;
   dc_slSoundSpuBytes += (long) bytes;
   return 0;
+}
+
+int DCAica_BeginUpload(DCAicaUpload *upload, int frames, int channels, int rate)
+{
+  memset(upload, 0, sizeof(*upload));
+  if (!_bInitted || frames <= 0 || (channels != 1 && channels != 2) || rate <= 0) return -1;
+  upload->inputFrames = frames;
+  upload->channels = channels;
+  upload->stepSize = 127;
+  DCAicaSample *target = &upload->target;
+  target->samples = frames > DCAICA_MAX_SAMPLES ? DCAICA_MAX_SAMPLES : (uint32_t) frames;
+  target->rate = (uint32_t)(((long long)rate * target->samples) / frames);
+  if (target->rate < 1) target->rate = 1;
+  target->bytes = ((target->samples + 1) / 2 + 31) & ~31u;
+  target->spu = snd_mem_malloc(target->bytes);
+  return target->spu == 0 ? -1 : 0;
+}
+
+static void AppendMono(DCAicaUpload *upload, int sample)
+{
+  const unsigned index = upload->outputIndex++;
+  const unsigned offset = index / 2 - upload->written;
+  const int code = EncodeAdpcmSample(sample, &upload->history, &upload->stepSize);
+  if ((index & 1) == 0) {
+    upload->block[offset] = (uint8_t)code;
+    return;
+  }
+  upload->block[offset] |= (uint8_t)(code << 4);
+  if (offset + 1 == sizeof(upload->block)) {
+    spu_memload(upload->target.spu + upload->written, upload->block, sizeof(upload->block));
+    upload->written += sizeof(upload->block);
+  }
+}
+
+void DCAica_AppendSample(void *context, int16_t sample)
+{
+  DCAicaUpload *upload = context;
+  if (upload->inputIndex >= upload->inputFrames) return;
+  int mono = sample;
+  if (upload->channels == 2) {
+    if (upload->channelIndex == 0) {
+      upload->firstChannel = sample;
+      upload->channelIndex = 1;
+      return;
+    }
+    mono = (upload->firstChannel + sample) / 2;
+    upload->channelIndex = 0;
+  }
+  const int input = upload->inputIndex++;
+  if (upload->inputFrames == (int)upload->target.samples) {
+    AppendMono(upload, mono);
+  } else {
+    while (upload->outputIndex < (int)upload->target.samples) {
+      const long long position = ((long long)upload->outputIndex * upload->inputFrames << 16) /
+                                 upload->target.samples;
+      const int first = (int)(position >> 16);
+      const int second = first + 1 < upload->inputFrames ? first + 1 : first;
+      if (second > input) break;
+      const int left = first == input ? mono : upload->previous;
+      const int fraction = (int)(position & 0xffff);
+      AppendMono(upload, InterpolatePcm(left, mono, fraction));
+    }
+    upload->previous = mono;
+  }
+}
+
+int DCAica_FinishUpload(DCAicaUpload *upload, DCAicaSample *sample)
+{
+  DCAicaSample *target = &upload->target;
+  if (upload->outputIndex != (int)target->samples) {
+    DCAica_AbortUpload(upload);
+    return -1;
+  }
+  const uint32_t remaining = target->bytes - upload->written;
+  if (remaining != 0) {
+    const uint32_t encoded = (target->samples + 1) / 2 - upload->written;
+    memset(upload->block + encoded, 0, remaining - encoded);
+    spu_memload(target->spu + upload->written, upload->block, remaining);
+  }
+  *sample = *target;
+  dc_slSoundSpuBytes += (long)target->bytes;
+  target->spu = 0;
+  return 0;
+}
+
+void DCAica_AbortUpload(DCAicaUpload *upload)
+{
+  if (upload->target.spu != 0) snd_mem_free(upload->target.spu);
+  upload->target.spu = 0;
 }
 
 void DCAica_Free(DCAicaSample *ps)

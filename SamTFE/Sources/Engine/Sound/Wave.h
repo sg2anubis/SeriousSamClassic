@@ -30,6 +30,10 @@ private:
   ULONG  pwi_ulRiffLength, pwi_ulDataLength;
   BOOL   pwi_bInfoLoaded,  pwi_bDataLoaded; // Status
   SWORD *pwi_pswMemory; // Memory
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+  void (*pwi_pfnSample)(void *, SWORD) = NULL;
+  void *pwi_pvSampleContext = NULL;
+#endif
 
   /* Conversion */
   DOUBLE pwi_dRatio;
@@ -49,6 +53,10 @@ public:
   WAVEFORMATEX LoadInfo_t( CTStream *pCstrInput);
   /* Load and convert Wave data */
   void LoadData_t( CTStream *pCstrInput, SWORD *pswMemory, WAVEFORMATEX &SwfeDesired);
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+  void LoadDataToSink_t(CTStream *input, WAVEFORMATEX &desired,
+                       void (*sample)(void *, SWORD), void *context);
+#endif
 
   /* Length in bytes / blocks / seconds */
   ULONG  GetByteLength(void);

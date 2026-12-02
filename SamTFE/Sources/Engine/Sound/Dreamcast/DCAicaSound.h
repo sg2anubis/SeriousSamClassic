@@ -36,6 +36,20 @@ int  DCAica_Init(void);
    can play (65534 samples) are resampled to a lower rate so they fit.
    0 if it worked, -1 if sound RAM is full. */
 int  DCAica_Upload(DCAicaSample *ps, const int16_t *pcm, int nFrames, int nChannels, int iRate);
+
+typedef struct DCAicaUpload {
+  DCAicaSample target;
+  int inputFrames, channels, inputIndex, outputIndex;
+  int previous, firstChannel, channelIndex;
+  int history, stepSize;
+  uint32_t written;
+  uint8_t block[1024] __attribute__((aligned(32)));
+} DCAicaUpload;
+
+int  DCAica_BeginUpload(DCAicaUpload *upload, int frames, int channels, int rate);
+void DCAica_AppendSample(void *upload, int16_t sample);
+int  DCAica_FinishUpload(DCAicaUpload *upload, DCAicaSample *sample);
+void DCAica_AbortUpload(DCAicaUpload *upload);
 void DCAica_Free(DCAicaSample *ps);
 
 /* channel control: volume 0-255, pan 0 (left) - 128 (centre) - 255 (right),
