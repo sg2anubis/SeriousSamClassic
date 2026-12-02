@@ -44,7 +44,6 @@ CBrushShadowLayer::CBrushShadowLayer()
   SetRectangle({0, 0, 0, 0});
 #endif
   bsl_slSizeInPixels = 0;
-  bsl_pubLayer = NULL;
   bsl_colLastAnim = C_BLACK;
 }
 
@@ -83,14 +82,52 @@ void CBrushShadowLayer::SetRectangle(const Rectangle &rectangle)
 }
 
 
+// Read legacy and current on-disc masks without changing their byte layout.
+void CBrushShadowLayer::ReadMask_t(CTStream &stream, SLONG size)
+{
+  ASSERT(!GetMask());
+#ifdef PLATFORM_DREAMCAST
+  static_assert(sizeof(bsl_mask) == 4 && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
+                "Inline shadow masks require a 32-bit little-endian target");
+  if (size > 0 && size <= SLONG(sizeof(bsl_mask) - 1)) {
+    bsl_mask = 1;
+    stream.Read_t(reinterpret_cast<UBYTE *>(&bsl_mask) + 1, size);
+    return;
+  }
+#endif
+  auto *mask = static_cast<UBYTE *>(AllocMemory(size));
+  TakeMask(mask);
+  stream.Read_t(mask, size);
+}
+
+void CBrushShadowLayer::TakeMask(UBYTE *mask)
+{
+  ASSERT(!GetMask());
+#ifdef PLATFORM_DREAMCAST
+  ASSERT((reinterpret_cast<uintptr_t>(mask) & 1) == 0);
+  bsl_mask = reinterpret_cast<uintptr_t>(mask);
+#else
+  bsl_mask = mask;
+#endif
+}
+
+void CBrushShadowLayer::FreeMask()
+{
+#ifdef PLATFORM_DREAMCAST
+  if (bsl_mask && !(bsl_mask & 1)) FreeMemory(reinterpret_cast<void *>(bsl_mask));
+  bsl_mask = 0;
+#else
+  if (bsl_mask) FreeMemory(bsl_mask);
+  bsl_mask = nullptr;
+#endif
+}
+
 // discard shadows but keep the layer
 void CBrushShadowLayer::DiscardShadows(void)
 {
   // if the layer is calculated
-  if (bsl_pubLayer!=NULL) {
-    // free its memory
-    FreeMemory(bsl_pubLayer);
-    bsl_pubLayer = NULL;
+  if (GetMask()) {
+    FreeMask();
     bsl_slSizeInPixels = 0;
   }
   bsl_ulFlags&=~(BSLF_CALCULATED|BSLF_ALLDARK|BSLF_ALLLIGHT);
@@ -196,7 +233,8 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
     // full dark
     return 0.0f;
   }
-  if (bsl_pubLayer == NULL || (bsl_ulFlags & BSLF_ALLLIGHT)) {
+  const UBYTE *mask = GetMask();
+  if (!mask || (bsl_ulFlags & BSLF_ALLLIGHT)) {
     return 1.0f;
   }
   const Rectangle rectangle = GetRectangle();
@@ -214,10 +252,10 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
   ULONG ulOffsetDR = pixU1+pixV1*rectangle.sizeU;
   // get light at the four pixels
   FLOAT fUL=0.0f, fUR=0.0f, fDL=0.0f, fDR=0.0f;
-  if (bsl_pubLayer[ulOffsetUL/8]&(1<<(ulOffsetUL%8))) { fUL = 1.0f; };
-  if (bsl_pubLayer[ulOffsetUR/8]&(1<<(ulOffsetUR%8))) { fUR = 1.0f; };
-  if (bsl_pubLayer[ulOffsetDL/8]&(1<<(ulOffsetDL%8))) { fDL = 1.0f; };
-  if (bsl_pubLayer[ulOffsetDR/8]&(1<<(ulOffsetDR%8))) { fDR = 1.0f; };
+  if (mask[ulOffsetUL/8]&(1<<(ulOffsetUL%8))) { fUL = 1.0f; };
+  if (mask[ulOffsetUR/8]&(1<<(ulOffsetUR%8))) { fUR = 1.0f; };
+  if (mask[ulOffsetDL/8]&(1<<(ulOffsetDL%8))) { fDL = 1.0f; };
+  if (mask[ulOffsetDR/8]&(1<<(ulOffsetDR%8))) { fDR = 1.0f; };
 
   // return interpolated value
   return Lerp( Lerp(fUL, fUR, fLRRatio), Lerp(fDL, fDR, fLRRatio), fUDRatio);
@@ -259,11 +297,9 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
         SLONG slLayerSize;
         *pstrm>>slLayerSize;
         if (slLayerSize != 0) {
-          pbsl->bsl_pubLayer = (UBYTE *)AllocMemory(slLayerSize);
-          pstrm->Read_t(pbsl->bsl_pubLayer, slLayerSize); // the bit packed layer mask
+          pbsl->ReadMask_t(*pstrm, slLayerSize);
         } else {
           bUncalculated = TRUE;
-          pbsl->bsl_pubLayer = NULL;
         }
         // read layer rectangle
         ReadShadowLayerRectangle_t(*pstrm, *pbsl);
@@ -274,12 +310,8 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
         *pstrm>>slLayerSize;
         if (slLayerSize != 0) {
           pstrm->Seek_t(slLayerSize, CTStream::SD_CUR);
-          pbsl->bsl_pubLayer = NULL;
-          bUncalculated = TRUE;
-        } else {
-          bUncalculated = TRUE;
-          pbsl->bsl_pubLayer = NULL;
         }
+        bUncalculated = TRUE;
         // destroy it
         pbsl->bsl_lnInShadowMap.Remove();
         delete pbsl;
@@ -315,7 +347,6 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
         pstrm->Seek_t(slLayerSize, CTStream::SD_CUR);
       }
       bUncalculated = TRUE;
-      pbsl->bsl_pubLayer = NULL;
       pbsl->bsl_ulFlags&=~BSLF_CALCULATED;
       // read layer rectangle
       ReadShadowLayerRectangle_t(*pstrm, *pbsl);
@@ -352,18 +383,16 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
       *pstrm>>pbsl->bsl_slSizeInPixels;
       if (pbsl->bsl_slSizeInPixels != 0) {
         SLONG slLayerSize = (pbsl->bsl_slSizeInPixels+7)/8;
-        pbsl->bsl_pubLayer = (UBYTE *)AllocMemory(slLayerSize);
-        pstrm->Read_t(pbsl->bsl_pubLayer, slLayerSize); // the bit packed layer mask
+        pbsl->ReadMask_t(*pstrm, slLayerSize);
       } else {
         bUncalculated = TRUE;
-        pbsl->bsl_pubLayer = NULL;
       }
       // read layer rectangle
       ReadShadowLayerRectangle_t(*pstrm, *pbsl);
 
       // fixup for old levels before alllight and alldark flags
       if ((pbsl->bsl_ulFlags&BSLF_CALCULATED)
-        && (pbsl->bsl_pubLayer==NULL)
+        && (!pbsl->GetMask())
         &&!(pbsl->bsl_ulFlags&BSLF_ALLLIGHT)
         &&!(pbsl->bsl_ulFlags&BSLF_ALLDARK)) {
         pbsl->bsl_ulFlags|=BSLF_ALLLIGHT;
@@ -407,12 +436,12 @@ void CBrushShadowMap::WriteLayers_t( CTStream *pstrm) // throw char *
     }
     // write the layer data
     *pstrm<<bsl.bsl_ulFlags;    // flags
-    if (bsl.bsl_pubLayer == NULL ) {
+    if (bsl.GetMask() == NULL ) {
       *pstrm<<SLONG(0);
     } else {
       *pstrm<<bsl.bsl_slSizeInPixels;
       SLONG slLayerSize = (bsl.bsl_slSizeInPixels+7)/8;
-      pstrm->Write_t(bsl.bsl_pubLayer, slLayerSize); // the bit packed layer mask
+      pstrm->Write_t(bsl.GetMask(), slLayerSize); // the bit packed layer mask
     }
     // write layer rectangle
     const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
@@ -769,7 +798,7 @@ SLONG CBrushShadowMap::GetUsedMemory(void)
   FOREACHINLIST( CBrushShadowLayer, bsl_lnInShadowMap, bsm_lhLayers, itbsl) { // count shadow layers
     CBrushShadowLayer &bsl = *itbsl;
     slUsedMemory += sizeof(CBrushShadowLayer);
-    if (bsl.bsl_pubLayer != NULL) {
+    if (bsl.GetMask() != NULL) {
       const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
       slUsedMemory += rectangle.sizeU * rectangle.sizeV / 8;
     }

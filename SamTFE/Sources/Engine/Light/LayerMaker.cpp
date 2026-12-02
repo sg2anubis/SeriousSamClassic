@@ -661,7 +661,7 @@ ULONG CLayerMaker::MakeShadowMask(CBrushShadowLayer *pbsl)
   // convert the shadow mask from byte-packed into bit-packed mask
   ConvertBytesToBits(lm_pubLayer, lm_pubLayer, lm_mmtLayer.mmt_slTotalSize);
   ShrinkMemory((void **)&lm_pubLayer, (lm_mmtLayer.mmt_slTotalSize+7)/8);
-  pbsl->bsl_pubLayer = lm_pubLayer;
+  pbsl->TakeMask(lm_pubLayer);
 
   // update statistics
   _ctShadowLayers++;
@@ -854,8 +854,7 @@ BOOL CLayerMaker::CreateLayers(CBrushPolygon &bpo, CWorld &woWorld, BOOL bDoDire
     // if the layer is not needed
     if( ulLighted&(BSLF_ALLLIGHT|BSLF_ALLDARK)) {
       // free it
-      if( bsl.bsl_pubLayer!=NULL) FreeMemory( bsl.bsl_pubLayer);
-      bsl.bsl_pubLayer = NULL;
+      bsl.FreeMask();
     }
     bCalculatedSome = TRUE;
   }

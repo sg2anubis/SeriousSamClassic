@@ -204,7 +204,14 @@ public:
   PIX bsl_pixSizeV;
 #endif
   SLONG bsl_slSizeInPixels; // size of bit mask in pixels (with all mip-maps)
-  UBYTE *bsl_pubLayer;  // bit mask set where the polygon is lighted
+private:
+#ifdef PLATFORM_DREAMCAST
+  // Bit zero marks masks small enough to fit in the remaining three bytes.
+  uintptr_t bsl_mask = 0;
+#else
+  UBYTE *bsl_mask = nullptr;
+#endif
+public:
   COLOR bsl_colLastAnim;  // last animating color cached
 
 // interface:
@@ -224,6 +231,17 @@ public:
 #endif
   }
   void SetRectangle(const Rectangle &rectangle);
+  UBYTE *GetMask() {
+#ifdef PLATFORM_DREAMCAST
+    if (bsl_mask & 1) return reinterpret_cast<UBYTE *>(&bsl_mask) + 1;
+    return reinterpret_cast<UBYTE *>(bsl_mask);
+#else
+    return bsl_mask;
+#endif
+  }
+  void ReadMask_t(CTStream &stream, SLONG size);
+  void TakeMask(UBYTE *mask);
+  void FreeMask();
   // discard shadows but keep the layer
   void DiscardShadows(void);
   // get shadow/light percentage at given coordinates in shadow layer

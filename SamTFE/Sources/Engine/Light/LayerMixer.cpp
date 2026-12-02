@@ -260,7 +260,7 @@ void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &
   // get pixel offset of the mipmap
   SLONG slPixOffset = mmtLayer.mmt_aslOffsets[lm_iMipLevel-lm_iFirstLevel];
   // convert offset to bits
-  pub = pbsl->bsl_pubLayer + (slPixOffset>>3);
+  pub = pbsl->GetMask() + (slPixOffset>>3);
   ubMask = 1<<(slPixOffset&7);
 }
 
@@ -2521,7 +2521,7 @@ void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap)
     if( ls.ls_paoLightAnimation!=NULL) lm_pbsmShadowMap->sm_ulFlags |= SMF_ANIMATINGLIGHTS;
 
     // if the layer is calculated
-    if( bsl.bsl_pubLayer!=NULL)
+    if( bsl.GetMask()!=NULL)
     {
       UBYTE *pub;
       UBYTE ubMask;
