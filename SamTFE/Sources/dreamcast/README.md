@@ -864,6 +864,29 @@ reached a smaller polygon block allocation after first running out of RAM
 initializing the Crosshair1 texture inflater. Tomb still ran out of stock
 RAM before sustained simulation. Alley of the Sphinxes passed the minute in
 both modes with 500 KiB of gameplay headroom relative to the stock ceiling.
+The matched Alley control with `smallglimmediate` had 464 KiB of headroom.
+
+### Bounded GLdc draw scratch
+
+Filled indexed triangles use batches that fit in 32 KiB of draw scratch.
+Scissor input is generated at the end of its reservation so the expanded
+output cannot overwrite vertices that still need to be clipped. A host
+test compared 80 triangle and quad scenes against separate input storage.
+
+| Level | Draw scratch at the 32 MiB peak, before / after | 32 MiB gameplay peak reduction |
+| --- | ---: | ---: |
+| Metropolis | 128 / 32 KiB | 104 KiB |
+| Tomb of Ramses | 80 / 32 KiB | 36 KiB |
+
+Both maps still stopped before sustained simulation on stock RAM. Metropolis
+reached the opening NETRICSA message and exhausted RAM initializing its
+inflater. The isolated trial that stored only Crosshair1 removed the crosshair
+inflater error from the previous build, but the 32 MiB gameplay peak stayed
+212 KiB above stock and the stock run still failed.
+
+Hatshepsut completed the minute with the original archives, standard
+precache and its 120-polygon profile in both RAM modes. The stock run had
+840 KiB of gameplay headroom.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
