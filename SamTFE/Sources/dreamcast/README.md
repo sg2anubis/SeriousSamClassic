@@ -547,6 +547,14 @@ By then the heap peak was 284 KiB below the ceiling in both modes.
 Their first 45 seconds produced 469 frames each, compared with 480
 in the unpacked 32 MiB run.
 
+At the 45-second checkpoint, the packed lists retained 316 KiB opaque,
+8 KiB punch-through and 252 KiB translucent. The unpacked 32 MiB
+control retained 644 KiB opaque, 16 KiB punch-through and 548 KiB
+translucent. A separate on-screen replay showed textured world
+geometry, the weapon and the HUD in packed 16 MiB mode. The packed
+and unpacked screenshots were taken from different camera positions,
+so the visual check covered those elements rather than image parity.
+
 A separate stock run used the exact same packed executable and kept
 the original compressed computer textures. It loaded and closed
 NETRICSA and stayed in gameplay for about 63 seconds after the second
