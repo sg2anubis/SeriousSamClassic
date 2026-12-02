@@ -43,7 +43,12 @@ inline void CStaticArray<Type>::New(INDEX iCount) {
   }
   ASSERT(sa_Count==0 && sa_Array==NULL);
   sa_Count = iCount;
+#ifdef PLATFORM_DREAMCAST
+  // The port does not use the desktop cache-prefetch sentinel.
+  sa_Array = new Type[iCount];
+#else
   sa_Array = new Type[iCount+1]; //(+1 for cache-prefetch opt)
+#endif
 };
 /* Expand stack size but keep old objects. */
 template<class Type>
@@ -59,7 +64,11 @@ inline void CStaticArray<Type>::Expand(INDEX iNewCount)
   } else {
     ASSERT(sa_Count!=0 && sa_Array!=NULL);
     // allocate new array with more space
+#ifdef PLATFORM_DREAMCAST
+    Type *ptNewArray = new Type[iNewCount];
+#else
     Type *ptNewArray = new Type[iNewCount+1]; //(+1 for cache-prefetch opt)
+#endif
     // copy old objects
     for (INDEX iOld=0; iOld<sa_Count; iOld++) {
       ptNewArray[iOld] = sa_Array[iOld];
