@@ -35,7 +35,7 @@ extern UBYTE aubGouraudConv[16384];
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
 extern "C" int dc_bOptFullModelVertices;
-extern "C" int dc_bOptLowRamModelMips;
+extern "C" int dc_iOptWorldModelPolygons;
 #endif
 
 #ifdef PLATFORM_DREAMCAST
@@ -44,7 +44,6 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 // models whose most detailed version has more polygons than this load
 // their next simpler version instead (see Read_t)
 #define DC_MAX_MODEL_POLYGONS 600
-#define DC_LOW_RAM_MODEL_POLYGONS 220
 // the player's own body (Models/Player/...): in first person only the hands and
 // weapon are drawn, so a low-detail body is enough; it was ~1 MB at full detail
 #define DC_MAX_PLAYER_POLYGONS 200
@@ -1816,7 +1815,7 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
       (strstr(strDCFile, "Models/Player/")!=NULL || strstr(strDCFile, "MODELS/PLAYER/")!=NULL
     || strstr(strDCFile, "Models\\Player\\")!=NULL)
       ? DC_MAX_PLAYER_POLYGONS :
-        (dc_bOptLowRamModelMips ? DC_LOW_RAM_MODEL_POLYGONS : DC_MAX_MODEL_POLYGONS);
+        (dc_iOptWorldModelPolygons > 0 ? dc_iOptWorldModelPolygons : DC_MAX_MODEL_POLYGONS);
 #endif
   // force set mdl_bFineQuality TRUE because otherwise weapon models can break.
   mdl_bFineQuality = TRUE;

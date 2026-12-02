@@ -98,7 +98,7 @@ static void DCInstallCrashHandlers(void)
 //               world's background colour shows instead (Render.cpp)
 //   nomodelpreload - load world-state models on first reference
 //   fullmodelvertices - retain all animation vertices for comparison
-//   lowrammodelmips - test using coarser existing mips for large world models
+//   lowrammodelmips[=N] - use coarser existing mips for large world models (default 220 polygons)
 //   smallgllists - start GLdc with smaller polygon list reservations
 //   smallglimmediate - start GLdc with less immediate-mode scratch space
 //   lazyeffectframes - allocate effect display pixels when first needed
@@ -117,7 +117,7 @@ extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
-extern "C" int dc_bOptLowRamModelMips = 0;
+extern "C" int dc_iOptWorldModelPolygons = 0;
 extern "C" int dc_bOptSmallGLLists = 0;
 extern "C" int dc_bOptSmallGLImmediate = 0;
 extern "C" int dc_bOptLazyEffectFrames = 0;
@@ -144,7 +144,12 @@ extern "C" void DCReadOptions(void)
     if (strncmp(acLine, "nosky", 5) == 0) dc_bOptNoSky = 1;
     if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
-    if (strcmp(acLine, "lowrammodelmips") == 0) dc_bOptLowRamModelMips = 1;
+    if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;
+    if (strncmp(acLine, "lowrammodelmips=", 16) == 0) {
+      char *pEnd;
+      long limit = strtol(acLine + 16, &pEnd, 10);
+      if (*pEnd == '\0' && limit > 0 && limit <= 600) dc_iOptWorldModelPolygons = (int)limit;
+    }
     if (strcmp(acLine, "smallgllists") == 0) dc_bOptSmallGLLists = 1;
     if (strcmp(acLine, "smallglimmediate") == 0) dc_bOptSmallGLImmediate = 1;
     if (strcmp(acLine, "lazyeffectframes") == 0) dc_bOptLazyEffectFrames = 1;
