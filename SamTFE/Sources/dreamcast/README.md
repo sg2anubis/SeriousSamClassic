@@ -279,6 +279,32 @@ look coarser with this option. A separate stock-RAM run with precache
 disabled skipped the intro and then exhausted RAM while GLdc was growing
 the opaque polygon list for the gameplay view.
 
+For eligible RGB animations with a colored first frame, `streamtexframes`
+uses the normal texture conversion and upload settings with one CPU pixel
+buffer. The grenade and particle explosion textures each had 23 frames.
+Each now stages 21,844 bytes of pixels at a time instead of 502,412 bytes,
+saving 480,568 bytes during its load. The 32 MiB run retained essentially
+the same live heap after precache. The stock run with the 220-polygon
+model profile played the first 106 seconds of the opening cameras before
+the next scene failed growing renderer scratch.
+
+On the Dreamcast, the brush projection pool now resets its used count
+each frame and keeps the allocated blocks. The previous consolidation
+tried to replace six small blocks with one 156,288-byte block while
+cleaning up a busy view. Retaining the blocks eliminated that request.
+The same change does not bound the rest of the renderer's working set.
+
+The optional build setting `DC_GAME_STACK_KIB=64` saved 64 KiB from the
+game thread's reservation. The default is 128 KiB. The stack paint was
+sampled across startup, loading and the 32 MiB scripted route. The
+largest observed use so far was 19,280 bytes. This test covers Hatshepsut.
+
+`lowrammodelmips=120` is the more aggressive test of the same model
+policy. It saved a further 593,856 live bytes after entity state and
+695,016 bytes after precache compared with the 220-polygon profile in
+the 64 KiB stack build. This test lowers model detail further. The
+weapon and player limits are the same in both profiles.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints

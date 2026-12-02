@@ -311,6 +311,8 @@ option(DC_GLDC_REALLOC "Test realloc-backed aligned vectors with GLdc 1.1.1" OFF
 if(DC_GLDC_REALLOC)
   target_sources(serioussam PRIVATE ${SRC}/Engine/Graphics/Dreamcast/DCGLVector.c)
 endif()
+set(DC_GAME_STACK_KIB 128 CACHE STRING "Dreamcast game thread stack size in KiB")
+target_compile_definitions(serioussam PRIVATE DC_GAME_STACK_KIB=${DC_GAME_STACK_KIB})
 if(DC_GC_SECTIONS)
   target_link_options(serioussam PRIVATE -Wl,--gc-sections)
 endif()
