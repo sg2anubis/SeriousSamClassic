@@ -572,7 +572,7 @@ void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, I
     { // make a mapping adjusted for texture wrapping
       const MEX mexMaskU = ptd->GetWidth()  -1;
       const MEX mexMaskV = ptd->GetHeight() -1;
-      CMappingDefinition mdTmp = bpo.bpo_abptTextures[iLayer].bpt_mdMapping;
+      CMappingDefinition mdTmp = bpo.bpo_abptTextures[iLayer].GetMapping();
       mdTmp.md_fUOffset = (FloatToInt(mdTmp.md_fUOffset*1024.0f) & mexMaskU) /1024.0f;
       mdTmp.md_fVOffset = (FloatToInt(mdTmp.md_fVOffset*1024.0f) & mexMaskV) /1024.0f;
       const FLOAT3D vOffset = wpl.wpl_plView.ReferencePoint() - viewMapping.mv_vO;
@@ -588,13 +588,13 @@ void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, I
     // if texture is clamped
     else {
       // just make texture mapping vectors from default vectors of the plane
-      bpo.bpo_abptTextures[iLayer].bpt_mdMapping.MakeMappingVectors( viewMapping, spo.spo_amvMapping[iLayer]);
+      bpo.bpo_abptTextures[iLayer].GetMapping().MakeMappingVectors( viewMapping, spo.spo_amvMapping[iLayer]);
     }
   }
   // if texture should be transformed
   else {
     // make mapping vectors as normal and then transform them
-    CMappingDefinition &mdBase = bpo.bpo_abptTextures[iLayer].bpt_mdMapping;
+    const CMappingDefinition &mdBase = bpo.bpo_abptTextures[iLayer].GetMapping();
     CMappingDefinition &mdScroll = re_pwoWorld->wo_attTextureTransformations[iTransformation].tt_mdTransformation;
     CMappingVectors mvTmp;
     mdBase.MakeMappingVectors( viewMapping, mvTmp);
@@ -843,7 +843,7 @@ void CRenderer::AddPolygonToScene( CScreenPolygon *pspo)
   // all done
   sppo.spo_ctVtx = ctVtx;
   sppo.spo_ctElements =  pbpo->bpo_aiTriangleElements.Count();
-  sppo.spo_piElements = sppo.spo_ctElements ? &pbpo->bpo_aiTriangleElements[0] : NULL;
+  sppo.spo_piElements = sppo.spo_ctElements ? pbpo->TriangleElements() : NULL;
   _sfStats.IncrementCounter(CStatForm::SCI_SCENE_TRIANGLES, sppo.spo_ctElements/3);
 }
 

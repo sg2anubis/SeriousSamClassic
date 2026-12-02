@@ -111,3 +111,14 @@ PolyListBlock* polylist_append(PolyList* list, uint32_t count) {
     current->size += count;
     return current;
 }
+
+#ifdef GLDC_COMPACT_VERTICES
+ListVertex* polylist_append_chunk(PolyList* list, uint32_t* count) {
+    const PolyListBlock* current = list->current;
+    const uint32_t remaining = current->capacity - current->size;
+    const uint32_t limit = remaining ? remaining : BLOCK_RECORDS;
+    if(*count > limit) *count = limit;
+    PolyListBlock* block = polylist_append(list, *count);
+    return block->vertices + block->size - *count;
+}
+#endif

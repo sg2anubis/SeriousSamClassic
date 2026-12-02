@@ -608,8 +608,8 @@ ULONG CLayerMaker::MakeShadowMask(CBrushShadowLayer *pbsl)
   // find the influenced rectangle
   CLightRectangle lr;
   lm_pbsmShadowMap->FindLightRectangle(*lm_plsLight, lr);
-  ASSERT(lr.lr_pixSizeU == lm_pbslLayer->bsl_pixSizeU);
-  ASSERT(lr.lr_pixSizeV == lm_pbslLayer->bsl_pixSizeV);
+  ASSERT(lr.lr_pixSizeU == lm_pbslLayer->GetRectangle().sizeU);
+  ASSERT(lr.lr_pixSizeV == lm_pbslLayer->GetRectangle().sizeV);
   lm_fpixHotU = lr.lr_fpixHotU;
   lm_fpixHotV = lr.lr_fpixHotV;
   lm_fLightPlaneDistance = lr.lr_fLightPlaneDistance;
@@ -620,18 +620,15 @@ ULONG CLayerMaker::MakeShadowMask(CBrushShadowLayer *pbsl)
   // find mip-mapping information for the rectangle
   MakeMipmapTable(lm_pixLayerSizeU, lm_pixLayerSizeV, lm_mmtLayer);
 
-  ASSERT(lr.lr_pixSizeU == lm_pbslLayer->bsl_pixSizeU);
-  ASSERT(lr.lr_pixSizeV == lm_pbslLayer->bsl_pixSizeV);
+  ASSERT(lr.lr_pixSizeU == lm_pbslLayer->GetRectangle().sizeU);
+  ASSERT(lr.lr_pixSizeV == lm_pbslLayer->GetRectangle().sizeV);
   ASSERT(lr.lr_pixSizeU <= lm_pixSizeU);
   ASSERT(lr.lr_pixSizeV <= lm_pixSizeV);
 
   // if there is no influence, do nothing
   if ((lr.lr_pixSizeU==0) || (lr.lr_pixSizeV==0)) return BSLF_ALLDARK;
                              
-  lm_pbslLayer->bsl_pixMinU  = lr.lr_pixMinU;
-  lm_pbslLayer->bsl_pixMinV  = lr.lr_pixMinV;
-  lm_pbslLayer->bsl_pixSizeU = lr.lr_pixSizeU;
-  lm_pbslLayer->bsl_pixSizeV = lr.lr_pixSizeV;
+  lm_pbslLayer->SetRectangle({lr.lr_pixMinU, lr.lr_pixMinV, lr.lr_pixSizeU, lr.lr_pixSizeV});
   lm_pbslLayer->bsl_slSizeInPixels = lm_mmtLayer.mmt_slTotalSize;
 
   // allocate shadow mask for the light (+8 is safety wall for fast conversions)

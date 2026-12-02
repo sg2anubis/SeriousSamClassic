@@ -40,10 +40,9 @@ CBrushShadowLayer::CBrushShadowLayer()
   bsl_ulFlags = 0;
   bsl_pbsmShadowMap = NULL;
   bsl_plsLightSource = NULL;
-  bsl_pixMinU = 0;
-  bsl_pixMinV = 0;
-  bsl_pixSizeU = 0;
-  bsl_pixSizeV = 0;
+#ifndef PLATFORM_DREAMCAST
+  SetRectangle({0, 0, 0, 0});
+#endif
   bsl_slSizeInPixels = 0;
   bsl_pubLayer = NULL;
   bsl_colLastAnim = C_BLACK;
@@ -53,6 +52,34 @@ CBrushShadowLayer::CBrushShadowLayer()
 CBrushShadowLayer::~CBrushShadowLayer(void)
 {
   DiscardShadows();
+#ifdef PLATFORM_DREAMCAST
+  if (bsl_ulRectangle & 1) delete WideRectangle();
+#endif
+}
+
+void CBrushShadowLayer::SetRectangle(const Rectangle &rectangle)
+{
+#ifdef PLATFORM_DREAMCAST
+  static_assert(sizeof(uintptr_t) == 4, "Packed shadow rectangles need 32-bit pointers");
+  static_assert(alignof(Rectangle) >= 2, "Wide shadow rectangles need an aligned pointer");
+  const uintptr_t minU = rectangle.minU;
+  const uintptr_t minV = rectangle.minV;
+  const uintptr_t sizeU = rectangle.sizeU;
+  const uintptr_t sizeV = rectangle.sizeV;
+  if (minU <= 255 && minV <= 255 && sizeU <= 255 && sizeV <= 127) {
+    if (bsl_ulRectangle & 1) delete WideRectangle();
+    bsl_ulRectangle = (minU << 1) | (minV << 9) | (sizeU << 17) | (sizeV << 25);
+  } else if (bsl_ulRectangle & 1) {
+    *WideRectangle() = rectangle;
+  } else {
+    bsl_ulRectangle = reinterpret_cast<uintptr_t>(new Rectangle(rectangle)) | 1;
+  }
+#else
+  bsl_pixMinU = rectangle.minU;
+  bsl_pixMinV = rectangle.minV;
+  bsl_pixSizeU = rectangle.sizeU;
+  bsl_pixSizeV = rectangle.sizeV;
+#endif
 }
 
 
@@ -169,21 +196,22 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
     // full dark
     return 0.0f;
   }
-  // if there is no layer mask, full light layer or the coordinates are out of the layer
-  if (bsl_pubLayer==NULL || (bsl_ulFlags&BSLF_ALLLIGHT) ||
-    (pixU<bsl_pixMinU) || (pixV<bsl_pixMinV) ||
-    (pixU>=bsl_pixMinU+bsl_pixSizeU) || (pixV>=bsl_pixMinV+bsl_pixSizeV)) {
-    // full light
+  if (bsl_pubLayer == NULL || (bsl_ulFlags & BSLF_ALLLIGHT)) {
+    return 1.0f;
+  }
+  const Rectangle rectangle = GetRectangle();
+  if (pixU < rectangle.minU || pixV < rectangle.minV ||
+      pixU >= rectangle.minU + rectangle.sizeU || pixV >= rectangle.minV + rectangle.sizeV) {
     return 1.0f;
   }
 
   // get the coordinates of the four pixels
-  PIX pixU0 = pixU-bsl_pixMinU; PIX pixU1 = Min(pixU0+1, bsl_pixSizeU-1);
-  PIX pixV0 = pixV-bsl_pixMinV; PIX pixV1 = Min(pixV0+1, bsl_pixSizeV-1);
-  ULONG ulOffsetUL = pixU0+pixV0*bsl_pixSizeU;
-  ULONG ulOffsetUR = pixU1+pixV0*bsl_pixSizeU;
-  ULONG ulOffsetDL = pixU0+pixV1*bsl_pixSizeU;
-  ULONG ulOffsetDR = pixU1+pixV1*bsl_pixSizeU;
+  PIX pixU0 = pixU-rectangle.minU; PIX pixU1 = Min(pixU0+1, rectangle.sizeU-1);
+  PIX pixV0 = pixV-rectangle.minV; PIX pixV1 = Min(pixV0+1, rectangle.sizeV-1);
+  ULONG ulOffsetUL = pixU0+pixV0*rectangle.sizeU;
+  ULONG ulOffsetUR = pixU1+pixV0*rectangle.sizeU;
+  ULONG ulOffsetDL = pixU0+pixV1*rectangle.sizeU;
+  ULONG ulOffsetDR = pixU1+pixV1*rectangle.sizeU;
   // get light at the four pixels
   FLOAT fUL=0.0f, fUR=0.0f, fDL=0.0f, fDR=0.0f;
   if (bsl_pubLayer[ulOffsetUL/8]&(1<<(ulOffsetUL%8))) { fUL = 1.0f; };
@@ -193,6 +221,13 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
 
   // return interpolated value
   return Lerp( Lerp(fUL, fUR, fLRRatio), Lerp(fDL, fDR, fLRRatio), fUDRatio);
+}
+
+static void ReadShadowLayerRectangle_t(CTStream &stream, CBrushShadowLayer &layer)
+{
+  CBrushShadowLayer::Rectangle rectangle;
+  stream >> rectangle.minU >> rectangle.minV >> rectangle.sizeU >> rectangle.sizeV;
+  layer.SetRectangle(rectangle);
 }
 
 void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
@@ -231,10 +266,7 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
           pbsl->bsl_pubLayer = NULL;
         }
         // read layer rectangle
-        *pstrm>>pbsl->bsl_pixMinU;
-        *pstrm>>pbsl->bsl_pixMinV;
-        *pstrm>>pbsl->bsl_pixSizeU;
-        *pstrm>>pbsl->bsl_pixSizeV;
+        ReadShadowLayerRectangle_t(*pstrm, *pbsl);
       // if it is old version
       } else {
         // skip it
@@ -286,10 +318,7 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
       pbsl->bsl_pubLayer = NULL;
       pbsl->bsl_ulFlags&=~BSLF_CALCULATED;
       // read layer rectangle
-      *pstrm>>pbsl->bsl_pixMinU;
-      *pstrm>>pbsl->bsl_pixMinV;
-      *pstrm>>pbsl->bsl_pixSizeU;
-      *pstrm>>pbsl->bsl_pixSizeV;
+      ReadShadowLayerRectangle_t(*pstrm, *pbsl);
 
     }
   // if the new version of layers information is really saved here
@@ -330,10 +359,7 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
         pbsl->bsl_pubLayer = NULL;
       }
       // read layer rectangle
-      *pstrm>>pbsl->bsl_pixMinU;
-      *pstrm>>pbsl->bsl_pixMinV;
-      *pstrm>>pbsl->bsl_pixSizeU;
-      *pstrm>>pbsl->bsl_pixSizeV;
+      ReadShadowLayerRectangle_t(*pstrm, *pbsl);
 
       // fixup for old levels before alllight and alldark flags
       if ((pbsl->bsl_ulFlags&BSLF_CALCULATED)
@@ -389,10 +415,8 @@ void CBrushShadowMap::WriteLayers_t( CTStream *pstrm) // throw char *
       pstrm->Write_t(bsl.bsl_pubLayer, slLayerSize); // the bit packed layer mask
     }
     // write layer rectangle
-    *pstrm<<bsl.bsl_pixMinU;
-    *pstrm<<bsl.bsl_pixMinV;
-    *pstrm<<bsl.bsl_pixSizeU;
-    *pstrm<<bsl.bsl_pixSizeV;
+    const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
+    *pstrm << rectangle.minU << rectangle.minV << rectangle.sizeU << rectangle.sizeV;
   }
 }
 
@@ -745,7 +769,10 @@ SLONG CBrushShadowMap::GetUsedMemory(void)
   FOREACHINLIST( CBrushShadowLayer, bsl_lnInShadowMap, bsm_lhLayers, itbsl) { // count shadow layers
     CBrushShadowLayer &bsl = *itbsl;
     slUsedMemory += sizeof(CBrushShadowLayer);
-    if( bsl.bsl_pubLayer!=NULL) slUsedMemory += bsl.bsl_pixSizeU * bsl.bsl_pixSizeV /8; 
+    if (bsl.bsl_pubLayer != NULL) {
+      const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
+      slUsedMemory += rectangle.sizeU * rectangle.sizeV / 8;
+    }
   }
 
   // done

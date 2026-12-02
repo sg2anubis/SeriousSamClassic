@@ -194,12 +194,32 @@ static inline CTStream &operator<<(CTStream &strm, const ModelTextureVertex &mtv
 struct ENGINE_API ModelPolygonVertex
 {
 #ifdef PLATFORM_DREAMCAST
-  INDEX mpv_iTransformedVertex;
+private:
+  struct WideIndices {
+    INDEX transformed;
+    INDEX texture;
+    ULONG references;
+  };
+  // Compact indices use 31 bits. Wider references own a tagged pointer.
+  uintptr_t mpv_Indices = 0;
+  WideIndices *GetWideIndices() const;
+  void ReleaseWideIndices() noexcept;
+  void SetIndices(INDEX transformed, INDEX texture);
+
+public:
+  ModelPolygonVertex() = default;
+  ModelPolygonVertex(const ModelPolygonVertex &other) noexcept;
+  ModelPolygonVertex &operator=(const ModelPolygonVertex &other) noexcept;
+  ~ModelPolygonVertex();
+  INDEX TransformedIndex() const;
+  INDEX TextureIndex() const;
+  void SetTransformedIndex(INDEX transformed);
 #else
 	struct TransformedVertexData *mpv_ptvTransformedVertex; // buffer where vertices really rotate
+  struct ModelTextureVertex *mpv_ptvTextureVertex; // used by the model editor to calculate U,V
 #endif
   struct TransformedVertexData &ProjectedVertex() const;
-	struct ModelTextureVertex *mpv_ptvTextureVertex;		// needed by modeler to calculate U,V
+  ModelTextureVertex &TextureVertex(CStaticArray<ModelTextureVertex> &vertices) const;
 	void Read_t( CTStream *istrFile);   // throw char *
 	void Write_t( CTStream *ostrFile);  // throw char *
 };

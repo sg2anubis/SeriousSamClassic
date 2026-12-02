@@ -676,6 +676,208 @@ Standard entity precache and the original sound archive were used. The
 The 32 MiB gameplay peak dropped 52 KiB from the otherwise identical
 80-polygon profile. The 60-polygon cap can further reduce model detail.
 
+With `streamaica` enabled, the WAV read-window change reduces the
+compressed archive staging cap from 32 KiB to 4 KiB per open WAV. In the
+smaller Hatshepsut profile, gameplay peak fell another 36 KiB in both modes.
+Sand Canyon also completed the minute with the 80-polygon cap,
+stored NETRICSA textures, two stored WAVs and deferred precache. The
+matched 32 MiB gameplay peak fell 24 KiB. The 16 MiB replay previously
+failed after 15.1 seconds and completed the minute with 12 KiB of headroom
+after the read-window change. The 60-polygon profile above uses standard
+precache and has greater headroom on this route.
+
+Dreamcast model polygon references now occupy four bytes each for the
+stock assets, down from eight. Larger indices retain their full values
+through a fallback representation. The matched 32 MiB tests showed
+gameplay peak reductions of 208 to 324 KiB. With both source changes,
+Hatshepsut finished its 16 MiB replay
+with 404 KiB of gameplay headroom. Sand Canyon ran the 80-polygon profile
+with 68 KiB to spare, using stored NETRICSA textures, standard entity
+precache, and the original compressed sound archive. See the
+[compact model reference benchmarks](benchmarks/flycast-compact-model-refs.md).
+
+The combined build completed matched 16 MiB and 32 MiB replays on
+Hatshepsut, Sand Canyon, Moon Mountains, Oasis, Dunes, Suburbs and Sewers.
+The campaign table records the disc profile and memory headroom for each
+of those direct starts.
+
+With deferred precache and the 80-polygon profile, Tomb of Ramses loaded
+in 16 MiB before a model preparation allocation failed. Metropolis ran
+35.6 seconds of gameplay and stopped on a 75,780-byte screen-polygon
+allocation. Alley of the Sphinxes ran 10.4 seconds in the 60-polygon
+deferred-precache profile. Its matched 32 MiB replay accepted a 192 KiB
+heap extension and released it within 26 vblanks. The stock replay failed
+at that extension. The archived results include both RAM modes and the
+earlier NETRICSA and precache trials.
+
+The Alley trace attributed the spike to version 3 texture conversion.
+It requested 196,596 bytes for expanded frames while the 98,298-byte
+packed source was live. The bounded ZIP history trial saved 31,744 bytes
+when initializing the opening message's inflater. Its gameplay peak
+changes varied by profile, and the stock Alley replay still exhausted RAM.
+
+Alley of the Sphinxes completed the full minute in both RAM modes with
+the 60-polygon profile, stored NETRICSA textures, deferred precache and
+the Headman projectile animation converted to version 4. This lets
+`streamtexframes` stage the nine-frame projectile one frame at a time.
+Both runs retained 296 KiB of loading headroom and 136 KiB during gameplay.
+The matched 32 MiB gameplay peak fell 284 KiB.
+
+The archive helper prepares copies of the two archives used by the
+tested stored-NETRICSA profiles. Use a separate test-data directory that
+also contains the rest of the game data and the loose `Levels` folder.
+The optional `--projectile-v4` switch reproduces the Alley media trial.
+Both generated archives matched the tested archives byte-for-byte.
+
+```sh
+python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
+  /path/to/game/1_00c.gro /path/to/test-data/1_00c.gro --projectile-v4
+python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
+  SamTFE/SE1_10b.gro /path/to/test-data/SE1_10b.gro
+```
+
+Omit `--projectile-v4` for the Sand Canyon and Oasis profiles. For the
+Alley disc, append `gam_iPrecachePolicy = 0;` to the test checkout's
+`SamTFE/Scripts/Game_startup.ini` and put these lines in the test-data
+directory's `DCOPTS.TXT`:
+
+```text
+uploadonlyshadows
+compactrainmaps
+compactnetricsa
+lowrammodelmips=60
+smallgllists
+lazyeffectframes
+streamaica
+streamtexframes
+shareglblocks
+```
+
+Pass the test-data directory to `make_disc.sh`. It copies the startup
+script from the checkout and the prepared archives from the data directory.
+The packaged startup setting reproduced the loading and gameplay peaks in
+both RAM modes. The Flycast harness selected the map and sent controller input.
+
+With this disc profile, the 32 MiB gameplay peak fell another 88 KiB in
+Metropolis and 172 KiB in Tomb of Ramses relative to the deferred
+80-polygon profile. Metropolis still exceeded the stock ceiling by 1,064 KiB
+on the completed 32 MiB replay. Its stock run stopped 35.6 seconds into
+the provisional gameplay window while simulation was still stalled on
+cold assets. Tomb of Ramses still stopped after adding the player on
+stock RAM. Its completed 32 MiB replay peaked 1,844 KiB over the stock
+ceiling. The paired allocation traces put resident brush polygons first
+on both maps and show another 2.2 MiB of shadow layer records and masks
+in Tomb of Ramses.
+
+### Packed shadow layer rectangles
+
+On Dreamcast each shadow layer keeps its rectangle in 4 bytes when the
+coordinates fit. Larger and negative coordinates retain all four 32-bit
+values in a separate record. The layer shrank from 56 to 44 bytes, and the
+old and current world file formats still read and write four 32-bit values.
+A 32-bit host test round-tripped 20,736 coordinate boundary combinations.
+
+Matched Flycast replays measured these changes with the same disc data and
+60-polygon profile. The live heap measurements agreed in both RAM modes.
+
+| Level | Live heap saved after world setup | 32 MiB loading / gameplay peak reduction |
+| --- | ---: | ---: |
+| Hatshepsut | 154,864 B | 132 / 132 KiB |
+| Tomb of Ramses | 422,896 B | 412 / 336 KiB |
+| Metropolis | 96,168 B | 96 / 356 KiB |
+
+Hatshepsut completed a minute in both modes with 1,720 KiB of stock gameplay
+headroom. Tomb of Ramses still ran out of stock RAM before gameplay, 31
+emulated seconds later in the replay than the control. Metropolis still
+failed before sustained simulation on stock RAM, on an 8,224-byte GLdc
+polygon block. Both finished in 32 MiB. The Metropolis movement replays
+ended in different views, reflected in their draw counts, so the live heap
+and loading peak are the direct comparisons for that map.
+The follow-up with the player stationary lowered the 32 MiB gameplay peak
+by 92 KiB and rendered 417 frames against 418 in the control over one minute.
+
+### Shared brush texture mappings
+
+Dreamcast brush textures now share a mapping when its six 32-bit values
+match byte for byte. The world file layout stays the same. The pass over
+all 15 campaign world files found, for example, 14,517 texture mappings on
+Tomb of Ramses with only 1,017 distinct byte sequences. The executable's
+BSS grew by 4,128 B. A 32-bit host test exercised 10,000 mappings with
+overlapping lifetimes and verified that destruction released every entry.
+
+| Level | Additional live heap saved | Additional 32 MiB loading / gameplay peak reduction |
+| --- | ---: | ---: |
+| Hatshepsut | 141,560 B | 132 / 136 KiB |
+| Tomb of Ramses | 249,416 B | 240 / 276 KiB |
+| Metropolis | 184,960 B | 176 / 176 KiB |
+
+These rows compare the same disc profile against packed shadow rectangles
+alone. Both changes together left Sand Canyon with 172 KiB and Alley of the
+Sphinxes with 244 KiB of stock gameplay headroom. Both passed in both RAM
+modes. Sand Canyon kept standard precache and the 80-polygon cap.
+
+Tomb of Ramses reached its first world frames on stock RAM before failing
+on the 134,568-byte single-shotgun animation array. Metropolis still failed
+on the 8,224-byte GLdc block before sustained simulation. Both finished
+the minute in 32 MiB, peaking 1,232 KiB and 532 KiB above the stock ceiling,
+respectively.
+
+### Shared brush triangle indices
+
+Brushes loaded from disc share the index arrays for five common triangle
+and quad layouts. The loader checks the entire sequence, and other layouts
+keep their own array. Editing a shared sequence copies it before writing.
+The renderer reads the original indices directly and the serialized format
+is unchanged. A host test checked all five patterns, arbitrary layouts, and
+copies that are edited after they are shared.
+
+| Level | Additional live heap saved | Additional 32 MiB loading / gameplay peak reduction |
+| --- | ---: | ---: |
+| Hatshepsut | 89,504 B | 96 / 92 KiB |
+| Sand Canyon | 92,304 B | 88 / 108 KiB |
+| Tomb of Ramses | 127,496 B | 124 / 124 KiB |
+| Metropolis | 103,048 B | 100 / 100 KiB |
+| Alley of the Sphinxes | 49,096 B | 48 / 44 KiB |
+
+Hatshepsut passed three uninterrupted minutes in both RAM modes using the
+120-polygon profile, standard precache and the original compressed archives.
+The stock replay had 776 KiB of loading and 740 KiB of gameplay headroom.
+Sand Canyon and Alley of the Sphinxes also passed in both modes, with 280 KiB
+and 288 KiB of stock gameplay headroom respectively.
+
+With the 60-polygon profile, Tomb of Ramses now gets past the 134,568-byte
+array on stock RAM and stops on a 96-byte model load allocation.
+Metropolis avoids its former GLdc allocation failure
+and stops on a 15,360-byte request during model rendering. Their completed
+32 MiB replays peaked 1,108 KiB and 432 KiB above the stock ceiling,
+respectively.
+
+Adding `smallglimmediate` to the same disc profile shrank GLdc's initial
+immediate-mode allocation from 192 to 16 KiB. Both maps saved another
+176 KiB of live heap after world setup and at the completed 32 MiB gameplay
+peak. Their peaks remained 932 KiB over the stock ceiling on Tomb of Ramses
+and 256 KiB over on Metropolis. The 16 MiB runs still stopped before
+sustained simulation. Tomb failed a 14,336-byte allocation and Metropolis
+could not allocate a 61,472-byte GLdc polygon block while it had 36 KiB of
+heap growth left.
+
+### Packing compact GLdc draws across blocks
+
+The packed vertex path fills the space left in the current list block and
+continues in 8 KiB blocks. Metropolis no longer needs a contiguous 61,472 B
+block to record that draw. A host comparison submitted 240 matching command
+streams through the Dreamcast clipping and list traversal code, including
+texture headers, tile clipping and strips spanning block boundaries.
+
+On the same 60-polygon disc profile with `smallglimmediate`, the completed
+32 MiB gameplay peaks fell 44 KiB on Metropolis and 112 KiB on Tomb of
+Ramses. These are movement replay peaks. The resulting views differed, so
+they include changes in the rendering workload. The stock Metropolis run
+reached a smaller polygon block allocation after first running out of RAM
+initializing the Crosshair1 texture inflater. Tomb still ran out of stock
+RAM before sustained simulation. Alley of the Sphinxes passed the minute in
+both modes with 500 KiB of gameplay headroom relative to the stock ceiling.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

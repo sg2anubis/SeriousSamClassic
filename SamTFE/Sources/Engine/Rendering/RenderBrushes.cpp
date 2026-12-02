@@ -35,8 +35,8 @@ void CRenderer::DrawBrushPolygonVerticesAndEdges(CBrushPolygon &bpo)
       for(INDEX ied=0; ied<3; ied++) {
     
       // get transformed end vertices
-      INDEX ielem0 = bpo.bpo_aiTriangleElements[itri*3+ied];
-      INDEX ielem1 = bpo.bpo_aiTriangleElements[itri*3+(ied+1)%3];
+      INDEX ielem0 = bpo.TriangleElements()[itri*3+ied];
+      INDEX ielem1 = bpo.TriangleElements()[itri*3+(ied+1)%3];
       CBrushVertex &bvx0 = *bpo.bpo_apbvxTriangleVertices[ielem0];
       CBrushVertex &bvx1 = *bpo.bpo_apbvxTriangleVertices[ielem1];
       INDEX ivx0 = bsc.bsc_abvxVertices.Index(&bvx0);

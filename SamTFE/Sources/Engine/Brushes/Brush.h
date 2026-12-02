@@ -179,16 +179,30 @@ public:
 #define BSLF_ALLLIGHT   (1L<<3)   // whole polygon is lighted by the light (there are no shadows)
 class ENGINE_API CBrushShadowLayer {
 public:
+  struct Rectangle {
+    PIX minU, minV, sizeU, sizeV;
+  };
+
 // implementation:
   ULONG bsl_ulFlags;    // flags
   CListNode bsl_lnInShadowMap;    // node in list of all layers of a shadow map
   CListNode bsl_lnInLightSource;  // node in list of all layers of a light source
   class CBrushShadowMap *bsl_pbsmShadowMap; // the shadow map
   class CLightSource *bsl_plsLightSource;   // the light source
+#ifdef PLATFORM_DREAMCAST
+private:
+  // A low set bit tags an owned full-width rectangle.
+  uintptr_t bsl_ulRectangle = 0;
+  Rectangle *WideRectangle() const {
+    return reinterpret_cast<Rectangle *>(bsl_ulRectangle & ~uintptr_t(1));
+  }
+public:
+#else
   PIX bsl_pixMinU;  // rectangle where the light influences the polygon
   PIX bsl_pixMinV;
   PIX bsl_pixSizeU;
   PIX bsl_pixSizeV;
+#endif
   SLONG bsl_slSizeInPixels; // size of bit mask in pixels (with all mip-maps)
   UBYTE *bsl_pubLayer;  // bit mask set where the polygon is lighted
   COLOR bsl_colLastAnim;  // last animating color cached
@@ -196,6 +210,20 @@ public:
 // interface:
   CBrushShadowLayer();
   ~CBrushShadowLayer(void);
+#ifdef PLATFORM_DREAMCAST
+  CBrushShadowLayer(const CBrushShadowLayer &) = delete;
+  CBrushShadowLayer &operator=(const CBrushShadowLayer &) = delete;
+#endif
+  Rectangle GetRectangle() const {
+#ifdef PLATFORM_DREAMCAST
+    if (bsl_ulRectangle & 1) return *WideRectangle();
+    return {PIX((bsl_ulRectangle >> 1) & 255), PIX((bsl_ulRectangle >> 9) & 255),
+            PIX((bsl_ulRectangle >> 17) & 255), PIX(bsl_ulRectangle >> 25)};
+#else
+    return {bsl_pixMinU, bsl_pixMinV, bsl_pixSizeU, bsl_pixSizeV};
+#endif
+  }
+  void SetRectangle(const Rectangle &rectangle);
   // discard shadows but keep the layer
   void DiscardShadows(void);
   // get shadow/light percentage at given coordinates in shadow layer
@@ -269,9 +297,33 @@ public:
 #define BPT_BLEND_ADD     3
 
 class ENGINE_API CBrushPolygonTexture {
+#ifdef PLATFORM_DREAMCAST
+  struct SharedMapping {
+    CMappingDefinition definition;
+    SharedMapping *next;
+    ULONG references;
+  };
+  static constexpr unsigned MappingBucketCount = 1024;
+  static SharedMapping *bpt_apMappings[MappingBucketCount];
+  static const CMappingDefinition bpt_mdIdentity;
+  static SharedMapping **FindMapping(const CMappingDefinition &mapping);
+  SharedMapping *bpt_psmMapping = nullptr;
+  void ReleaseMapping();
+#endif
 public:
   CTextureObject bpt_toTexture;     // texture object
+#ifdef PLATFORM_DREAMCAST
+  CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
+  ~CBrushPolygonTexture() { ReleaseMapping(); }
+  const CMappingDefinition &GetMapping() const {
+    return bpt_psmMapping ? bpt_psmMapping->definition : bpt_mdIdentity;
+  }
+  void SetMapping(const CMappingDefinition &mapping);
+#else
   CMappingDefinition bpt_mdMapping; // mapping of texture on polygon
+  const CMappingDefinition &GetMapping() const { return bpt_mdMapping; }
+  void SetMapping(const CMappingDefinition &mapping) { bpt_mdMapping = mapping; }
+#endif
 
   union {
     struct {
@@ -291,7 +343,7 @@ public:
     if (this != &src)
     {
       bpt_toTexture = src.bpt_toTexture;
-      bpt_mdMapping = src.bpt_mdMapping;
+      SetMapping(src.GetMapping());
       memcpy(&bpt_auProperties, &src.bpt_auProperties, sizeof (bpt_auProperties));
     }
     return *this;
@@ -315,7 +367,7 @@ public:
     s.bpt_ubFlags = bptOther.s.bpt_ubFlags;
     s.bpt_ubDummy = bptOther.s.bpt_ubDummy;
     s.bpt_colColor = bptOther.s.bpt_colColor;
-    if( bCopyMapping) bpt_mdMapping = bptOther.bpt_mdMapping;
+    if (bCopyMapping) SetMapping(bptOther.GetMapping());
     return *this;
   };
   void Clear(void) {
@@ -407,6 +459,31 @@ struct CBrushPolygonProperties {
 #endif
 };
 
+#ifdef PLATFORM_DREAMCAST
+class CBrushTriangleElements {
+  // A negative count denotes a read-only triangle pattern with static storage.
+  INDEX bte_ctElements = 0;
+  const INDEX *bte_piElements = nullptr;
+  void Clear();
+  void Copy(const INDEX *elements, INDEX count);
+public:
+  CBrushTriangleElements() = default;
+  CBrushTriangleElements(const CBrushTriangleElements &other) { *this = other; }
+  ~CBrushTriangleElements() { Clear(); }
+  void New(INDEX count);
+  void Read_t(CTStream &stream, INDEX count);
+  void MoveArray(CBrushTriangleElements &other);
+  void operator=(const CBrushTriangleElements &other);
+  void operator=(const CStaticArray<INDEX> &other) { Copy(other.sa_Array, other.Count()); }
+  INDEX Count() const { return bte_ctElements < 0 ? -bte_ctElements : bte_ctElements; }
+  const INDEX *Data() const { return bte_piElements; }
+  const INDEX &operator[](INDEX index) const { return Data()[index]; }
+  INDEX &operator[](INDEX index);
+};
+#else
+typedef CStaticArray<INDEX> CBrushTriangleElements;
+#endif
+
 class ENGINE_API CBrushPolygon {
 public:
 // implementation:
@@ -440,7 +517,7 @@ public:
   CBrushPlane *bpo_pbplPlane;                 // plane of this polygon
   CStaticArray<CBrushPolygonEdge> bpo_abpePolygonEdges;   // edges in this polygon
   CStaticArray<CBrushVertex *> bpo_apbvxTriangleVertices; // triangle vertices
-  CStaticArray<INDEX> bpo_aiTriangleElements; // element indices inside vertex arrays
+  CBrushTriangleElements bpo_aiTriangleElements; // element indices inside vertex arrays
   CBrushPolygonTexture bpo_abptTextures[3];   // texture on this polygon
   COLOR bpo_colColor;                         // color of this polygon
   COLOR bpo_colShadow;                        // color of shadow on this polygon
@@ -454,6 +531,14 @@ public:
   CRelationSrc bpo_rsOtherSideSectors;        // relation to sectors on other side of portal
   CListHead bpo_lhShadingInfos;               // for linking shading infos of entities
   INDEX bpo_iInWorld;   // index of the polygon in entire world
+
+  const INDEX *TriangleElements() const {
+#ifdef PLATFORM_DREAMCAST
+    return bpo_aiTriangleElements.Data();
+#else
+    return bpo_aiTriangleElements.sa_Array;
+#endif
+  }
 
   /* Default constructor. */
   inline CBrushPolygon(void) : bpo_ulFlags(0) {};

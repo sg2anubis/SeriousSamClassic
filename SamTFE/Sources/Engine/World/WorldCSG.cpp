@@ -1031,7 +1031,7 @@ void CheckOnePolygon(CBrushSector &bsc, CBrushPolygon &bpo)
   }
   for(INDEX ite=0;ite<bpo.bpo_aiTriangleElements.Count();ite++)
   {
-    INDEX iTriangleVtx=bpo.bpo_aiTriangleElements[ite];
+    INDEX iTriangleVtx=bpo.TriangleElements()[ite];
     CBrushSector &bsc=*bpo.bpo_pbscSector;
     (void)iTriangleVtx; (void)bsc; // ...
   }

@@ -1080,12 +1080,6 @@ GL_FORCE_INLINE uint32_t packColour(const float* argb) {
 
 /* Copy the draw from DRAW_SCRATCH into its list as 32-byte records. */
 static void packSubmission(SubmissionTarget* target, GLboolean header_required) {
-    const uint32_t records = target->count + (header_required ? 1 : 0);
-    if(!records) return;
-
-    PolyListBlock* block = polylist_append(target->output, records);
-    CompactVertex* dst = &block->vertices[block->size - records];
-
     if(header_required) {
         /* The PowerVR header is the first 32 bytes of PolyHeader. The rest
            (meta) is only read at submission for the texture stride, so the
@@ -1096,20 +1090,26 @@ static void packSubmission(SubmissionTarget* target, GLboolean header_required) 
         memcpy(words, hs, sizeof(words));
         words[6] = hs->meta.texture_stride;
         words[7] = hs->meta.texture_is_strided;
-        memcpy(dst, words, sizeof(words));
-        ++dst;
+        uint32_t count = 1;
+        memcpy(polylist_append_chunk(target->output, &count), words, sizeof(words));
     }
 
+    if(!target->count) return;
     const Vertex* src = _glSubmissionTargetStart(target);
-    for(uint32_t i = 0; i < target->count; ++i, ++src, ++dst) {
-        dst->flags = src->flags;
-        dst->xyz[0] = src->xyz[0];
-        dst->xyz[1] = src->xyz[1];
-        dst->xyz[2] = src->xyz[2];
-        dst->uv[0] = src->uv[0];
-        dst->uv[1] = src->uv[1];
-        dst->argb = packColour(src->argb);
-        dst->w = src->w;
+    for(uint32_t remaining = target->count; remaining; ) {
+        uint32_t count = remaining;
+        CompactVertex* dst = polylist_append_chunk(target->output, &count);
+        for(uint32_t i = 0; i < count; ++i, ++src, ++dst) {
+            dst->flags = src->flags;
+            dst->xyz[0] = src->xyz[0];
+            dst->xyz[1] = src->xyz[1];
+            dst->xyz[2] = src->xyz[2];
+            dst->uv[0] = src->uv[0];
+            dst->uv[1] = src->uv[1];
+            dst->argb = packColour(src->argb);
+            dst->w = src->w;
+        }
+        remaining -= count;
     }
 }
 #endif

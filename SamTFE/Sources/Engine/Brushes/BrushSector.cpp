@@ -607,9 +607,10 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
       for( INDEX iTriangle=0; iTriangle<ctTriangles; iTriangle++)
       {
         CBrushPolygon &bpoNew = abpoPolygonsNew[ iNewPolygons];
-        INDEX iVtx0 = itbpo->bpo_aiTriangleElements[iTriangle*3+0];
-        INDEX iVtx1 = itbpo->bpo_aiTriangleElements[iTriangle*3+1];
-        INDEX iVtx2 = itbpo->bpo_aiTriangleElements[iTriangle*3+2];
+        const INDEX *elements = itbpo->TriangleElements() + iTriangle*3;
+        INDEX iVtx0 = elements[0];
+        INDEX iVtx1 = elements[1];
+        INDEX iVtx2 = elements[2];
         
         CBrushVertex *pbvtx0 = itbpo->bpo_apbvxTriangleVertices[ iVtx0];
         CBrushVertex *pbvtx1 = itbpo->bpo_apbvxTriangleVertices[ iVtx1];
@@ -851,9 +852,10 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
     // if polygon is marked for subdivision
     else
     {
-      INDEX iVtx0 = bpoOld.bpo_aiTriangleElements[0];
-      INDEX iVtx1 = bpoOld.bpo_aiTriangleElements[1];
-      INDEX iVtx2 = bpoOld.bpo_aiTriangleElements[2];
+      const INDEX *elements = bpoOld.TriangleElements();
+      INDEX iVtx0 = elements[0];
+      INDEX iVtx1 = elements[1];
+      INDEX iVtx2 = elements[2];
 
       INDEX iOldVtx0 = bsc_abvxVertices.Index( bpoOld.bpo_apbvxTriangleVertices[ iVtx0]);
       INDEX iOldVtx1 = bsc_abvxVertices.Index( bpoOld.bpo_apbvxTriangleVertices[ iVtx1]);

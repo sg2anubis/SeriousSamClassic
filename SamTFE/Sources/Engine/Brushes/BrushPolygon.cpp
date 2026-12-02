@@ -30,6 +30,101 @@ template class CStaticArray<CBrushPolygonEdge>;
 template class CStaticArray<CBrushPolygon>;
 template class CStaticArray<long>;
 
+#ifdef PLATFORM_DREAMCAST
+const CMappingDefinition CBrushPolygonTexture::bpt_mdIdentity;
+CBrushPolygonTexture::SharedMapping *CBrushPolygonTexture::bpt_apMappings[MappingBucketCount];
+
+CBrushPolygonTexture::SharedMapping **CBrushPolygonTexture::FindMapping(const CMappingDefinition &mapping)
+{
+  static_assert(sizeof(mapping) == 6 * sizeof(FLOAT), "Brush mappings must have no padding");
+  const auto *bytes = reinterpret_cast<const UBYTE *>(&mapping);
+  uint32_t hash = 2166136261u;
+  for (unsigned i = 0; i < sizeof(mapping); ++i) hash = (hash ^ bytes[i]) * 16777619u;
+  SharedMapping **entry = &bpt_apMappings[hash % MappingBucketCount];
+  while (*entry && memcmp(&(*entry)->definition, &mapping, sizeof(mapping)) != 0) {
+    entry = &(*entry)->next;
+  }
+  return entry;
+}
+
+void CBrushPolygonTexture::ReleaseMapping()
+{
+  SharedMapping *old = bpt_psmMapping;
+  if (old && --old->references == 0) {
+    *FindMapping(old->definition) = old->next;
+    delete old;
+  }
+  bpt_psmMapping = nullptr;
+}
+
+void CBrushPolygonTexture::SetMapping(const CMappingDefinition &mapping)
+{
+  if (&mapping == &GetMapping()) return;
+  SharedMapping *shared = nullptr;
+  if (memcmp(&mapping, &bpt_mdIdentity, sizeof(mapping)) != 0) {
+    SharedMapping **entry = FindMapping(mapping);
+    if (!*entry) *entry = new SharedMapping{mapping, nullptr, 0};
+    shared = *entry;
+    ++shared->references;
+  }
+  ReleaseMapping();
+  bpt_psmMapping = shared;
+}
+
+void CBrushTriangleElements::Clear()
+{
+  if (bte_ctElements > 0) delete[] bte_piElements;
+  bte_piElements = nullptr;
+  bte_ctElements = 0;
+}
+
+void CBrushTriangleElements::New(INDEX count)
+{
+  ASSERT(count >= 0 && bte_ctElements == 0);
+  if (count == 0) return;
+  bte_piElements = new INDEX[count];
+  bte_ctElements = count;
+}
+
+void CBrushTriangleElements::Copy(const INDEX *elements, INDEX count)
+{
+  INDEX *copy = count > 0 ? new INDEX[count] : nullptr;
+  if (copy) memcpy(copy, elements, count * sizeof(INDEX));
+  Clear();
+  bte_piElements = copy;
+  bte_ctElements = count;
+}
+
+void CBrushTriangleElements::operator=(const CBrushTriangleElements &other)
+{
+  if (this == &other) return;
+  if (other.bte_ctElements < 0) {
+    Clear();
+    bte_piElements = other.bte_piElements;
+    bte_ctElements = other.bte_ctElements;
+  } else {
+    Copy(other.bte_piElements, other.bte_ctElements);
+  }
+}
+
+void CBrushTriangleElements::MoveArray(CBrushTriangleElements &other)
+{
+  if (this == &other) return;
+  Clear();
+  bte_piElements = other.bte_piElements;
+  bte_ctElements = other.bte_ctElements;
+  other.bte_piElements = nullptr;
+  other.bte_ctElements = 0;
+}
+
+INDEX &CBrushTriangleElements::operator[](INDEX index)
+{
+  ASSERT(index >= 0 && index < Count());
+  if (bte_ctElements < 0) Copy(bte_piElements, Count());
+  return const_cast<INDEX *>(bte_piElements)[index];
+}
+#endif
+
 // set new absolute position for the vertex
 void CBrushVertex::SetAbsolutePosition(const DOUBLE3D &vAbsolute)
 {
@@ -586,7 +681,7 @@ SLONG CBrushPolygon::GetUsedMemory(void)
   // add arrays
   slUsedMemory += bpo_abpePolygonEdges.sa_Count      * sizeof(CBrushPolygonEdge);
   slUsedMemory += bpo_apbvxTriangleVertices.sa_Count * sizeof(CBrushVertex*);
-  slUsedMemory += bpo_aiTriangleElements.sa_Count    * sizeof(INDEX);
+  slUsedMemory += bpo_aiTriangleElements.Count()     * sizeof(INDEX);
   slUsedMemory += bpo_rsOtherSideSectors.Count()     * sizeof(CRelationSrc);
   // done
   return slUsedMemory;
