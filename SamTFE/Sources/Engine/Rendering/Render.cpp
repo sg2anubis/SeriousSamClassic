@@ -574,7 +574,9 @@ void CRenderer::CleanupScanning(void)
   }}
   ASSERT(re_lhActiveBrushes.IsEmpty());
 #if defined(PLATFORM_DREAMCAST)
-  re_aprBrushProjections.PopAll();
+  // Keep the small blocks. PopAll would free them and allocate a single
+  // contiguous block once a busy view grows the pool beyond its first block.
+  re_aprBrushProjections.da_ctUsed = 0;
 #endif
 
   // for all active terrains
