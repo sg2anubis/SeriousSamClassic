@@ -475,8 +475,22 @@ The 16 MiB trace found 328 KiB idle in the opaque list at the
 failure, including a 68 KiB block. The translucent list held
 232 KiB of idle blocks, with a largest block of 24 KiB. That
 accounts for the failed request despite substantial total
-idle capacity. A separate Flycast trial is comparing shared
-spare blocks against the per-list allocator.
+idle capacity.
+
+With `shareglblocks` in `DCOPTS.TXT`, GLdc looks for a fitting
+spare block in other lists when its own spares are too small. The
+stock run borrowed a 52 KiB opaque block for a 26,688-byte
+translucent draw and reached frame 797, six frames beyond the
+control. It then failed on a 20 KiB heap extension whose caller
+still needs attribution. The requested heap break was 12 KiB above
+the KallistiOS ceiling.
+
+In the first 45 seconds after the second camera, the 32 MiB run
+completed the same movement replay. Peak heap fell 64 KiB, from
+316 KiB to 252 KiB above the stock ceiling. At the end of that
+window, retained polygon capacity fell 56 KiB, all in the
+translucent list. The control produced 482 frames and the trial 476.
+This single replay pair does not establish a performance difference.
 
 ### Reading the log
 

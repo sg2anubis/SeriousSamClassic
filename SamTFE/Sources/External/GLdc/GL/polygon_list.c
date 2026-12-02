@@ -8,6 +8,41 @@ enum { BLOCK_RECORDS = 128, CAPACITY_STEP = 64 };
 _Static_assert(sizeof(Vertex) == 64, "PowerVR list record size");
 _Static_assert(sizeof(PolyListBlock) == 32, "PowerVR list block alignment");
 
+extern PolyList OP_LIST, PT_LIST, TR_LIST;
+extern int dc_bOptShareGLBlocks;
+extern int dc_bVerboseLog;
+
+static PolyListBlock* borrow_block(const PolyList* list, uint32_t count) {
+    PolyList* const lists[] = {&OP_LIST, &PT_LIST, &TR_LIST};
+    PolyListBlock** best = NULL;
+    const PolyList* donor = NULL;
+    for(size_t i = 0; i < sizeof(lists) / sizeof(lists[0]); ++i) {
+        PolyList* other = lists[i];
+        if(other == list || !other->current) continue;
+        for(PolyListBlock** link = &other->current->next; *link; link = &(*link)->next) {
+            PolyListBlock* candidate = *link;
+            if(candidate->size == 0 && candidate->capacity >= count &&
+               (!best || candidate->capacity < (*best)->capacity)) {
+                best = link;
+                donor = other;
+                if(candidate->capacity == count) break;
+            }
+        }
+    }
+    if(!best) return NULL;
+
+    PolyListBlock* block = *best;
+    *best = block->next;
+    static unsigned int reports;
+    if(dc_bVerboseLog && reports < 24) {
+        fprintf(stderr, "SSDC: GLdc shared polygon block: list %u -> %u, %lu B for %lu B\n",
+                donor->list_type, list->list_type, (unsigned long)(block->capacity * sizeof(Vertex)),
+                (unsigned long)(count * sizeof(Vertex)));
+        ++reports;
+    }
+    return block;
+}
+
 static PolyListBlock* allocate_block(uint32_t capacity) {
     const size_t max_records = (SIZE_MAX - sizeof(PolyListBlock)) / sizeof(Vertex);
     if(capacity > max_records) abort();
@@ -54,7 +89,10 @@ PolyListBlock* polylist_append(PolyList* list, uint32_t count) {
         PolyListBlock* next = *spare;
         if(next) {
             *spare = next->next;
-        } else {
+        } else if(dc_bOptShareGLBlocks) {
+            next = borrow_block(list, count);
+        }
+        if(!next) {
             if(count > UINT32_MAX - CAPACITY_STEP + 1) abort();
             const uint32_t rounded = (count + CAPACITY_STEP - 1) & ~(CAPACITY_STEP - 1u);
             next = allocate_block(rounded > BLOCK_RECORDS ? rounded : BLOCK_RECORDS);
