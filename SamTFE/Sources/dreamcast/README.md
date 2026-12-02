@@ -629,9 +629,9 @@ matched 16 MiB and 32 MiB replays with the Moon Mountains switches. In
 Sand Canyon the cap cut the 32 MiB gameplay peak by 2,308 KiB. The 16 MiB
 replay completed loading and exhausted RAM on a 59,396-byte renderer
 allocation before the movement test. Expanded RAM helps quantify the
-remaining gap even when the stock replay stops early. Dunes and Suburbs
-completed the first minute in both modes with 1,812 KiB and 2,156 KiB of
-stock heap headroom in gameplay, respectively.
+remaining gap even when the stock replay stops early. Dunes, Suburbs and
+Sewers completed the first minute in both modes with 1,812 KiB, 2,156 KiB
+and 2,616 KiB of stock heap headroom in gameplay, respectively.
 
 Hatshepsut completed loading, the opening cameras, NETRICSA and the first
 minute of movement in both modes when the four Moon Mountains switches
