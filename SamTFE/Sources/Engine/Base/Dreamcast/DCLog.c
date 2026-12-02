@@ -105,9 +105,12 @@ static void GoDirect(void)
   }
 }
 
+void DCCrash_Remember(const uint8 *data, int len);   /* DCCrashScreen.c */
+
 static int DCLogWriteBuffer(const uint8 *data, int len, int xlat)
 {
   if (len <= 0) return 0;
+  DCCrash_Remember(data, len);   /* last lines, for the on-screen crash report */
   int iUrgent = _bQueued ? IsUrgent(data, len) : 0;
   if (iUrgent == 2) GoDirect();
 

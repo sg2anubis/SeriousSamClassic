@@ -46,11 +46,15 @@ static void DCConstructorsStarting(void)
 #include <arch/stack.h>
 #include <kos/thread.h>
 
+extern "C" void DCCrash_Show(const char *strWhat, const char *strDetail, unsigned long ulSP);  // DCCrashScreen.c
+
 static void DCHalt(const char *strWhy)
 {
   dbgio_printf("\n*** SSDC: %s - stack trace follows (addresses: use sh-elf-addr2line -e serioussam.elf)\n", strWhy);
   arch_stk_trace(0);
   dbgio_printf("*** SSDC: halted\n");
+  // and on the TV, for consoles without a serial cable; never returns
+  DCCrash_Show(strWhy, NULL, (unsigned long)(uintptr_t)__builtin_frame_address(0));
   for (;;) thd_sleep(1000);
 }
 
@@ -108,6 +112,9 @@ static void DCInstallCrashHandlers(void)
 //   shareglblocks - let polygon lists reuse spare blocks from other lists
 //   streamaica - convert WAV samples in bounded blocks during AICA upload
 //   streamtexframes - upload eligible animated textures one frame at a time
+//   crashtest - 5 s after the first frame, read a misaligned address to try
+//               the on-screen crash report (DCCrashScreen.c)
+//   crashtest=halt - the same through abort() (the out-of-memory path)
 // They exist to narrow down bugs without rebuilding: edit the file, remake
 // the disc.
 #include <stdio.h>
@@ -120,6 +127,7 @@ extern "C" int dc_bOptNoSound = 0;
 extern "C" int dc_bVerboseLog = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
+extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
 extern "C" int dc_iOptWorldModelPolygons = 0;
@@ -169,6 +177,8 @@ extern "C" void DCReadOptions(void)
     if (strcmp(acLine, "shareglblocks") == 0) dc_bOptShareGLBlocks = 1;
     if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
     if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
+    if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
+    if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
   }
   fclose(f);
   dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
@@ -181,8 +191,13 @@ extern "C" void DCReadOptions(void)
 // "nocddma" every read is split into pieces smaller than a sector, which makes
 // KOS go through its own sector cache instead.
 extern "C" ssize_t __real_fs_read(file_t hnd, void *buffer, size_t cnt);
+// reads finished so far, for the watchdog in SeriousSam.cpp: a long load
+// keeps reading files, a stuck game doesn't
+extern "C" volatile unsigned int DC_ctFileReads = 0;
+
 extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
 {
+  DC_ctFileReads++;
   if (!dc_bOptNoCDDMA || cnt < 2048) {
     return __real_fs_read(hnd, buffer, cnt);
   }

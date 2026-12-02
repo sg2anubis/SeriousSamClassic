@@ -87,6 +87,19 @@ read at startup. Put one word per line:
 | `nosky` | Don't draw the level's sky (for speed tests) |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
+| `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
+
+### Crash screen
+
+A console without a serial cable shows nothing when the game stops. So when
+it does (out of memory, an assert, a CPU exception such as a bad address,
+or no frame and no disc read for two minutes), the game turns the PowerVR
+off and writes a report on the TV: what happened, code addresses from the
+stack and the last eleven lines of the log, which include the loading stage
+and the RAM left. Photograph it. Turn the addresses into function names with
+`sh-elf-addr2line -f -C -e build/serioussam.elf <addresses>`; that needs the
+`serioussam.elf` from the same build as the disc. The same report goes to
+the serial port. The code is in `Engine/Base/Dreamcast/DCCrashScreen.c`.
 
 ### Hatshepsut model preload benchmark
 
