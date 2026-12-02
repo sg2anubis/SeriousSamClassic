@@ -191,6 +191,13 @@ Start=4 Up=5 Down=6 Left=7 Right=8, L trigger=16, R trigger=17.
   work, not the invisible scan). The particle cost isn't (only) the rain.
 - Added (DC_PROFILE): "SSDC: particles per frame: N drawn; by class (ms,
   entities, particles): ..." - RenderParticles time per entity class, top 6.
+- Result (4f82d01): opening spot, RenderParticles ~20 ms = Weapon Item
+  8.8 ms (2 items, 384 particles - Particles_Atomic, 2 sin/cos per particle)
+  + Lightning 5-8 ms (17 entities, 250-390 lines). ~20 us per particle.
+  No rain drawn in that spot (Player 0 particles).
+- Fix (untested): Particles.cpp maps sin/cos to KOS fsin/fcos (fsca) on
+  Dreamcast. If Lightning stays slow, it's the per-entity Particle_Flush
+  (one GL draw call with clipping each); could batch or cap.
 - After that the big ones (same log, busy views): RenderScene 25-68,
   RenderModels 10-40, RenderParticles 18-27, ScanEdges 18-26, AddSector
   12-18, AddEntitiesInSector 9-14, AddNonZoningBrush 5-10, GLdc draw calls

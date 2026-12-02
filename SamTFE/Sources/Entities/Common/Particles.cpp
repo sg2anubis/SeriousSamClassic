@@ -19,6 +19,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Entities/WorldSettingsController.h"
 #include "Entities/BackgroundViewer.h"
 
+#if defined(PLATFORM_DREAMCAST)
+// Dreamcast: the particle effects call sin()/cos() per particle (weapon item
+// "atoms": ~400 calls a frame for two items, ~9 ms). libm's versions are
+// slow on the SH4; the FPU's fsca instruction (KOS fsin/fcos) takes a few
+// cycles and is precise enough for sparkles. This file only.
+#include <dc/fmath.h>
+#define sin(x) fsin((float)(x))
+#define cos(x) fcos((float)(x))
+#endif
+
 static CTextureObject _toRomboidTrail;
 static CTextureObject _toBombTrail;
 static CTextureObject _toFirecrackerTrail;
