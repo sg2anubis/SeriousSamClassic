@@ -2325,3 +2325,12 @@ opening camera and NETRICSA.
 - 32 MiB, 40 KiB stack, `campaign-10-mips30-gl-batched-scratch-stack40-soak-32`. 180 s completed. Loading / gameplay peaks -96 KiB / -40 KiB.
   Game thread stack high water 19,280 B of 40,960 B.
   Simulation speed samples 24, 80, 96, 99, 94, 100, 100, 101, 101, 100, 101, 101, 101, 100, 100, 100, 100, 101%.
+- 16 MiB, 40 KiB stack and immediate allocation on demand, `campaign-10-mips30-gl-lazy-immediate-soak-16`. Failed 13.6 s into gameplay. Loading / gameplay peaks -72 KiB / -4 KiB.
+  Game thread stack high water 19,280 B of 40,960 B.
+  Simulation speed samples 17, 79%.
+  `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3396 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+  `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+  `SSDC: OUT OF MEMORY: new of 3 KB (4032 bytes) by 8c04d4fc`
+- 32 MiB, 40 KiB stack and immediate allocation on demand, `campaign-10-mips30-gl-lazy-immediate-soak-32`. 180 s completed. Loading / gameplay peaks -72 KiB / +12 KiB.
+  Game thread stack high water 19,280 B of 40,960 B.
+  Simulation speed samples 17, 79, 96, 99, 96, 100, 100, 101, 101, 101, 101, 100, 101, 100, 101, 101, 101, 101%.

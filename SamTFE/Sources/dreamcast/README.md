@@ -925,6 +925,15 @@ headroom. The sampled stack high water was 19,280 B of 40,960 B.
 The 40-polygon build with that stack reached the stock ceiling on its
 completed 32 MiB run. Its stock replay stopped on a 4 KiB archive buffer.
 
+Deferring the 16 KiB immediate-mode vertex allocation saved that reservation
+only until the opening sequence first used it. Both RAM modes used 16,296 B
+less live heap after world setup and had allocated the full buffer before
+NETRICSA closed. The stock replay reached 13.6 seconds then failed on a
+4,032 B allocation in `ModelMipInfo::Read_t`. The 32 MiB replay finished
+three minutes at 12 KiB over the stock ceiling, 52 KiB higher than the
+matched eager-allocation replay. The branch retains the existing immediate
+buffer with the 40 KiB stack profile.
+
 Tomb of Ramses with the same 30-polygon disc and the 64 KiB stack completed
 the minute in 32 MiB at 672 KiB over the stock ceiling. The 16 MiB run
 stopped before sustained simulation on a 2 KiB model rendering allocation.
