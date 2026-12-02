@@ -83,7 +83,12 @@ public:
 	CStaticArray<struct ModelFrameVertex16> md_FrameVertices16;	// same but 16-bit
   CStaticArray<struct ModelFrameInfo> md_FrameInfos;					// bounding box info [FramesCt]
   CStaticArray<FLOAT3D> md_MainMipVertices;				// global array with coordinates of all vertices of main mip-model, used for creating mip-models [VerticesCt]
+#ifdef PLATFORM_DREAMCAST
+  void PrepareProjectedVertices();
+#else
   CStaticArray<struct TransformedVertexData> md_TransformedVertices;		// buffer with i,j,k, rotated and stretched gouraud normal [VerticesCt]
+#endif
+  struct TransformedVertexData &ProjectedVertex(INDEX iVertex);
   CStaticArray<ULONG> md_VertexMipMask;						// array of vertice masks telling in which mip model some vertex exists [VerticesCt]
   INDEX md_MipCt;																	// number of mip-models
   float md_MipSwitchFactors[MAX_MODELMIPS];			// array of mip factors determing where mip-models switch

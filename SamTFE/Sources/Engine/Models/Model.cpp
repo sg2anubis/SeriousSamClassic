@@ -71,8 +71,7 @@ static void DCRemapModelReferences(CModelData &md, Remap remap)
     }
     FOREACHINSTATICARRAY(mmi.mmpi_Polygons, ModelPolygon, itmp) {
       FOREACHINSTATICARRAY(itmp->mp_PolygonVertices, ModelPolygonVertex, itmv) {
-        const INDEX iOld = (INDEX)(size_t)itmv->mpv_ptvTransformedVertex;
-        itmv->mpv_ptvTransformedVertex = (TransformedVertexData *)(size_t)remap(iOld);
+        itmv->mpv_iTransformedVertex = remap(itmv->mpv_iTransformedVertex);
       }
     }
   }
@@ -124,8 +123,6 @@ static void DCReadDeferredFrames(CModelData &md, CTStream &strm, SLONG slFrameDa
     md.md_VertexMipMask.MoveArray(aulMasks);
     DCRemapModelReferences(md, [&](INDEX iOld) { return aiRemap[iOld]; });
     md.md_VerticesCt = ctKept;
-    md.md_TransformedVertices.Clear();
-    md.md_TransformedVertices.New(ctKept);
   }
 
   strm.SetPos_t(slFrameData);
@@ -456,7 +453,9 @@ void CModelData::Clear(void)
   md_FrameVertices8.Clear();
   md_FrameInfos.Clear();
   md_MainMipVertices.Clear();
+#ifndef PLATFORM_DREAMCAST
   md_TransformedVertices.Clear();
+#endif
   md_VertexMipMask.Clear();
   md_aampAttachedPosition.Clear();
   md_acbCollisionBox.Clear();
@@ -484,7 +483,9 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_FrameVertices8.Count()*sizeof(struct ModelFrameVertex8);
   slUsed += md_FrameInfos.Count()*sizeof(struct ModelFrameInfo);
   slUsed += md_MainMipVertices.Count()*sizeof(FLOAT3D);
+#ifndef PLATFORM_DREAMCAST
   slUsed += md_TransformedVertices.Count()*sizeof(struct TransformedVertexData);
+#endif
   slUsed += md_VertexMipMask.Count()*sizeof(ULONG);
   slUsed += md_acbCollisionBox.Count()*sizeof(CModelCollisionBox);
   slUsed += md_aampAttachedPosition.Count()*sizeof(CAttachedModelPosition);
@@ -616,7 +617,11 @@ ModelTextureVertex::ModelTextureVertex(void)
 void ModelPolygonVertex::Write_t( CTStream *pFile)  // throw char *
 {
   // DG: this looks like a 64-bit issue, but most probably isn't as PtrToIndices() should have been called before this
+#ifdef PLATFORM_DREAMCAST
+  (*pFile) << mpv_iTransformedVertex;
+#else
   (*pFile) << (INDEX) (size_t) mpv_ptvTransformedVertex;
+#endif
   (*pFile) << (INDEX) (size_t) mpv_ptvTextureVertex;
 }
 //------------------------------------------ READ
@@ -627,7 +632,11 @@ void ModelPolygonVertex::Read_t( CTStream *pFile) // throw char *
   // DG: this looks like a 64-bit issue, but most probably isn't as IndicesToPtrs() should be
   //     called afterwards to restore actually valid pointers.
   (*pFile) >> itmp;
+#ifdef PLATFORM_DREAMCAST
+  mpv_iTransformedVertex = itmp;
+#else
   mpv_ptvTransformedVertex = (struct TransformedVertexData *) (size_t) itmp;
+#endif
   (*pFile) >> itmp;
   mpv_ptvTextureVertex = (ModelTextureVertex *) (size_t) itmp;
 }
@@ -892,7 +901,11 @@ void CModelData::LinkDataForSurfaces(BOOL bFirstMip)
       for( INDEX iVertex = 0; iVertex<pMMI->mmpi_Polygons[iPolygon].mp_PolygonVertices.Count(); iVertex++)
       {
         ModelPolygonVertex *pmpvPolygonVertex = &pMMI->mmpi_Polygons[iPolygon].mp_PolygonVertices[iVertex];
+#ifdef PLATFORM_DREAMCAST
+        INDEX iTransformed = pmpvPolygonVertex->mpv_iTransformedVertex;
+#else
         INDEX iTransformed = md_TransformedVertices.Index( pmpvPolygonVertex->mpv_ptvTransformedVertex);
+#endif
         pmpvPolygonVertex->mpv_ptvTextureVertex->mtv_iTransformedVertex = iTransformed;
       }
     }}
@@ -1170,12 +1183,14 @@ void CModelData::PtrsToIndices()
     {
       FOREACHINSTATICARRAY(it1.Current().mp_PolygonVertices, ModelPolygonVertex, it2)
       {
+#ifndef PLATFORM_DREAMCAST
         for( j=0; j<md_TransformedVertices.Count(); j++)
         {
           if( it2.Current().mpv_ptvTransformedVertex == &md_TransformedVertices[ j])
             break;
         }
         it2.Current().mpv_ptvTransformedVertex = (struct TransformedVertexData *)(size_t)j;
+#endif
 
         for( j=0; j<md_MipInfos[ i].mmpi_TextureVertices.Count(); j++)
         {
@@ -1205,8 +1220,10 @@ void CModelData::IndicesToPtrs()
         //struct ModelPolygonVertex * pMPV = &it2.Current();
         // DG: this looks like a 64-bit issue but is most probably ok, as the pointers
         //     should contain indices from PtrToIndices()
+#ifndef PLATFORM_DREAMCAST
         j = (INDEX) (size_t) it2.Current().mpv_ptvTransformedVertex;
         it2.Current().mpv_ptvTransformedVertex = &md_TransformedVertices[ j];
+#endif
         // DG: same here
         j = (INDEX) (size_t) it2.Current().mpv_ptvTextureVertex;
         it2.Current().mpv_ptvTextureVertex = &md_MipInfos[ i].mmpi_TextureVertices[ j];
@@ -1518,7 +1535,9 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   // Read vertices and frames ct
   pFile->ReadFullChunk_t( CChunkID("IVTX"), &md_VerticesCt, sizeof(INDEX));
   BYTESWAP(md_VerticesCt);
+#ifndef PLATFORM_DREAMCAST
   md_TransformedVertices.New( md_VerticesCt);
+#endif
   pFile->ReadFullChunk_t( CChunkID("IFRM"), &md_FramesCt, sizeof(INDEX));
   BYTESWAP(md_FramesCt);
 
@@ -2540,11 +2559,46 @@ void CModelObject::SetSurfaceRenderFlags( INDEX iCurrentMip, INDEX iCurrentSurfa
 }
 
 //--------------------------------------------------------------------------------------------
+#ifdef PLATFORM_DREAMCAST
+static CStaticArray<TransformedVertexData> _aProjectedModelVertices;
+
+void CModelData::PrepareProjectedVertices()
+{
+  // Projection results are consumed on the game thread before projecting
+  // another model. Grow without copying the previous model's scratch data.
+  if (_aProjectedModelVertices.Count() < md_VerticesCt) {
+    _aProjectedModelVertices.Clear();
+    _aProjectedModelVertices.New(md_VerticesCt);
+  }
+}
+#endif
+
+TransformedVertexData &CModelData::ProjectedVertex(INDEX iVertex)
+{
+#ifdef PLATFORM_DREAMCAST
+  return _aProjectedModelVertices[iVertex];
+#else
+  return md_TransformedVertices[iVertex];
+#endif
+}
+
+TransformedVertexData &ModelPolygonVertex::ProjectedVertex() const
+{
+#ifdef PLATFORM_DREAMCAST
+  return _aProjectedModelVertices[mpv_iTransformedVertex];
+#else
+  return *mpv_ptvTransformedVertex;
+#endif
+}
+
 void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipModel)
 {
   FLOAT3D f3dVertex;
 
   CModelData *pMD = (CModelData *) GetData();
+#ifdef PLATFORM_DREAMCAST
+  pMD->PrepareProjectedVertices();
+#endif
   pProjection->ObjectHandleL() = pMD->md_vCompressedCenter;
   pProjection->ObjectStretchL() = pMD->md_Stretch;
   // apply dynamic stretch
@@ -2568,7 +2622,7 @@ void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipM
         f3dVertex(1) = (float) pFrame[ i].mfv_SWPoint(1);
         f3dVertex(2) = (float) pFrame[ i].mfv_SWPoint(2);
         f3dVertex(3) = (float) pFrame[ i].mfv_SWPoint(3);
-        pProjection->ProjectCoordinate( f3dVertex, pMD->md_TransformedVertices[ i].tvd_TransformedPoint);
+        pProjection->ProjectCoordinate( f3dVertex, pMD->ProjectedVertex(i).tvd_TransformedPoint);
       }
     }
   }
@@ -2582,7 +2636,7 @@ void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipM
         f3dVertex(1) = (float) pFrame[ i].mfv_SBPoint(1);
         f3dVertex(2) = (float) pFrame[ i].mfv_SBPoint(2);
         f3dVertex(3) = (float) pFrame[ i].mfv_SBPoint(3);
-        pProjection->ProjectCoordinate( f3dVertex, pMD->md_TransformedVertices[ i].tvd_TransformedPoint);
+        pProjection->ProjectCoordinate( f3dVertex, pMD->ProjectedVertex(i).tvd_TransformedPoint);
       }
     }
   }
@@ -2605,7 +2659,7 @@ void CModelObject::ColorizeRegion( CDrawPort *pDP, CProjection3D *pProjection, P
     pPoly = &pMD->md_MipInfos[ mo_iLastRenderMipLevel].mmpi_Polygons[ j];
     for( INDEX i=0; i<pPoly->mp_PolygonVertices.Count(); i++)
     {
-      pTransformedVertice = pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex;
+      pTransformedVertice = &pPoly->mp_PolygonVertices[i].ProjectedVertex();
       PIXaabbox2D ptBox = PIXaabbox2D( PIX2D( (SWORD) pTransformedVertice->tvd_TransformedPoint(1),
                                        pixDPHeight - (SWORD) pTransformedVertice->tvd_TransformedPoint(2)));
       if( !((box & ptBox).IsEmpty()) )
@@ -2646,7 +2700,7 @@ void CModelObject::ApplySurfaceToPolygonsInRegion( CDrawPort *pDP, CProjection3D
     pPoly = &pMD->md_MipInfos[ mo_iLastRenderMipLevel].mmpi_Polygons[ j];
     for( INDEX i=0; i<pPoly->mp_PolygonVertices.Count(); i++)
     {
-      pTransformedVertice = pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex;
+      pTransformedVertice = &pPoly->mp_PolygonVertices[i].ProjectedVertex();
       PIXaabbox2D ptBox = PIXaabbox2D( PIX2D( (SWORD) pTransformedVertice->tvd_TransformedPoint(1),
                                        pixDPHeight - (SWORD) pTransformedVertice->tvd_TransformedPoint(2)));
       if( !((box & ptBox).IsEmpty()) )
@@ -2780,16 +2834,16 @@ struct ModelPolygon *CModelObject::PolygonHitModelData(CModelData *pMD,
       // get next vertex index (first is i)
       INDEX next = (i+1) % pPoly->mp_PolygonVertices.Count();
       // add edge to intersection object
-      Intersector.AddEdge( pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex->tvd_TransformedPoint(1),
-                         pPoly->mp_PolygonVertices[ i].mpv_ptvTransformedVertex->tvd_TransformedPoint(2),
-                         pPoly->mp_PolygonVertices[ next].mpv_ptvTransformedVertex->tvd_TransformedPoint(1),
-                         pPoly->mp_PolygonVertices[ next].mpv_ptvTransformedVertex->tvd_TransformedPoint(2));
+      Intersector.AddEdge( pPoly->mp_PolygonVertices[ i].ProjectedVertex().tvd_TransformedPoint(1),
+                         pPoly->mp_PolygonVertices[ i].ProjectedVertex().tvd_TransformedPoint(2),
+                         pPoly->mp_PolygonVertices[ next].ProjectedVertex().tvd_TransformedPoint(1),
+                         pPoly->mp_PolygonVertices[ next].ProjectedVertex().tvd_TransformedPoint(2));
     }
     if( Intersector.IsIntersecting())
     {
-      FLOAT3D f3dTr0 = pPoly->mp_PolygonVertices[ 0].mpv_ptvTransformedVertex->tvd_TransformedPoint;
-      FLOAT3D f3dTr1 = pPoly->mp_PolygonVertices[ 1].mpv_ptvTransformedVertex->tvd_TransformedPoint;
-      FLOAT3D f3dTr2 = pPoly->mp_PolygonVertices[ 2].mpv_ptvTransformedVertex->tvd_TransformedPoint;
+      FLOAT3D f3dTr0 = pPoly->mp_PolygonVertices[ 0].ProjectedVertex().tvd_TransformedPoint;
+      FLOAT3D f3dTr1 = pPoly->mp_PolygonVertices[ 1].ProjectedVertex().tvd_TransformedPoint;
+      FLOAT3D f3dTr2 = pPoly->mp_PolygonVertices[ 2].ProjectedVertex().tvd_TransformedPoint;
       FLOATplane3D fplPlane = FLOATplane3D( f3dTr0, f3dTr1, f3dTr2);
 
       FLOAT3D f3dHitted3DPoint = FLOAT3D(0,0,0);
@@ -2933,7 +2987,7 @@ INDEX CModelObject::PickVertexIndex( CDrawPort *pDP, CProjection3D *pProjection,
   {
     if( pMD->md_VertexMipMask[ iVertex] & ulVtxMask)
     {
-      FLOAT3D vProjected = pMD->md_TransformedVertices[ iVertex].tvd_TransformedPoint;
+      FLOAT3D vProjected = pMD->ProjectedVertex(iVertex).tvd_TransformedPoint;
       vProjected(3) = 0.0f;
       FLOAT3D vUncompressedVertex;
       if( pMD->md_Flags & MF_COMPRESSED_16BIT)

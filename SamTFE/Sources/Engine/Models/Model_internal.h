@@ -185,7 +185,12 @@ static inline CTStream &operator<<(CTStream &strm, const ModelTextureVertex &mtv
 
 struct ENGINE_API ModelPolygonVertex
 {
+#ifdef PLATFORM_DREAMCAST
+  INDEX mpv_iTransformedVertex;
+#else
 	struct TransformedVertexData *mpv_ptvTransformedVertex; // buffer where vertices really rotate
+#endif
+  struct TransformedVertexData &ProjectedVertex() const;
 	struct ModelTextureVertex *mpv_ptvTextureVertex;		// needed by modeler to calculate U,V
 	void Read_t( CTStream *istrFile);   // throw char *
 	void Write_t( CTStream *ostrFile);  // throw char *
