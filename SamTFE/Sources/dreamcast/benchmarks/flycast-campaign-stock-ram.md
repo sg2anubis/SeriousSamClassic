@@ -24,6 +24,12 @@ profile and can select coarser existing mips. The trial with stored WAVs
 also defers precache and stores `Models/Enemies/Eyeman/Sounds/Idle.wav`
 and `Sounds/Misc/RollingStone.wav` with identical extracted bytes.
 
+The WAV-window replays use the same executable settings with a source
+change that selects a 4 KiB archive read window for WAVs when `streamaica`
+is active. Sand Canyon keeps the same two stored WAVs and deferred
+precache as its control. Hatshepsut uses original archive compression
+and standard entity precache.
+
 ## 120-polygon profile
 
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
@@ -103,6 +109,18 @@ and `Sounds/Misc/RollingStone.wav` with identical extracted bytes.
 | Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
 | --- | --- | --- |
 | 2. Sand Canyon | 60 s completed, -80 KiB / -20 KiB | 60 s completed, -80 KiB / +12 KiB |
+
+## Smaller 120-polygon profile with 4 KiB WAV read windows
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | 60 s completed, -208 KiB / -208 KiB | 60 s completed, -208 KiB / -208 KiB |
+
+## Smaller 80-polygon profile with stored textures, two stored WAVs and 4 KiB WAV read windows
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 2. Sand Canyon | 60 s completed, -92 KiB / -12 KiB | 60 s completed, -92 KiB / -12 KiB |
 
 ## Replay details
 
@@ -611,6 +629,38 @@ and `Sounds/Misc/RollingStone.wav` with identical extracted bytes.
 - Gameplay peak `0x8cff3000` (+12 KiB) at vblank 28574. GLdc opaque/punch-through/translucent capacity 476/8/156 KiB. Draw scratch 80 KiB.
 - Logged simulation speed samples during gameplay 61, 101, 99, 98, 99, 101%.
 - `SSDC: world model memory: after entity precache, heap break 8cea1000, live 11578904 B, free 87576 B, models 110 used / 110 total, model data 1937274 B`
+
+### 1. Hatshepsut (`mips120-wav-window`)
+
+**16 MiB.** Replay `campaign-01-mips120-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cfbc000` (-208 KiB) at vblank 29900. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfbc000` (-208 KiB) at vblank 30021. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 100, 100, 97%.
+- `SSDC: world model memory: after entity precache, heap break 8ce2b000, live 11072336 B, free 110784 B, models 121 used / 121 total, model data 2599256 B`
+
+**32 MiB.** Replay `campaign-01-mips120-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cfbc000` (-208 KiB) at vblank 29900. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfbc000` (-208 KiB) at vblank 30021. GLdc opaque/punch-through/translucent capacity 248/8/208 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 53, 100, 99, 100, 100, 97%.
+- `SSDC: world model memory: after entity precache, heap break 8ce2b000, live 11072336 B, free 110784 B, models 121 used / 121 total, model data 2599256 B`
+
+### 2. Sand Canyon (`mips80-wav-window`)
+
+**16 MiB.** Replay `campaign-02-mips80-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cfd9000` (-92 KiB) at vblank 24746. GLdc opaque/punch-through/translucent capacity 378/8/196 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfed000` (-12 KiB) at vblank 27062. GLdc opaque/punch-through/translucent capacity 452/8/180 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 52, 96, 86, 100, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cd6e000, live 10186936 B, free 222040 B, models 71 used / 71 total, model data 994776 B`
+
+**32 MiB.** Replay `campaign-02-mips80-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cfd9000` (-92 KiB) at vblank 24746. GLdc opaque/punch-through/translucent capacity 378/8/196 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8cfed000` (-12 KiB) at vblank 27062. GLdc opaque/punch-through/translucent capacity 452/8/180 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 52, 96, 86, 100, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cd6e000, live 10186936 B, free 222040 B, models 71 used / 71 total, model data 994776 B`
 
 ## Valley of the Kings allocation trace
 

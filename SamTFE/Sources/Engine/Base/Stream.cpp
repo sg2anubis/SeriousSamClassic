@@ -953,6 +953,9 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 #define DC_ZIP_WINDOW (32*1024)
 #define DC_STORED_ZIP_WINDOW (16*1024)
 extern "C" int dc_bOptCompactNetricsa;
+#ifdef DC_HW_SOUND
+extern "C" int dc_bOptStreamAica;
+#endif
 
 static BOOL DCIsComputerPicture(const char *path)
 {
@@ -1020,6 +1023,15 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
           dbgio_printf("SSDC: NETRICSA ZIP read window: 4096 B\n");
         }
       }
+#ifdef DC_HW_SOUND
+      if (dc_bOptStreamAica) {
+        const char *ext = strrchr((const char *)fnFileName, '.');
+        if (ext != NULL && stricmp(ext, ".wav") == 0) {
+          // The streaming PCM reader consumes a WAV sequentially in small blocks.
+          fstrm_slWindowCapacity = 4*1024;
+        }
+      }
+#endif
       if (fstrm_slZipSize > fstrm_slWindowCapacity) {
         fstrm_pubZipBuffer = new UBYTE[fstrm_slWindowCapacity];
         fstrm_slWindowStart = 0;
