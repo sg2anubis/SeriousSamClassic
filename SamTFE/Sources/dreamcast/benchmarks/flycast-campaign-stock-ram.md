@@ -1,0 +1,117 @@
+# Campaign stock-RAM Flycast replays
+
+Direct level starts from a fresh boot, on Normal difficulty with standard
+entity precache, packed GLdc, fast GD-ROM, original archive compression
+and the `b7a3192` executable. The profile adds `lowrammodelmips=120` to
+`uploadonlyshadows`, `compactrainmaps` and `compactnetricsa`. The cap
+can select coarser existing world-model mips.
+
+Values are the sampled loading and first-minute gameplay heap peaks,
+relative to the stock KallistiOS ceiling `0x8cff0000`. Gameplay begins
+after the opening cameras and NETRICSA clear. Each completed gameplay
+window includes confirmed simulation progress. A dash in a peak field
+indicates that the replay stopped before that phase.
+
+These are isolated emulator replays. Full-level completion, transitions
+between maps, and physical hardware remain to be validated.
+
+The smaller-footprint profile also sets `smallgllists`, `lazyeffectframes`,
+`streamaica`, `streamtexframes` and `shareglblocks`. The deferred-precache
+profile uses the original four switches and sets `gam_iPrecachePolicy=0`
+before starting the session.
+
+## 120-polygon profile
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 1. Hatshepsut | World loaded, failure before gameplay, -24 KiB / — | 60 s completed, +260 KiB / +300 KiB |
+| 2. Sand Canyon | World loaded, failure before gameplay, -32 KiB / — | 60 s completed, +448 KiB / +684 KiB |
+| 3. Tomb of Ramses | Loading failed, -16 KiB / — | 60 s completed, +2,888 KiB / +3,548 KiB |
+| 4. Valley of the Kings | Loading failed, -4 KiB / — | 60 s completed, +7,236 KiB / +7,468 KiB |
+| 5. Moon Mountains | 60 s completed, -844 KiB / -804 KiB | 60 s completed, -844 KiB / -804 KiB |
+
+## Replay details
+
+### 1. Hatshepsut (`mips120`)
+
+**16 MiB.** Replay `campaign-01-mips120-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfea000` (-24 KiB) at vblank 30672. GLdc opaque/punch-through/translucent capacity 164/48/104 KiB. Draw scratch 32 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cecb000, live 11697440 B, free 141072 B, models 121 used / 121 total, model data 2599256 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1236 KB left of 16 MB; video RAM for textures: 4555 KB used, 403 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff2000, was 0x8cfea000, diff 32768`
+
+**32 MiB.** Replay `campaign-01-mips120-32`. 60 s completed.
+
+- Loading peak `0x8d031000` (+260 KiB) at vblank 30782. GLdc opaque/punch-through/translucent capacity 240/48/196 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d03b000` (+300 KiB) at vblank 33449. GLdc opaque/punch-through/translucent capacity 308/48/278 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 73, 99, 100, 100, 98, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cecb000, live 11697440 B, free 141072 B, models 121 used / 121 total, model data 2599256 B`
+
+### 2. Sand Canyon (`mips120`)
+
+**16 MiB.** Replay `sand-mips120-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfe8000` (-32 KiB) at vblank 25889. GLdc opaque/punch-through/translucent capacity 96/48/96 KiB. Draw scratch 64 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cf60000, live 12244936 B, free 203880 B, models 110 used / 110 total, model data 2166510 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 640 KB left of 16 MB; video RAM for textures: 3898 KB used, 1060 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff7000, was 0x8cfe8000, diff 61440`
+- `SSDC: OUT OF MEMORY: new of 58 KB (59396 bytes) by 8c08115a`
+  Allocation caller `CRenderer::RenderOneModel(CEntity&, CModelObject&, CPlacement3D const&, float, long, unsigned long)` (Engine/Rendering/RenderModels.cpp:395).
+
+**32 MiB.** Replay `sand-mips120-32`. 60 s completed.
+
+- Loading peak `0x8d060000` (+448 KiB) at vblank 26037. GLdc opaque/punch-through/translucent capacity 350/48/176 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d09b000` (+684 KiB) at vblank 27789. GLdc opaque/punch-through/translucent capacity 576/48/212 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 86, 100, 96, 100, 98, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8cf60000, live 12244936 B, free 203880 B, models 110 used / 110 total, model data 2166510 B`
+
+### 3. Tomb of Ramses (`mips120`)
+
+**16 MiB.** Replay `campaign-03-mips120-16`. Loading failed.
+
+- Loading peak `0x8cfec000` (-16 KiB) at vblank 20394. GLdc opaque/punch-through/translucent capacity 96/48/96 KiB. Draw scratch 16 KiB.
+- `Last stage: SSDC: loading 'loading entities' 75%  (RAM: 188 KB left of 16 MB; video RAM for textures: 3098 KB used, 1860 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfec000, diff 32768`
+- `SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c87b0`
+  Allocation caller `CTFileStream::Open_t(CTFileName const&, CTStream::OpenMode) [clone .constprop.0]` (Engine/Base/Stream.cpp:1025).
+
+**32 MiB.** Replay `campaign-03-mips120-32`. 60 s completed.
+
+- Loading peak `0x8d2c2000` (+2,888 KiB) at vblank 26083. GLdc opaque/punch-through/translucent capacity 130/48/152 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d367000` (+3,548 KiB) at vblank 27532. GLdc opaque/punch-through/translucent capacity 316/48/432 KiB. Draw scratch 112 KiB.
+- Logged simulation speed samples during gameplay 71, 101, 100, 99, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8d23f000, live 15184912 B, free 274464 B, models 116 used / 116 total, model data 2641448 B`
+
+### 4. Valley of the Kings (`mips120`)
+
+**16 MiB.** Replay `campaign-04-mips120-16`. Loading failed.
+
+- Loading peak `0x8cfef000` (-4 KiB) at vblank 25406. GLdc opaque/punch-through/translucent capacity 96/48/96 KiB. Draw scratch 16 KiB.
+- `Last stage: SSDC: loading 'loading models' 75%  (RAM: 188 KB left of 16 MB; video RAM for textures: 3205 KB used, 1753 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 2 KB (2132 bytes) by 8c04d5fa`
+  Allocation caller `ModelMipInfo::Read_t(CTStream*, long, long, long)` (:?).
+
+**32 MiB.** Replay `campaign-04-mips120-32`. 60 s completed.
+
+- Loading peak `0x8d701000` (+7,236 KiB) at vblank 35841. GLdc opaque/punch-through/translucent capacity 502/48/216 KiB. Draw scratch 96 KiB.
+- Gameplay peak `0x8d73b000` (+7,468 KiB) at vblank 36799. GLdc opaque/punch-through/translucent capacity 750/48/252 KiB. Draw scratch 96 KiB.
+- Logged simulation speed samples during gameplay 42, 101, 100, 101, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8d5ab000, live 18834128 B, free 213344 B, models 144 used / 144 total, model data 3530956 B`
+
+### 5. Moon Mountains (`mips120`)
+
+**16 MiB.** Replay `moon-mips120-16`. 60 s completed.
+
+- Loading peak `0x8cf1d000` (-844 KiB) at vblank 28941. GLdc opaque/punch-through/translucent capacity 244/48/168 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cf27000` (-804 KiB) at vblank 29435. GLdc opaque/punch-through/translucent capacity 304/48/204 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 81, 100, 100, 100, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce20000, live 11030576 B, free 107520 B, models 123 used / 123 total, model data 2908161 B`
+
+**32 MiB.** Replay `moon-mips120-32`. 60 s completed.
+
+- Loading peak `0x8cf1d000` (-844 KiB) at vblank 28941. GLdc opaque/punch-through/translucent capacity 244/48/168 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cf27000` (-804 KiB) at vblank 29435. GLdc opaque/punch-through/translucent capacity 304/48/204 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 81, 100, 100, 100, 99, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8ce20000, live 11030576 B, free 107520 B, models 123 used / 123 total, model data 2908161 B`
