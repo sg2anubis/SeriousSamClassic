@@ -351,6 +351,15 @@ and a later NETRICSA texture upload requested another 341 KiB
 temporarily. The trace build adds 128 KiB of instrumentation and was
 used for attribution. The paired builds above provide the heap peaks.
 
+The four rendering settings in `f348bf2` were tested through the
+Flycast harness with the same disc and normal precache. The 16 MiB
+run failed on the same 147,456-byte heap extension. The 32 MiB run
+rendered 801 frames versus 773 in the first 45 seconds after the
+second camera. The three GLdc list capacities matched the control.
+The tuned run's heap peak was 92 KiB higher, with the same 11,053,632
+live bytes after precache. The branch's rendering settings were
+kept at their existing values.
+
 The next targets are to bound polygon list growth during the first
 gameplay view, then reduce the resident world and lightmap data that
 shares this peak. A 32 MiB allocation trace can verify which allocations
