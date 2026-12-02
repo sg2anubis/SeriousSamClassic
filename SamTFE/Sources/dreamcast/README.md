@@ -888,6 +888,29 @@ Hatshepsut completed the minute with the original archives, standard
 precache and its 120-polygon profile in both RAM modes. The stock run had
 840 KiB of gameplay headroom.
 
+The 32 MiB stationary Metropolis comparison held its view after the opening
+scene. Both builds rendered 400 frames and reported 132.7 ms per frame in
+the final sample. Bounded scratch lowered the gameplay peak by 104 KiB on
+that route as well.
+
+With the opening message and crosshair stored on disc, the 40-polygon
+Metropolis profile cleared NETRICSA and reached nine seconds on the stock
+gameplay timer before a 32 KiB archive buffer allocation failed. The
+completed 32 MiB replay peaked 52 KiB above the stock ceiling. This option
+can select coarser world-model mips than the 60-polygon profile.
+
+Storing the already streamable Headman projectile texture as well lowered
+that 32 MiB peak another 36 KiB, to 16 KiB over stock. The stock run got
+past the projectile texture load and stopped 12.2 seconds after its
+post-NETRICSA timer began. Changing ZIP storage preserved all three
+extracted files byte for byte. The two prepared archives matched the test
+disc archives byte for byte.
+
+To reproduce the Metropolis media, use the archive commands above with
+`--metropolis-assets` on both invocations and `--projectile-v4` on
+`1_00c.gro`. Keep the deferred-precache startup script and the same disc
+settings, with `smallglimmediate` and `lowrammodelmips=40`.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

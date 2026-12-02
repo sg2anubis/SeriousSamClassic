@@ -364,6 +364,24 @@ decoded opening message and crosshair bytes identical.
 | --- | --- | --- |
 | 10. Metropolis | Failed 35.9 s into initial window, -2,188 KiB / -4 KiB | 60 s completed, +132 KiB / +212 KiB |
 
+## Bounded triangle scratch with the stored opening message and crosshair
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 10. Metropolis | World loaded, failure before gameplay, -8 KiB / — | 60 s completed, +32 KiB / +116 KiB |
+
+## Bounded triangle scratch and stored UI entries with a 40-polygon cap
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 10. Metropolis | Failed 9.0 s into initial window, -36 KiB / -4 KiB | 60 s completed, -36 KiB / +52 KiB |
+
+## 40-polygon profile with the projectile texture also stored
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 10. Metropolis | Failed 12.2 s into initial window, -36 KiB / -8 KiB | 60 s completed, -36 KiB / +16 KiB |
+
 ## Replay details
 
 ### 1. Hatshepsut (`mips120`)
@@ -1816,6 +1834,61 @@ decoded opening message and crosshair bytes identical.
 - Logged simulation speed samples during gameplay 17, 81, 99, 93, 98, 101%.
 - `SSDC: world model memory: after entity precache, heap break 8cc7d000, live 9347912 B, free 65032 B, models 87 used / 87 total, model data 1292792 B`
 
+### 10. Metropolis (`mips60-gl-batched-scratch-stored-ui`)
+
+**16 MiB.** Replay `campaign-10-mips60-gl-batched-scratch-stored-ui-16`. World loaded, failure before gameplay.
+
+- Loading peak `0x8cfee000` (-8 KiB) at vblank 32037. GLdc opaque/punch-through/translucent capacity 192/72/144 KiB. Draw scratch 32 KiB.
+- `SSDC: world model memory: after entity precache, heap break 8cc7e000, live 9348712 B, free 66664 B, models 87 used / 87 total, model data 1292792 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3260 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfee000, diff 8192`
+- `GLdc: cannot allocate 8224 B for a polygon block`
+
+**32 MiB.** Replay `campaign-10-mips60-gl-batched-scratch-stored-ui-32`. 60 s completed.
+
+- Loading peak `0x8cff8000` (+32 KiB) at vblank 32231. GLdc opaque/punch-through/translucent capacity 192/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8d00d000` (+116 KiB) at vblank 32902. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 18, 91, 100, 91, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc7e000, live 9348712 B, free 66664 B, models 87 used / 87 total, model data 1292792 B`
+
+### 10. Metropolis (`mips40-gl-batched-scratch-stored-ui`)
+
+**16 MiB.** Replay `campaign-10-mips40-gl-batched-scratch-stored-ui-16`. Failed 9.0 s into initial window.
+
+- Loading peak `0x8cfe7000` (-36 KiB) at vblank 32231. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfef000` (-4 KiB) at vblank 32769. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 19%.
+- `SSDC: world model memory: after entity precache, heap break 8cc70000, live 9293632 B, free 64400 B, models 87 used / 87 total, model data 1261000 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3316 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfef000, diff 28672`
+- `SSDC: OUT OF MEMORY: new of 32 KB (32768 bytes) by 8c1c9456`
+  Allocation caller `CTFileStream::Open_t(CTFileName const&, CTStream::OpenMode) [clone .constprop.0]` (??:?).
+
+**32 MiB.** Replay `campaign-10-mips40-gl-batched-scratch-stored-ui-32`. 60 s completed.
+
+- Loading peak `0x8cfe7000` (-36 KiB) at vblank 32231. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cffd000` (+52 KiB) at vblank 32898. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 19, 89, 100, 98, 94, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cc70000, live 9293632 B, free 64400 B, models 87 used / 87 total, model data 1261000 B`
+
+### 10. Metropolis (`mips40-gl-batched-scratch-stored-projectile`)
+
+**16 MiB.** Replay `campaign-10-mips40-gl-batched-scratch-stored-projectile-16`. Failed 12.2 s into initial window.
+
+- Loading peak `0x8cfe7000` (-36 KiB) at vblank 32216. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfee000` (-8 KiB) at vblank 32794. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 17%.
+- `SSDC: world model memory: after entity precache, heap break 8cc70000, live 9293360 B, free 64672 B, models 87 used / 87 total, model data 1261000 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 3316 KB left of 16 MB; video RAM for textures: 3482 KB used, 1476 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfee000, diff 24576`
+
+**32 MiB.** Replay `campaign-10-mips40-gl-batched-scratch-stored-projectile-32`. 60 s completed.
+
+- Loading peak `0x8cfe7000` (-36 KiB) at vblank 32216. GLdc opaque/punch-through/translucent capacity 184/72/152 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cff4000` (+16 KiB) at vblank 33170. GLdc opaque/punch-through/translucent capacity 192/72/168 KiB. Draw scratch 32 KiB.
+- Logged simulation speed samples during gameplay 17, 70, 101, 100, 93, 101%.
+- `SSDC: world model memory: after entity precache, heap break 8cc70000, live 9293360 B, free 64672 B, models 87 used / 87 total, model data 1261000 B`
+
 ## Valley of the Kings allocation trace
 
 The diagnostic build adds a 128 KiB event ring. The recorded
@@ -2060,6 +2133,18 @@ minute after opening cameras and deferred loads.
 The final status lines reported 481 draw calls and 8,867 vertices
 per frame in both recordings. The 30-second pilot ended during
 the initial cold load and is excluded from this comparison.
+
+## Metropolis stationary draw scratch comparison
+
+32 MiB, using the same 60-polygon profile and archives.
+
+| Build | Gameplay peak vs stock | Draw scratch | Rendered frames |
+| --- | ---: | ---: | ---: |
+| Packed lists | +212 KiB | 128 KiB | 400 |
+| Bounded scratch | +108 KiB | 32 KiB | 400 |
+
+The final sample reports 481 draw calls, 8,867 vertices and
+132.7 ms per frame in each build.
 
 ## Three-minute Hatshepsut replay with standard precache
 

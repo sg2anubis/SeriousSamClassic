@@ -10,6 +10,11 @@ from zipfile import ZIP_STORED, ZipFile
 
 
 PROJECTILE = 'models/enemies/headman/projectile/texture.tex'
+METROPOLIS_ASSETS = {
+    'data/messages/background/metropolisstart.txt',
+    'textures/interface/crosshairs/crosshair1.tex',
+    PROJECTILE,
+}
 
 
 def normalized(name):
@@ -37,7 +42,7 @@ def current_projectile(data):
             b'FRMS' + pixels + tail)
 
 
-def prepare(source, output, projectile):
+def prepare(source, output, projectile, metropolis_assets=False):
     with ZipFile(source) as original:
         entries = original.infolist()
         matches = [entry for entry in entries if normalized(entry.filename) == PROJECTILE] if projectile else []
@@ -57,6 +62,8 @@ def prepare(source, output, projectile):
                     if name.startswith('textures/computer/') and name.endswith('.tex'):
                         info.compress_type = ZIP_STORED
                         stored += 1
+                    if metropolis_assets and name in METROPOLIS_ASSETS:
+                        info.compress_type = ZIP_STORED
                     if entry is changed:
                         result.writestr(info, pixels)
                     else:
@@ -86,8 +93,10 @@ def main():
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--projectile-v4', action='store_true', help='Enable streaming for the stock Headman projectile')
+    parser.add_argument('--metropolis-assets', action='store_true',
+                        help='Store the opening message, crosshair and Headman projectile used by Metropolis')
     args = parser.parse_args()
-    count = prepare(args.source, args.output, args.projectile_v4)
+    count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets)
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 
