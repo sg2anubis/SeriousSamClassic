@@ -675,13 +675,18 @@ precache and has greater headroom on this route.
 
 Dreamcast model polygon references now occupy four bytes each for the
 stock assets, down from eight. Larger indices retain their full values
-through a fallback representation. The
-[compact model reference benchmarks](benchmarks/flycast-compact-model-refs.md)
-show gameplay peak reductions of 208 to 324 KiB in the matched 32 MiB
-tests. With both source changes, Hatshepsut finished its 16 MiB replay
+through a fallback representation. The matched 32 MiB tests showed
+gameplay peak reductions of 208 to 324 KiB. With both source changes,
+Hatshepsut finished its 16 MiB replay
 with 404 KiB of gameplay headroom. Sand Canyon ran the 80-polygon profile
 with 68 KiB to spare, using stored NETRICSA textures, standard entity
-precache, and the original compressed sound archive.
+precache, and the original compressed sound archive. See the
+[compact model reference benchmarks](benchmarks/flycast-compact-model-refs.md).
+
+The combined build completed matched 16 MiB and 32 MiB replays on
+Hatshepsut, Sand Canyon, Moon Mountains, Oasis, Dunes, Suburbs and Sewers.
+The campaign table records the disc profile and memory headroom for each
+of those direct starts.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both

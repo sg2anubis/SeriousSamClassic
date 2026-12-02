@@ -30,10 +30,15 @@ is active. Sand Canyon keeps the same two stored WAVs and deferred
 precache as its control. Hatshepsut uses original archive compression
 and standard entity precache.
 
-The combined model-reference and WAV-window runs use standard entity
-precache and unchanged sound archive entries. The 80-polygon combined
-profile stores the NETRICSA textures. It keeps the same model mips as
-the 80-polygon control.
+The combined model-reference and WAV-window runs use the original sound
+archives. Entity precache is standard unless the trial specifies deferral.
+The 80- and 60-polygon combined profiles
+store the NETRICSA textures and use the existing mip choices for their
+respective caps.
+
+The stored-message trial also stores the 842-byte entry
+`Data/Messages/Background/AlleyOfSphinxesStart.txt`. The unpacked
+message is unchanged and its archive payload grows by 361 B.
 
 ## 120-polygon profile
 
@@ -134,6 +139,10 @@ the 80-polygon control.
 | --- | --- | --- |
 | 1. Hatshepsut | 60 s completed, -404 KiB / -404 KiB | 60 s completed, -404 KiB / -404 KiB |
 | 2. Sand Canyon | World loaded, failure before gameplay, -12 KiB / — | 60 s completed, +160 KiB / +180 KiB |
+| 5. Moon Mountains | 60 s completed, -1,536 KiB / -1,536 KiB | 60 s completed, -1,536 KiB / -1,536 KiB |
+| 7. Dunes | 60 s completed, -2,308 KiB / -2,180 KiB | 60 s completed, -2,308 KiB / -2,180 KiB |
+| 8. Suburbs | 60 s completed, -2,532 KiB / -2,512 KiB | 60 s completed, -2,532 KiB / -2,512 KiB |
+| 9. Sewers | 60 s completed, -3,000 KiB / -3,000 KiB | 60 s completed, -3,000 KiB / -3,000 KiB |
 
 ## Smaller 80-polygon profile with stored textures, compact model references and WAV read windows
 
@@ -141,6 +150,19 @@ the 80-polygon control.
 | --- | --- | --- |
 | 2. Sand Canyon | 60 s completed, -156 KiB / -68 KiB | 60 s completed, -156 KiB / -68 KiB |
 | 6. Oasis | 60 s completed, -496 KiB / -396 KiB | 60 s completed, -496 KiB / -396 KiB |
+| 11. Alley of the Sphinxes | Failed 0.2 s into gameplay, -532 KiB / -16 KiB | 60 s completed, +184 KiB / +224 KiB |
+
+## Smaller 60-polygon profile with stored textures, compact model references and WAV read windows
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Failed 0.3 s into gameplay, -668 KiB / -12 KiB | 60 s completed, +40 KiB / +80 KiB |
+
+## Combined 80-polygon profile with stored textures and deferred precache
+
+| Level | 16 MiB outcome, loading / gameplay peak | 32 MiB outcome, loading / gameplay peak |
+| --- | --- | --- |
+| 11. Alley of the Sphinxes | Window interrupted by NETRICSA, -3,336 KiB / -164 KiB | Window interrupted by NETRICSA, -3,336 KiB / -164 KiB |
 
 ## Replay details
 
@@ -732,6 +754,70 @@ the 80-polygon control.
 - Logged simulation speed samples during gameplay 93, 100, 97, 100, 98, 99%.
 - `SSDC: world model memory: after entity precache, heap break 8ced3000, live 11781312 B, free 87600 B, models 110 used / 110 total, model data 2166510 B`
 
+### 5. Moon Mountains (`mips120-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-05-mips120-modelrefs-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8ce70000` (-1,536 KiB) at vblank 28293. GLdc opaque/punch-through/translucent capacity 256/8/176 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8ce70000` (-1,536 KiB) at vblank 28415. GLdc opaque/punch-through/translucent capacity 256/8/176 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 14, 100, 101, 100, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cd3c000, live 10092672 B, free 109168 B, models 123 used / 123 total, model data 2908161 B`
+
+**32 MiB.** Replay `campaign-05-mips120-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8ce70000` (-1,536 KiB) at vblank 28293. GLdc opaque/punch-through/translucent capacity 256/8/176 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8ce70000` (-1,536 KiB) at vblank 28415. GLdc opaque/punch-through/translucent capacity 256/8/176 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 14, 100, 101, 100, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8cd3c000, live 10092672 B, free 109168 B, models 123 used / 123 total, model data 2908161 B`
+
+### 7. Dunes (`mips120-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-07-mips120-modelrefs-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cdaf000` (-2,308 KiB) at vblank 28260. GLdc opaque/punch-through/translucent capacity 252/8/216 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cdcf000` (-2,180 KiB) at vblank 28734. GLdc opaque/punch-through/translucent capacity 264/8/360 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 39, 101, 100, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc60000, live 9177280 B, free 123440 B, models 134 used / 134 total, model data 3125042 B`
+
+**32 MiB.** Replay `campaign-07-mips120-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cdaf000` (-2,308 KiB) at vblank 28260. GLdc opaque/punch-through/translucent capacity 252/8/216 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cdcf000` (-2,180 KiB) at vblank 28734. GLdc opaque/punch-through/translucent capacity 264/8/360 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 39, 101, 100, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc60000, live 9177280 B, free 123440 B, models 134 used / 134 total, model data 3125042 B`
+
+### 8. Suburbs (`mips120-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-08-mips120-modelrefs-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cd77000` (-2,532 KiB) at vblank 30388. GLdc opaque/punch-through/translucent capacity 204/32/176 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cd7c000` (-2,512 KiB) at vblank 31457. GLdc opaque/punch-through/translucent capacity 212/32/264 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 60, 101, 99, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc26000, live 8947376 B, free 115776 B, models 133 used / 133 total, model data 3124344 B`
+
+**32 MiB.** Replay `campaign-08-mips120-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cd77000` (-2,532 KiB) at vblank 30388. GLdc opaque/punch-through/translucent capacity 204/32/176 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cd7c000` (-2,512 KiB) at vblank 31457. GLdc opaque/punch-through/translucent capacity 212/32/264 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 60, 101, 99, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc26000, live 8947376 B, free 115776 B, models 133 used / 133 total, model data 3124344 B`
+
+### 9. Sewers (`mips120-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-09-mips120-modelrefs-wav-window-16`. 60 s completed.
+
+- Loading peak `0x8cd02000` (-3,000 KiB) at vblank 26080. GLdc opaque/punch-through/translucent capacity 112/8/124 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cd02000` (-3,000 KiB) at vblank 26260. GLdc opaque/punch-through/translucent capacity 112/8/124 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 101, 100, 100, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc1c000, live 8917080 B, free 105112 B, models 128 used / 128 total, model data 3034989 B`
+
+**32 MiB.** Replay `campaign-09-mips120-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cd02000` (-3,000 KiB) at vblank 26080. GLdc opaque/punch-through/translucent capacity 112/8/124 KiB. Draw scratch 128 KiB.
+- Gameplay peak `0x8cd02000` (-3,000 KiB) at vblank 26260. GLdc opaque/punch-through/translucent capacity 112/8/124 KiB. Draw scratch 128 KiB.
+- Logged simulation speed samples during gameplay 101, 100, 100, 100, 100, 100%.
+- `SSDC: world model memory: after entity precache, heap break 8cc1c000, live 8917080 B, free 105112 B, models 128 used / 128 total, model data 3034989 B`
+
 ### 2. Sand Canyon (`mips80-modelrefs-wav-window`)
 
 **16 MiB.** Replay `campaign-02-mips80-modelrefs-wav-window-16`. 60 s completed.
@@ -763,6 +849,63 @@ the 80-polygon control.
 - Gameplay peak `0x8cf8d000` (-396 KiB) at vblank 34046. GLdc opaque/punch-through/translucent capacity 256/40/236 KiB. Draw scratch 128 KiB.
 - Logged simulation speed samples during gameplay 100, 100, 100, 100, 100, 97%.
 - `SSDC: world model memory: after entity precache, heap break 8ce41000, live 11135600 B, free 135296 B, models 141 used / 141 total, model data 3233608 B`
+
+### 11. Alley of the Sphinxes (`mips80-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-16`. Failed 0.2 s into gameplay.
+
+- Loading peak `0x8cf6b000` (-532 KiB) at vblank 30868. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfec000` (-16 KiB) at vblank 30894. GLdc opaque/punch-through/translucent capacity 230/48/176 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 2%.
+- `SSDC: world model memory: after entity precache, heap break 8ceb5000, live 11652488 B, free 93544 B, models 164 used / 164 total, model data 3585061 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1324 KB left of 16 MB; video RAM for textures: 4149 KB used, 809 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff4000, was 0x8cfec000, diff 32768`
+- `GLdc: cannot allocate 30752 B for a polygon block`
+
+**32 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8d01e000` (+184 KiB) at vblank 30980. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d028000` (+224 KiB) at vblank 31853. GLdc opaque/punch-through/translucent capacity 316/48/252 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 67, 100, 101, 98, 100, 98%.
+- `SSDC: world model memory: after entity precache, heap break 8ceb5000, live 11652488 B, free 93544 B, models 164 used / 164 total, model data 3585061 B`
+
+### 11. Alley of the Sphinxes (`mips60-modelrefs-wav-window`)
+
+**16 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-16`. Failed 0.3 s into gameplay.
+
+- Loading peak `0x8cf49000` (-668 KiB) at vblank 30869. GLdc opaque/punch-through/translucent capacity 56/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfed000` (-12 KiB) at vblank 30899. GLdc opaque/punch-through/translucent capacity 268/48/256 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 2%.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506072 B, free 96600 B, models 164 used / 164 total, model data 3495141 B`
+- `Last stage: SSDC: loading 'starting session' 100%  (RAM: 1464 KB left of 16 MB; video RAM for textures: 4149 KB used, 809 KB left)`
+- `Out of memory. Requested sbrk_base 0x8cff5000, was 0x8cfed000, diff 32768`
+- `Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096`
+- `SSDC: OUT OF MEMORY: new of 1 KB (1456 bytes) by 8c0bad34`
+  Allocation caller `CClientInterface::Send(void const*, long, long)` (??:?).
+- `Cannot load message'Data/Messages/Background/AlleyOfSphinxesStart.txt': (/cd/1_00c.gro/Data/Messages/Background/AlleyOfSphinxesStart.txt) Cannot init inflation - ZLIB error: Z_MEM_ERROR     - (null)`
+
+**32 MiB.** Replay `campaign-11-mips60-modelrefs-wav-window-32`. 60 s completed.
+
+- Loading peak `0x8cffa000` (+40 KiB) at vblank 30980. GLdc opaque/punch-through/translucent capacity 268/48/264 KiB. Draw scratch 80 KiB.
+- Gameplay peak `0x8d004000` (+80 KiB) at vblank 31851. GLdc opaque/punch-through/translucent capacity 308/48/260 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 67, 100, 99, 99, 100, 99%.
+- `SSDC: world model memory: after entity precache, heap break 8ce92000, live 11506072 B, free 96600 B, models 164 used / 164 total, model data 3495141 B`
+
+### 11. Alley of the Sphinxes (`mips80-modelrefs-wav-window-defer`)
+
+**16 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-16`. Window interrupted by NETRICSA.
+
+- Loading peak `0x8ccae000` (-3,336 KiB) at vblank 25846. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfc7000` (-164 KiB) at vblank 28999. GLdc opaque/punch-through/translucent capacity 268/48/300 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 2, 0, 0, 0, 0, 16%.
+- `SSDC: world model memory: after entity precache, heap break 8cb6e000, live 8210184 B, free 99304 B, models 87 used / 87 total, model data 1195143 B`
+
+**32 MiB.** Replay `campaign-11-mips80-modelrefs-wav-window-defer-32`. Window interrupted by NETRICSA.
+
+- Loading peak `0x8ccae000` (-3,336 KiB) at vblank 25846. GLdc opaque/punch-through/translucent capacity 32/8/32 KiB. Draw scratch 32 KiB.
+- Gameplay peak `0x8cfc7000` (-164 KiB) at vblank 28999. GLdc opaque/punch-through/translucent capacity 268/48/300 KiB. Draw scratch 80 KiB.
+- Logged simulation speed samples during gameplay 2, 0, 0, 0, 0, 16%.
+- `SSDC: world model memory: after entity precache, heap break 8cb6e000, live 8210184 B, free 99304 B, models 87 used / 87 total, model data 1195143 B`
 
 ## Valley of the Kings allocation trace
 
