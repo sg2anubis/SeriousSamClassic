@@ -8,7 +8,7 @@
 #   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/dreamcast.toolchain.cmake
 #   cmake --build build
 #
-# Needs the GLdc OpenGL port (libGL) installed through kos-ports.
+# GLdc (OpenGL for the PowerVR) is built from External/GLdc (see DC_OWN_GLDC).
 
 cmake_minimum_required(VERSION 3.13)
 project(SeriousSamDC C CXX)
@@ -187,6 +187,60 @@ set(DC_PLATFORM_SRCS
 )
 # (sound: the AICA backend lives in Engine/Sound/SoundLibrary.cpp)
 
+# ---------------------------------------------------------------------------
+# GLdc (OpenGL for the PowerVR): our own copy in External/GLdc, the exact
+# revision kos-ports installs (d32a07c, "1.1-726-gd32a" in the boot log),
+# BSD-2 licensed. Built here so we can change it; first change: the engine's
+# 4 x unsigned-byte vertex colours may use GLdc's fast vertex path (before,
+# every engine vertex went through the slow generic path). Look for
+# "Serious Sam Dreamcast port" in External/GLdc/GL to find our changes.
+# -DDC_OWN_GLDC=OFF links kos-ports' libGL again.
+# ---------------------------------------------------------------------------
+option(DC_OWN_GLDC "Build External/GLdc instead of linking kos-ports' libGL" ON)
+if(DC_OWN_GLDC)
+  set(GLDC_DIR ${SRC}/External/GLdc)
+  set(GLDC_VERSION "1.1-726-gd32a-ssdc")
+  configure_file(${GLDC_DIR}/GL/version.c.in ${CMAKE_CURRENT_BINARY_DIR}/gldc_version.c @ONLY)
+  add_library(GLdc STATIC
+    ${GLDC_DIR}/containers/aligned_vector.c
+    ${GLDC_DIR}/containers/named_array.c
+    ${GLDC_DIR}/containers/stack.c
+    ${GLDC_DIR}/GL/attributes.c
+    ${GLDC_DIR}/GL/draw.c
+    ${GLDC_DIR}/GL/error.c
+    ${GLDC_DIR}/GL/flush.c
+    ${GLDC_DIR}/GL/fog.c
+    ${GLDC_DIR}/GL/framebuffer.c
+    ${GLDC_DIR}/GL/immediate.c
+    ${GLDC_DIR}/GL/lighting.c
+    ${GLDC_DIR}/GL/matrix.c
+    ${GLDC_DIR}/GL/state.c
+    ${GLDC_DIR}/GL/texture.c
+    ${GLDC_DIR}/GL/tnl_effects.c
+    ${GLDC_DIR}/GL/util.c
+    ${GLDC_DIR}/GL/alloc/alloc.c
+    ${GLDC_DIR}/GL/platforms/sh4.c
+    ${CMAKE_CURRENT_BINARY_DIR}/gldc_version.c)
+  set_target_properties(GLdc PROPERTIES C_STANDARD 99)
+  target_compile_definitions(GLdc PRIVATE BACKEND_KOSPVR)
+  # same as GLdc's own release build: -ffast-math, and -O2 (not the -Os the
+  # engine gets) - this is per-vertex code
+  target_compile_options(GLdc PRIVATE -ffast-math -O2 -Wno-unused-function)
+  target_include_directories(GLdc PUBLIC ${GLDC_DIR}/include)
+  # render-to-texture needs pvr_scene_begin_rtt, which not every KOS has
+  include(CheckSymbolExists)
+  set(_dc_try_type ${CMAKE_TRY_COMPILE_TARGET_TYPE})
+  set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+  check_symbol_exists(pvr_scene_begin_rtt "kos.h" GLDC_HAVE_PVR_SCENE_BEGIN_RTT)
+  set(CMAKE_TRY_COMPILE_TARGET_TYPE ${_dc_try_type})
+  if(GLDC_HAVE_PVR_SCENE_BEGIN_RTT)
+    target_compile_definitions(GLdc PRIVATE GLDC_HAVE_PVR_SCENE_BEGIN_RTT=1)
+  endif()
+  set(DC_GL_LIB GLdc)
+else()
+  set(DC_GL_LIB GL)
+endif()
+
 # collision/CSG code must keep strict IEEE math, like the Linux build
 add_library(engine_safemath STATIC ${ENGINE_SAFEMATH_SRCS})
 target_compile_options(engine_safemath PRIVATE -fno-unsafe-math-optimizations -fno-fast-math)
@@ -202,6 +256,11 @@ add_library(Engine STATIC
 target_include_directories(Engine PRIVATE ${SRC}/Engine/zlib)
 add_dependencies(Engine ParseEntities)
 target_link_libraries(Engine PUBLIC engine_safemath)
+if(DC_OWN_GLDC)
+  # our GLdc's headers before kos-ports' copy (same revision, but keep them
+  # matched to the library we link)
+  target_include_directories(Engine BEFORE PRIVATE ${SRC}/External/GLdc/include)
+endif()
 # Code is most of the program image (sh-elf-size: 3.5 MB of text), and the
 # whole image sits in the 16 MB of RAM. Optimize the engine and game for size
 # too, except the per-frame hot paths (rendering, model drawing, sound mixing,
@@ -303,4 +362,4 @@ endif()
 target_link_options(serioussam PRIVATE -Wl,-Map=serioussam.map)
 target_link_libraries(serioussam
   -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
-  GL m)  # GL = GLdc (install it with kos-ports)
+  ${DC_GL_LIB} m)  # GLdc: External/GLdc (DC_OWN_GLDC) or kos-ports' libGL

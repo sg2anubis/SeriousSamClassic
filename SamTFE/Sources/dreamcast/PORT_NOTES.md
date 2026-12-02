@@ -262,7 +262,9 @@ Speed
    release builds, -flto, -fipa-pta. Fast math can break code that relies on
    NaN/inf compares - try renderer/model/particle files first, drop it from
    any file that misbehaves. Keep frame pointers only in debug builds.
-3. **-Os for code size, -O2/-O3 only on hot files.** The GTA3/Vice City ports
+3. (ALREADY DONE in dreamcast/CMakeLists.txt: DC_ENGINE_OS = -Os for the
+   engine with DC_HOT_SOURCES at -O2; entities -Os too.) **-Os for code size,
+   -O2/-O3 only on hot files.** The GTA3/Vice City ports
    did this: within 1 fps of all -O3 while saving nearly 1 MB of code - that
    is RAM for us (.text is 2.35 MB). Hot files: Engine/Rendering/*,
    Engine/Brushes/*, Engine/Models/*, Engine/Graphics/DrawPort_*, Math.
@@ -302,6 +304,22 @@ PowerVR facts (2DCHWOperation00.ppt) for later rendering work
   clock - the PowerVR is nowhere near our bottleneck; the CPU is.
 - Translucent autosort slows with >100 overlapping layers (particles).
 - Nice-to-have from GTA3: show free main/video/sound RAM on the VMU screen.
+
+## Own GLdc build (2026-12-01 night, untested on the console)
+- External/GLdc = GLdc d32a07c (BSD-2) built by dreamcast/CMakeLists.txt
+  (option DC_OWN_GLDC, default ON; OFF links kos-ports' libGL again). Our
+  changes are marked "Serious Sam Dreamcast port".
+- Change 1: 4 x GL_UNSIGNED_BYTE colours accepted on the fast vertex path
+  (attributes.c, draw.c generateElementsFastPath, draw_fastpath.inc).
+- Checked on the PC: GLdc built with a stub backend, same quads / triangles
+  / indexed draws through (a) new fast path with byte colours, (b) original
+  GLdc's slow path with byte colours, (c) original fast path with float
+  colours - all three submitted identical vertices.
+- Expect: "GLdc draw calls" ms in the timing line to drop (opening spot was
+  ~23 ms for 580 calls). If the build fails or something looks wrong,
+  -DDC_OWN_GLDC=OFF gives the old behaviour.
+- Next GLdc changes to consider: trivial-accept in apply_exact_scissor_clip,
+  a cheaper SceneListSubmit, pvr_get_stats in the log.
 
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
