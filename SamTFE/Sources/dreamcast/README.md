@@ -149,6 +149,54 @@ The combined 16 MiB run reached the 75% entity-loading checkpoint before
 a 516-byte model preparation allocation failed. The 32 MiB run loaded
 Hatshepsut and rendered the cutscene.
 
+### Projection scratch, polygon pools, and link size
+
+These Flycast runs selected Hatshepsut on Normal, with fast GD-ROM,
+`nomodelpreload`, and the default entity precache policy. Each row compares
+the change in isolation against the indicated parent configuration. Peak
+heap break is measured through 180 seconds after the first cutscene begins.
+
+| Change | Comparison | Live heap saved after entity state | Live heap saved after precache | Heap peak saved |
+| --- | --- | ---: | ---: | ---: |
+| Share the model projection workspace | Dynamic mip slots | 373,456 B | 515,472 B | 872 KiB |
+| Pool polygon vertices by model mip | Shared projection workspace | 310,024 B | 384,008 B | 380 KiB |
+| Link-time optimization | Shared projection workspace | 9,672 B | 9,672 B | 68 KiB |
+| All three plus smaller GLdc reservations | Dynamic mip slots | 1,037,592 B | 1,253,544 B | 1,792 KiB |
+
+The projection workspace is reused across model draws and polygon queries.
+The polygon arena replaces thousands of short per-polygon allocations.
+Both model changes preserve the indices and the on-disc format. Both
+32 MiB runs reached the first cutscene after about 507 seconds at 60 Hz,
+and continued rendering after the cutscene ended.
+
+Set `smallgllists` in `DCOPTS.TXT` to try smaller initial GLdc lists.
+Initial reservations fall from 480 to 144 KiB. The default capacities are
+unchanged otherwise. During the later scene the tested lists grew to 1,152
+KiB combined, compared with 1,248 KiB for the pooled-vertices run with
+default lists. The SH-4 GCC link-time optimization experiment used
+`-flto=4 -ffat-lto-objects` in both `CMAKE_C_FLAGS` and `CMAKE_CXX_FLAGS`.
+It removed 339,636 bytes from text, data and BSS combined. This was a
+local build option and the link emitted existing-code declaration and
+one-definition-rule warnings. The 32 MiB run completed the same route.
+
+With all changes enabled, the stock-RAM run passed the 75% entity-loading
+checkpoint and failed when opening an archive entry for another asset.
+The failed request was for a 32,768-byte zip read window, with a break at
+`0x8cfea000`. In 32 MiB, entity-state loading finished at `0x8d09f000`
+(700 KiB over stock) and the gameplay-route peak reached `0x8d670000`
+(6,656 KiB over stock). The comparison uses `0x8cff0000` as the stock heap
+ceiling, which leaves 64 KiB above it for the KallistiOS stack. The combined
+image used 3,602,528 bytes of text, data and BSS. KallistiOS and the image
+placed the start of the heap at roughly 3,582 KiB from the RAM base.
+
+A separate 32 MiB diagnostic used the mip-slot executable and set the
+entity precache policy to zero from the Flycast harness. This saved
+1,844,960 live heap bytes at the end of precache. At 180 seconds after the
+first cutscene begins, the high-water mark fell by 540 KiB because assets
+loaded on demand during the route. Combined with the multi-megabyte gap
+above, that result calls for measuring asset residency through gameplay
+before deciding where to trim the remaining load.
+
 ### Reading the log
 
 Everything the port prints starts with `SSDC:`. Every few seconds it prints
