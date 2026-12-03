@@ -1048,8 +1048,20 @@ in `Scripts/Game_startup.ini`.
 For the Karnak disc, add `--karnak-assets` when preparing `1_00c.gro`.
 It stores 19 selected models, textures and Scorpman sounds without
 ZIP compression and preserves each entry's CRC and uncompressed
-size. The tested archive grew by 792,821 bytes. Use these tested
-`DCOPTS.TXT` settings with the prepared campaign data:
+size. The option added 792,821 bytes to the tested campaign archive.
+These commands prepare both archives from the base game data and the
+archive in this repository:
+
+```sh
+python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
+  /path/to/game/1_00c.gro /path/to/test-data/1_00c.gro \
+  --projectile-v4 --metropolis-assets --tomb-fire02 --karnak-assets
+python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
+  SamTFE/SE1_10b.gro /path/to/test-data/SE1_10b.gro --metropolis-assets
+```
+
+Both rebuilt archives matched the replay archives byte for byte.
+Use these `DCOPTS.TXT` settings with the prepared campaign data:
 
 ```text
 nomodelpreload
