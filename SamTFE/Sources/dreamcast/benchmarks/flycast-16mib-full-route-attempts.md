@@ -39,6 +39,69 @@ Flycast logs use the run IDs `full-tourist-12-merged-16` and
 `full-tourist-12-grenade-16`. No engine or world files were changed for
 the two tests.
 
+### Cold rocket explosion on the opening route
+
+A follow-up held the right trigger at full pressure while moving and
+cycling weapons. The stronger input fired the rocket launcher before
+reaching the grenade launcher. With the stored-launcher media and an
+experimental stock sweep, the stock-RAM run reached X 771.75 before an
+8,192-byte read-ahead allocation failed in `CTFileStream::Open_t`. The
+last reported component was `ExplosionRocket/ExplosionRocket.mdl`. The
+report is at component granularity. The allocation can belong to an
+asset opened while that component loads.
+
+The 32 MiB run used the same stored-launcher media with the original
+executable. It passed the failing request, loaded the two explosion
+models and logged the blast and shockwave textures. Its heap peaked at
+`0x8d031000`, 260 KiB above the stock ceiling, and fell to `0x8cff7000`
+at frame 804. It reached X 769.66 with 200 health. An attempted Flycast
+screenshot paused the control at that point.
+
+The stock sweep yielded zero measured bytes before the failure. It was
+removed from the candidate and the later tests use the engine's existing
+stock lifetime rules. Run IDs are `full-tourist-12-reclaim-16` and
+`full-tourist-12-grenade-control-32`.
+
+The next disc stored five unchanged rocket explosion and shockwave entries.
+Their expanded ZIP payloads add 162,749 bytes, and the CDI grew by
+186,844 bytes. The heap passed the earlier 8 KiB request and stopped at
+a requested 232 KiB heap extension. The break was `0x8cfeb000`, 20 KiB
+below the ceiling, with the player at X 771.25. A one-sector read-ahead
+trial on the same media left 36 KiB below the ceiling and stopped in the
+same cold load, so the trial was removed. Run IDs are
+`full-tourist-12-grenade-rocket-16` and
+`full-tourist-12-smallwindows-16`.
+
+The rocket explosion texture has 12 frames at 64 × 64. Its first frame
+is gray and its second is colored. The frame-streaming loader had used
+the full buffer whenever the first frame was gray. It now reads ahead
+until it can choose the same format as the full loader, then uploads
+one frame at a time with that format. The explosion needs 21,844 bytes
+of CPU frame storage instead of 262,128 bytes, a reduction of 240,284
+bytes before read-ahead and upload scratch.
+
+The first run with this change selected the grenade launcher earlier
+in the route, leaving the rocket explosion untested. The grenade launcher
+reached `Body.mdl`, where allocating the 315-polygon array requested
+7,564 bytes with only 4 KiB of heap headroom. It stopped at X 777.90
+with 200 health. This run is `full-tourist-12-part-stream-16`.
+
+Hatshepsut completed a 60-second stock-RAM regression with the texture
+change and the combat archive. Flycast rendered 535 frames after the
+gameplay marker. Loading headroom was 5,272 KiB with 16/8/184 KiB of GLdc
+list capacity. Gameplay headroom was 5,204 KiB with 32/8/176 KiB of list
+capacity. This run is `hatshepsut-combat-stream-regression-16`.
+
+A direct rocket selection after closing the briefing reproduced the
+explosion load on stock RAM. The 16 MiB run loaded the blast and
+shockwave effects, passed the earlier failure point at X 771.25 and
+reached X 735.75 with 200 health. It ran 968 VBlanks after the final
+gameplay marker and then failed on a 756-byte `CDebris` allocation.
+The heap hit `0x8cfef000` with 4 KiB of headroom. KallistiOS requires
+the break to stay below `0x8cff0000`. This run is
+`full-tourist-12-rockets-direct-16`. The test-only configuration bound
+the standard rocket weapon group to D-pad Up.
+
 ## Other route attempts
 
 The other four maps started and accepted movement on 16 MiB. Each was

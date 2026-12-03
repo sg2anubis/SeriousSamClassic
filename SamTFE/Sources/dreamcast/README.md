@@ -1077,6 +1077,12 @@ python3 SamTFE/Sources/dreamcast/prepare_stock_ram_gro.py \
 ```
 
 Both rebuilt archives matched the replay archives byte for byte.
+The longer Karnak combat replay also uses `--karnak-combat-assets` on
+`1_00c.gro` to store the grenade launcher, rocket explosion and shockwave
+assets. Add it to the first command above. The rebuilt combat archive
+matched the replay disc byte for byte. The [longer-route report](benchmarks/flycast-16mib-full-route-attempts.md)
+records how far each combat replay reached on stock RAM.
+
 Use these `DCOPTS.TXT` settings with the prepared campaign data:
 
 ```text

@@ -763,32 +763,42 @@ static BOOL DCStreamOpaqueAnimation_t(CTStream *input, CTextureData &texture)
   const BOOL adjustColor = !(texture.td_ulFlags & TEX_KEEPCOLOR) &&
                            (_slTexSaturation != 256 || _slTexHueShift != 0);
   const SLONG start = input->GetPos_t();
-  INDEX dither = 0;
-  for (INDEX frame = 0; frame < texture.td_ctFrames; ++frame) {
+  auto readFrame = [&]() {
     DCReadShrunkFrame_t(input, &pixels[0], width, height, 0, FALSE);
     if (adjustColor) {
       AdjustBitmapColor(&pixels[0], &pixels[0], width, height, _slTexHueShift, _slTexSaturation);
     }
     MakeMipmaps(texture.td_ctFineMipLevels, &pixels[0], width, height, filter);
-    if (frame == 0) {
-      // With one colored frame the whole animation's format is known. Use
-      // the regular loader when the later frames could change that decision.
-      if (IsGray(&pixels[0], width * height)) {
-        input->Seek_t(start, CTStream::SD_BEG);
-        return FALSE;
-      }
-      if (filter != 0) texture.td_ulFlags |= TEX_FILTERED;
-      if (adjustColor) texture.td_ulFlags |= TEX_SATURATED;
-      texture.td_ulInternalFormat = DetermineInternalFormat(&texture);
-      extern INDEX AdjustDitheringType_OGL(GLenum format, INDEX ditherType);
-      tex_iDithering = Clamp(tex_iDithering, (INDEX)0, (INDEX)10);
-      dither = AdjustDitheringType_OGL((GLenum)texture.td_ulInternalFormat, tex_iDithering);
-      if (dither != 0) texture.td_ulFlags |= TEX_DITHERED;
-      texture.td_tpLocal.tp_bSingleMipmap = gap_bAllowSingleMipmap && texture.td_ctFineMipLevels < 2;
-      if (texture.td_tpLocal.tp_bSingleMipmap) texture.td_ulFlags |= TEX_SINGLEMIPMAP;
-      texture.td_pulObjects = (ULONG*)AllocMemory(texture.td_ctFrames * sizeof(ULONG));
-      for (INDEX i = 0; i < texture.td_ctFrames; ++i) texture.td_pulObjects[i] = NONE;
+  };
+
+  readFrame();
+  BOOL gray = IsGray(&pixels[0], width * height);
+  if (gray) {
+    // Inspect frames until the texture's format is known. Effects can start
+    // with a black frame even when the rest of the animation is colored.
+    for (INDEX frame = 1; frame < texture.td_ctFrames && gray; ++frame) {
+      readFrame();
+      gray = IsGray(&pixels[0], width * height);
     }
+    input->Seek_t(start, CTStream::SD_BEG);
+    readFrame();
+  }
+  if (gray) texture.td_ulFlags |= TEX_GRAY;
+  else texture.td_ulFlags &= ~TEX_GRAY;
+  if (filter != 0) texture.td_ulFlags |= TEX_FILTERED;
+  if (adjustColor) texture.td_ulFlags |= TEX_SATURATED;
+  texture.td_ulInternalFormat = DetermineInternalFormat(&texture);
+  extern INDEX AdjustDitheringType_OGL(GLenum format, INDEX ditherType);
+  tex_iDithering = Clamp(tex_iDithering, (INDEX)0, (INDEX)10);
+  const INDEX dither = AdjustDitheringType_OGL((GLenum)texture.td_ulInternalFormat, tex_iDithering);
+  if (dither != 0) texture.td_ulFlags |= TEX_DITHERED;
+  texture.td_tpLocal.tp_bSingleMipmap = gap_bAllowSingleMipmap && texture.td_ctFineMipLevels < 2;
+  if (texture.td_tpLocal.tp_bSingleMipmap) texture.td_ulFlags |= TEX_SINGLEMIPMAP;
+  texture.td_pulObjects = (ULONG*)AllocMemory(texture.td_ctFrames * sizeof(ULONG));
+  for (INDEX frame = 0; frame < texture.td_ctFrames; ++frame) texture.td_pulObjects[frame] = NONE;
+
+  for (INDEX frame = 0; frame < texture.td_ctFrames; ++frame) {
+    if (frame != 0) readFrame();
     if (dither != 0) DitherMipmaps(dither, &pixels[0], &pixels[0], width, height);
     gfxGenerateTexture(texture.td_pulObjects[frame]);
     gfxSetTexture(texture.td_pulObjects[frame], texture.td_tpLocal);
