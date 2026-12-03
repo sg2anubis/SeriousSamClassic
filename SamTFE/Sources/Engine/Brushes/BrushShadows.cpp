@@ -842,7 +842,7 @@ void CBrushShadowMap::FindLightRectangle(CLightSource &ls, class CLightRectangle
 void CBrushShadowMap::CheckLayersUpToDate(void)
 {
   // do nothing if the shadow map is not cached at all or hasn't got any animating lights
-  if( ((sm_pulDynamicShadowMap==NULL || (sm_ulFlags&SMF_DYNAMICBLACK))
+  if( ((DynamicPixels()==NULL || (sm_ulFlags&SMF_DYNAMICBLACK))
    && !(sm_ulFlags&SMF_ANIMATINGLIGHTS))
    ||   !HasCachedShadow()) return;
 

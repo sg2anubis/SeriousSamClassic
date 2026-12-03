@@ -979,3 +979,19 @@ profile completed 60 seconds. Loading exceeded the stock ceiling by
 control, the cumulative changes lowered the peaks by 428 KiB and
 480 KiB, respectively. Sound RAM stayed at or above 824 KiB free
 at the sampled points, with no reported stolen or dropped voices.
+
+### Keep shadow cache pointers in allocated draw state
+
+Each Dreamcast shadow map stores its cached and dynamic pixel pointers
+and cached byte count in its optional draw state. Unused maps carry
+none of those fields. Maps that start caching receive the same buffers,
+and uncache releases them before releasing the draw state.
+
+Karnak's stock world-ready live heap fell from 11,909,600 B to
+11,822,440 B, saving 87,160 B. The replay passed the portal
+allocation and ran for 20.6 seconds after the second gameplay marker.
+The next failure requested a 20 KiB break increase with 12 KiB
+below the stock heap ceiling. Loading headroom was 124 KiB.
+GLdc capacities were 32/8/152 KiB at the loading peak and
+32/8/168 KiB during gameplay. Sampled sound RAM stayed at or above
+860 KiB free with zero reported stolen or dropped voices.

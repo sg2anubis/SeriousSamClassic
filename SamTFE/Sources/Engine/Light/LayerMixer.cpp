@@ -203,15 +203,15 @@ void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
   lm_pixPolygonSizeV = Min( lm_pixCanvasSizeV, (PIX)(lm_pbsmShadowMap->sm_pixPolygonSizeV >>lm_iMipShift)+1);
 
   // determine where this mip-map is relative to the allocated shadow map memory
-  PIX pixOffset = pbsm->sm_slMemoryUsed/BYTES_PER_TEXEL
+  PIX pixOffset = pbsm->CachedBytes()/BYTES_PER_TEXEL
                 - GetMipmapOffset( 15, lm_pixCanvasSizeU, lm_pixCanvasSizeV);
 
   // get right pointers to the shadow mipmap
   if( lm_bDynamic) {
-    lm_pulShadowMap       = pbsm->sm_pulDynamicShadowMap + pixOffset;
-    lm_pulStaticShadowMap = pbsm->sm_pulCachedShadowMap  + pixOffset;
+    lm_pulShadowMap       = pbsm->DynamicPixels() + pixOffset;
+    lm_pulStaticShadowMap = pbsm->CachedPixels()  + pixOffset;
   } else {
-    lm_pulShadowMap       = pbsm->sm_pulCachedShadowMap  + pixOffset;
+    lm_pulShadowMap       = pbsm->CachedPixels()  + pixOffset;
     lm_pulStaticShadowMap = NULL;
   }
 
@@ -2642,7 +2642,7 @@ void CLayerMixer::MixOneMipmapDynamic( CBrushShadowMap *pbsm, INDEX iMipmap)
   // remember general data
   CalculateData( pbsm, iMipmap);
   // if static shadow map is all flat
-  if( pbsm->sm_pulCachedShadowMap==&pbsm->sm_colFlat) {
+  if( pbsm->CachedPixels()==&pbsm->sm_colFlat) {
     // just fill dynamic shadow map with flat color
     FillShadowLayer( pbsm->sm_colFlat);
   } // if not flat

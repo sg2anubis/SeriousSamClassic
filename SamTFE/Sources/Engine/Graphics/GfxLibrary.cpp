@@ -1849,7 +1849,7 @@ void CGfxLibrary::ReduceShadows(void)
     {FORDELETELIST( CShadowMap, sm_lnInGfx, _pGfx->gl_lhCachedShadows, itsm) { 
       CShadowMap &sm = *itsm;
       ASSERT( sm.HasCachedShadow());
-      ASSERT( sm.sm_slMemoryUsed>0 && sm.sm_slMemoryUsed<=SHADOWMAXBYTES); // and have valid size
+      ASSERT( sm.CachedBytes()>0 && sm.CachedBytes()<=SHADOWMAXBYTES); // and have valid size
       // remove acient shadowmaps from list (if allowed)
       const TIME tmDelta = (tvNow-sm.LastDrawn()).GetSeconds();
       if( tmDelta>tmAcientDelay && !(sm.sm_ulFlags&SMF_PROBED) && !shd_bCacheAll) {
@@ -1857,13 +1857,13 @@ void CGfxLibrary::ReduceShadows(void)
         continue;
       }
       // determine type and occupied space
-      const BOOL bDynamic = sm.sm_pulDynamicShadowMap!=NULL;
-      const BOOL bFlat    = sm.sm_pulCachedShadowMap==&sm.sm_colFlat;
-      if( bDynamic) { slDynamicShadowMemory += sm.sm_slMemoryUsed;    ctDynamicShadows++; }
-      if( !bFlat)   { slCachedShadowMemory  += sm.sm_slMemoryUsed;    ctCachedShadows++;  }
+      const BOOL bDynamic = sm.DynamicPixels()!=NULL;
+      const BOOL bFlat    = sm.CachedPixels()==&sm.sm_colFlat;
+      if( bDynamic) { slDynamicShadowMemory += sm.CachedBytes();    ctDynamicShadows++; }
+      if( !bFlat)   { slCachedShadowMemory  += sm.CachedBytes();    ctCachedShadows++;  }
       else          { slCachedShadowMemory  += sizeof(sm.sm_colFlat); ctFlatShadows++;    }
 #ifdef PLATFORM_DREAMCAST
-      if (sm.sm_ulFlags & SMF_DC_UPLOAD_ONLY) slUploadOnlyShadowMemory += sm.sm_slMemoryUsed;
+      if (sm.sm_ulFlags & SMF_DC_UPLOAD_ONLY) slUploadOnlyShadowMemory += sm.CachedBytes();
 #endif
     }}
   }
@@ -1915,7 +1915,7 @@ void CGfxLibrary::ReduceShadows(void)
     if( tmDelta<tmFlushDelay || ulUsedShadowMemory<ulShadowCacheSize) break;
     // uncache shadow (this returns ammount of memory that has been freed)
 #ifdef PLATFORM_DREAMCAST
-    if (sm.sm_ulFlags & SMF_DC_UPLOAD_ONLY) ulUsedShadowMemory -= sm.sm_slMemoryUsed;
+    if (sm.sm_ulFlags & SMF_DC_UPLOAD_ONLY) ulUsedShadowMemory -= sm.CachedBytes();
 #endif
     ulUsedShadowMemory -= sm.Uncache();
     ASSERT( ulUsedShadowMemory>=0);
