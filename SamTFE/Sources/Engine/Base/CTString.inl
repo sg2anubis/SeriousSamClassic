@@ -22,12 +22,52 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Memory.h>
 #include <Engine/Base/Assert.h>
 
+inline char *CTString::DuplicateStorage(const char *text)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (*text == 0) return str_Empty;
+#endif
+  return StringDuplicate(text);
+}
+
+inline void CTString::FreeStorage()
+{
+#ifdef PLATFORM_DREAMCAST
+  if (str_String == str_Empty) return;
+#endif
+  FreeMemory(str_String);
+}
+
+inline void CTString::GrowStorage(INDEX size)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (str_String == str_Empty) {
+    str_String = static_cast<char *>(AllocMemory(size));
+    str_String[0] = 0;
+    return;
+  }
+#endif
+  GrowMemory(reinterpret_cast<void **>(&str_String), size);
+}
+
+inline void CTString::ShrinkStorage(INDEX size)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (size == 1) {
+    FreeStorage();
+    str_String = str_Empty;
+    return;
+  }
+#endif
+  ShrinkMemory(reinterpret_cast<void **>(&str_String), size);
+}
+
 /*
  * Default constructor.
  */
 ENGINE_API CTString::CTString(void)
 {
-  str_String = StringDuplicate("");
+  str_String = DuplicateStorage("");
 }
 
 /*
@@ -38,7 +78,7 @@ ENGINE_API CTString::CTString(const CTString &strOriginal)
   ASSERT(strOriginal.IsValid());
 
   // make string duplicate
-  str_String = StringDuplicate(strOriginal.str_String);
+  str_String = DuplicateStorage(strOriginal.str_String);
 }
 
 /*
@@ -49,13 +89,13 @@ ENGINE_API CTString::CTString( const char *strCharString)
   ASSERT(strCharString!=NULL);
 
   // make string duplicate
-  str_String = StringDuplicate( strCharString);
+  str_String = DuplicateStorage( strCharString);
 }
 
 /* Constructor with formatting. */
 ENGINE_API CTString::CTString(INDEX iDummy, const char *strFormat, ...)
 {
-  str_String = StringDuplicate("");
+  str_String = DuplicateStorage("");
   va_list arg;
   va_start(arg, strFormat);
   VPrintF(strFormat, arg);
@@ -70,7 +110,7 @@ ENGINE_API CTString::~CTString()
   // check that it is valid
   ASSERT(IsValid());
   // free memory
-  FreeMemory(str_String);
+  FreeStorage();
 }
 
 /*
@@ -103,9 +143,9 @@ ENGINE_API CTString &CTString::operator=(const char *strCharString)
      pointer!
    */
   // make a copy of character string
-  char *strCopy = StringDuplicate(strCharString);
+  char *strCopy = DuplicateStorage(strCharString);
   // empty this string
-  FreeMemory(str_String);
+  FreeStorage();
   // assign it the copy of the character string
   str_String = strCopy;
 
@@ -120,9 +160,9 @@ ENGINE_API CTString &CTString::operator=(const CTString &strOther)
      pointer!
    */
   // make a copy of character string
-  char *strCopy = StringDuplicate(strOther.str_String);
+  char *strCopy = DuplicateStorage(strOther.str_String);
   // empty this string
-  FreeMemory(str_String);
+  FreeStorage();
   // assign it the copy of the character string
   str_String = strCopy;
 

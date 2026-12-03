@@ -27,6 +27,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 class ENGINE_API CTString {
 public:
   char *str_String;         // pointer to memory holding the character string
+private:
+#ifdef PLATFORM_DREAMCAST
+  static char str_Empty[1];  // only the terminator is shared
+#endif
+  static inline char *DuplicateStorage(const char *text);
+  inline void FreeStorage();
+  inline void GrowStorage(INDEX size);
+  inline void ShrinkStorage(INDEX size);
 public:
   /* Default constructor. */
   inline CTString(void);

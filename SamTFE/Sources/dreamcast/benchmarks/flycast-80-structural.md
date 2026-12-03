@@ -725,3 +725,39 @@ in gameplay. The 648 KiB difference covers the cumulative brush,
 collision-grid and sphere changes. Sound RAM kept at least 930 KiB
 free at the sampled gameplay points, with zero stolen or dropped
 voices.
+
+### Keep projected sphere centers in the clipping operation
+
+Dreamcast collision records now hold the unprojected center and radius
+in 16 bytes, down from 40 bytes. Clip operations hold their own start
+and end centers. Common sphere counts fit inline in the operation.
+Larger shapes use a local overflow array that is reused by that operation.
+The release build still uses a 64 KiB game stack.
+
+At the world-ready checkpoint in Valley of the Kings, live heap decreased
+from 11,209,656 B to 11,152,944 B, saving 56,712 B. The stock runs entered
+the session and exhausted the heap just before the gameplay marker.
+Karnak passed the previous 1,024-byte grid page allocation and stopped
+on a 64-byte collision-info allocation in the same world preparation
+stage, with 4 KiB of headroom. The measured 6,839-sphere sample from the
+earlier expanded run predicts a 164,136 B payload reduction once all
+sampled Karnak entities have been prepared.
+
+### Share empty strings on Dreamcast
+
+Default, cleared and serialized empty strings share a single terminator.
+Operations that add characters allocate private writable storage first.
+The 80-polygon setting, disc files and replay route were held fixed.
+
+Valley of the Kings freed 164,552 B of live heap at the world-ready
+checkpoint, from 11,152,944 B to 10,988,392 B. It reached 10.9 seconds
+of gameplay before exhausting the heap. There was 1,604 KiB of loading
+headroom and 4 KiB at the gameplay peak. GLdc capacities were 32/8/32
+KiB and 408/8/128 KiB at those peaks.
+
+Karnak had 252 KiB more stock heap headroom after entity loading
+(676 KiB versus 424 KiB). It completed world preparation and deferred
+precaching, reaching the world-ready checkpoint with 196 KiB of stock
+headroom and 13,035,160 B of live heap. Session startup exhausted the
+heap with 8 KiB remaining while requesting a 20 KiB break increase.
+The peak retained GLdc capacities of 32/8/32 KiB.

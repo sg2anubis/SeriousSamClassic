@@ -1034,9 +1034,12 @@ See the [structural memory report](benchmarks/flycast-80-structural.md).
 
 The experimental `shadowmaskspu` disc option stores eligible static
 shadow masks in up to 512 KiB of sound RAM. The packed trial saved
-574,264 bytes of main RAM before Karnak's dictionary preload. Karnak
-still exhausted its 16 MiB heap during entity loading. The benchmark
-reports include sound RAM and gameplay measurements from Flycast.
+574,264 bytes of main RAM before Karnak's dictionary preload. With
+compact collision spheres and shared empty strings, Karnak now finishes
+world preparation in 16 MiB with 196 KiB of stock heap headroom and
+runs out during session startup. Valley of the Kings reached 10.9 seconds
+of gameplay in the same build. The [structural memory report](benchmarks/flycast-80-structural.md)
+records the matched checkpoints and sound RAM measurements.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
