@@ -988,6 +988,16 @@ The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.m
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.
 
+### Structural memory tests at the 80-polygon model limit
+
+Brush planes retain one mapping axis, texture state records use eight
+bytes, and models allocate patch descriptors only when the asset has patch
+data. Together the changes freed 462 KiB of live heap in Valley of the Kings,
+504 KiB in Karnak and 469 KiB in Luxor after entity precache. All three still
+failed while loading on stock RAM. Their expanded-RAM gameplay peaks were
+4,332, 8,040 and 4,180 KiB above the stock ceiling, respectively.
+See the [per-change measurements](benchmarks/flycast-80-structural.md).
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 

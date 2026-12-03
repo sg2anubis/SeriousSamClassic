@@ -13,7 +13,7 @@ in stock RAM.
 The Dreamcast working plane retains the normalized relative U axis and
 reconstructs the mapping origin and V axis from the resident plane. This
 reduces each working plane from 68 to 44 bytes. A host comparison of 3,024
-planes from the campaign data produced byte-for-byte identical vectors.
+normal and distance combinations produced byte-for-byte identical vectors.
 
 | Level | Stock RAM, control and trial | Expanded live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
 | --- | --- | ---: | ---: | ---: |
@@ -40,3 +40,27 @@ change to the brush plane change above.
 
 All three expanded runs completed 60 seconds. The new replay profile is
 `mips80-plane-axis-texparams`.
+
+## Model patch descriptors
+
+A stock asset scan found 34 of 355 models with the current patch format
+contained any nondefault patch metadata. Dreamcast models now allocate the
+32 patch descriptors when they first encounter meaningful metadata.
+The loader takes the same approach for legacy assets and retains the on-disc
+format when writing either populated or empty descriptors.
+
+| Level | Stock RAM | Additional live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | --- | ---: | ---: | ---: |
+| Valley of the Kings | Failed during entity loading | 217,176 B | +4,544 → +4,332 KiB | +4,544 → +4,332 KiB |
+| Karnak | Failed while creating entities | 288,632 B | +8,136 → +7,848 KiB | +8,320 → +8,040 KiB |
+| Luxor | Failed during entity precache | 274,688 B | +3,988 → +3,720 KiB | +4,448 → +4,180 KiB |
+
+The expanded runs with `mips80-structural-model-patches` completed 60 seconds
+in all three levels. The cumulative live heap savings were 472,872 B in
+Valley of the Kings, 516,472 B in Karnak and 480,280 B in Luxor.
+
+One stock 16 MiB diagnostic added `nomodelpreload` and deferred entity precache
+to the cumulative build. Valley of the Kings hit a 204 KiB heap extension
+during the later part of loading. Karnak hit an 8 KiB heap extension during
+entity loading. These requests measure allocator growth at the point of failure.
+The remaining peaks in the table show the total gap for the standard policy.

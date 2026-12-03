@@ -103,7 +103,12 @@ public:
   struct ModelMipInfo md_MipInfos[MAX_MODELMIPS];	// contains how many polygons and which contains which vertices (different for each mip-model)
 #endif
   MEX md_Width, md_Height;												// size of texture, used for checking validiti of surfaces
-  CModelPatch md_mpPatches[MAX_TEXTUREPATCHES];    // patches themselfs
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CModelPatch> md_mpPatches;         // empty until a model has patch data
+  CModelPatch &AllocatePatch(INDEX index);
+#else
+  CModelPatch md_mpPatches[MAX_TEXTUREPATCHES];
+#endif
 	CTString md_ColorNames[MAX_COLOR_NAMES];        // strings containing edited color names
   ULONG md_Flags;		      												// model flags (face froward, reflesction mapping)
   SLONG md_ShadowQuality;	          							// determines maximum shadow quality
