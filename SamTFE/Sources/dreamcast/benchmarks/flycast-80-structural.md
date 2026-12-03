@@ -127,6 +127,16 @@ The cumulative 16 MiB replay for Sacred Yards loaded the world and failed
 before controllable gameplay while extending the heap by 76 KiB. The
 Great Pyramid stopped in precache on an 88 KiB heap extension.
 
+### Tomb of Ramses on stock RAM
+
+Replay `campaign-03-mips80-brush-texture-refs-deferred-16` completed
+the first 60 seconds of controller playback. It used the cumulative
+structural changes, stored Fire02, the 80-polygon threshold,
+`nomodelpreload` and deferred precache. Loading peaked 560 KiB below
+the nominal stock ceiling and gameplay peaked 224 KiB below it.
+The three GLdc lists reached 212,992 bytes opaque, 8,192 bytes punch
+through and 270,336 bytes translucent.
+
 ### Luxor with deferred precache
 
 With `nomodelpreload` and deferred entity precache on the cumulative

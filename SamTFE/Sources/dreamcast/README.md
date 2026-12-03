@@ -999,6 +999,10 @@ loading on stock RAM. Their expanded-RAM gameplay peaks were 3,548, 7,372
 and 3,724 KiB above the stock ceiling, respectively.
 See the [per-change measurements](benchmarks/flycast-80-structural.md).
 
+Tomb of Ramses completed a 60-second stock-RAM controller replay with the
+cumulative changes, the 80-polygon threshold, stored Fire02 and deferred
+precache. Its gameplay peak was 224 KiB below the nominal RAM ceiling.
+
 An end-to-end stock-RAM Tourist replay completed Hatshepsut and then
 rebooted while loading Sand Canyon. Releasing unused assets between worlds
 freed 1,485,936 B of live RAM in a checkpoint replay. The patched
