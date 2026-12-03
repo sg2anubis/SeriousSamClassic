@@ -267,3 +267,27 @@ phase includes briefing and initial scene setup. Capacities are listed
 as opaque, punch-through and translucent. Replay names end in
 `mips80-memory-release-small-projections-16`. Both levels used stock
 RAM throughout.
+
+### Luxor weapon precache comparison
+
+Both expanded-RAM runs below completed 60 seconds with the same
+deferred policy and asset files. The trial changes when player
+weapon components load. Peak distances use the KallistiOS stock
+heap boundary.
+
+| Luxor profile | Expanded loading peak | Expanded gameplay peak |
+| --- | ---: | ---: |
+| Lazy shading and optional texture slots | +2,496 KiB | +3,048 KiB |
+| Also defer inventory component loads | +280 KiB | +624 KiB |
+
+Deferring weapon components lowered the loading peak by 2,216 KiB
+and the gameplay peak by 2,424 KiB. Both runs had 245,760 / 8,192 /
+163,840 bytes of GLdc list capacity at the gameplay peak. In the
+stock Release replay, Luxor reached the NETRICSA briefing, hit the
+KallistiOS boundary on a 4 KiB heap extension, and rebooted before
+movement.
+
+The stock Release replay for Valley of the Kings completed entity
+loading and stopped on a 196,608-byte collision-grid growth request
+while preparing the world. Karnak stopped on a 20,500-byte model
+polygon allocation during entity loading.
