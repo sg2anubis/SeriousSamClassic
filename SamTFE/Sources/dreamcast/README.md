@@ -991,11 +991,12 @@ stock Sand Canyon replays still exhausted RAM before the movement test.
 ### Structural memory tests at the 80-polygon model limit
 
 Brush planes retain one mapping axis, texture state records use eight
-bytes, and models allocate patch descriptors only when the asset has patch
-data. Together the changes freed 462 KiB of live heap in Valley of the Kings,
-504 KiB in Karnak and 469 KiB in Luxor after entity precache. All three still
-failed while loading on stock RAM. Their expanded-RAM gameplay peaks were
-4,332, 8,040 and 4,180 KiB above the stock ceiling, respectively.
+bytes, models allocate patch descriptors when the asset uses them, and
+brushes share BSP leaves and texture animation state. Together the changes
+freed 1,253 KiB of live heap in Valley of the Kings, 1,181 KiB in Karnak and
+943 KiB in Luxor after entity precache. All three still failed while
+loading on stock RAM. Their expanded-RAM gameplay peaks were 3,548, 7,372
+and 3,724 KiB above the stock ceiling, respectively.
 See the [per-change measurements](benchmarks/flycast-80-structural.md).
 
 An end-to-end stock-RAM Tourist replay completed Hatshepsut. The guest

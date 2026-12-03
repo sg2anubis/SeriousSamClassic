@@ -345,6 +345,31 @@ public:
   }
   void SetMapping(const CMappingDefinition &mapping);
 };
+
+class CBrushTextureRef {
+  struct SharedTexture;
+  static constexpr unsigned BucketCount = 127;
+  static SharedTexture *btr_apTextures[BucketCount];
+  SharedTexture *btr_texture = nullptr;
+  static SharedTexture **FindTexture(const CTextureObject &texture);
+  void Assign(SharedTexture *texture);
+
+public:
+  CBrushTextureRef() = default;
+  CBrushTextureRef(const CBrushTextureRef &other) { Assign(other.btr_texture); }
+  ~CBrushTextureRef() { Assign(nullptr); }
+  CBrushTextureRef &operator=(const CBrushTextureRef &other) {
+    Assign(other.btr_texture);
+    return *this;
+  }
+  void SetTexture(CTextureObject &texture);
+  void SetData(CAnimData *data);
+  void SetMutableData(CAnimData *data);
+  void SetData_t(const CTFileName &filename);
+  CAnimData *GetData() const;
+  const CTFileName &GetName() const;
+  CTextureObject *GetTextureObject() const;
+};
 #endif
 
 class ENGINE_API CBrushPolygonTexture {
@@ -352,16 +377,22 @@ class ENGINE_API CBrushPolygonTexture {
   CBrushMapping bpt_mapping;
 #endif
 public:
-  CTextureObject bpt_toTexture;     // texture object
 #ifdef PLATFORM_DREAMCAST
+  CBrushTextureRef bpt_toTexture;
   CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
   const CMappingDefinition &GetMapping() const { return bpt_mapping.GetMapping(); }
   void SetMapping(const CMappingDefinition &mapping) { bpt_mapping.SetMapping(mapping); }
+  CTextureObject *GetTextureObject() { return bpt_toTexture.GetTextureObject(); }
+  void SetFieldTexture(CAnimData *data) { bpt_toTexture.SetMutableData(data); }
 #else
+  CTextureObject bpt_toTexture;
   CMappingDefinition bpt_mdMapping; // mapping of texture on polygon
   const CMappingDefinition &GetMapping() const { return bpt_mdMapping; }
   void SetMapping(const CMappingDefinition &mapping) { bpt_mdMapping = mapping; }
+  CTextureObject *GetTextureObject() { return &bpt_toTexture; }
+  void SetFieldTexture(CAnimData *data) { bpt_toTexture.SetData(data); }
 #endif
+  void SetTextureWithReplacement_t(CTFileName &filename);
 
   union {
     struct {

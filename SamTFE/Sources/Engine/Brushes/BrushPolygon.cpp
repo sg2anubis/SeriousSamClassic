@@ -71,6 +71,110 @@ void CBrushMapping::SetMapping(const CMappingDefinition &mapping)
   bpt_psmMapping = shared;
 }
 
+struct CBrushTextureRef::SharedTexture {
+  CTextureObject object;
+  SharedTexture *next = nullptr;
+  INDEX references = 0;
+  bool interned = false;
+};
+
+CBrushTextureRef::SharedTexture *CBrushTextureRef::btr_apTextures[BucketCount];
+
+CBrushTextureRef::SharedTexture **CBrushTextureRef::FindTexture(const CTextureObject &texture)
+{
+  const uintptr_t key = reinterpret_cast<uintptr_t>(texture.ao_AnimData);
+  SharedTexture **entry = &btr_apTextures[(key >> 2) % BucketCount];
+  while (*entry) {
+    const CTextureObject &stored = (*entry)->object;
+    if (stored.ao_AnimData == texture.ao_AnimData &&
+        stored.ao_iCurrentAnim == texture.ao_iCurrentAnim &&
+        stored.ao_iLastAnim == texture.ao_iLastAnim &&
+        stored.ao_ulFlags == texture.ao_ulFlags &&
+        memcmp(&stored.ao_tmAnimStart, &texture.ao_tmAnimStart, sizeof(TIME)) == 0) {
+      break;
+    }
+    entry = &(*entry)->next;
+  }
+  return entry;
+}
+
+void CBrushTextureRef::Assign(SharedTexture *texture)
+{
+  if (btr_texture == texture) return;
+  if (texture) ++texture->references;
+  if (btr_texture && --btr_texture->references == 0) {
+    if (btr_texture->interned) *FindTexture(btr_texture->object) = btr_texture->next;
+    delete btr_texture;
+  }
+  btr_texture = texture;
+}
+
+void CBrushTextureRef::SetTexture(CTextureObject &texture)
+{
+  if (!texture.GetData()) {
+    Assign(nullptr);
+    return;
+  }
+
+  // Scene rendering only reads these objects. A brush that changes its texture
+  // obtains the corresponding animation state without changing other brushes.
+  SharedTexture **entry = FindTexture(texture);
+  if (!*entry) {
+    *entry = new SharedTexture;
+    (*entry)->object.Copy(texture);
+    (*entry)->interned = true;
+  }
+  Assign(*entry);
+}
+
+void CBrushTextureRef::SetData(CAnimData *data)
+{
+  if (data == nullptr) {
+    Assign(nullptr);
+    return;
+  }
+  CTextureObject texture;
+  texture.SetData(data);
+  SetTexture(texture);
+}
+
+void CBrushTextureRef::SetMutableData(CAnimData *data)
+{
+  if (!data) {
+    Assign(nullptr);
+    return;
+  }
+  // Field brush textures are set in the renderer. Keep the texture object at
+  // a stable address when it is already owned by this polygon.
+  if (!btr_texture || btr_texture->interned || btr_texture->references > 1) {
+    Assign(new SharedTexture);
+  }
+  btr_texture->object.SetData(data);
+}
+
+void CBrushTextureRef::SetData_t(const CTFileName &filename)
+{
+  CTextureObject texture;
+  texture.SetData_t(filename);
+  SetTexture(texture);
+}
+
+CAnimData *CBrushTextureRef::GetData() const
+{
+  return btr_texture ? btr_texture->object.GetData() : nullptr;
+}
+
+const CTFileName &CBrushTextureRef::GetName() const
+{
+  static const CTFileName empty(CTString(""));
+  return btr_texture ? btr_texture->object.GetName() : empty;
+}
+
+CTextureObject *CBrushTextureRef::GetTextureObject() const
+{
+  return btr_texture ? &btr_texture->object : nullptr;
+}
+
 void CBrushTriangleElements::Clear()
 {
   if (bte_ctElements > 0) delete[] bte_piElements;

@@ -227,11 +227,22 @@ void CBrushMip::Read_new_t( CTStream *pistrm) // throw char *
 }
 
 // read/write to stream
+void CBrushPolygonTexture::SetTextureWithReplacement_t(CTFileName &filename)
+{
+#ifdef PLATFORM_DREAMCAST
+  CTextureObject texture;
+  SetTextureWithPossibleReplacing_t(texture, filename);
+  bpt_toTexture.SetTexture(texture);
+#else
+  SetTextureWithPossibleReplacing_t(bpt_toTexture, filename);
+#endif
+}
+
 void CBrushPolygonTexture::Read_t( CTStream &strm) // throw char *
 {
   CTFileName fnmTexture;
   strm>>fnmTexture;
-  SetTextureWithPossibleReplacing_t(bpt_toTexture, fnmTexture);
+  SetTextureWithReplacement_t(fnmTexture);
   // gather CRC of that texture
   if (bpt_toTexture.GetData()!=NULL) {
     bpt_toTexture.GetData()->AddToCRCTable();
@@ -541,10 +552,10 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       // read textures
       CTFileName fnmTexture;
       (*pistrm)>>fnmTexture;
-      SetTextureWithPossibleReplacing_t(bpo.bpo_abptTextures[0].bpt_toTexture, fnmTexture);
+      bpo.bpo_abptTextures[0].SetTextureWithReplacement_t(fnmTexture);
       CTFileName fnmHyperTexture;
       (*pistrm)>>fnmHyperTexture;
-      SetTextureWithPossibleReplacing_t(bpo.bpo_abptTextures[1].bpt_toTexture, fnmHyperTexture);
+      bpo.bpo_abptTextures[1].SetTextureWithReplacement_t(fnmHyperTexture);
       // read polygon color
       (*pistrm)>>bpo.bpo_colColor;
       // read polygon flags

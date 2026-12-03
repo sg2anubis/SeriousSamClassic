@@ -103,3 +103,42 @@ Every branch plane, branch tag and leaf classification matched.
 
 All three `mips80-bsp-shared-leaves` replays failed while loading under
 stock RAM and completed the gameplay window under expanded RAM.
+
+## Shared brush texture references
+
+Dreamcast brush layers share a texture object when the texture and its
+animation state match exactly. Empty layers retain a null reference.
+Field brushes keep a private texture object for the renderer to update.
+A 32-bit host test exercised 10,000 references with overlapping lifetimes
+and verified animation state, field texture replacement and release.
+
+| Level | Stock RAM | Additional live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | --- | ---: | ---: | ---: |
+| Valley of the Kings | Failed while preparing the world | 447,144 B | +3,984 → +3,548 KiB | +3,984 → +3,548 KiB |
+| Karnak | Failed while creating entities | 432,224 B | +7,608 → +7,188 KiB | +7,800 → +7,372 KiB |
+| Luxor | Failed during entity precache | 372,040 B | +3,612 → +3,252 KiB | +4,076 → +3,724 KiB |
+
+All three expanded runs completed the minute in
+`mips80-brush-texture-refs`. The cumulative live heap savings over the
+original control are 1,282,704 B in Valley of the Kings, 1,209,152 B in
+Karnak and 966,088 B in Luxor.
+
+The cumulative 16 MiB replay for Sacred Yards loaded the world and failed
+before controllable gameplay while extending the heap by 76 KiB. The
+Great Pyramid stopped in precache on an 88 KiB heap extension.
+
+### Luxor with deferred precache
+
+With `nomodelpreload` and deferred entity precache on the cumulative
+build, stock RAM reached the initial world frames and stopped on the
+134,568-byte first-person shotgun animation allocation. In the expanded
+run the policy lowered live heap after setup by 3,527,360 B and lowered
+the full gameplay peak by 516 KiB. The run still peaked 3,208 KiB above
+the nominal stock ceiling after cold assets began loading.
+
+Storing just `Models/Weapons/SingleShotgun/SingleShotgun.mdl` in the
+archive let the stock run allocate that animation with its original
+precision. It next stopped on a 23,496-byte ZIP read buffer. The allocator
+caller resolves to `CTFileStream::Open_t`. The matching archive entry
+size is `Models/Weapons/SingleShotgun/Slider.mdl`. Both runs stopped before
+controllable gameplay.
