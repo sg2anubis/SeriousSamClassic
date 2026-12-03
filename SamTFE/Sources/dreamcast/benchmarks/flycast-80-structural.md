@@ -334,3 +334,38 @@ shrank from 28 to 24 bytes. In Luxor this avoids the previous
 35,840-byte request for room for 1,280 vertices. The next stock
 replay got through NETRICSA and reached 8.3 emulated seconds of
 gameplay, where a 75,780-byte screen-polygon block failed to grow.
+
+### Stock Release regression batch
+
+The Release build from the small-projection-block batch rechecked
+the earlier passing levels once, at 16 MiB. Each completed 60
+seconds. Tomb of Ramses, Metropolis and Alley of the Sphinxes used
+deferred precache and `nomodelpreload`. The other rechecks below
+used standard precache. The separate Sacred Yards and Great
+Pyramid replays above complete the twelve passing levels.
+
+| Level | Loading headroom to KOS | Gameplay headroom to KOS |
+| --- | ---: | ---: |
+| Hatshepsut | 2,368 KiB | 2,308 KiB |
+| Sand Canyon | 2,308 KiB | 2,260 KiB |
+| Tomb of Ramses | 1,360 KiB | 1,084 KiB |
+| Moon Mountains | 3,584 KiB | 3,584 KiB |
+| Oasis | 2,144 KiB | 2,028 KiB |
+| Dunes | 4,004 KiB | 3,916 KiB |
+| Suburbs | 4,060 KiB | 4,060 KiB |
+| Sewers | 4,704 KiB | 4,704 KiB |
+| Metropolis | 3,048 KiB | 3,036 KiB |
+| Alley of the Sphinxes | 3,452 KiB | 3,244 KiB |
+
+### Compact brush edge references
+
+The SH4 brush edge reference uses the low bit of its aligned edge
+pointer for direction. The record went from eight bytes to four.
+A host check passed 40,000 direction, endpoint, pointer remap
+and copy checks.
+
+The Karnak replay saved 147,592 B of live heap before dictionary
+preload and advanced to the TothMonkey model while reading
+entities. Luxor saved 117,408 B after world setup, closed
+NETRICSA, and reached 8.5 emulated seconds of gameplay before
+another heap extension failed.

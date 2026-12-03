@@ -271,8 +271,8 @@ void CBrushPolygon::CalculateBoundingBox(void)
   // for all edges in polygon
   {FOREACHINSTATICARRAY(bpo_abpePolygonEdges, CBrushPolygonEdge, itbpe) {
     // add the edges vertices to the bounding box
-    bpo_boxBoundingBox |= itbpe->bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-    bpo_boxBoundingBox |= itbpe->bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
+    bpo_boxBoundingBox |= itbpe->GetEdge()->bed_pbvxVertex0->bvx_vAbsolute;
+    bpo_boxBoundingBox |= itbpe->GetEdge()->bed_pbvxVertex1->bvx_vAbsolute;
   }}
 }
 
@@ -672,10 +672,10 @@ BOOL CBrushPolygon::TouchesInAnySector(CBrushPolygon &bpoOther)
   INDEX ctEdgesOther = bpoOther.bpo_abpePolygonEdges.Count();
   // for each edge in this polygon
   {for(INDEX ibpeThis=0; ibpeThis<ctEdgesThis; ibpeThis++) {
-    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].bpe_pbedEdge;
+    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].GetEdge();
     // for each edge in other polygon
     {for(INDEX ibpeOther=0; ibpeOther<ctEdgesOther; ibpeOther++) {
-      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].bpe_pbedEdge;
+      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].GetEdge();
       // if they touch
       if (bedThis.TouchesInAnySector(bedOther)) {
         // polygons touch
@@ -692,10 +692,10 @@ BOOL CBrushPolygon::TouchesInSameSector(CBrushPolygon &bpoOther)
   INDEX ctEdgesOther = bpoOther.bpo_abpePolygonEdges.Count();
   // for each edge in this polygon
   {for(INDEX ibpeThis=0; ibpeThis<ctEdgesThis; ibpeThis++) {
-    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].bpe_pbedEdge;
+    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].GetEdge();
     // for each edge in other polygon
     {for(INDEX ibpeOther=0; ibpeOther<ctEdgesOther; ibpeOther++) {
-      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].bpe_pbedEdge;
+      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].GetEdge();
       // if they touch
       if (bedThis.TouchesInSameSector(bedOther)) {
         // polygons touch
@@ -719,8 +719,8 @@ FLOAT CBrushPolygon::GetDistanceFromEdges(const FLOAT3D &vC)
     // for all edges in the polygon
     FOREACHINSTATICARRAY(bpo_abpePolygonEdges, CBrushPolygonEdge, itbpePolygonEdge) {
       // get edge vertices (edge direction is irrelevant here!)
-      const FLOAT3D &vA = itbpePolygonEdge->bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-      const FLOAT3D &vB = itbpePolygonEdge->bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
+      const FLOAT3D &vA = itbpePolygonEdge->GetEdge()->bed_pbvxVertex0->bvx_vAbsolute;
+      const FLOAT3D &vB = itbpePolygonEdge->GetEdge()->bed_pbvxVertex1->bvx_vAbsolute;
       // compute general vectors needed
       FLOAT3D vAC = vC-vA;
       FLOAT3D vAB = vB-vA;

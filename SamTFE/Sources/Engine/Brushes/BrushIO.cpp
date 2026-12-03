@@ -380,9 +380,9 @@ void CBrushSector::Write_t( CTStream *postrm) // throw char *
     // for each polygon edge
     {FOREACHINSTATICARRAY(bpo.bpo_abpePolygonEdges, CBrushPolygonEdge, itbpe) {
       // get its edge index
-      INDEX iEdge = bsc_abedEdges.Index(itbpe->bpe_pbedEdge);
+      INDEX iEdge = bsc_abedEdges.Index(itbpe->GetEdge());
       // if it is reverse edge
-      if (itbpe->bpe_bReverse) {
+      if (itbpe->IsReversed()) {
         // set highest bit in the index
         iEdge |= 0x80000000;
       }
@@ -616,15 +616,15 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       // if the highest bit is set
       if (iEdge & 0x80000000) {
         // mark that it is reverse edge
-        itbpe->bpe_bReverse = TRUE;
+        itbpe->SetReversed(TRUE);
         // clear the highest bit
         iEdge &= ~0x80000000;
       } else {
         // mark that it is not reverse edge
-        itbpe->bpe_bReverse = FALSE;
+        itbpe->SetReversed(FALSE);
       }
       // set edge pointer
-      itbpe->bpe_pbedEdge = &bsc_abedEdges[iEdge];
+      itbpe->SetEdge(&bsc_abedEdges[iEdge]);
     }}
 
     // if triangles are saved

@@ -1014,7 +1014,7 @@ void CheckOnePolygon(CBrushSector &bsc, CBrushPolygon &bpo)
   for(INDEX iEdge=0;iEdge<ctEdges;iEdge++)
   {
     CBrushPolygonEdge &edg=bpo.bpo_abpePolygonEdges[iEdge];
-    CBrushEdge &be=*edg.bpe_pbedEdge;
+    CBrushEdge &be=*edg.GetEdge();
     (void)be; // shut up, compiler
     CBrushVertex *pbvx0, *pbvx1;
     edg.GetVertices(pbvx0, pbvx1);
@@ -1082,8 +1082,8 @@ void CWorld::CopyPolygonInWorld(CBrushPolygon &bpoSrc, CBrushSector &bscDst, IND
     iVtx+=2;
 
     CBrushPolygonEdge &bpe=bpoDst.bpo_abpePolygonEdges[i];
-    bpe.bpe_pbedEdge=&edgDst;
-    bpe.bpe_bReverse=FALSE;
+    bpe.SetEdge(&edgDst);
+    bpe.SetReversed(FALSE);
   }
   bpoDst.CopyProperties(bpoSrc, TRUE);
 }
@@ -1243,7 +1243,7 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
     for(INDEX iEdg=0; iEdg<bpo.bpo_abpePolygonEdges.Count(); iEdg++)
     {
       CBrushPolygonEdge &bpe = bpo.bpo_abpePolygonEdges[iEdg];
-      bpe.bpe_pbedEdge=(CBrushEdge*)((UBYTE*)bpe.bpe_pbedEdge+((UBYTE*)abpeNew-(UBYTE*)abpeOld));
+      bpe.SetEdge((CBrushEdge*)((UBYTE*)bpe.GetEdge()+((UBYTE*)abpeNew-(UBYTE*)abpeOld)));
     }
     // remap plane ptr
     bpo.bpo_pbplPlane=(CBrushPlane*)((UBYTE*)bpo.bpo_pbplPlane+((UBYTE*)abplNew-(UBYTE*)abplOld));
@@ -1301,12 +1301,12 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
   CBrushPolygon &bpoNew = pbsc->bsc_abpoPolygons[ctOldPolygons];
   bpoNew.bpo_pbplPlane=&bplNew;
   bpoNew.bpo_abpePolygonEdges.New(3);
-  bpoNew.bpo_abpePolygonEdges[0].bpe_pbedEdge=&be0;
-  bpoNew.bpo_abpePolygonEdges[0].bpe_bReverse=FALSE;
-  bpoNew.bpo_abpePolygonEdges[1].bpe_pbedEdge=&be1;
-  bpoNew.bpo_abpePolygonEdges[1].bpe_bReverse=FALSE;
-  bpoNew.bpo_abpePolygonEdges[2].bpe_pbedEdge=&be2;
-  bpoNew.bpo_abpePolygonEdges[2].bpe_bReverse=FALSE;
+  bpoNew.bpo_abpePolygonEdges[0].SetEdge(&be0);
+  bpoNew.bpo_abpePolygonEdges[0].SetReversed(FALSE);
+  bpoNew.bpo_abpePolygonEdges[1].SetEdge(&be1);
+  bpoNew.bpo_abpePolygonEdges[1].SetReversed(FALSE);
+  bpoNew.bpo_abpePolygonEdges[2].SetEdge(&be2);
+  bpoNew.bpo_abpePolygonEdges[2].SetReversed(FALSE);
   bpoNew.bpo_apbvxTriangleVertices.New(3);
   bpoNew.bpo_apbvxTriangleVertices[0]=&bv0;
   bpoNew.bpo_apbvxTriangleVertices[1]=&bv1;
@@ -1396,6 +1396,6 @@ void CWorld::FlipPolygon(CBrushPolygon &bpo)
   for( INDEX i=0; i<ctEdg; i++)
   {
     CBrushPolygonEdge &edg=bpo.bpo_abpePolygonEdges[i];
-    edg.bpe_bReverse=!edg.bpe_bReverse;
+    edg.SetReversed(!edg.IsReversed());
   }
 }

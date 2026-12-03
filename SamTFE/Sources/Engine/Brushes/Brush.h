@@ -122,57 +122,80 @@ public:
 
 // a reference to edge used in brush polygon
 class ENGINE_API CBrushPolygonEdge {
+#ifdef PLATFORM_DREAMCAST
+  uintptr_t bpe_edgeAndDirection = 0;
+#else
+  CBrushEdge *bpe_pbedEdge;
+  BOOL bpe_bReverse;
+#endif
+
 public:
-  CBrushEdge *bpe_pbedEdge;         // pointer to the edge
-  BOOL bpe_bReverse;                // true if the vertex0 and vertex1 must be swapped
+  CBrushEdge *GetEdge() const {
+#ifdef PLATFORM_DREAMCAST
+    return reinterpret_cast<CBrushEdge *>(bpe_edgeAndDirection & ~uintptr_t(1));
+#else
+    return bpe_pbedEdge;
+#endif
+  }
+  void SetEdge(CBrushEdge *edge) {
+#ifdef PLATFORM_DREAMCAST
+    static_assert(alignof(CBrushEdge) >= 2, "The edge pointer must leave a direction bit");
+    bpe_edgeAndDirection = reinterpret_cast<uintptr_t>(edge) | (bpe_edgeAndDirection & 1);
+#else
+    bpe_pbedEdge = edge;
+#endif
+  }
+  BOOL IsReversed() const {
+#ifdef PLATFORM_DREAMCAST
+    return bpe_edgeAndDirection & 1;
+#else
+    return bpe_bReverse;
+#endif
+  }
+  void SetReversed(BOOL reverse) {
+#ifdef PLATFORM_DREAMCAST
+    bpe_edgeAndDirection = (bpe_edgeAndDirection & ~uintptr_t(1)) | (reverse != FALSE);
+#else
+    bpe_bReverse = reverse;
+#endif
+  }
 
   /* Clear the object. */
   inline void Clear(void) {};
   /* Get coordinates of the end vertices. */
   inline void GetVertices(CBrushVertex *&pbvx0, CBrushVertex *&pbvx1) {
-    if (bpe_bReverse) {
-      pbvx0 = bpe_pbedEdge->bed_pbvxVertex1;
-      pbvx1 = bpe_pbedEdge->bed_pbvxVertex0;
+    CBrushEdge *edge = GetEdge();
+    if (IsReversed()) {
+      pbvx0 = edge->bed_pbvxVertex1;
+      pbvx1 = edge->bed_pbvxVertex0;
     } else {
-      pbvx0 = bpe_pbedEdge->bed_pbvxVertex0;
-      pbvx1 = bpe_pbedEdge->bed_pbvxVertex1;
+      pbvx0 = edge->bed_pbvxVertex0;
+      pbvx1 = edge->bed_pbvxVertex1;
     }
   }
   inline void GetVertexCoordinatesAbsolute(FLOAT3D &v0, FLOAT3D &v1) {
-    if (bpe_bReverse) {
-      v0 = bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
-      v1 = bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-    } else {
-      v0 = bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-      v1 = bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
-    }
+    CBrushVertex *first, *second;
+    GetVertices(first, second);
+    v0 = first->bvx_vAbsolute;
+    v1 = second->bvx_vAbsolute;
   };
   inline void GetVertexCoordinatesRelative(FLOAT3D &v0, FLOAT3D &v1) {
-    if (bpe_bReverse) {
-      v0 = bpe_pbedEdge->bed_pbvxVertex1->bvx_vRelative;
-      v1 = bpe_pbedEdge->bed_pbvxVertex0->bvx_vRelative;
-    } else {
-      v0 = bpe_pbedEdge->bed_pbvxVertex0->bvx_vRelative;
-      v1 = bpe_pbedEdge->bed_pbvxVertex1->bvx_vRelative;
-    }
+    CBrushVertex *first, *second;
+    GetVertices(first, second);
+    v0 = first->bvx_vRelative;
+    v1 = second->bvx_vRelative;
   };
   inline void GetVertexCoordinatesPreciseRelative(DOUBLE3D &v0, DOUBLE3D &v1) {
-    if (bpe_bReverse) {
-      v0 = bpe_pbedEdge->bed_pbvxVertex1->bvx_vdPreciseRelative;
-      v1 = bpe_pbedEdge->bed_pbvxVertex0->bvx_vdPreciseRelative;
-    } else {
-      v0 = bpe_pbedEdge->bed_pbvxVertex0->bvx_vdPreciseRelative;
-      v1 = bpe_pbedEdge->bed_pbvxVertex1->bvx_vdPreciseRelative;
-    }
+    CBrushVertex *first, *second;
+    GetVertices(first, second);
+    v0 = first->bvx_vdPreciseRelative;
+    v1 = second->bvx_vdPreciseRelative;
   };
   inline void GetVertexCoordinatesPreciseAbsolute(DOUBLE3D &v0, DOUBLE3D &v1) {
-    if (bpe_bReverse) {
-      v0 = *bpe_pbedEdge->bed_pbvxVertex1->bvx_pvdPreciseAbsolute;
-      v1 = *bpe_pbedEdge->bed_pbvxVertex0->bvx_pvdPreciseAbsolute;
-    } else {
-      v0 = *bpe_pbedEdge->bed_pbvxVertex0->bvx_pvdPreciseAbsolute;
-      v1 = *bpe_pbedEdge->bed_pbvxVertex1->bvx_pvdPreciseAbsolute;
-    }
+    CBrushVertex *first, *second;
+    GetVertices(first, second);
+    v0 = *first->bvx_pvdPreciseAbsolute;
+    v1 = *second->bvx_pvdPreciseAbsolute;
   };
 };
 

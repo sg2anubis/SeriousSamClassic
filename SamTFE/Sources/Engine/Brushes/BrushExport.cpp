@@ -194,9 +194,9 @@ void CBrushSector::ToObjectSector(CObjectSector &osc)
       // get corresponding polygon edge in object polygon
       CObjectPolygonEdge &ope = opo.opo_PolygonEdges[iPolygonEdge];
       // set edge reference
-      ope.ope_Edge = &osc.osc_aoedEdges[bsc_abedEdges.Index(itbpe->bpe_pbedEdge)];
+      ope.ope_Edge = &osc.osc_aoedEdges[bsc_abedEdges.Index(itbpe->GetEdge())];
       // set backward flag
-      ope.ope_Backward = itbpe->bpe_bReverse;
+      ope.ope_Backward = itbpe->IsReversed();
 
       iPolygonEdge++;
     }

@@ -253,8 +253,8 @@ void CRenderer::MakeInitialPolygonEdges(CBrushPolygon &bpo, CScreenPolygon &spo,
   for (INDEX iEdge=0; iEdge<ctEdges; iEdge++) {
     // set the two vertices
     CBrushPolygonEdge &bpe = bpo.bpo_abpePolygonEdges[iEdge];
-    CWorkingEdge &wed = *bpe.bpe_pbedEdge->bed_pwedWorking;
-    if (bpe.bpe_bReverse^bInvert) {
+    CWorkingEdge &wed = *bpe.GetEdge()->bed_pwedWorking;
+    if (bpe.IsReversed()^bInvert) {
       ai[iEdge*2+0] = wed.wed_iwvx1+re_iViewVx0;
       ai[iEdge*2+1] = wed.wed_iwvx0+re_iViewVx0;
     } else {

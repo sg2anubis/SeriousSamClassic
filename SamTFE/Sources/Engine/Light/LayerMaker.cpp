@@ -302,8 +302,8 @@ inline BOOL TestPointInPolygon(CBrushPolygon &bpo, const FLOAT3D &v)
   // for all edges in the polygon
   FOREACHINSTATICARRAY(bpo.bpo_abpePolygonEdges, CBrushPolygonEdge, itbpe) {
     // get edge vertices (edge direction is irrelevant here!)
-    const FLOAT3D &vVertex0 = itbpe->bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-    const FLOAT3D &vVertex1 = itbpe->bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
+    const FLOAT3D &vVertex0 = itbpe->GetEdge()->bed_pbvxVertex0->bvx_vAbsolute;
+    const FLOAT3D &vVertex1 = itbpe->GetEdge()->bed_pbvxVertex1->bvx_vAbsolute;
     // pass the edge to the intersector
     isIntersector.AddEdge(
       vVertex0(iMajorAxis1), vVertex0(iMajorAxis2),

@@ -346,15 +346,15 @@ void CTriangularizer::MakeEdgesForTriangularization(void)
     CBrushPolygonEdge &bpe = tr_abpeOriginalEdges[iEdge];
     CBrushEdge &bed = tr_abedEdges[iEdge];
     // if polygon edge is reversed
-    if (bpe.bpe_bReverse) {
+    if (bpe.IsReversed()) {
       // make edge in array reversed
-      bed.bed_pbvxVertex0 = bpe.bpe_pbedEdge->bed_pbvxVertex1;
-      bed.bed_pbvxVertex1 = bpe.bpe_pbedEdge->bed_pbvxVertex0;
+      bed.bed_pbvxVertex0 = bpe.GetEdge()->bed_pbvxVertex1;
+      bed.bed_pbvxVertex1 = bpe.GetEdge()->bed_pbvxVertex0;
     // if polygon edge is not reversed
     } else {
       // make edge in array normal
-      bed.bed_pbvxVertex0 = bpe.bpe_pbedEdge->bed_pbvxVertex0;
-      bed.bed_pbvxVertex1 = bpe.bpe_pbedEdge->bed_pbvxVertex1;
+      bed.bed_pbvxVertex0 = bpe.GetEdge()->bed_pbvxVertex0;
+      bed.bed_pbvxVertex1 = bpe.GetEdge()->bed_pbvxVertex1;
     }
   }
 
