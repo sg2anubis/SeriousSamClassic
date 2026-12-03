@@ -999,10 +999,12 @@ loading on stock RAM. Their expanded-RAM gameplay peaks were 3,548, 7,372
 and 3,724 KiB above the stock ceiling, respectively.
 See the [per-change measurements](benchmarks/flycast-80-structural.md).
 
-An end-to-end stock-RAM Tourist replay completed Hatshepsut. The guest
-rebooted while loading Sand Canyon from the completion screen. The
+An end-to-end stock-RAM Tourist replay completed Hatshepsut and then
+rebooted while loading Sand Canyon. Releasing unused assets between worlds
+freed 1,485,936 B of live RAM in a checkpoint replay. The patched
+checkpoint run loaded Sand Canyon and accepted movement on 16 MiB. The
 [transition report](benchmarks/flycast-hatshepsut-transition.md) records
-peak RAM by phase and the last load marker.
+each run and the remaining full-route verification.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.

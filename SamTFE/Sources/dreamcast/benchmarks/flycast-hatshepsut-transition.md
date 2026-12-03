@@ -27,3 +27,33 @@ texture-loading progress screen. At 75% of model loading the progress
 display reported 41 KiB of texture VRAM left. This run measures a warm
 campaign transition. Earlier direct-start Sand Canyon replays completed
 the first gameplay minute on 16 MiB.
+
+## Releasing unused assets between worlds
+
+Two stock 16 MiB diagnostic discs kept the campaign exit and world-loading
+code intact. For a matched, shorter replay, both placed the final intro
+teleport in Hatshepsut's exit hallway. Both then used controller input to
+trigger the exit and close the statistics screen. They shared the same
+80-polygon build settings and standard entity precache. The trial added a
+stock release after clearing the departing world and before reading the
+next one. The temporary copies of crossing entities continued to hold
+their asset references.
+
+| Measurement | Control | Early release |
+| --- | ---: | ---: |
+| Free texture VRAM at the start of Sand Canyon texture loading | 365 KiB | 1,911 KiB |
+| Free texture VRAM at 75% of Sand Canyon model loading | 60 KiB | 1,333 KiB |
+| Result | Guest reboot during model loading | Sand Canyon loaded and accepted movement |
+
+The trial's live main RAM dropped from 5,883,304 B to 4,397,368 B at
+the release point, a saving of 1,485,936 B. The heap break stayed at
+`0x8cdc7000` while freed blocks became available for reuse. The
+control printed GLdc's texture allocation and defragmentation message
+before the reboot.
+
+After Sand Canyon's briefing closed, the trial stayed in gameplay for
+more than one minute and moved from Z −15.5 to Z −78.18. The observed
+heap break reached `0x8cfdd000`, 140 KiB below the nominal stock ceiling
+and 76 KiB below KallistiOS's heap boundary. These checkpoint runs used
+the actual campaign exit. A full-route retest with the change ended in
+the final Hatshepsut doorway, before reaching the transition.

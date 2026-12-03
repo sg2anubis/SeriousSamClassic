@@ -65,11 +65,13 @@ void CWorld::Save_t(const CTFileName &fnmWorld) // throw char *
 
 #ifdef PLATFORM_DREAMCAST
 #include <malloc.h>
+#include <Engine/Network/LevelChange.h>
 #include <Engine/Templates/Stock_CModelData.h>
 
 extern "C" int dbgio_printf(const char *fmt, ...);
 extern "C" void *mm_sbrk(unsigned long increment);
 extern "C" int dc_bOptNoModelPreload;
+extern void FreeUnusedStock(void);
 
 static void DCReportWorldModelMemory(const char *strPhase)
 {
@@ -171,6 +173,16 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
   // clear eventual old data in the world
   DC_WTRACE("clearing old world");
   Clear();
+#ifdef PLATFORM_DREAMCAST
+  if (_lphCurrent == LCP_SIGNALLED && this == &_pNetwork->ga_World) {
+    // The crossing entities in the temporary world still own their assets.
+    // Reclaim the departing world's unreferenced assets before loading the next.
+    dbgio_printf("SSDC: transition world: %s\n", static_cast<const char *>(wo_fnmFileName));
+    DCReportWorldModelMemory("after clearing the previous world");
+    FreeUnusedStock();
+    DCReportWorldModelMemory("after releasing the previous world's unused stock");
+  }
+#endif
 
   // lock all arrays and containers
   LockAll();
