@@ -427,3 +427,46 @@ during entity loading with 4 KiB of heap headroom and 32/8/32 KiB of
 GLdc capacity. The last named asset was `Models/Enemies/Woman/Woman.mdl`.
 A 56-byte allocation triggered a 4 KiB heap extension at the stock
 boundary. The address is shared by multiple array allocations under LTO.
+
+The same build completed 60 seconds on expanded RAM in both levels.
+These peaks are measured above the stock KallistiOS heap boundary.
+
+| 32 MiB replay | Loading peak | Gameplay peak | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | ---: | ---: | ---: | ---: |
+| Valley of the Kings | +1,380 KiB | +1,380 KiB | 408/8/232 KiB | 408/8/232 KiB |
+| Karnak | +3,148 KiB | +3,300 KiB | 160/8/152 KiB | 240/8/112 KiB |
+
+### Valley of the Kings stored shotgun texture
+
+The paired 16 MiB trial kept the executable and stored only
+`Models/Weapons/DoubleShotgun/Barrels.tex` in `1_00c.gro`. The
+196,704-byte payload has the same SHA-256 in both images. The entry
+grew by 85,769 bytes and the CDI by 98,109 bytes. The stored trial
+omitted verbose logging.
+
+Both runs reached gameplay. The stored trial reached 5.8 seconds and
+exhausted the heap on a 24 KiB extension. The deflated control reached
+5.7 seconds and requested a 32 KiB extension. Both recorded 392 KiB
+loading headroom, 20 KiB gameplay headroom and 32/8/32 KiB GLdc
+capacity at both peaks.
+
+### Pack brush shadow mip levels
+
+Each Dreamcast shadow map keeps four mip levels as bytes. The SH4
+debug information reports 88 bytes per brush shadow map and 248
+bytes per brush polygon, both 12 bytes smaller. The loader and
+writer keep the signed 32-bit on-disc field for the first mip level.
+A scan of 59,400 campaign shadow maps found stored levels from 6 to 20.
+
+| 16 MiB level | Prior live heap before dictionary preload | With byte mip levels | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 7,287,312 B | 7,197,128 B | 90,184 B |
+| Karnak | 8,138,952 B | 8,051,864 B | 87,088 B |
+
+Valley of the Kings loaded the world and passed the `Barrels.tex`
+read. It ran out of heap on another 32 KiB stream allocation before
+the next controllable frame, with 16 KiB of headroom. Karnak loaded
+the Woman and Elemental Lava models and ran out of heap while loading
+entity assets. The error named `Armor_200.mdl`. Its archived model
+and texture are both present. The peak left 4 KiB of headroom.
+Both peaks had 32/8/32 KiB of GLdc capacity.
