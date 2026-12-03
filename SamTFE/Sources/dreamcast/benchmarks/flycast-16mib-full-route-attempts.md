@@ -240,9 +240,11 @@ NETRICSA closed. This route did not reach the level exit.
 
 At the failure, a 198,144 B C++ allocation tried to grow the heap by
 188,416 B with 52 KiB left below the stock ceiling. The release linker
-folded the caller with other array allocation instantiations, so the
-failing asset was not identified from that address alone. The run ID is
-`full-tourist-12-flat-assisted-16`.
+folded the caller with other eight-byte array allocation instantiations.
+The Double Shotgun viewmodel was the only packed MDL with 198,144 bytes
+of full-precision animation vertices (192 vertices across 129 frames).
+That exact match is a candidate for the failed allocation. The run ID
+is `full-tourist-12-flat-assisted-16`.
 
 Hatshepsut completed a 60-second stock regression with the same binary
 and switch. It never entered the Karnak bake and rendered 645 frames after
