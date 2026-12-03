@@ -915,6 +915,9 @@ SLONG CBrushShadowMap::GetUsedMemory(void)
 {
   // basic size of class
   SLONG slUsedMemory = sizeof(CBrushShadowMap);
+#ifdef PLATFORM_DREAMCAST
+  if (GetDrawState()) slUsedMemory += sizeof(DrawState);
+#endif
 
   // add polyhon mask (if any)
   if( bsm_pubPolygonMask!=NULL) {

@@ -43,8 +43,9 @@ static void DCFreeTextureNames(CShadowMap *psmKeep)
   for (INDEX iPass = 0; iPass < 2 && ctFreed < 64 && DCGL_TextureNamesLow(); iPass++) {
     FORDELETELIST( CShadowMap, sm_lnInGfx, _pGfx->gl_lhCachedShadows, itsm) {
       CShadowMap &sm = *itsm;
-      if (&sm == psmKeep || sm.sm_ulObject == NONE) continue;
-      if (iPass == 0 && sm.sm_iRenderFrame == _pGfx->gl_iFrameNumber) continue;
+      const CShadowMap::DrawState *draw = sm.GetDrawState();
+      if (&sm == psmKeep || !draw || draw->object == NONE) continue;
+      if (iPass == 0 && draw->renderFrame == _pGfx->gl_iFrameNumber) continue;
       sm.Uncache();
       ctFreed++;
       if (ctFreed >= 64 || !DCGL_TextureNamesLow()) break;
@@ -86,10 +87,6 @@ CShadowMap::CShadowMap()
   sm_pulCachedShadowMap = NULL;
   sm_pulDynamicShadowMap = NULL;
   sm_slMemoryUsed = 0;
-  sm_ulObject = NONE;
-  sm_ulProbeObject = NONE;
-  sm_ulInternalFormat = NONE;
-  sm_iRenderFrame = -1;
   sm_ulFlags = NONE;
   Clear();
 }
@@ -98,6 +95,16 @@ CShadowMap::CShadowMap()
 CShadowMap::~CShadowMap()
 {
   Clear();
+}
+
+CShadowMap::DrawState &CShadowMap::Draw()
+{
+#ifdef PLATFORM_DREAMCAST
+  if (!sm_pDraw) sm_pDraw = new DrawState;
+  return *sm_pDraw;
+#else
+  return sm_draw;
+#endif
 }
 
 
@@ -323,7 +330,7 @@ void CShadowMap::MarkDrawn(void)
   ASSERT( sm_lnInGfx.IsLinked());
   sm_lnInGfx.Remove();
   // set time stamp
-  sm_tvLastDrawn = _pTimer->GetLowPrecisionTimer();
+  Draw().lastDrawn = _pTimer->GetLowPrecisionTimer();
   // put at the end of the list
   _pGfx->gl_lhCachedShadows.AddTail(sm_lnInGfx);
 }
@@ -334,10 +341,22 @@ SLONG CShadowMap::Uncache( void)
 {
   _bShadowsUpdated = TRUE;
   // discard uploaded portion
-  if( sm_ulObject!=NONE) {
-    gfxDeleteTexture(sm_ulObject);
-    gfxDeleteTexture(sm_ulProbeObject);
-    sm_ulInternalFormat = NONE;
+#ifdef PLATFORM_DREAMCAST
+  DrawState *draw = sm_pDraw;
+#else
+  DrawState *draw = &sm_draw;
+#endif
+  if (draw) {
+    if (draw->object != NONE) {
+      gfxDeleteTexture(draw->object);
+      gfxDeleteTexture(draw->probeObject);
+    }
+#ifdef PLATFORM_DREAMCAST
+    delete sm_pDraw;
+    sm_pDraw = nullptr;
+#else
+    sm_draw = DrawState{};
+#endif
   }
   SLONG slFreed = 0;
   // if dynamic allocated, release memory
@@ -360,10 +379,7 @@ SLONG CShadowMap::Uncache( void)
   sm_iFirstCachedMipLevel = 31;
   sm_pulCachedShadowMap = NULL;
   sm_slMemoryUsed = 0;
-  sm_tvLastDrawn = (__int64) 0;
-  sm_iRenderFrame = -1;
   sm_ulFlags = NONE;
-  sm_tpLocal.Clear();
   // if added to list of all shadows,  remove from there
   if( sm_lnInGfx.IsLinked()) sm_lnInGfx.Remove();
   return slFreed;
@@ -380,7 +396,6 @@ void CShadowMap::Clear()
   sm_pulDynamicShadowMap = NULL;
   sm_iFirstMipLevel = 0;
   sm_slMemoryUsed = 0;
-  sm_tvLastDrawn = (__int64) 0;
   sm_mexOffsetX = 0;
   sm_mexOffsetY = 0;
   sm_mexWidth  = 0;
@@ -550,7 +565,8 @@ void CShadowMap::Prepare(void)
   // determine probing
   ASSERT(this!=NULL);
   extern BOOL ProbeMode( CTimerValue tvLast);
-  BOOL bUseProbe = ProbeMode(sm_tvLastDrawn);
+  DrawState &draw = Draw();
+  BOOL bUseProbe = ProbeMode(draw.lastDrawn);
 
   // determine and clamp to max allowed shadow dimension
   shd_iStaticSize = Clamp( shd_iStaticSize, (INDEX)5, (INDEX)8);
@@ -593,11 +609,11 @@ void CShadowMap::Prepare(void)
   }
 
   // update statistics if not updated already for this frame
-  if( sm_iRenderFrame != _pGfx->gl_iFrameNumber) {
-    sm_iRenderFrame = _pGfx->gl_iFrameNumber;
+  if( draw.renderFrame != _pGfx->gl_iFrameNumber) {
+    draw.renderFrame = _pGfx->gl_iFrameNumber;
     // determine size and update
-    SLONG slBytes = pixShadowSize * gfxGetFormatPixRatio(sm_ulInternalFormat);
-    if( !sm_tpLocal.tp_bSingleMipmap) slBytes = slBytes *4/3;
+    SLONG slBytes = pixShadowSize * gfxGetFormatPixRatio(draw.internalFormat);
+    if( !draw.params.tp_bSingleMipmap) slBytes = slBytes *4/3;
     _sfStats.IncrementCounter( CStatForm::SCI_SHADOWBINDS, 1);
     _sfStats.IncrementCounter( CStatForm::SCI_SHADOWBINDBYTES, slBytes);
   }
@@ -643,18 +659,19 @@ void CShadowMap::SetAsCurrent(void)
 
   // init use probe flag
   BOOL bUseProbe = (sm_ulFlags & SMF_WANTSPROBE);
+  DrawState &draw = Draw();
 
   // if needs to be uploaded
   if( sm_iFirstUploadMipLevel<31 || ((sm_ulFlags&SMF_DYNAMICUPLOADED) && (sm_ulFlags&SMF_DYNAMICBLACK)))
   { 
     // generate bind number(s) if needed
-    if( sm_ulObject==NONE) {
+    if( draw.object==NONE) {
 #if defined(PLATFORM_DREAMCAST)
       DCFreeTextureNames(this);
 #endif
-      gfxGenerateTexture( sm_ulObject); 
-      sm_pixUploadWidth = sm_pixUploadHeight = 0;
-      sm_ulInternalFormat = NONE;
+      gfxGenerateTexture(draw.object);
+      draw.uploadWidth = draw.uploadHeight = 0;
+      draw.internalFormat = NONE;
     }
 #ifdef PLATFORM_DREAMCAST
     const BOOL bUploadOnly = (sm_ulFlags & SMF_DC_UPLOAD_ONLY) != 0;
@@ -675,10 +692,10 @@ void CShadowMap::SetAsCurrent(void)
     }
 
     // reset mapping parameters if needed
-    if( sm_tpLocal.tp_bSingleMipmap != bSingleMipmap) {
-      sm_tpLocal.Clear();
-      sm_tpLocal.tp_bSingleMipmap = bSingleMipmap;
-      sm_pixUploadWidth = sm_pixUploadHeight = 0; // will not use subimage
+    if( draw.params.tp_bSingleMipmap != bSingleMipmap) {
+      draw.params.Clear();
+      draw.params.tp_bSingleMipmap = bSingleMipmap;
+      draw.uploadWidth = draw.uploadHeight = 0; // will not use subimage
     }
 
     // determine corresponding shadowmap's texture internal format, memory offset and flatness
@@ -698,19 +715,19 @@ void CShadowMap::SetAsCurrent(void)
     if( shd_bFineQuality)   ulInternalFormat = TS.ts_tfRGB8;
     if( _slShdSaturation<4) ulInternalFormat = TS.ts_tfL8; // better quality for grayscale shadow mode
     // eventually re-adjust uploading parameters
-    if( sm_pixUploadWidth!=pixWidth || sm_pixUploadHeight!=pixHeight || sm_ulInternalFormat!=ulInternalFormat) {
-      sm_pixUploadWidth   = pixWidth;
-      sm_pixUploadHeight  = pixHeight;
-      sm_ulInternalFormat = ulInternalFormat;
+    if( draw.uploadWidth!=pixWidth || draw.uploadHeight!=pixHeight || draw.internalFormat!=ulInternalFormat) {
+      draw.uploadWidth   = pixWidth;
+      draw.uploadHeight  = pixHeight;
+      draw.internalFormat = ulInternalFormat;
       bUseSubImage = FALSE;
     }
 
     // upload probe (if needed)
     if( bUseProbe) {
       sm_ulFlags |= SMF_PROBED;
-      if( sm_ulProbeObject==NONE) gfxGenerateTexture( sm_ulProbeObject); 
-      CTexParams tpTmp = sm_tpLocal;
-      gfxSetTexture( sm_ulProbeObject, tpTmp);
+      if (draw.probeObject == NONE) gfxGenerateTexture(draw.probeObject);
+      CTexParams tpTmp = draw.params;
+      gfxSetTexture( draw.probeObject, tpTmp);
       gfxUploadTexture( pulShadowMap, pixWidth, pixHeight, TS.ts_tfRGB5, FALSE);
     } else {
       // upload shadow in required format and size
@@ -722,7 +739,7 @@ void CShadowMap::SetAsCurrent(void)
       extern INDEX tex_bColorizeMipmaps;
       if( tex_bColorizeMipmaps && pixWidth>1 && pixHeight>1) ColorizeMipmaps( 1, pulShadowMap, pixWidth, pixHeight);
       MarkDrawn(); // mark that shadowmap has been referenced
-      gfxSetTexture( sm_ulObject, sm_tpLocal);
+      gfxSetTexture( draw.object, draw.params);
       gfxUploadTexture( pulShadowMap, pixWidth, pixHeight, ulInternalFormat, bUseSubImage);
     }
 #ifdef PLATFORM_DREAMCAST
@@ -739,14 +756,14 @@ void CShadowMap::SetAsCurrent(void)
   }
 
   // set corresponding probe or texture frame as current
-  if( bUseProbe && sm_ulProbeObject!=NONE && (_pGfx->gl_slAllowedUploadBurst<0 || (sm_ulFlags&SMF_PROBED))) {  
-    CTexParams tpTmp = sm_tpLocal;
-    gfxSetTexture( sm_ulProbeObject, tpTmp);
+  if (bUseProbe && draw.probeObject != NONE && (_pGfx->gl_slAllowedUploadBurst < 0 || (sm_ulFlags & SMF_PROBED))) {
+    CTexParams tpTmp = draw.params;
+    gfxSetTexture( draw.probeObject, tpTmp);
     return;
   } 
 
   // set non-probe shadowmap and mark that this shadowmap has been drawn
-  gfxSetTexture( sm_ulObject, sm_tpLocal);
+  gfxSetTexture( draw.object, draw.params);
   MarkDrawn();
 }
 
@@ -772,8 +789,9 @@ BOOL CShadowMap::GetUsedMemory( SLONG &slStaticSize, SLONG &slDynamicSize, SLONG
   const PIX pixMemoryUsed = HasCachedShadow() ? sm_slMemoryUsed/BYTES_PER_TEXEL : 0;
   if( pixMemoryUsed==0) return bFlat; // done if no memory is used
 
-  if( sm_ulObject!=NONE) {
-    slUploadSize = gfxGetTexturePixRatio(sm_ulObject);
+  const DrawState *draw = GetDrawState();
+  if (draw && draw->object != NONE) {
+    slUploadSize = gfxGetTexturePixRatio(draw->object);
     if( !bFlat || slDynamicSize!=0) slUploadSize *= pixMemoryUsed;
   }
   

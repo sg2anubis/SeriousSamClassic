@@ -1851,7 +1851,7 @@ void CGfxLibrary::ReduceShadows(void)
       ASSERT( sm.HasCachedShadow());
       ASSERT( sm.sm_slMemoryUsed>0 && sm.sm_slMemoryUsed<=SHADOWMAXBYTES); // and have valid size
       // remove acient shadowmaps from list (if allowed)
-      const TIME tmDelta = (tvNow-sm.sm_tvLastDrawn).GetSeconds();
+      const TIME tmDelta = (tvNow-sm.LastDrawn()).GetSeconds();
       if( tmDelta>tmAcientDelay && !(sm.sm_ulFlags&SMF_PROBED) && !shd_bCacheAll) {
         sm.Uncache();
         continue;
@@ -1911,7 +1911,7 @@ void CGfxLibrary::ReduceShadows(void)
   { // stop iteration if current shadow map it is not too old (list is sorted by time)
     // or we have enough memory for cached shadows that remain
     CShadowMap &sm = *itsm;
-    const TIME tmDelta = (tvNow-sm.sm_tvLastDrawn).GetSeconds();
+    const TIME tmDelta = (tvNow-sm.LastDrawn()).GetSeconds();
     if( tmDelta<tmFlushDelay || ulUsedShadowMemory<ulShadowCacheSize) break;
     // uncache shadow (this returns ammount of memory that has been freed)
 #ifdef PLATFORM_DREAMCAST

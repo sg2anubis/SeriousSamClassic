@@ -291,3 +291,19 @@ The stock Release replay for Valley of the Kings completed entity
 loading and stopped on a 196,608-byte collision-grid growth request
 while preparing the world. Karnak stopped on a 20,500-byte model
 polygon allocation during entity loading.
+
+### Allocate lightmap draw state on demand
+
+Each Dreamcast brush shadow map is now 100 bytes, down from 136.
+The renderer acquires a 40-byte draw record when it prepares a
+lightmap and releases the record with that lightmap's cache.
+This record holds upload state, texture names, and the last draw time.
+
+| Level | Live heap saved before dictionary preload | 16 MiB replay | Expanded loading peak | Expanded gameplay peak |
+| --- | ---: | --- | ---: | ---: |
+| Valley of the Kings | 269,216 B | Loaded the world and ran out of heap before movement | +1,808 KiB | +1,808 KiB |
+| Karnak | 259,648 B | Advanced past the previous polygon allocation and stopped on a 32 KiB ZIP read window | +3,636 KiB | +3,804 KiB |
+
+Both expanded runs completed 60 seconds. The table uses the stock
+KallistiOS heap boundary and the Release profile with deferred
+precaching at the 80-polygon threshold.
