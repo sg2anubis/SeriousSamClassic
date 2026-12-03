@@ -29,7 +29,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Light/Shadows_internal.h>
 #ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Synchronization.h>
 #include <Engine/Network/Compression.h>
+#include <malloc.h>
+#include <new>
 #endif
 
 #define VERSION_CURRENT 1
@@ -37,6 +40,86 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // max allowed size of shadowmap in pixels
 #define MAX_SHADOWMAP_SIZE 65536
 
+#ifdef PLATFORM_DREAMCAST
+namespace {
+
+// A page contains both its bookkeeping and stable addresses for the two
+// intrusive lists in each shadow layer. Only pages with free slots are listed.
+constexpr size_t ShadowLayerPageBytes = 4096;
+
+struct FreeShadowLayer {
+  FreeShadowLayer *next;
+};
+
+struct ShadowLayerPage {
+  CListNode available;
+  FreeShadowLayer *free;
+  size_t used;
+};
+
+struct ShadowLayerSlot {
+  alignas(CBrushShadowLayer) unsigned char bytes[sizeof(CBrushShadowLayer)];
+};
+
+constexpr size_t ShadowLayerSlotCount =
+    (ShadowLayerPageBytes - sizeof(ShadowLayerPage)) / sizeof(ShadowLayerSlot);
+static_assert(sizeof(ShadowLayerPage) % alignof(ShadowLayerSlot) == 0,
+              "Shadow layer slots must be aligned after the page header");
+static_assert(sizeof(FreeShadowLayer) <= sizeof(ShadowLayerSlot) &&
+              alignof(FreeShadowLayer) <= alignof(ShadowLayerSlot),
+              "Unused slots must be able to hold a free-list link");
+
+CListHead shadowLayerPages;
+CTCriticalSection shadowLayerLock;
+
+ShadowLayerPage *AllocateShadowLayerPage()
+{
+  void *memory = memalign(ShadowLayerPageBytes, ShadowLayerPageBytes);
+  if (memory == nullptr) throw std::bad_alloc();
+
+  auto *page = ::new (memory) ShadowLayerPage{};
+  auto *storage = static_cast<unsigned char *>(memory) + sizeof(ShadowLayerPage);
+  for (size_t i = ShadowLayerSlotCount; i > 0; --i) {
+    auto *slot = storage + (i - 1) * sizeof(ShadowLayerSlot);
+    page->free = ::new (slot) FreeShadowLayer{page->free};
+  }
+  shadowLayerPages.AddHead(page->available);
+  return page;
+}
+
+} // namespace
+
+void *CBrushShadowLayer::operator new(size_t size)
+{
+  ASSERT(size == sizeof(CBrushShadowLayer));
+  (void)size;
+  CTSingleLock lock(&shadowLayerLock, TRUE);
+  ShadowLayerPage *page = shadowLayerPages.IsEmpty()
+      ? AllocateShadowLayerPage()
+      : reinterpret_cast<ShadowLayerPage *>(&shadowLayerPages.Head());
+  FreeShadowLayer *slot = page->free;
+  page->free = slot->next;
+  ++page->used;
+  if (page->free == nullptr) page->available.Remove();
+  return slot;
+}
+
+void CBrushShadowLayer::operator delete(void *pointer) noexcept
+{
+  if (pointer == nullptr) return;
+
+  CTSingleLock lock(&shadowLayerLock, TRUE);
+  const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+  auto *page = reinterpret_cast<ShadowLayerPage *>(address & ~uintptr_t(ShadowLayerPageBytes - 1));
+  if (page->free == nullptr) shadowLayerPages.AddHead(page->available);
+  page->free = ::new (pointer) FreeShadowLayer{page->free};
+  if (--page->used == 0) {
+    page->available.Remove();
+    page->~ShadowLayerPage();
+    free(page);
+  }
+}
+#endif
 
 CBrushShadowLayer::CBrushShadowLayer()
 {

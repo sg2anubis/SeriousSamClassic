@@ -223,6 +223,8 @@ public:
   CBrushShadowLayer();
   ~CBrushShadowLayer(void);
 #ifdef PLATFORM_DREAMCAST
+  static void *operator new(size_t size);
+  static void operator delete(void *pointer) noexcept;
   CBrushShadowLayer(const CBrushShadowLayer &) = delete;
   CBrushShadowLayer &operator=(const CBrushShadowLayer &) = delete;
 #endif

@@ -200,3 +200,29 @@ With deferred precache and `nomodelpreload` on stock RAM, Sacred
 Yards reached 44.1 seconds of gameplay before a 26,048-byte allocation
 failed. The observed heap reached 76 KiB below nominal RAM at that
 point, leaving 12 KiB to the KallistiOS heap boundary.
+
+### Shadow layer allocation pages
+
+Shadow layers keep stable addresses in 4 KiB allocation pages.
+The allocator reuses vacant slots and frees a page when its last layer
+is deleted. The pool retains the original layer order and masks, and
+the existing reader and shadow calculations use the pooled objects.
+A 32-bit host check exercised 28,283 simultaneously
+live layers and 250,000 allocations and deletions. Teardown returned
+every page.
+
+The expanded-RAM control and trial both used normal precache and the
+80-polygon threshold. The peak columns use the stock KallistiOS heap
+boundary, which is 64 KiB below nominal stock RAM.
+
+| Level | Live heap saved after world state | Expanded loading peak, control to trial | Expanded gameplay peak, control to trial |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 54,320 B | +3,548 to +3,496 KiB | +3,548 to +3,496 KiB |
+| Karnak | 94,256 B | +7,188 to +7,108 KiB | +7,372 to +7,280 KiB |
+| Luxor | 56,664 B | +3,252 to +3,200 KiB | +3,724 to +3,652 KiB |
+
+The corresponding 16 MiB runs still stopped during loading. With
+deferred precache on stock RAM, the pool also saved 15,656 B after
+world state in Sacred Yards and 16,952 B in The Great Pyramid.
+Both deferred replays stopped when a 26,048-byte brush projection
+block failed to allocate.
