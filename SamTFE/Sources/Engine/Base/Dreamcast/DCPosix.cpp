@@ -107,6 +107,7 @@ static void DCInstallCrashHandlers(void)
 //   compactnetricsa - use budgeted message images and smaller ZIP reads
 //   shareglblocks - let polygon lists reuse spare blocks from other lists
 //   streamaica - convert WAV samples in bounded blocks during AICA upload
+//   shadowmaskspu - store eligible static light masks in spare sound RAM
 //   streamtexframes - upload eligible animated textures one frame at a time
 // They exist to narrow down bugs without rebuilding: edit the file, remake
 // the disc.
@@ -131,6 +132,7 @@ extern "C" int dc_bOptCompactRainMaps = 0;
 extern "C" int dc_bOptCompactNetricsa = 0;
 extern "C" int dc_bOptShareGLBlocks = 0;
 extern "C" int dc_bOptStreamAica = 0;
+extern "C" int dc_bOptShadowMaskSpu = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
 
 extern "C" char _executable_start, end;
@@ -168,6 +170,7 @@ extern "C" void DCReadOptions(void)
     if (strcmp(acLine, "compactnetricsa") == 0) dc_bOptCompactNetricsa = 1;
     if (strcmp(acLine, "shareglblocks") == 0) dc_bOptShareGLBlocks = 1;
     if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
+    if (strcmp(acLine, "shadowmaskspu") == 0) dc_bOptShadowMaskSpu = 1;
     if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
   }
   fclose(f);

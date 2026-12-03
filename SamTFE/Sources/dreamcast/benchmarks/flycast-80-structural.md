@@ -422,6 +422,55 @@ reached 5.7 seconds of gameplay on 16 MiB. It ran out of heap opening
 Loading and gameplay headroom were 392 KiB and 20 KiB, respectively.
 Both peaks had 32/8/32 KiB of GLdc capacity.
 
+Karnak passed the previous model and torch texture failures. It stopped
+during entity loading with 4 KiB of heap headroom and 32/8/32 KiB of
+GLdc capacity. The last named asset was `Models/Enemies/Woman/Woman.mdl`.
+A 56-byte allocation triggered a 4 KiB heap extension at the stock
+boundary. The address is shared by multiple array allocations under LTO.
+
+The same build completed 60 seconds on expanded RAM in both levels.
+These peaks are measured above the stock KallistiOS heap boundary.
+
+| 32 MiB replay | Loading peak | Gameplay peak | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | ---: | ---: | ---: | ---: |
+| Valley of the Kings | +1,380 KiB | +1,380 KiB | 408/8/232 KiB | 408/8/232 KiB |
+| Karnak | +3,148 KiB | +3,300 KiB | 160/8/152 KiB | 240/8/112 KiB |
+
+### Valley of the Kings stored shotgun texture
+
+The paired 16 MiB trial kept the executable and stored only
+`Models/Weapons/DoubleShotgun/Barrels.tex` in `1_00c.gro`. The
+196,704-byte payload has the same SHA-256 in both images. The entry
+grew by 85,769 bytes and the CDI by 98,109 bytes. The stored trial
+omitted verbose logging.
+
+Both runs reached gameplay. The stored trial reached 5.8 seconds and
+exhausted the heap on a 24 KiB extension. The deflated control reached
+5.7 seconds and requested a 32 KiB extension. Both recorded 392 KiB
+loading headroom, 20 KiB gameplay headroom and 32/8/32 KiB GLdc
+capacity at both peaks.
+
+### Pack brush shadow mip levels
+
+Each Dreamcast shadow map keeps four mip levels as bytes. The SH4
+debug information reports 88 bytes per brush shadow map and 248
+bytes per brush polygon, both 12 bytes smaller. The loader and
+writer keep the signed 32-bit on-disc field for the first mip level.
+A scan of 59,400 campaign shadow maps found stored levels from 6 to 20.
+
+| 16 MiB level | Prior live heap before dictionary preload | With byte mip levels | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 7,287,312 B | 7,197,128 B | 90,184 B |
+| Karnak | 8,138,952 B | 8,051,864 B | 87,088 B |
+
+Valley of the Kings loaded the world and passed the `Barrels.tex`
+read. It ran out of heap on another 32 KiB stream allocation before
+the next controllable frame, with 16 KiB of headroom. Karnak loaded
+the Woman and Elemental Lava models and ran out of heap while loading
+entity assets. The error named `Armor_200.mdl`. Its archived model
+and texture are both present. The peak left 4 KiB of headroom.
+Both peaks had 32/8/32 KiB of GLdc capacity.
+
 ### Allocation trace for the remaining stock RAM failures
 
 Both expanded-RAM diagnostic replays with byte mip levels completed
@@ -488,51 +537,68 @@ trial with the same precache policy had 216 KiB of gameplay headroom.
 | Hatshepsut | 3,600 KiB | 3,564 KiB | 208/8/184 KiB | 208/8/192 KiB |
 | Luxor | 708 KiB | 412 KiB | 168/8/144 KiB | 240/8/160 KiB |
 
-Karnak passed the previous model and torch texture failures. It stopped
-during entity loading with 4 KiB of heap headroom and 32/8/32 KiB of
-GLdc capacity. The last named asset was `Models/Enemies/Woman/Woman.mdl`.
-A 56-byte allocation triggered a 4 KiB heap extension at the stock
-boundary. The address is shared by multiple array allocations under LTO.
+### Valley of the Kings 16-entry screen-polygon blocks
 
-The same build completed 60 seconds on expanded RAM in both levels.
-These peaks are measured above the stock KallistiOS heap boundary.
+With 16 entries per allocation instead of 64, the request fell from
+18,948 to 4,740 bytes. The 16 MiB trial passed the previous allocation
+and stopped on a 6,144-byte request from the shared array site in the
+same 10.3-second gameplay window. Loading headroom remained 624 KiB.
+Gameplay headroom reached 4 KiB, and GLdc capacity at both peaks was
+32/8/32 KiB.
 
-| 32 MiB replay | Loading peak | Gameplay peak | Loading GLdc capacity | Gameplay GLdc capacity |
-| --- | ---: | ---: | ---: | ---: |
-| Valley of the Kings | +1,380 KiB | +1,380 KiB | 408/8/232 KiB | 408/8/232 KiB |
-| Karnak | +3,148 KiB | +3,300 KiB | 160/8/152 KiB | 240/8/112 KiB |
+### Spare sound RAM for static shadow masks
 
-### Valley of the Kings stored shotgun texture
+The `shadowmaskspu` trial stores eligible immutable shadow masks in a
+512 KiB sound RAM arena. It reserves the arena only when the AICA
+allocator reports enough contiguous space for it plus 1 MiB for sound.
+Small inline masks, large masks and the remainder stay in main RAM.
+The unchanged mask bytes are read back into existing scratch storage.
 
-The paired 16 MiB trial kept the executable and stored only
-`Models/Weapons/DoubleShotgun/Barrels.tex` in `1_00c.gro`. The
-196,704-byte payload has the same SHA-256 in both images. The entry
-grew by 85,769 bytes and the CDI by 98,109 bytes. The stored trial
-omitted verbose logging.
-
-Both runs reached gameplay. The stored trial reached 5.8 seconds and
-exhausted the heap on a 24 KiB extension. The deflated control reached
-5.7 seconds and requested a 32 KiB extension. Both recorded 392 KiB
-loading headroom, 20 KiB gameplay headroom and 32/8/32 KiB GLdc
-capacity at both peaks.
-
-### Pack brush shadow mip levels
-
-Each Dreamcast shadow map keeps four mip levels as bytes. The SH4
-debug information reports 88 bytes per brush shadow map and 248
-bytes per brush polygon, both 12 bytes smaller. The loader and
-writer keep the signed 32-bit on-disc field for the first mip level.
-A scan of 59,400 campaign shadow maps found stored levels from 6 to 20.
-
-| 16 MiB level | Prior live heap before dictionary preload | With byte mip levels | Saved |
+| 16 MiB level | Prior live heap before dictionary preload | Raw masks in sound RAM | Saved in main RAM |
 | --- | ---: | ---: | ---: |
-| Valley of the Kings | 7,287,312 B | 7,197,128 B | 90,184 B |
-| Karnak | 8,138,952 B | 8,051,864 B | 87,088 B |
+| Valley of the Kings | 7,046,920 B | 6,823,096 B | 223,824 B |
+| Karnak | 7,916,488 B | 7,611,456 B | 305,032 B |
 
-Valley of the Kings loaded the world and passed the `Barrels.tex`
-read. It ran out of heap on another 32 KiB stream allocation before
-the next controllable frame, with 16 KiB of headroom. Karnak loaded
-the Woman and Elemental Lava models and ran out of heap while loading
-entity assets. The error named `Armor_200.mdl`. Its archived model
-and texture are both present. The peak left 4 KiB of headroom.
-Both peaks had 32/8/32 KiB of GLdc capacity.
+Valley of the Kings reached 10.6 seconds of gameplay and exhausted
+its heap on a 30,720-byte allocation while passing a portal. It had
+844 KiB of loading headroom and 28 KiB of gameplay headroom with
+32/8/32 KiB of GLdc capacity at both peaks. Karnak reached 75% of
+entity loading. A 20 KiB heap extension failed while the loader was
+trying to open `Models/Effects/Fire03/Fire.mdl`, whose archive entry
+is present. It had 12 KiB of loading headroom and 32/8/80 KiB of list
+capacity at the measured peak.
+
+Both raw-mask expanded-RAM replays completed the first minute.
+At the sampled gameplay points, Valley of the Kings kept at least
+1,059 KiB of sound RAM free and Karnak kept 930 KiB. Both reported
+zero stolen or dropped voices. The peak distances below use the
+stock KallistiOS heap boundary.
+
+| Raw masks in sound RAM, 32 MiB | Loading peak | Gameplay peak | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | ---: | ---: | ---: | ---: |
+| Valley of the Kings | +916 KiB | +916 KiB | 408/8/232 KiB | 408/8/232 KiB |
+| Karnak | +2,628 KiB | +2,780 KiB | 160/8/152 KiB | 240/8/112 KiB |
+
+The follow-up stores eligible masks in their existing byte-exact RLE
+form when that saves sound RAM. Karnak's pre-dictionary live heap
+dropped to 7,342,224 B, saving a further 269,232 B. The host check
+exercised raw and packed round trips, alignment, capacity, fallback
+and release of the arena.
+
+The packed 16 MiB Karnak replay advanced past the raw trial's failure
+and stopped at the 8 KiB window allocation in `CTFileStream::Open_t`.
+It reached 4 KiB of heap headroom with 32/8/32 KiB of list capacity,
+still during entity loading.
+
+### Grow the transformed vertex buffer once per sector
+
+Dreamcast stack arrays round a multi-element push to the final
+capacity in one growth allocation. The transformed view vertex array
+grows in multiples of 64 elements. A host comparison matched 56,240
+capacities against the previous incremental rounding rule.
+
+The packed-mask Valley of the Kings trial reduced the portal vertex
+request from 30,720 to 27,648 bytes. The heap extension fell by 4 KiB.
+The replay still stopped at 10.6 seconds of gameplay. Its loading and
+gameplay headroom were 844 KiB and 28 KiB. Both peaks had 32/8/32 KiB
+of GLdc capacity.

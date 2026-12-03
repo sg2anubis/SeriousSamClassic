@@ -35,6 +35,14 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <new>
 #endif
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+#include <Engine/Sound/Dreamcast/DCAicaSound.h>
+#include <dc/sound/sound.h>
+#include <dc/spu.h>
+#include <kos/dbgio.h>
+extern "C" int dc_bOptShadowMaskSpu;
+#endif
+
 #define VERSION_CURRENT 1
 
 // max allowed size of shadowmap in pixels
@@ -175,12 +183,74 @@ struct PackedShadowMask {
 
   UBYTE *Bytes() { return reinterpret_cast<UBYTE *>(this + 1); }
 };
+
+#ifdef DC_HW_SOUND
+// Four-aligned pointers have tags 0 and 2. Inline main-RAM masks use tag 1.
+constexpr uintptr_t ShadowMaskSpuTag = 3;
+constexpr unsigned ShadowMaskSpuAddressBits = 21;
+constexpr uintptr_t ShadowMaskSpuAddressMask = ((uintptr_t(1) << ShadowMaskSpuAddressBits) - 1) & ~ShadowMaskSpuTag;
+constexpr SLONG ShadowMaskSpuPackedLimit = (1L << (32 - ShadowMaskSpuAddressBits)) - 1;
+constexpr size_t ShadowMaskSpuBytes = 512 * 1024;
+constexpr size_t ShadowMaskSoundReserve = 1024 * 1024;
+CTCriticalSection shadowMaskSpuLock;
+uintptr_t shadowMaskSpuBase = 0;
+size_t shadowMaskSpuUsed = 0;
+size_t shadowMaskSpuCount = 0;
+
+uintptr_t StoreShadowMaskInSpu(UBYTE *bytes, size_t size)
+{
+  CTSingleLock lock(&shadowMaskSpuLock, TRUE);
+  const size_t padded = (size + 3) & ~size_t(3);
+  if (padded > ShadowMaskSpuBytes - shadowMaskSpuUsed) return 0;
+  if (!shadowMaskSpuBase) {
+    if (DCAica_SpuFree() < long(ShadowMaskSpuBytes + ShadowMaskSoundReserve)) return 0;
+    shadowMaskSpuBase = snd_mem_malloc(ShadowMaskSpuBytes);
+    if (!shadowMaskSpuBase) return 0;
+    dbgio_printf("SSDC: reserved 512 KiB of sound RAM for static shadow masks\n");
+  }
+  const uintptr_t offset = shadowMaskSpuBase + shadowMaskSpuUsed;
+  memset(bytes + size, 0, padded - size);
+  spu_memload(offset, bytes, padded);
+  shadowMaskSpuUsed += padded;
+  ++shadowMaskSpuCount;
+  return offset | ShadowMaskSpuTag;
+}
+
+void FreeShadowMaskInSpu()
+{
+  CTSingleLock lock(&shadowMaskSpuLock, TRUE);
+  ASSERT(shadowMaskSpuCount > 0);
+  if (--shadowMaskSpuCount != 0) return;
+  dbgio_printf("SSDC: released %lu bytes of static shadow masks in sound RAM\n",
+               (unsigned long)shadowMaskSpuUsed);
+  snd_mem_free(shadowMaskSpuBase);
+  shadowMaskSpuBase = 0;
+  shadowMaskSpuUsed = 0;
+}
+#endif
 }
 #endif
 
 UBYTE *CBrushShadowLayer::GetMask(UBYTE *scratch)
 {
 #ifdef PLATFORM_DREAMCAST
+#ifdef DC_HW_SOUND
+  if ((bsl_mask & 3) == ShadowMaskSpuTag) {
+    const uintptr_t address = bsl_mask & ShadowMaskSpuAddressMask;
+    const SLONG packedSize = bsl_mask >> ShadowMaskSpuAddressBits;
+    if (packedSize) {
+      alignas(uint32_t) UBYTE packed[ShadowMaskSpuPackedLimit + 1];
+      spu_memread(packed, address, packedSize);
+      SLONG size = MaskScratchBytes;
+      CRLEBBCompressor compressor;
+      compressor.Unpack(packed, packedSize, scratch, size);
+      ASSERT(size == (bsl_slSizeInPixels + 7) / 8);
+    } else {
+      spu_memread(scratch, address, (bsl_slSizeInPixels + 7) / 8);
+    }
+    return scratch;
+  }
+#endif
   if (bsl_mask & 1) return reinterpret_cast<UBYTE *>(&bsl_mask) + 1;
   if (bsl_mask & 2) {
     auto *packed = reinterpret_cast<PackedShadowMask *>(bsl_mask & ~uintptr_t(2));
@@ -209,12 +279,26 @@ void CBrushShadowLayer::ReadMask_t(CTStream &stream, SLONG size)
   }
   // Keep masks that exceed the read and decode buffers in their original form.
   if (size >= 16 && size <= MaskScratchBytes) {
-    UBYTE raw[MaskScratchBytes];
-    UBYTE encoded[MaskScratchBytes * 129 / 128 + 5];
+    alignas(uint32_t) UBYTE raw[MaskScratchBytes];
+    alignas(uint32_t) UBYTE encoded[MaskScratchBytes * 129 / 128 + 5];
     stream.Read_t(raw, size);
     CRLEBBCompressor compressor;
     SLONG encodedSize = compressor.NeededDestinationSize(size);
     compressor.Pack(raw, size, encoded, encodedSize);
+#ifdef DC_HW_SOUND
+    if (dc_bOptShadowMaskSpu && bsl_slSizeInPixels > 0 && size == (bsl_slSizeInPixels + 7) / 8) {
+      if (encodedSize <= ShadowMaskSpuPackedLimit && encodedSize < size) {
+        bsl_mask = StoreShadowMaskInSpu(encoded, encodedSize);
+        if (bsl_mask) {
+          bsl_mask |= uintptr_t(encodedSize) << ShadowMaskSpuAddressBits;
+          return;
+        }
+      } else {
+        bsl_mask = StoreShadowMaskInSpu(raw, size);
+        if (bsl_mask) return;
+      }
+    }
+#endif
     // Require enough savings to release at least one heap alignment unit.
     if (encodedSize + SLONG(sizeof(PackedShadowMask)) + 8 <= size) {
       auto *packed = static_cast<PackedShadowMask *>(AllocMemory(sizeof(PackedShadowMask) + encodedSize));
@@ -249,6 +333,9 @@ void CBrushShadowLayer::TakeMask(UBYTE *mask)
 void CBrushShadowLayer::FreeMask()
 {
 #ifdef PLATFORM_DREAMCAST
+#ifdef DC_HW_SOUND
+  if ((bsl_mask & 3) == ShadowMaskSpuTag) FreeShadowMaskInSpu();
+#endif
   if (bsl_mask && !(bsl_mask & 1)) FreeMemory(reinterpret_cast<void *>(bsl_mask & ~uintptr_t(2)));
   bsl_mask = 0;
 #else
@@ -371,7 +458,7 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
   if (!HasMask() || (bsl_ulFlags & BSLF_ALLLIGHT)) {
     return 1.0f;
   }
-  UBYTE scratch[MaskScratchBytes];
+  alignas(uint32_t) UBYTE scratch[MaskScratchBytes];
   const UBYTE *mask = GetMask(scratch);
   const Rectangle rectangle = GetRectangle();
   if (pixU < rectangle.minU || pixV < rectangle.minV ||
@@ -577,7 +664,7 @@ void CBrushShadowMap::WriteLayers_t( CTStream *pstrm) // throw char *
     } else {
       *pstrm<<bsl.bsl_slSizeInPixels;
       SLONG slLayerSize = (bsl.bsl_slSizeInPixels+7)/8;
-      UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
+      alignas(uint32_t) UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
       pstrm->Write_t(bsl.GetMask(scratch), slLayerSize); // the bit packed layer mask
     }
     // write layer rectangle

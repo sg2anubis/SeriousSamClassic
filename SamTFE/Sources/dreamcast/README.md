@@ -1031,6 +1031,12 @@ After packing shadow mip levels and short brush triangle lists, the
 of gameplay headroom, respectively.
 See the [structural memory report](benchmarks/flycast-80-structural.md).
 
+The experimental `shadowmaskspu` disc option stores eligible static
+shadow masks in up to 512 KiB of sound RAM. The packed trial saved
+574,264 bytes of main RAM before Karnak's dictionary preload. Karnak
+still exhausted its 16 MiB heap during entity loading. The benchmark
+reports include sound RAM and gameplay measurements from Flycast.
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 

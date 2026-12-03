@@ -2525,7 +2525,7 @@ void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap)
     {
       UBYTE *pub;
       UBYTE ubMask;
-      UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
+      alignas(uint32_t) UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
       FindLayerMipmap( itbsl, pub, ubMask, scratch);
       // add the layer to the shadow map with masking
       if( ls.ls_ulFlags&LSF_DIRECTIONAL) {
