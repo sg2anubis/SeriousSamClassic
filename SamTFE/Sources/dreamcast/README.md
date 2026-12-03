@@ -1026,6 +1026,9 @@ blocks and lossless brush coordinate storage left 512 KiB of headroom
 during loading and 216 KiB during gameplay. The compact coordinates
 saved 200,056 bytes of live heap before dictionary preload. This brings
 the total to 13 campaign maps with a passing first-minute test.
+After packing shadow mip levels and short brush triangle lists, the
+16 MiB regression passed Hatshepsut and Luxor with 3,564 KiB and 412 KiB
+of gameplay headroom, respectively.
 See the [structural memory report](benchmarks/flycast-80-structural.md).
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,

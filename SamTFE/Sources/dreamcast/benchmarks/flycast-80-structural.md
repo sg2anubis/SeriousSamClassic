@@ -479,6 +479,15 @@ The final implementation resolves the sector through the polygon
 only when accessing inline indices. The SH4 build and host checks
 were repeated for that implementation.
 
+The final build completed the 60-second stock RAM regression in
+Hatshepsut and Luxor with deferred precaching. The earlier Luxor
+trial with the same precache policy had 216 KiB of gameplay headroom.
+
+| Final 16 MiB replay | Loading headroom | Gameplay headroom | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | ---: | ---: | ---: | ---: |
+| Hatshepsut | 3,600 KiB | 3,564 KiB | 208/8/184 KiB | 208/8/192 KiB |
+| Luxor | 708 KiB | 412 KiB | 168/8/144 KiB | 240/8/160 KiB |
+
 Karnak passed the previous model and torch texture failures. It stopped
 during entity loading with 4 KiB of heap headroom and 32/8/32 KiB of
 GLdc capacity. The last named asset was `Models/Enemies/Woman/Woman.mdl`.
