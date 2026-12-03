@@ -307,3 +307,30 @@ This record holds upload state, texture names, and the last draw time.
 Both expanded runs completed 60 seconds. The table uses the stock
 KallistiOS heap boundary and the Release profile with deferred
 precaching at the 80-polygon threshold.
+
+### Remove overlap in collision and view scratch storage
+
+The collision grid grows with stable 1,024-record blocks. A host
+check matched 40,000 allocations and releases against the original
+index order. In a matched 16 MiB Valley of the Kings run, the heap
+break after world setup dropped by 244 KiB and live heap fell by
+7,432 B. The grid finished building and the first scene still ran
+out of RAM before movement.
+
+The Dreamcast model polygon uses 24 bytes, down from 28. The mask
+renderer stores its three visibility values and clip flag in one
+byte each. Model data and the file format carry the same geometry
+and material values.
+
+The deferred model loader uses an 8 KiB ZIP read window for model
+files. This saves 24 KiB per large deflated model window or 8 KiB
+per large stored model window. Karnak got farther through entity
+loading and stopped at another 32 KiB ZIP window, outside the path
+that uses the smaller model window.
+
+The projected-vertex buffer shares its screen-X slot with the
+temporary clip distance before screen projection. The SH4 record
+shrank from 28 to 24 bytes. In Luxor this avoids the previous
+35,840-byte request for room for 1,280 vertices. The next stock
+replay got through NETRICSA and reached 8.3 emulated seconds of
+gameplay, where a 75,780-byte screen-polygon block failed to grow.

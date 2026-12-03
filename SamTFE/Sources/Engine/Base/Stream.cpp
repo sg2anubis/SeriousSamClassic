@@ -951,6 +951,7 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 #define DC_ZIP_WINDOW (32*1024)
 #define DC_STORED_ZIP_WINDOW (16*1024)
 extern "C" int dc_bOptCompactNetricsa;
+extern "C" int dc_bOptNoModelPreload;
 #ifdef DC_HW_SOUND
 extern "C" int dc_bOptStreamAica;
 #endif
@@ -1013,6 +1014,12 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       fstrm_slWindowStart = -1;
       fstrm_slWindowLen = 0;
       fstrm_slWindowCapacity = UNZIPIsStored(fstrm_iZipHandle) ? DC_STORED_ZIP_WINDOW : DC_ZIP_WINDOW;
+      const char *ext = strrchr((const char *)fnFileName, '.');
+      if (dc_bOptNoModelPreload && ext && stricmp(ext, ".mdl") == 0) {
+        // Model chunk reads reuse the ZIP decoder and large reads bypass
+        // read-ahead. Keep the deferred model window small during world setup.
+        fstrm_slWindowCapacity = 8*1024;
+      }
       if (dc_bOptCompactNetricsa && DCIsComputerPicture((const char *)fnFileName)) {
         // The picture loader consumes sequential scanlines. It does not need
         // the large read-ahead window used by assets with frequent seeks.
@@ -1023,7 +1030,6 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       }
 #ifdef DC_HW_SOUND
       if (dc_bOptStreamAica) {
-        const char *ext = strrchr((const char *)fnFileName, '.');
         if (ext != NULL && stricmp(ext, ".wav") == 0) {
           // The streaming PCM reader consumes a WAV sequentially in small blocks.
           fstrm_slWindowCapacity = 4*1024;
@@ -1031,6 +1037,10 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       }
 #endif
       if (fstrm_slZipSize > fstrm_slWindowCapacity) {
+        if (dc_bVerboseLog && fstrm_slWindowCapacity == DC_ZIP_WINDOW) {
+          dbgio_printf("SSDC: ZIP read window %ld B for %s\n",
+                       (long)fstrm_slWindowCapacity, (const char *)fnFileName);
+        }
         fstrm_pubZipBuffer = new UBYTE[fstrm_slWindowCapacity];
         fstrm_slWindowStart = 0;
         fstrm_slWindowLen = 0;   // empty, filled on the first read
