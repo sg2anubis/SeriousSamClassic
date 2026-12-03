@@ -1020,6 +1020,14 @@ peaks left 1,424 KiB and 1,964 KiB, respectively, below the KallistiOS
 heap boundary. The [structural memory report](benchmarks/flycast-80-structural.md)
 records the build and the measurements for each change.
 
+Luxor completed a 60-second controller replay on 16 MiB Flycast with
+the 80-polygon threshold and deferred precaching. Smaller screen-polygon
+blocks and lossless brush coordinate storage left 512 KiB of headroom
+during loading and 216 KiB during gameplay. The compact coordinates
+saved 200,056 bytes of live heap before dictionary preload. This brings
+the total to 13 campaign maps with a passing first-minute test.
+See the [structural memory report](benchmarks/flycast-80-structural.md).
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 

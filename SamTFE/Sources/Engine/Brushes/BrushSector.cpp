@@ -90,11 +90,11 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
     // make the original vertex point to absolute vertex
     bsc_abvxVertices[ivx].bvx_pvdPreciseAbsolute = &avdAbsoluteVertices[ivx];
     // transform original there
-    prRelativeToAbsolute.ProjectCoordinate(bsc_abvxVertices[ivx].bvx_vdPreciseRelative, avdAbsoluteVertices[ivx]);
+    prRelativeToAbsolute.ProjectCoordinate(bsc_abvxVertices[ivx].GetPreciseRelative(), avdAbsoluteVertices[ivx]);
     // remember the absolute and relative coordinates in lower precision
     bsc_abvxVertices[ivx].bvx_vAbsolute = DOUBLEtoFLOAT(avdAbsoluteVertices[ivx]);
-    bsc_abvxVertices[ivx].bvx_vRelative = DOUBLEtoFLOAT(bsc_abvxVertices[ivx].bvx_vdPreciseRelative);
 #ifndef PLATFORM_DREAMCAST
+    bsc_abvxVertices[ivx].bvx_vRelative = DOUBLEtoFLOAT(bsc_abvxVertices[ivx].GetPreciseRelative());
     bsc_abvxVertices[ivx].bvx_pwvxWorking = &bsc_awvxVertices[ivx];
     bsc_awvxVertices[ivx].wvx_vRelative = bsc_abvxVertices[ivx].bvx_vRelative;
 #endif
@@ -112,11 +112,11 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
     bsc_abplPlanes[ipl].bpl_ppldPreciseAbsolute = &apldAbsolutePlanes[ipl];
     bsc_abplPlanes[ipl].bpl_pwplWorking = &bsc_awplPlanes[ipl];
     // transform original there
-    prRelativeToAbsolute.Project(bsc_abplPlanes[ipl].bpl_pldPreciseRelative, apldAbsolutePlanes[ipl]);
+    prRelativeToAbsolute.Project(bsc_abplPlanes[ipl].GetPreciseRelative(), apldAbsolutePlanes[ipl]);
     // remember the absolute and relative coordinates in lower precision
     bsc_abplPlanes[ipl].bpl_plAbsolute = DOUBLEtoFLOAT(apldAbsolutePlanes[ipl]);
-    bsc_abplPlanes[ipl].bpl_plRelative = DOUBLEtoFLOAT(bsc_abplPlanes[ipl].bpl_pldPreciseRelative);
 #ifndef PLATFORM_DREAMCAST
+    bsc_abplPlanes[ipl].bpl_plRelative = DOUBLEtoFLOAT(bsc_abplPlanes[ipl].GetPreciseRelative());
     bsc_awplPlanes[ipl].wpl_plRelative = bsc_abplPlanes[ipl].bpl_plRelative;
 #endif
     // make default mapping coordinates for the plane
@@ -317,7 +317,7 @@ DOUBLE CBrushSector::CalculateVolume(void)
     // calculate the area of the polygon
     DOUBLE fPolygonArea = itbpo->CalculateArea();
     // add the volume of the pyramid that the polygon closes with origin
-    fSectorVolume += fPolygonArea * itbpo->bpo_pbplPlane->bpl_pldPreciseRelative.Distance() / 3.0;
+    fSectorVolume += fPolygonArea * itbpo->bpo_pbplPlane->GetPreciseRelative().Distance() / 3.0;
   }}
 
   // if the volume is positive
@@ -422,12 +422,11 @@ void CBrushSector::MakePlanesFromVertices(void)
       vNormal = DOUBLE3D(0,1,0);
     }
     // construct this plane from normal vector and one point
-	  bpl.bpl_pldPreciseRelative = DOUBLEplane3D(vNormal, vAnyVertex);
+	  bpl.SetPreciseRelative(DOUBLEplane3D(vNormal, vAnyVertex));
 #ifdef PLATFORM_DREAMCAST
-    bpl.bpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
     wpl.SetRelativeMapping(bpl.bpl_plRelative);
 #else
-    wpl.wpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
+    wpl.wpl_plRelative = DOUBLEtoFLOAT(bpl.GetPreciseRelative());
     // make default mapping coordinates for the plane
     wpl.SetRelativeMapping(wpl.wpl_plRelative);
 #endif

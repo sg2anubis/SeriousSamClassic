@@ -333,7 +333,8 @@ void CBrushSector::Write_t( CTStream *postrm) // throw char *
   // for each vertex
   {FOREACHINSTATICARRAY(bsc_abvxVertices, CBrushVertex, itbvx) {
     // write precise vertex coordinates
-    postrm->Write_t(&itbvx->bvx_vdPreciseRelative, sizeof(DOUBLE3D));
+    const DOUBLE3D position = itbvx->GetPreciseRelative();
+    postrm->Write_t(&position, sizeof(position));
   }}
 
   (*postrm).WriteID_t("PLNs");  // 'planes'
@@ -342,7 +343,8 @@ void CBrushSector::Write_t( CTStream *postrm) // throw char *
   // for each plane
   {FOREACHINSTATICARRAY(bsc_abplPlanes, CBrushPlane, itbpl) {
     // write precise plane coordinates
-    postrm->Write_t(&itbpl->bpl_pldPreciseRelative, sizeof(DOUBLEplane3D));
+    const DOUBLEplane3D plane = itbpl->GetPreciseRelative();
+    postrm->Write_t(&plane, sizeof(plane));
   }}
 
   (*postrm).WriteID_t("EDGs");  // 'edges'
@@ -470,7 +472,9 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
   // for each vertex
   {FOREACHINSTATICARRAY(bsc_abvxVertices, CBrushVertex, itbvx) {
     // read precise vertex coordinates
-   pistrm->Read_t(&itbvx->bvx_vdPreciseRelative, sizeof(DOUBLE3D));
+   DOUBLE3D position;
+   pistrm->Read_t(&position, sizeof(position));
+   itbvx->SetPreciseRelative(position);
     // remember sector pointer
     itbvx->bvx_pbscSector = this;
   }}
@@ -485,7 +489,9 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
   // for each plane
   {FOREACHINSTATICARRAY(bsc_abplPlanes, CBrushPlane, itbpl) {
     // read precise plane coordinates
-    pistrm->Read_t(&itbpl->bpl_pldPreciseRelative, sizeof(DOUBLEplane3D));
+    DOUBLEplane3D plane;
+    pistrm->Read_t(&plane, sizeof(plane));
+    itbpl->SetPreciseRelative(plane);
   }}
 
   (*pistrm).ExpectID_t("EDGs");  // 'edges'

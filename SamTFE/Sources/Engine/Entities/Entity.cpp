@@ -1634,7 +1634,11 @@ void CCollisionInfo::FromBrush(CBrush3D *pbrBrush)
     {FOREACHINSTATICARRAY(itbsc->bsc_abvxVertices, CBrushVertex, itbvx) {
       CBrushVertex &bvx = *itbvx;
       // add it to bounding box
-      box |= DOUBLEtoFLOAT(bvx.bvx_vdPreciseRelative);
+#ifdef PLATFORM_DREAMCAST
+      box |= bvx.bvx_vRelative;
+#else
+      box |= DOUBLEtoFLOAT(bvx.GetPreciseRelative());
+#endif
     }}
   }}
 

@@ -92,7 +92,7 @@ void CBrushSector::ToObjectSector(CObjectSector &osc)
   osc.osc_aovxVertices.New(ctVertices);
   // copy all vertices
   for(INDEX iVertex=0; iVertex<ctVertices; iVertex++) {
-    osc.osc_aovxVertices[iVertex] = bsc_abvxVertices[iVertex].bvx_vdPreciseRelative;
+    osc.osc_aovxVertices[iVertex] = bsc_abvxVertices[iVertex].GetPreciseRelative();
   }
 
   /* Copy planes. */
@@ -103,7 +103,7 @@ void CBrushSector::ToObjectSector(CObjectSector &osc)
   osc.osc_aoplPlanes.New(ctPlanes);
   // copy all planes
   for(INDEX iPlane=0; iPlane<ctPlanes; iPlane++) {
-    osc.osc_aoplPlanes[iPlane] = bsc_abplPlanes[iPlane].bpl_pldPreciseRelative;
+    osc.osc_aoplPlanes[iPlane] = bsc_abplPlanes[iPlane].GetPreciseRelative();
   }
 
   /* Copy edges. */

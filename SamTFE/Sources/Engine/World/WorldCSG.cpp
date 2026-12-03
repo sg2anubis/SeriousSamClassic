@@ -1024,7 +1024,7 @@ void CheckOnePolygon(CBrushSector &bsc, CBrushPolygon &bpo)
     CBrushVertex &vtx=*bpo.bpo_apbvxTriangleVertices[iVtx];
     FLOAT3D vAbs=vtx.bvx_vAbsolute;
     FLOAT3D vRel=vtx.bvx_vRelative;
-    DOUBLE3D vdRel=vtx.bvx_vdPreciseRelative;
+    DOUBLE3D vdRel=vtx.GetPreciseRelative();
     DOUBLE3D *pvdPreciseAbsolute=vtx.bvx_pvdPreciseAbsolute;
     CBrushSector &bsc=*vtx.bvx_pbscSector;
     (void)vAbs; (void)vRel; (void)vdRel; (void)pvdPreciseAbsolute; (void)bsc; // shut up, compiler
@@ -1052,11 +1052,11 @@ void CWorld::CopyPolygonInWorld(CBrushPolygon &bpoSrc, CBrushSector &bscDst, IND
   DOUBLE3D vdSrcOrigin=FLOATtoDOUBLE(enSrc.en_plPlacement.pl_PositionVector);
   DOUBLE3D vdDstOrigin=FLOATtoDOUBLE(enDst.en_plPlacement.pl_PositionVector);
   // calculate source absolute precise plane
-  DOUBLEplane3D plSrcAbsPrecise=plSrc.bpl_pldPreciseRelative*mdSrc+vdSrcOrigin;
+  DOUBLEplane3D plSrcAbsPrecise=plSrc.GetPreciseRelative()*mdSrc+vdSrcOrigin;
   plDst.bpl_plAbsolute=DOUBLEtoFLOAT(plSrcAbsPrecise);
   // calculate destination relative precise plane
   DOUBLEplane3D plDstRelPrecise=(plSrcAbsPrecise-vdDstOrigin)*!mdDst;
-  plDst.bpl_pldPreciseRelative=plDstRelPrecise;
+  plDst.SetPreciseRelative(plDstRelPrecise);
   GetMajorAxesForPlane(plDst.bpl_plAbsolute,
     plDst.bpl_iPlaneMajorAxis1,
     plDst.bpl_iPlaneMajorAxis2);
@@ -1264,16 +1264,16 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
 
   // initialize new plane
   CBrushPlane &bplNew=pbsc->bsc_abplPlanes[ctPlanesOld];
-  bplNew.bpl_pldPreciseRelative=DOUBLEplane3D(bv0.bvx_vdPreciseRelative,
-                                              bv1.bvx_vdPreciseRelative,
-                                              bv2.bvx_vdPreciseRelative);
-  bplNew.bpl_plRelative=DOUBLEtoFLOAT(bplNew.bpl_pldPreciseRelative);
+  bplNew.SetPreciseRelative(DOUBLEplane3D(bv0.GetPreciseRelative(),
+                                         bv1.GetPreciseRelative(),
+                                         bv2.GetPreciseRelative()));
+  bplNew.bpl_plRelative=DOUBLEtoFLOAT(bplNew.GetPreciseRelative());
 
   // calculate plane in absolute space
   CEntity &en=*pbsc->bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
   DOUBLE3D vOrigin=FLOATtoDOUBLE(en.en_plPlacement.pl_PositionVector);
   DOUBLEmatrix3D m=FLOATtoDOUBLE(en.en_mRotation);
-  DOUBLEplane3D plAbsPrecise=bplNew.bpl_pldPreciseRelative*m+vOrigin;
+  DOUBLEplane3D plAbsPrecise=bplNew.GetPreciseRelative()*m+vOrigin;
   bplNew.bpl_plAbsolute=DOUBLEtoFLOAT(plAbsPrecise);
   GetMajorAxesForPlane(bplNew.bpl_plAbsolute,
     bplNew.bpl_iPlaneMajorAxis1,
@@ -1343,7 +1343,7 @@ void CWorld::FlipPolygon(CBrushPolygon &bpo)
 {
   CBrushSector &bsc=*bpo.bpo_pbscSector;
 
-  DOUBLEplane3D plOldPreciseRel=bpo.bpo_pbplPlane->bpl_pldPreciseRelative;
+  DOUBLEplane3D plOldPreciseRel=bpo.bpo_pbplPlane->GetPreciseRelative();
   // create new array of planes
   CBrushPlane *abplOld=&bsc.bsc_abplPlanes[0];
   INDEX ctPlanesOld=bsc.bsc_abplPlanes.Count();
@@ -1368,13 +1368,13 @@ void CWorld::FlipPolygon(CBrushPolygon &bpo)
   // initialize new plane
   CBrushPlane &bplNew=bsc.bsc_abplPlanes[ctPlanesOld];
   // set it to flipped old plane
-  bplNew.bpl_pldPreciseRelative=-plOldPreciseRel;
-  bplNew.bpl_plRelative=DOUBLEtoFLOAT(bplNew.bpl_pldPreciseRelative);
+  bplNew.SetPreciseRelative(-plOldPreciseRel);
+  bplNew.bpl_plRelative=DOUBLEtoFLOAT(bplNew.GetPreciseRelative());
   // calculate plane in absolute space
   CEntity &en=*bsc.bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
   DOUBLE3D vOrigin=FLOATtoDOUBLE(en.en_plPlacement.pl_PositionVector);
   DOUBLEmatrix3D m=FLOATtoDOUBLE(en.en_mRotation);
-  DOUBLEplane3D plAbsPrecise=bplNew.bpl_pldPreciseRelative*m+vOrigin;
+  DOUBLEplane3D plAbsPrecise=bplNew.GetPreciseRelative()*m+vOrigin;
   bplNew.bpl_plAbsolute=DOUBLEtoFLOAT(plAbsPrecise);
   GetMajorAxesForPlane(bplNew.bpl_plAbsolute,
     bplNew.bpl_iPlaneMajorAxis1,

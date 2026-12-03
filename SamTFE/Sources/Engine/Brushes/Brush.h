@@ -22,6 +22,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Lists.h>
 #include <Engine/Base/Relations.h>
 #include <Engine/Math/Vector.h>
+#ifdef PLATFORM_DREAMCAST
+#include <cstdint>
+#include <cstring>
+#endif
 #include <Engine/Math/Plane.h>
 #include <Engine/Math/TextureMapping.h>
 #include <Engine/Math/AABBox.h>
@@ -33,6 +37,81 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/StaticArray.h>
 #include <Engine/Templates/Selection.h>
 
+#ifdef PLATFORM_DREAMCAST
+// The float coordinates used by the renderer supply the high bits of the
+// precise coordinates. Keep a signed bit offset for each component.
+template<size_t Components>
+class CBrushCoordinateResiduals {
+  int32_t offsets[Components] = {};
+  static constexpr int32_t WideTag = INT32_MIN;
+
+  static uint64_t Bits(DOUBLE value) {
+    uint64_t bits;
+    static_assert(sizeof(bits) == sizeof(value), "Brush coordinates need binary64 doubles");
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+  }
+  DOUBLE *WideValues() const {
+    if (offsets[0] != WideTag) return nullptr;
+    DOUBLE *values;
+    memcpy(&values, offsets + 1, sizeof(values));
+    return values;
+  }
+  void ReplaceWide(const DOUBLE *source) {
+    static_assert(sizeof(DOUBLE *) <= sizeof(offsets) - sizeof(offsets[0]),
+                  "Wide brush coordinates must fit their pointer in the record");
+    auto *values = new DOUBLE[Components];
+    memcpy(values, source, Components * sizeof(DOUBLE));
+    delete[] WideValues();
+    offsets[0] = WideTag;
+    memcpy(offsets + 1, &values, sizeof(values));
+  }
+
+public:
+  CBrushCoordinateResiduals() = default;
+  CBrushCoordinateResiduals(const CBrushCoordinateResiduals &other) { *this = other; }
+  ~CBrushCoordinateResiduals() { delete[] WideValues(); }
+
+  CBrushCoordinateResiduals &operator=(const CBrushCoordinateResiduals &other) {
+    if (this == &other) return *this;
+    if (const DOUBLE *wide = other.WideValues()) {
+      ReplaceWide(wide);
+    } else {
+      delete[] WideValues();
+      memcpy(offsets, other.offsets, sizeof(offsets));
+    }
+    return *this;
+  }
+
+  void Set(const DOUBLE *precise, const FLOAT *approximate) {
+    int32_t residuals[Components];
+    for (size_t i = 0; i < Components; ++i) {
+      const uint64_t value = Bits(precise[i]);
+      const uint64_t base = Bits(DOUBLE(approximate[i]));
+      const uint64_t distance = value >= base ? value - base : base - value;
+      if (distance > INT32_MAX) {
+        ReplaceWide(precise);
+        return;
+      }
+      residuals[i] = value >= base ? int32_t(distance) : -int32_t(distance);
+    }
+    delete[] WideValues();
+    memcpy(offsets, residuals, sizeof(offsets));
+  }
+
+  void Get(const FLOAT *approximate, DOUBLE *precise) const {
+    if (const DOUBLE *wide = WideValues()) {
+      memcpy(precise, wide, Components * sizeof(DOUBLE));
+      return;
+    }
+    for (size_t i = 0; i < Components; ++i) {
+      const uint64_t bits = Bits(DOUBLE(approximate[i])) + offsets[i];
+      memcpy(precise + i, &bits, sizeof(bits));
+    }
+  }
+};
+#endif
+
 // a vertex in brush
 #define BVXF_DRAWNINWIREFRAME     (1L<<0)  // vertex is already drawn in wireframe
 #define BVXF_SELECTED             (1L<<1)  // vertex is selected
@@ -43,7 +122,13 @@ public:
 #endif
   FLOAT3D  bvx_vAbsolute;
   FLOAT3D  bvx_vRelative;               // relative coordinates used for collision
+#ifdef PLATFORM_DREAMCAST
+private:
+  CBrushCoordinateResiduals<3> bvx_preciseRelative;
+public:
+#else
   DOUBLE3D bvx_vdPreciseRelative;       // precise relative coordinates used for editing
+#endif
   DOUBLE3D *bvx_pvdPreciseAbsolute;     // precise vertex coordinates in absolute space
   ULONG    bvx_ulFlags;                 // flags
   CBrushSector *bvx_pbscSector;         // back-pointer to sector
@@ -63,6 +148,8 @@ public:
 
   // set new absolute position for the vertex
   void SetAbsolutePosition(const DOUBLE3D &vAbsolute);
+  void SetPreciseRelative(const DOUBLE3D &position);
+  DOUBLE3D GetPreciseRelative() const;
 
   // get amount of memory used by this object
   inline SLONG GetUsedMemory(void) { return sizeof(CBrushVertex); };
@@ -79,7 +166,13 @@ public:
   FLOATplane3D bpl_plAbsolute;
   FLOATplane3D bpl_plRelative;    // relative coordinates used for collision
   DOUBLEplane3D *bpl_ppldPreciseAbsolute; // precise relative plane coordinates in absolute space
+#ifdef PLATFORM_DREAMCAST
+private:
+  CBrushCoordinateResiduals<4> bpl_preciseRelative;
+public:
+#else
   DOUBLEplane3D bpl_pldPreciseRelative;           // precise coordinates used for editing
+#endif
   INDEX bpl_iPlaneMajorAxis1;  // major axes of the plane in apsolute space
   INDEX bpl_iPlaneMajorAxis2;
 
@@ -87,6 +180,8 @@ public:
   inline CBrushPlane(void) : bpl_pwplWorking(NULL) {};
   /* Clear the object. */
   inline void Clear(void) {};
+  void SetPreciseRelative(const DOUBLEplane3D &plane);
+  DOUBLEplane3D GetPreciseRelative() const;
 
   // get amount of memory used by this object
   inline SLONG GetUsedMemory(void) { return sizeof(CBrushPlane); };
@@ -188,8 +283,8 @@ public:
   inline void GetVertexCoordinatesPreciseRelative(DOUBLE3D &v0, DOUBLE3D &v1) {
     CBrushVertex *first, *second;
     GetVertices(first, second);
-    v0 = first->bvx_vdPreciseRelative;
-    v1 = second->bvx_vdPreciseRelative;
+    v0 = first->GetPreciseRelative();
+    v1 = second->GetPreciseRelative();
   };
   inline void GetVertexCoordinatesPreciseAbsolute(DOUBLE3D &v0, DOUBLE3D &v1) {
     CBrushVertex *first, *second;

@@ -124,7 +124,7 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
 #endif
   // copy all vertices and set their indices
   for(INDEX iVertex=0; iVertex<ctVertices; iVertex++) {
-    bsc_abvxVertices[iVertex].bvx_vdPreciseRelative = osc.osc_aovxVertices[iVertex];
+    bsc_abvxVertices[iVertex].SetPreciseRelative(osc.osc_aovxVertices[iVertex]);
     bsc_abvxVertices[iVertex].bvx_pbscSector = this;
     osc.osc_aovxVertices[iVertex].ovx_Index = iVertex;
   }
@@ -138,7 +138,7 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
   bsc_awplPlanes.New(ctPlanes);
   // copy all planes and set their indices
   for(INDEX iPlane=0; iPlane<ctPlanes; iPlane++) {
-    bsc_abplPlanes[iPlane].bpl_pldPreciseRelative = osc.osc_aoplPlanes[iPlane];
+    bsc_abplPlanes[iPlane].SetPreciseRelative(osc.osc_aoplPlanes[iPlane]);
     osc.osc_aoplPlanes[iPlane].opl_Index = iPlane;
   }
 

@@ -181,12 +181,10 @@ public:
 inline DOUBLE3D CTriangularizer::GetVertex(CBrushVertex *pbvx) const
 {
 #ifdef OPERATEIN2D
-  return DOUBLE3D(
-    pbvx->bvx_vdPreciseRelative(tr_iAxis0), 
-    pbvx->bvx_vdPreciseRelative(tr_iAxis1), 
-    0);
+  const DOUBLE3D position = pbvx->GetPreciseRelative();
+  return DOUBLE3D(position(tr_iAxis0), position(tr_iAxis1), 0);
 #else
-  return pbvx->bvx_vdPreciseRelative;
+  return pbvx->GetPreciseRelative();
 #endif
 }                  
  
@@ -826,8 +824,8 @@ CTriangularizer::CTriangularizer(CBrushPolygon &bpoOriginalPolygon)
 {
   // find polygon normal and major axes
 #ifdef OPERATEIN2D
-  INDEX iMaxNormal = bpoOriginalPolygon.bpo_pbplPlane->bpl_pldPreciseRelative.GetMaxNormal();
-  INDEX iMaxSign = Sgn(bpoOriginalPolygon.bpo_pbplPlane->bpl_pldPreciseRelative(iMaxNormal));
+  INDEX iMaxNormal = bpoOriginalPolygon.bpo_pbplPlane->GetPreciseRelative().GetMaxNormal();
+  INDEX iMaxSign = Sgn(bpoOriginalPolygon.bpo_pbplPlane->GetPreciseRelative()(iMaxNormal));
   ASSERT(iMaxSign!=0);
   switch(iMaxNormal) {
   case 1: 
@@ -857,7 +855,7 @@ CTriangularizer::CTriangularizer(CBrushPolygon &bpoOriginalPolygon)
   }
   tr_vPolygonNormal = DOUBLE3D(0,0,1);
 #else
-    tr_iAxis0 = -1; tr_iAxis1 = -1; tr_vPolygonNormal = bpoOriginalPolygon.bpo_pbplPlane->bpl_pldPreciseRelative;
+    tr_iAxis0 = -1; tr_iAxis1 = -1; tr_vPolygonNormal = bpoOriginalPolygon.bpo_pbplPlane->GetPreciseRelative();
 #endif
   
   // create a dynamic array of edges

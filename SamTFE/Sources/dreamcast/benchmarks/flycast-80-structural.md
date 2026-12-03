@@ -382,3 +382,36 @@ file carried the verbose switch into some follow-up discs. The
 packer now restores the staging options after building each disc.
 The comparisons from those discs focus on loading milestones
 and heap sizes.
+
+### Smaller screen-polygon allocations and lossless brush coordinates
+
+Dreamcast screen-polygon scratch storage grows in blocks of 64 entries,
+down from 256. On SH4 this changes an individual block request from
+75,780 to 18,948 bytes. Blocks persist across frames.
+
+Brush vertices and planes store each precise component as a signed
+32-bit offset from the existing float coordinate's double bit pattern.
+An out-of-range component keeps an exact full-width record. The world
+file and collision coordinates retain their original values. A host
+check passed 100,000 bit-exact round trips and copies. An asset scan
+found no full-width fallback records in the five largest targets.
+
+| Level | Prior live heap before dictionary preload | With compact coordinates | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 7,506,936 B | 7,287,312 B | 219,624 B |
+| Karnak | 8,373,152 B | 8,138,952 B | 234,200 B |
+| Luxor | 6,645,984 B | 6,445,928 B | 200,056 B |
+
+These checkpoints precede screen-polygon allocations. The Luxor
+replay also saved 200,136 B after entity state and dictionary release.
+Both Luxor replays use the 80-polygon model threshold and deferred
+precaching. The trial includes both changes above.
+
+| Luxor on 16 MiB | Result | Loading headroom to KOS | Gameplay headroom to KOS | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Packed edge references | Heap exhausted 8.5 s into gameplay | 304 KiB | 12 KiB | 168/8/144 KiB | 240/8/160 KiB |
+| Plus smaller screen blocks and compact coordinates | 60 s completed | 512 KiB | 216 KiB | 168/8/144 KiB | 240/8/160 KiB |
+
+The trial was `campaign-13-mips80-memory-release-precise-brush-residuals-16`.
+GLdc capacity is opaque, punch-through and translucent in that order.
+No 32 MiB run was needed for the passing trial.
