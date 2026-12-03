@@ -46,6 +46,24 @@ public:
   void Write_t( CTStream *strFile); // throw char *
 };
 
+#ifdef PLATFORM_DREAMCAST
+class CModelEditorPositions {
+  uintptr_t m_address = 0; // low bit denotes a sound RAM offset
+  INDEX m_size = 0;
+
+public:
+  CModelEditorPositions() = default;
+  CModelEditorPositions(const CModelEditorPositions &) = delete;
+  CModelEditorPositions &operator=(const CModelEditorPositions &) = delete;
+  ~CModelEditorPositions();
+  void Store(const void *bytes, INDEX size);
+  void *Data(CStaticArray<UBYTE> &staging);
+  void Clear();
+  INDEX Count() const { return m_size; }
+  INDEX HeapBytes() const { return (m_address & 1) ? 0 : m_size; }
+};
+#endif
+
 struct ENGINE_API ModelMipInfo
 {
 #ifdef PLATFORM_DREAMCAST
@@ -53,7 +71,7 @@ struct ENGINE_API ModelMipInfo
   // Empty when every texture vertex has the default zero bump vectors.
   CStaticArray<struct ModelTextureBumpDirections> mmpi_aBumpDirections;
   // Editor coordinates are needed only when writing a model.
-  CStaticArray<UBYTE> mmpi_aEditorUVW;
+  CModelEditorPositions mmpi_aEditorUVW;
   BOOL mmpi_bRenderPrepared = FALSE;
 #endif
   ModelMipInfo();                                 // constructor
@@ -100,7 +118,7 @@ public:
   CStaticArray<struct ModelFrameInfo> md_FrameInfos;					// bounding box info [FramesCt]
   CStaticArray<FLOAT3D> md_MainMipVertices;				// global array with coordinates of all vertices of main mip-model, used for creating mip-models [VerticesCt]
 #ifdef PLATFORM_DREAMCAST
-  CStaticArray<UBYTE> md_aEditorMainMip;
+  CModelEditorPositions md_aEditorMainMip;
   void PrepareProjectedVertices();
   void PrepareRenderMaterials();
   void PrepareRenderMip(INDEX iMip);

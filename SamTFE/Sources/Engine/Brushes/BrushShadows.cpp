@@ -225,6 +225,14 @@ void FreeShadowMaskInSpu()
 }
 #endif
 }
+
+#ifdef DC_HW_SOUND
+long DCShadowMaskPendingSoundReservation()
+{
+  CTSingleLock lock(&shadowMaskSpuLock, TRUE);
+  return dc_bOptShadowMaskSpu && !shadowMaskSpuBase ? ShadowMaskSpuBytes : 0;
+}
+#endif
 #endif
 
 UBYTE *CBrushShadowLayer::GetMask(UBYTE *scratch)

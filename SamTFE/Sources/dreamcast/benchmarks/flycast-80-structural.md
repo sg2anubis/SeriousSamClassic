@@ -890,3 +890,27 @@ to 12,198,528 B, a savings of 144,648 B. Loading left 480 KiB of
 headroom. The replay again reached 6.7 seconds, where a 2,048-byte
 allocation failed with 4 KiB remaining. GLdc capacity was
 32/8/32 KiB at both peaks.
+
+### Reduce the texture ZIP read window
+
+With streamed texture frames enabled, the texture read buffer is 8 KiB
+for large archive entries. This removes 24 KiB of read-ahead per open
+deflated texture and 8 KiB per large stored texture. The existing 4 KiB
+NETRICSA override takes precedence. Karnak left 504 KiB of loading
+headroom, 24 KiB more than the prior replay. It reached 6.7 seconds and
+again exhausted its heap on a 2,048-byte request.
+
+### Store cold model coordinates in sound RAM
+
+The optional coldmodelspu setting lets the compressed editor positions
+use up to 192 KiB of sound RAM, with a 1 MiB free-space check before
+allocation and allowance for the pending shadow-mask arena. Model
+drawing uses the same main-memory data as before. Asset writing reads
+back the exact coordinate blocks when needed.
+
+Karnak's world-ready live heap fell from 12,198,744 B to 12,105,064 B,
+saving 93,680 B. Loading left 604 KiB of headroom. The stock replay
+reached 6.7 seconds and exhausted the heap on an 8,224-byte GLdc
+block. GLdc capacities were 32/8/32 KiB at the loading peak and
+104/8/32 KiB at the gameplay peak. The lowest sampled free sound
+RAM was 933 KiB, with zero reported stolen or dropped voices.

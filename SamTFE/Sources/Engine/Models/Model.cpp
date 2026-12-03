@@ -22,6 +22,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Models/Normals.h>
 #ifdef PLATFORM_DREAMCAST
 #include <Engine/Network/Compression.h>
+#ifdef DC_HW_SOUND
+#include <Engine/Sound/Dreamcast/DCAicaSound.h>
+#include <dc/sound/sound.h>
+#include <dc/spu.h>
+extern "C" int dc_bOptColdModelSpu;
+long DCShadowMaskPendingSoundReservation();
+#endif
 #endif
 #include <Engine/Base/Stream.h>
 #include <Engine/Base/CTString.inl>
@@ -51,9 +58,76 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 // weapon are drawn, so a low-detail body is enough; it was ~1 MB at full detail
 #define DC_MAX_PLAYER_POLYGONS 200
 
+#ifdef DC_HW_SOUND
+static long dc_slColdModelSoundBytes = 0;
+static constexpr long ColdModelSoundBudget = 192 * 1024;
+#endif
+
+CModelEditorPositions::~CModelEditorPositions()
+{
+  Clear();
+}
+
+void CModelEditorPositions::Clear()
+{
+#ifdef DC_HW_SOUND
+  if (m_address & 1) {
+    snd_mem_free(m_address & ~uintptr_t(1));
+    dc_slColdModelSoundBytes -= (m_size + 31) & ~31L;
+  } else
+#endif
+  if (m_address) FreeMemory(reinterpret_cast<void *>(m_address));
+  m_address = 0;
+  m_size = 0;
+}
+
+void CModelEditorPositions::Store(const void *bytes, INDEX size)
+{
+  ASSERT(!m_address && size > 0);
+#ifdef DC_HW_SOUND
+  const long padded = (size + 31) & ~31L;
+  if (dc_bOptColdModelSpu && size >= 512 &&
+      dc_slColdModelSoundBytes + padded <= ColdModelSoundBudget &&
+      DCAica_SpuFree() >= 1024 * 1024 + DCShadowMaskPendingSoundReservation() + padded) {
+    const uintptr_t offset = snd_mem_malloc(padded);
+    if (offset) {
+      const auto *src = static_cast<const unsigned char *>(bytes);
+      const size_t aligned = size & ~size_t(3);
+      spu_memload(offset, const_cast<unsigned char *>(src), aligned);
+      if (size > INDEX(aligned)) {
+        uint32_t tail = 0;
+        memcpy(&tail, src + aligned, size - aligned);
+        spu_memload(offset + aligned, &tail, sizeof(tail));
+      }
+      dc_slColdModelSoundBytes += padded;
+      m_address = offset | 1;
+      m_size = size;
+      return;
+    }
+  }
+#endif
+  void *copy = AllocMemory(size);
+  memcpy(copy, bytes, size);
+  m_address = reinterpret_cast<uintptr_t>(copy);
+  m_size = size;
+}
+
+void *CModelEditorPositions::Data(CStaticArray<UBYTE> &staging)
+{
+#ifdef DC_HW_SOUND
+  if (m_address & 1) {
+    const INDEX padded = (m_size + 3) & ~3L;
+    staging.New(padded);
+    spu_memread(staging.sa_Array, m_address & ~uintptr_t(1), padded);
+    return staging.sa_Array;
+  }
+#endif
+  return reinterpret_cast<void *>(m_address);
+}
+
 // A raw block has its original byte count. A packed block is always smaller.
 static void DCPackModelPositions(CStaticArray<FLOAT3D> &positions,
-                                 CStaticArray<UBYTE> &storage)
+                                 CModelEditorPositions &storage)
 {
   if (!positions.Count()) return;
   const SLONG size = positions.Count() * sizeof(FLOAT3D);
@@ -65,26 +139,26 @@ static void DCPackModelPositions(CStaticArray<FLOAT3D> &positions,
     packed.New(packedSize);
     compressor.Pack(positions.sa_Array, size, packed.sa_Array, packedSize);
     if (packedSize + 8 <= size) {
-      storage.New(packedSize);
-      memcpy(storage.sa_Array, packed.sa_Array, packedSize);
+      storage.Store(packed.sa_Array, packedSize);
       positions.Clear();
       return;
     }
     packed.Clear();
   }
-  storage.New(size);
-  memcpy(storage.sa_Array, positions.sa_Array, size);
+  storage.Store(positions.sa_Array, size);
   positions.Clear();
 }
 
-static void *DCReadModelPositions(CStaticArray<UBYTE> &storage,
-                                        INDEX count, CStaticArray<FLOAT3D> &scratch)
+static void *DCReadModelPositions(CModelEditorPositions &storage,
+                                  INDEX count, CStaticArray<UBYTE> &scratch)
 {
   SLONG size = count * sizeof(FLOAT3D);
-  if (storage.Count() == size) return storage.sa_Array;
-  scratch.New(count);
+  if (storage.Count() == size) return storage.Data(scratch);
+  CStaticArray<UBYTE> staging;
+  const void *data = storage.Data(staging);
+  scratch.New(size);
   CLZCompressor compressor;
-  compressor.Unpack(storage.sa_Array, storage.Count(), scratch.sa_Array, size);
+  compressor.Unpack(data, storage.Count(), scratch.sa_Array, size);
   ASSERT(size == count * sizeof(FLOAT3D));
   return scratch.sa_Array;
 }
@@ -615,7 +689,7 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_FrameInfos.Count()*sizeof(struct ModelFrameInfo);
   slUsed += md_MainMipVertices.Count()*sizeof(FLOAT3D);
 #ifdef PLATFORM_DREAMCAST
-  slUsed += md_aEditorMainMip.Count();
+  slUsed += md_aEditorMainMip.HeapBytes();
 #else
   slUsed += md_TransformedVertices.Count()*sizeof(struct TransformedVertexData);
 #endif
@@ -636,7 +710,7 @@ SLONG CModelData::GetUsedMemory(void)
 #ifdef PLATFORM_DREAMCAST
     slUsed += md_MipInfos[i].mmpi_aBumpDirections.Count() * sizeof(ModelTextureBumpDirections);
     const ModelMipInfo &mmi = md_MipInfos[i];
-    slUsed += mmi.mmpi_aEditorUVW.Count();
+    slUsed += mmi.mmpi_aEditorUVW.HeapBytes();
     slUsed += mmi.mmpi_auwMipToMdl.Count() * sizeof(UWORD);
     slUsed += mmi.mmpi_auwSrfToMip.Count() * sizeof(UWORD);
     slUsed += mmi.mmpi_avmexTexCoord.Count() * sizeof(FLOAT2D);
@@ -1282,7 +1356,7 @@ void ModelMipInfo::Write_t( CTStream *pFile)  // throw char *
   constexpr SLONG slTXV2VertexBytes = sizeof(FLOAT3D) + sizeof(ModelTextureVertex) + sizeof(ModelTextureBumpDirections);
   static_assert(slTXV2VertexBytes == 52, "TXV2 vertex size changed");
   pFile->WriteSize_t(iMembersCt * slTXV2VertexBytes);
-  CStaticArray<FLOAT3D> uvwScratch;
+  CStaticArray<UBYTE> uvwScratch;
   const auto *uvw = static_cast<const UBYTE *>(DCReadModelPositions(mmpi_aEditorUVW, iMembersCt, uvwScratch));
   const FLOAT3D vZero(0, 0, 0);
   for (INDEX i = 0; i < iMembersCt; ++i) {
@@ -1710,7 +1784,7 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
   // Save frame main mip vertices array
 #ifdef PLATFORM_DREAMCAST
   if (md_aEditorMainMip.Count()) {
-    CStaticArray<FLOAT3D> scratch;
+    CStaticArray<UBYTE> scratch;
     pFile->WriteFullChunk_t(CChunkID("AMMV"), DCReadModelPositions(md_aEditorMainMip, md_VerticesCt, scratch),
                            md_VerticesCt * sizeof(FLOAT3D));
   } else
