@@ -590,6 +590,12 @@ and stopped at the 8 KiB window allocation in `CTFileStream::Open_t`.
 It reached 4 KiB of heap headroom with 32/8/32 KiB of list capacity,
 still during entity loading.
 
+On 32 MiB, the packed trial completed 60 seconds. Loading and gameplay
+peaks were 2,368 KiB and 2,544 KiB above the stock boundary. GLdc capacity
+was 160/8/152 KiB while loading and 272/8/96 KiB during gameplay. It kept
+at least 930 KiB of sound RAM free at the sampled gameplay points and
+reported zero stolen or dropped voices.
+
 ### Grow the transformed vertex buffer once per sector
 
 Dreamcast stack arrays round a multi-element push to the final
@@ -602,3 +608,27 @@ request from 30,720 to 27,648 bytes. The heap extension fell by 4 KiB.
 The replay still stopped at 10.6 seconds of gameplay. Its loading and
 gameplay headroom were 844 KiB and 28 KiB. Both peaks had 32/8/32 KiB
 of GLdc capacity.
+
+### Karnak allocation trace with distinct call sites
+
+The 32 MiB diagnostic with packed masks disables identical-code folding
+so the four-byte allocation sites are easier to distinguish. It
+completed 60 seconds and recorded zero lost events, unmatched frees and
+duplicate live addresses. The instrumented loading and gameplay peaks
+were 2,532 KiB and 2,692 KiB above the stock KallistiOS boundary.
+GLdc capacities at the peaks were 160/8/152 KiB and 264/8/96 KiB.
+
+| Largest live allocation site | Loading peak | Gameplay peak |
+| --- | ---: | ---: |
+| Brush polygon arrays | 1,794,992 B | 1,794,992 B |
+| Shadow layer pages | 1,265,664 B | 1,265,664 B |
+| Brush vertex arrays | 569,320 B | 569,320 B |
+| 8-bit model animation vertex arrays | 530,048 B | 530,064 B |
+| Light entities | 485,100 B | 485,100 B |
+
+A second diagnostic counted asset references held by entity class tables
+and compared them with the stock reference counts. After entity loading
+and after precaching, Karnak had seven models (12,791 B) and 16 textures
+(156,322 B) held solely by those tables. Those payload estimates are much
+smaller than the remaining stock RAM gap. The diagnostic replay completed
+60 seconds on 32 MiB.
