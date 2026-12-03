@@ -761,3 +761,44 @@ precaching, reaching the world-ready checkpoint with 196 KiB of stock
 headroom and 13,035,160 B of live heap. Session startup exhausted the
 heap with 8 KiB remaining while requesting a 20 KiB break increase.
 The peak retained GLdc capacities of 32/8/32 KiB.
+
+### Compress model coordinates used only for asset writing
+
+The Dreamcast build stores the editor UVW positions and the original
+main-mip positions with lossless LZRW1 compression when it saves space.
+Only model writing expands them. The renderer keeps the original UVs,
+indices, bump vectors and animation frame data.
+
+| Stock level | Live heap at world ready before | With compressed coordinates | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 10,988,392 B | 10,878,848 B | 109,544 B |
+| Karnak | 13,035,160 B | 12,951,384 B | 83,776 B |
+
+Valley of the Kings reached 10.9 seconds. Loading headroom was 1,712
+KiB with 32/8/32 KiB GLdc capacity. Gameplay exhausted the heap with
+16 KiB remaining and 408/8/216 KiB of GLdc capacity. Karnak completed
+session startup and stopped on an 87,848-byte allocation for the
+player model's 79 retained vertices across 278 frames. It had 24 KiB
+of headroom and 32/8/32 KiB of GLdc capacity at failure.
+
+### Prepare model rendering buffers per mip
+
+Surface ordering and material flags are still prepared when the model
+loads. Per-mip surface and vertex buffers are built on first use and
+reused on subsequent frames. Geometry and the 80-polygon policy
+are identical to the previous build.
+
+| Stock level | Live heap at world ready before | With lazy render buffers | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 10,878,848 B | 10,508,600 B | 370,248 B |
+| Karnak | 12,951,384 B | 12,625,960 B | 325,424 B |
+
+Valley of the Kings passed the 60-second replay on 16 MiB Flycast.
+Loading and gameplay peaks left 364 KiB and 344 KiB, respectively,
+with 408/8/232 KiB of GLdc capacity at both peaks.
+
+Karnak started the session with 468 KiB of headroom, passed the player
+model and reached 2.0 seconds of gameplay. It stopped while loading
+the knife and hand assets. The final heap break was 60 KiB below the
+stock limit and the next 64 KiB break increase would cross it. GLdc
+capacity was 32/8/32 KiB at the sampled peaks.

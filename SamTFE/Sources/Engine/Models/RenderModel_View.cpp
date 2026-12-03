@@ -425,11 +425,38 @@ static int qsort_CompareSurfaceDiffuseTypes( const void *pSrf1, const void *pSrf
 }
 
 
+// Surface flags and order are also used by the software mask renderer.
+static void PrepareModelMipMaterials(ModelMipInfo &mmi)
+{
+  mmi.mmpi_ulLayerFlags = MMI_OPAQUE|MMI_TRANSLUCENT;
+  const INDEX ctSurfaces = mmi.mmpi_MappingSurfaces.Count();
+  if (ctSurfaces) {
+    qsort(mmi.mmpi_MappingSurfaces.sa_Array, ctSurfaces, sizeof(MappingSurface), qsort_CompareSurfaceDiffuseTypes);
+  }
+  FOREACHINSTATICARRAY(mmi.mmpi_MappingSurfaces, MappingSurface, itms) {
+    MappingSurface &ms = *itms;
+    if (!ms.ms_aiPolygons.Count()) continue;
+    if (!(ms.ms_ulRenderingFlags&SRF_DIFFUSE)
+        || ms.ms_sttTranslucencyType==STT_TRANSLUCENT
+        || ms.ms_sttTranslucencyType==STT_ADD
+        || ms.ms_sttTranslucencyType==STT_MULTIPLY) {
+      ms.ms_ulRenderingFlags &= ~SRF_OPAQUE;
+      mmi.mmpi_ulLayerFlags &= ~MMI_OPAQUE;
+    } else {
+      ms.ms_ulRenderingFlags |= SRF_OPAQUE;
+      mmi.mmpi_ulLayerFlags &= ~MMI_TRANSLUCENT;
+    }
+    mmi.mmpi_ulLayerFlags |= ms.ms_ulRenderingFlags;
+  }
+}
+
 // prepare mip model's array for OpenGL
 static void PrepareModelMipForRendering( CModelData &md, INDEX iMip)
 {
   ModelMipInfo &mmi = md.md_MipInfos[iMip];
-  mmi.mmpi_ulLayerFlags = MMI_OPAQUE|MMI_TRANSLUCENT; // initially entire model can be both opaque and translucent
+#ifndef PLATFORM_DREAMCAST
+  PrepareModelMipMaterials(mmi);
+#endif
   mmi.mmpi_ctTriangles  = 0;
 
   // get number of vertices in this mip
@@ -471,12 +498,6 @@ static void PrepareModelMipForRendering( CModelData &md, INDEX iMip)
   mmi.mmpi_avBumpV.Clear();
   BOOL bBumpAllocated = FALSE;
 
-  // count surfaces
-  INDEX ctSurfaces = 0;
-  {FOREACHINSTATICARRAY( mmi.mmpi_MappingSurfaces, MappingSurface, itms) ctSurfaces++; }
-  // sort surfaces by diffuse type
-  qsort( &mmi.mmpi_MappingSurfaces[0], ctSurfaces, sizeof(MappingSurface), qsort_CompareSurfaceDiffuseTypes);
-
   // initialize array for all surfaces' elements
   mmi.mmpi_aiElements.Clear();
 
@@ -496,21 +517,7 @@ static void PrepareModelMipForRendering( CModelData &md, INDEX iMip)
       continue;
     }
 
-    // determine surface and mip model rendering type (write to z-buffer or not)
-   const BOOL bBump = ms.ms_ulRenderingFlags&SRF_BUMP;
-
-    if( !(ms.ms_ulRenderingFlags&SRF_DIFFUSE)
-       || ms.ms_sttTranslucencyType==STT_TRANSLUCENT
-       || ms.ms_sttTranslucencyType==STT_ADD
-       || ms.ms_sttTranslucencyType==STT_MULTIPLY) {
-      ms.ms_ulRenderingFlags &= ~SRF_OPAQUE;
-      mmi.mmpi_ulLayerFlags  &= ~MMI_OPAQUE;
-    } else {
-      ms.ms_ulRenderingFlags |=  SRF_OPAQUE;
-      mmi.mmpi_ulLayerFlags  &= ~MMI_TRANSLUCENT;
-    }
-    // accumulate flags
-    mmi.mmpi_ulLayerFlags |= ms.ms_ulRenderingFlags;
+    const BOOL bBump = ms.ms_ulRenderingFlags&SRF_BUMP;
 
     // alloc memory for bump coords if needed
     if( bBump && !bBumpAllocated) {
@@ -588,6 +595,26 @@ static void PrepareModelMipForRendering( CModelData &md, INDEX iMip)
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+void CModelData::PrepareRenderMaterials()
+{
+  for (INDEX iMip = 0; iMip < md_MipCt; ++iMip) {
+    PrepareModelMipMaterials(md_MipInfos[iMip]);
+  }
+}
+
+void CModelData::PrepareRenderMip(INDEX iMip)
+{
+  ModelMipInfo &mmi = md_MipInfos[iMip];
+  if (mmi.mmpi_bRenderPrepared) return;
+  _pfModelProfile.StartTimer(CModelProfile::PTI_VIEW_PREPAREFORRENDERING);
+  _pfWorldEditingProfile.StartTimer(CWorldEditingProfile::PTI_TRISTRIPMODELS);
+  PrepareModelMipForRendering(*this, iMip);
+  mmi.mmpi_bRenderPrepared = TRUE;
+  _pfWorldEditingProfile.StopTimer(CWorldEditingProfile::PTI_TRISTRIPMODELS);
+  _pfModelProfile.StopTimer(CModelProfile::PTI_VIEW_PREPAREFORRENDERING);
+}
+#else
 extern void PrepareModelForRendering( CModelData &md)
 {
   // do nothing, if the model has already been initialized for rendering
@@ -602,6 +629,7 @@ extern void PrepareModelForRendering( CModelData &md)
   _pfWorldEditingProfile.StopTimer(CWorldEditingProfile::PTI_TRISTRIPMODELS);
   _pfModelProfile.StopTimer( CModelProfile::PTI_VIEW_PREPAREFORRENDERING);
 }
+#endif
 
 
 

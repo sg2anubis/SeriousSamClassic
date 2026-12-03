@@ -560,7 +560,13 @@ SLONG CModelData::GetUsedMemory(void)
     slUsed += md_MipInfos[i].mmpi_TextureVertices.Count()*sizeof(struct ModelTextureVertex);
 #ifdef PLATFORM_DREAMCAST
     slUsed += md_MipInfos[i].mmpi_aBumpDirections.Count() * sizeof(ModelTextureBumpDirections);
-    slUsed += md_MipInfos[i].mmpi_aEditorUVW.Count();
+    const ModelMipInfo &mmi = md_MipInfos[i];
+    slUsed += mmi.mmpi_aEditorUVW.Count();
+    slUsed += mmi.mmpi_auwMipToMdl.Count() * sizeof(UWORD);
+    slUsed += mmi.mmpi_auwSrfToMip.Count() * sizeof(UWORD);
+    slUsed += mmi.mmpi_avmexTexCoord.Count() * sizeof(FLOAT2D);
+    slUsed += (mmi.mmpi_avBumpU.Count() + mmi.mmpi_avBumpV.Count()) * sizeof(FLOAT3D);
+    slUsed += mmi.mmpi_aiElements.sa_Count * sizeof(INDEX_T);
 #endif
     slUsed += md_MipInfos[i].mmpi_MappingSurfaces.Count()*sizeof(struct MappingSurface);
   }
@@ -1579,6 +1585,9 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
 {
 	INDEX i;
 
+#ifdef PLATFORM_DREAMCAST
+  for (INDEX iMip = 0; iMip < md_MipCt; ++iMip) PrepareRenderMip(iMip);
+#endif
   PtrsToIndices();
   // Save main ID
   pFile->WriteID_t( CChunkID("MDAT"));
@@ -2334,9 +2343,13 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   DCPackModelPositions(md_MainMipVertices, md_aEditorMainMip);
 #endif
 
-  // precalculate rendering data
+  // Rendering buffers are initialized per mip when needed on Dreamcast.
+#ifdef PLATFORM_DREAMCAST
+  PrepareRenderMaterials();
+#else
   extern void PrepareModelForRendering(CModelData &md);
   PrepareModelForRendering(*this);
+#endif
 
 #ifdef PLATFORM_DREAMCAST
   // what each model costs, to find out where the memory goes
@@ -2375,6 +2388,24 @@ CTString CModelData::GetDescription(void)
   CTString str;
 
   ModelMipInfo &mmi0 = md_MipInfos[0];
+#ifdef PLATFORM_DREAMCAST
+  if (!mmi0.mmpi_bRenderPrepared) {
+    INDEX mipVertices = 0;
+    INDEX triangles = 0;
+    for (INDEX i = 0; i < md_VertexMipMask.Count(); ++i) {
+      if (md_VertexMipMask[i] & 1) ++mipVertices;
+    }
+    FOREACHINSTATICARRAY(mmi0.mmpi_MappingSurfaces, MappingSurface, itms) {
+      for (INDEX i = 0; i < itms->ms_aiPolygons.Count(); ++i) {
+        triangles += mmi0.mmpi_Polygons[itms->ms_aiPolygons[i]].mp_PolygonVertices.Count() - 2;
+      }
+    }
+    str.PrintF("%d mips, %d anims, %d frames, %d vtx, %d svx, %d tri",
+      md_MipCt, ad_NumberOfAnims, md_FramesCt, mipVertices,
+      mmi0.mmpi_TextureVertices.Count(), triangles);
+    return str;
+  }
+#endif
   str.PrintF("%d mips, %d anims, %d frames, %d vtx, %d svx, %d tri",
     md_MipCt, ad_NumberOfAnims, md_FramesCt,
     mmi0.mmpi_ctMipVx, mmi0.mmpi_ctSrfVx, mmi0.mmpi_ctTriangles);
@@ -2388,6 +2419,7 @@ void ModelMipInfo::Clear()
   mmpi_PolygonsCt = 0;                                      // reset number of polygons
   mmpi_Polygons.Clear();                                    // clear static arrays ...
 #ifdef PLATFORM_DREAMCAST
+  mmpi_bRenderPrepared = FALSE;
   mmpi_aPolygonVertices.Clear();
   mmpi_aBumpDirections.Clear();
   mmpi_aEditorUVW.Clear();

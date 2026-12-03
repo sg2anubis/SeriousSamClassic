@@ -54,6 +54,7 @@ struct ENGINE_API ModelMipInfo
   CStaticArray<struct ModelTextureBumpDirections> mmpi_aBumpDirections;
   // Editor coordinates are needed only when writing a model.
   CStaticArray<UBYTE> mmpi_aEditorUVW;
+  BOOL mmpi_bRenderPrepared = FALSE;
 #endif
   ModelMipInfo();                                 // constructor
   ~ModelMipInfo();                                // destructor
@@ -93,6 +94,8 @@ public:
 #ifdef PLATFORM_DREAMCAST
   CStaticArray<UBYTE> md_aEditorMainMip;
   void PrepareProjectedVertices();
+  void PrepareRenderMaterials();
+  void PrepareRenderMip(INDEX iMip);
 #else
   CStaticArray<struct TransformedVertexData> md_TransformedVertices;		// buffer with i,j,k, rotated and stretched gouraud normal [VerticesCt]
 #endif

@@ -539,8 +539,12 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
   rm.rm_vLightObj = rm.rm_vLightDirection * !rm.rm_mObjectRotation;
 
   // precalculate rendering data if needed
+#ifdef PLATFORM_DREAMCAST
+  rm.rm_pmdModelData->PrepareRenderMip(rm.rm_iMipLevel);
+#else
   extern void PrepareModelForRendering( CModelData &md);
   PrepareModelForRendering( *rm.rm_pmdModelData);
+#endif
 
   // done with setup if viewing from this model
   if( rm.rm_ulFlags&RMF_SPECTATOR) {
