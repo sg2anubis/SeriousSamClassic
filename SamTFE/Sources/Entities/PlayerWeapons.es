@@ -18,6 +18,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "Entities/StdH/StdH.h"
 
 #include <Engine/Build.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Entities/Precaching.h>
+#endif
 
 #include "Models/Weapons/Knife/Knife.h"
 #include "Models/Weapons/Knife/KnifeItem.h"
@@ -233,6 +236,11 @@ CTFileName fn7 = CTFILENAME("Textures\\Interface\\Crosshairs\\Crosshair7.tex");
 
 void CPlayerWeapons_Precache(ULONG ulAvailable)
 {
+#ifdef PLATFORM_DREAMCAST
+  // In deferred mode, equipping and firing use the normal lazy component
+  // lookup. Warming the entire inventory here defeats that policy.
+  if (gam_iPrecachePolicy == PRECACHE_NONE) return;
+#endif
   CDLLEntityClass *pdec = &CPlayerWeapons_DLLClass;
 
   // precache general stuff always
