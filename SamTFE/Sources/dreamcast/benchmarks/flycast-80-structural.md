@@ -142,3 +142,11 @@ precision. It next stopped on a 23,496-byte ZIP read buffer. The allocator
 caller resolves to `CTFileStream::Open_t`. The matching archive entry
 size is `Models/Weapons/SingleShotgun/Slider.mdl`. Both runs stopped before
 controllable gameplay.
+
+### Interrupted dictionary reads
+
+Stream teardown now releases preloaded texture and model references when
+a load exits before the dictionary is finished. A host test injected a
+failed seek and verified that teardown released all three owned references
+once. Successful dictionary reads already released these references, so
+this change targets recovery from an interrupted load.
