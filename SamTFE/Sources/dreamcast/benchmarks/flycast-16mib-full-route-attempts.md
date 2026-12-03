@@ -136,6 +136,45 @@ projectile and bounce sound, the engine requested 32 KiB of heap growth
 with 24 KiB left below the ceiling. The run ID is
 `full-tourist-12-combat-cache-16`.
 
+Disabling engine profiling with `-DDC_PROFILE=OFF` on the same build
+removed 31,676 bytes of text and 6,496 bytes of BSS. The loading peak
+left 424 KiB under the stock ceiling, up from 380 KiB with profiling.
+The run reached X 681.41 with 196.65 health and entered the next enemy
+encounter. It stopped 2,333 VBlanks after its gameplay marker on a 32 KiB
+heap extension with 20 KiB remaining below the ceiling. The run ID is
+`full-tourist-12-combat-no-profile-16`.
+
+Hatshepsut passed its 60-second stock regression with compact model
+polygons, the weapon cache switch and `DC_PROFILE=OFF`. It rendered
+646 frames after the final gameplay marker. Loading and gameplay
+headroom were 5,368 KiB and 5,296 KiB, with GLdc capacities of 16/8/184
+KiB and 32/8/176 KiB. The run ID is
+`hatshepsut-model-cache-release-regression-16`.
+
+### Reclaim assets shared by both player weapon tables
+
+A live inspection found 11 models or textures with two references apiece,
+one in the first-person weapon table and one in the player animator table.
+The sweep now counts references from both tables and releases an asset only
+when that count matches its stock reference count.
+
+The first three sweeps freed 144,640 B, 336,360 B and 182,840 B. Their
+combined 663,840 B was 435,048 B more than the first three sweeps of the
+preceding `DC_PROFILE=OFF` run. That sum measures release events rather
+than an instantaneous reduction in peak heap commitment.
+
+| Stock 16 MiB phase | Headroom | GLdc list capacity |
+| --- | ---: | ---: |
+| Loading | 424 KiB | 16/8/144 KiB |
+| First gameplay minute | 364 KiB | 32/8/144 KiB |
+| Through the recorded death | 220 KiB | 32/24/160 KiB |
+
+The player fired both launchers, crossed the courtyard, navigated around
+the divider and reached X 657.50. The first negative-health sample was
+frame 6,300, about 6 minutes 29 seconds after the final gameplay marker.
+The attempt ended in combat with zero reported heap failures. The run
+ID is `full-tourist-12-combat-shared-cache-16`.
+
 ## Other route attempts
 
 The other four maps started and accepted movement on 16 MiB. Each was

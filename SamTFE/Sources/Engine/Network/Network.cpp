@@ -666,14 +666,29 @@ void DCReleaseUnusedWeaponStock(void)
       CSerial *asset = nullptr;
       if (component.ec_ectType == ECT_MODEL) asset = component.ec_pmdModel;
       if (component.ec_ectType == ECT_TEXTURE) asset = component.ec_ptdTexture;
-      if (!asset || asset->GetUsedCount() != 1) continue;
+      if (!asset) continue;
 
       const char *name = component.ec_fnmComponent;
       if (strnicmp(name, "Models/Weapons/", 15) != 0 &&
           strnicmp(name, "Models\\Weapons\\", 15) != 0) continue;
 
-      // The component holds the only reference. Its usual lookup will reload
-      // the asset if the player selects this weapon again.
+      const INDEX references = asset->GetUsedCount();
+      INDEX tableReferences = 1;
+      if (references > 1) {
+        // The first- and third-person weapon tables can share the same data.
+        tableReferences = 0;
+        for (CDLLEntityClass *owner : classes) {
+          for (INDEX iOwner = 0; iOwner < owner->dec_ctComponents; ++iOwner) {
+            const CEntityComponent &entry = owner->dec_aecComponents[iOwner];
+            tableReferences += entry.ec_ectType == component.ec_ectType &&
+                               entry.ec_pvPointer == component.ec_pvPointer;
+          }
+        }
+      }
+      if (references != tableReferences) continue;
+
+      // Only these tables still hold the asset. The usual lookup can reload
+      // it if the player selects this weapon again.
       component.Release();
       released = true;
     }
