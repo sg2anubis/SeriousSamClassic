@@ -998,6 +998,11 @@ failed while loading on stock RAM. Their expanded-RAM gameplay peaks were
 4,332, 8,040 and 4,180 KiB above the stock ceiling, respectively.
 See the [per-change measurements](benchmarks/flycast-80-structural.md).
 
+An end-to-end stock-RAM Tourist replay completed Hatshepsut. The guest
+rebooted while loading Sand Canyon from the completion screen. The
+[transition report](benchmarks/flycast-hatshepsut-transition.md) records
+peak RAM by phase and the last load marker.
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
