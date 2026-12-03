@@ -321,6 +321,9 @@ void _glInitAttributePointers();
 void _glInitContext();
 void _glInitLights();
 void _glInitImmediateMode(GLuint initial_size);
+#ifdef GLDC_COMPACT_VERTICES
+void _glReleaseDrawScratch(void);
+#endif
 void _glInitMatrices();
 void _glInitFramebuffers();
 void _glInitSubmissionTarget();

@@ -82,3 +82,15 @@ Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfee000, diff 32768
 [Karnak crash log](flycast-stock-normal-karnak-a1acb8a-crash.log)
 
 The console confirmed `god: ON` and `giveall: ON`. The player had the minigun equipped and 500 bullets, 100 shells and 50 rockets immediately after the cheat. After moving and firing the minigun, the player equipped the rocket launcher and fired while advancing along the opening corridor. The last sampled position was x 720.0, y 2.0, z 2048.0. The failure was 50.2 seconds after the console commands were submitted. KallistiOS denied a 32 KiB heap extension with 8 KiB left below its boundary. The serial log names late rocket sounds near the failure. It does not identify the exact failed allocation.
+
+### Follow-up with the existing flat-shadow option
+
+After the locked-disc tests finished, a separate disc enabled only the optional `karnakflatshadows` switch. It used the same executable and archive recipe. The option released 949,984 B of live heap, baking eligible static shadows. CDI SHA-256 `d1bee1ea5213a9951e0ec7a7d1a86c1135fb6f87c74fa2df7a538fde2bccca4d`.
+
+With both cheats active, it passed the previous rocket crash point with 684 KiB of observed corridor headroom, up from 8 KiB. The run reached x 671.0 and fired the grenade launcher with 584 KiB remaining. The follow-up ended after the opening corridor check.
+
+## Follow-up on transition memory
+
+A separate build released GLdc's unused polygon blocks and per-draw scratch buffer between scenes as the next world opened. The Hatshepsut → Sand Canyon exit reclaimed 279,352 B of live heap (272.8 KiB). At that checkpoint the opaque/punch-through/translucent list capacities fell from 32/16/168 KiB to 16/8/32 KiB. The draw scratch fell from 112 KiB to zero. CDI SHA-256 `0c5e2838182a4d2ee99891febdb70a0f065c4ff81239962fda968b24484194ff`.
+
+Sand Canyon loaded in the same session. Controller input moved the player 14.4 m after the briefing. The Tomb of Ramses → Valley of the Kings failure still needs a matched retest.

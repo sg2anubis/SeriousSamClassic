@@ -79,6 +79,7 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 extern "C" void *mm_sbrk(unsigned long increment);
 extern "C" int dc_bOptNoModelPreload;
 extern "C" int dc_bOptKarnakFlatShadows;
+extern "C" void DCGL_ReleaseFrameScratch(void);
 extern BOOL _bMultiPlayer;
 extern void FreeUnusedStock(void);
 
@@ -234,6 +235,10 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
     DCReportWorldModelMemory("after clearing the previous world");
     FreeUnusedStock();
     DCReportWorldModelMemory("after releasing the previous world's unused stock");
+    const long before = mallinfo().uordblks;
+    DCGL_ReleaseFrameScratch();
+    const long released = before - mallinfo().uordblks;
+    if (released > 0) dbgio_printf("SSDC: transition GLdc scratch release: %ld B\n", released);
   }
 #endif
 

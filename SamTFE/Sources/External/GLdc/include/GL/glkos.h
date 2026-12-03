@@ -93,6 +93,8 @@ GLAPI void APIENTRY glKosInitConfig(GLdcConfig* config);
 GLAPI void APIENTRY glKosInitEx(GLdcConfig* config);
 GLAPI void APIENTRY glKosSwapBuffers();
 GLAPI void APIENTRY glKosShutdown();
+/* Release spare polygon blocks and scratch storage between scenes. */
+GLAPI void APIENTRY glKosReleaseFrameScratch(void);
 
 /*
  * CUSTOM EXTENSION multiple_shared_palette_KOS

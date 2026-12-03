@@ -97,6 +97,12 @@ GL_FORCE_INLINE IndexParseFunc _calcParseIndexFunc(GLenum type) {
  * the list as 32-byte CompactVertex records by packSubmission(). */
 static AlignedVector DRAW_SCRATCH;
 static GLboolean DRAW_SCRATCH_READY = GL_FALSE;
+
+void _glReleaseDrawScratch(void) {
+    if(!DRAW_SCRATCH_READY) return;
+    aligned_vector_cleanup(&DRAW_SCRATCH);
+    DRAW_SCRATCH_READY = GL_FALSE;
+}
 #endif
 
 GL_FORCE_INLINE PolyHeader *_glSubmissionTargetHeader(SubmissionTarget* target) {

@@ -24,6 +24,14 @@ extern int dc_bOptSmallGLImmediate;
 extern int dc_bVerboseLog;
 extern void DCTexture_ReportMainMemory(void);
 
+/* Only the vendored segmented GLdc provides this hook. */
+extern void APIENTRY glKosReleaseFrameScratch(void) __attribute__((weak));
+
+void DCGL_ReleaseFrameScratch(void)
+{
+  if (glKosReleaseFrameScratch) glKosReleaseFrameScratch();
+}
+
 /* per-frame work counters for the timing line (DCGL_MemoryReport) */
 static unsigned _ctDrawCalls = 0, _ctDrawVerts = 0, _ctBinds = 0;
 

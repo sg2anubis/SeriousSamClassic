@@ -62,6 +62,26 @@ void APIENTRY glKosInitConfig(GLdcConfig* config) {
 static bool _initialized = false;
 static bool SCENE_ACTIVE = false;
 
+#ifdef GLDC_SEGMENTED_LISTS
+void APIENTRY glKosReleaseFrameScratch(void) {
+    if(!_initialized || SCENE_ACTIVE) return;
+
+    PolyList* const lists[] = {&OP_LIST, &PT_LIST, &TR_LIST};
+    for(size_t i = 0; i < sizeof(lists) / sizeof(lists[0]); ++i) {
+        PolyListBlock* spare = lists[i]->current->next;
+        lists[i]->current->next = NULL;
+        while(spare) {
+            PolyListBlock* next = spare->next;
+            free(spare);
+            spare = next;
+        }
+    }
+#ifdef GLDC_COMPACT_VERTICES
+    _glReleaseDrawScratch();
+#endif
+}
+#endif
+
 #if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
 static bool OPAQUE_STREAM_OPEN = false;
 
