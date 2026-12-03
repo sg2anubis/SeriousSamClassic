@@ -1042,11 +1042,11 @@ Karnak completed its first gameplay minute on 16 MiB Flycast, with
 224 KiB of loading headroom and 44 KiB of gameplay headroom. A
 180-second run on the same build reached the same heap peak. Valley
 of the Kings passed the latest stock regression with 1,388 KiB of
-gameplay headroom. This
-brings the campaign to 15 of 15 maps with a first-minute pass across
-the memory builds. The Karnak run used `-DDC_GAME_STACK_KIB=48`,
-vendored compact segmented GLdc, and `gam_iPrecachePolicy = 0;`
-in `Scripts/Game_startup.ini`.
+gameplay headroom. The final stock regression covered all 15 maps
+with the same disc settings across two successive builds. Every
+map completed its first gameplay minute. The runs used
+`-DDC_GAME_STACK_KIB=48`, vendored compact segmented GLdc, and
+`gam_iPrecachePolicy = 0;` in `Scripts/Game_startup.ini`.
 
 For the Karnak disc, add `--karnak-assets` when preparing `1_00c.gro`.
 It stores 19 selected models, textures and Scorpman sounds without

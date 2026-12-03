@@ -1118,3 +1118,33 @@ and Valley of the Kings regressions on the same disc profile:
 Both archives were rebuilt using the README commands and matched the
 replay archives byte for byte. The three tested world files for
 Hatshepsut, Valley of the Kings and Karnak matched the base game files.
+
+### Final stock campaign regression
+
+All 15 maps loaded and completed a 3,600-VBlank controller replay
+after their gameplay marker. Hatshepsut and Valley of the Kings used
+the eight-handle build above. The other 13 used the compact-directory
+build. All used the same campaign disc options and archive recipe,
+the 80-polygon threshold, a 48 KiB game thread stack and a 16 MiB
+Flycast configuration. Expanded-memory repeats were skipped.
+
+| Campaign map | Loading headroom | Gameplay headroom | Loading GLdc | Gameplay GLdc |
+| --- | ---: | ---: | ---: | ---: |
+| Hatshepsut | 5,256 KiB | 5,188 KiB | 16/8/184 KiB | 32/8/176 KiB |
+| Sand Canyon | 4,692 KiB | 4,640 KiB | 16/8/200 KiB | 32/8/184 KiB |
+| Tomb of Ramses | 4,260 KiB | 4,000 KiB | 16/8/184 KiB | 16/8/264 KiB |
+| Valley of the Kings | 1,412 KiB | 1,388 KiB | 16/8/232 KiB | 32/8/216 KiB |
+| Moon Mountains | 6,776 KiB | 6,688 KiB | 16/8/200 KiB | 32/8/184 KiB |
+| Oasis | 5,980 KiB | 5,580 KiB | 16/40/208 KiB | 32/40/200 KiB |
+| Dunes | 7,304 KiB | 7,200 KiB | 16/8/208 KiB | 32/8/216 KiB |
+| Suburbs | 7,612 KiB | 7,580 KiB | 16/32/192 KiB | 32/32/176 KiB |
+| Sewers | 8,068 KiB | 8,068 KiB | 32/8/104 KiB | 32/8/104 KiB |
+| Metropolis | 5,492 KiB | 5,444 KiB | 16/72/184 KiB | 32/72/168 KiB |
+| Alley of the Sphinxes | 5,940 KiB | 5,700 KiB | 16/40/288 KiB | 32/48/264 KiB |
+| Karnak | 224 KiB | 44 KiB | 16/8/152 KiB | 32/8/152 KiB |
+| Luxor | 2,956 KiB | 2,696 KiB | 16/8/176 KiB | 32/8/168 KiB |
+| Sacred Yards | 4,608 KiB | 4,176 KiB | 16/16/208 KiB | 32/16/192 KiB |
+| The Great Pyramid | 4,120 KiB | 4,040 KiB | 16/8/216 KiB | 32/8/224 KiB |
+
+The maximum sampled game stack use in the 12-map compact-directory
+batch was 24,916 B of 49,152 B, observed in Dunes and Suburbs.
