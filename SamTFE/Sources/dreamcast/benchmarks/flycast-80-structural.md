@@ -653,3 +653,44 @@ loading headroom and 4 KiB during gameplay. GLdc capacity was
 Karnak finished entity loading and reached 60% of world preparation.
 It stopped on a 2,560-byte request in `CEntity::FindCollisionInfo`,
 with 4 KiB of heap headroom and 32/8/32 KiB of GLdc capacity.
+
+### Allocate working planes when a sector enters view
+
+World loading retains the precise and collision planes. A sector's
+view-space working planes are allocated when the renderer first
+clips that sector, and later frames reuse the same allocation.
+Mapping lookups before that point compute the same mapping from the
+resident collision plane.
+
+In stock RAM Karnak's live heap before dictionary preload fell from
+7,115,664 B to 6,858,208 B, a savings of 257,456 B. The replay finished
+entity loading and reached 60% of world preparation. A 12,288-byte
+collision-grid allocation exhausted the heap. Peak headroom was 4 KiB
+and GLdc capacity was 32/8/32 KiB.
+
+### Smaller collision-grid pages and GLdc block trial
+
+The collision grid now allocates 128 records per page instead of
+1,024. A cell page is 1,536 bytes, down from 12,288. The host check
+passed 40,000 allocations and releases against the expected free-list
+order. Karnak cleared the old grid allocation and exhausted the heap
+at a 320-byte collision-info allocation during world preparation.
+Its loading headroom was 4 KiB and GLdc capacity was 32/8/32 KiB.
+
+A separate GLdc trial reduced nominal growth payloads from 8 KiB to
+2 KiB. A host check matched 240 submitted compact streams, including
+headers, clipped strips and recycled blocks. In the cumulative Valley
+of the Kings build, the world loaded and a 2,080-byte block failed to
+allocate before the replay reached its gameplay marker. Peak headroom
+was 4 KiB, with GLdc capacity of 194/8/96 KiB. The optional growth
+change was reverted after the trial.
+
+The regression build with shared edge endpoints, lazy working planes
+and smaller collision-grid pages completed the 60-second stock
+replays in Hatshepsut and Luxor with standard GLdc growth. Both used
+deferred precaching.
+
+| 16 MiB regression | Loading headroom | Gameplay headroom | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | ---: | ---: | ---: | ---: |
+| Hatshepsut | 3,804 KiB | 3,736 KiB | 208/8/184 KiB | 208/8/192 KiB |
+| Luxor | 1,116 KiB | 832 KiB | 168/8/144 KiB | 240/8/160 KiB |
