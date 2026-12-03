@@ -256,7 +256,7 @@ void CBrushPolygonTexture::Read_t( CTStream &strm) // throw char *
   strm>>s.bpt_ubDummy;
   strm>>s.bpt_colColor;
 }
-void CBrushPolygonTexture::Write_t( CTStream &strm)  // throw char *
+void CBrushPolygonTexture::Write_t( CTStream &strm) const  // throw char *
 {
   strm<<bpt_toTexture.GetName();
   const CMappingDefinition &mapping = GetMapping();
@@ -554,9 +554,15 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       // read polygon flags
       (*pistrm)>>bpo.bpo_ulFlags;
       // read all textures
-      bpo.bpo_abptTextures[0].Read_t(*pistrm);
-      bpo.bpo_abptTextures[1].Read_t(*pistrm);
-      bpo.bpo_abptTextures[2].Read_t(*pistrm);
+#ifdef PLATFORM_DREAMCAST
+      CBrushPolygonTexture textures[3];
+      for (auto &texture : textures) texture.Read_t(*pistrm);
+      bpo.bpo_abptTextures.Share(textures);
+#else
+      bpo.EditTexture(0).Read_t(*pistrm);
+      bpo.EditTexture(1).Read_t(*pistrm);
+      bpo.EditTexture(2).Read_t(*pistrm);
+#endif
 
       // read other polygon properties
       (*pistrm).Read_t(&bpo.bpo_bppProperties, sizeof(bpo.bpo_bppProperties));
@@ -565,10 +571,10 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       // read textures
       CTFileName fnmTexture;
       (*pistrm)>>fnmTexture;
-      bpo.bpo_abptTextures[0].SetTextureWithReplacement_t(fnmTexture);
+      bpo.EditTexture(0).SetTextureWithReplacement_t(fnmTexture);
       CTFileName fnmHyperTexture;
       (*pistrm)>>fnmHyperTexture;
-      bpo.bpo_abptTextures[1].SetTextureWithReplacement_t(fnmHyperTexture);
+      bpo.EditTexture(1).SetTextureWithReplacement_t(fnmHyperTexture);
       // read polygon color
       (*pistrm)>>bpo.bpo_colColor;
       // read polygon flags
@@ -581,23 +587,23 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       (*pistrm).Read_t(&bpo.bpo_bppProperties, sizeof(bpo.bpo_bppProperties));
 
       // adjust polygon and texture properties
-      bpo.bpo_abptTextures[0].SetMapping(shadowMapping);
-      bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_OPAQUE;
-      bpo.bpo_abptTextures[0].s.bpt_colColor = C_WHITE|CT_OPAQUE;
+      bpo.EditTexture(0).SetMapping(shadowMapping);
+      bpo.EditTexture(0).s.bpt_ubBlend = BPT_BLEND_OPAQUE;
+      bpo.EditTexture(0).s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
-      bpo.bpo_abptTextures[1].SetMapping(shadowMapping);
-      bpo.bpo_abptTextures[1].s.bpt_ubBlend = BPT_BLEND_SHADE;
-      bpo.bpo_abptTextures[1].s.bpt_colColor = C_WHITE|CT_OPAQUE;
+      bpo.EditTexture(1).SetMapping(shadowMapping);
+      bpo.EditTexture(1).s.bpt_ubBlend = BPT_BLEND_SHADE;
+      bpo.EditTexture(1).s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
-      bpo.bpo_abptTextures[2].SetMapping(shadowMapping);
-      bpo.bpo_abptTextures[2].s.bpt_ubBlend = BPT_BLEND_SHADE;
-      bpo.bpo_abptTextures[2].s.bpt_colColor = C_WHITE|CT_OPAQUE;
+      bpo.EditTexture(2).SetMapping(shadowMapping);
+      bpo.EditTexture(2).s.bpt_ubBlend = BPT_BLEND_SHADE;
+      bpo.EditTexture(2).s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
       bpo.bpo_bppProperties.bpp_ubShadowBlend = BPT_BLEND_SHADE;
 
       if (bpo.bpo_ulFlags&BPOF_PORTAL) {
-        bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_BLEND;
-        bpo.bpo_abptTextures[1].s.bpt_ubBlend = BPT_BLEND_ADD;
+        bpo.EditTexture(0).s.bpt_ubBlend = BPT_BLEND_BLEND;
+        bpo.EditTexture(1).s.bpt_ubBlend = BPT_BLEND_ADD;
         bpo.bpo_bppProperties.bpp_ubShadowBlend = BPT_BLEND_ADD;
       }
     }

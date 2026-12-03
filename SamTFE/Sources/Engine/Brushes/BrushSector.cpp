@@ -582,9 +582,9 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
       // copy the old polygon
       bpoNew.bpo_pbplPlane =      itbpo->bpo_pbplPlane;
 
-      bpoNew.bpo_abptTextures[0].CopyTextureProperties( itbpo->bpo_abptTextures[0], TRUE);
-      bpoNew.bpo_abptTextures[1].CopyTextureProperties( itbpo->bpo_abptTextures[1], TRUE);
-      bpoNew.bpo_abptTextures[2].CopyTextureProperties( itbpo->bpo_abptTextures[2], TRUE);
+      bpoNew.EditTexture(0).CopyTextureProperties( itbpo->bpo_abptTextures[0], TRUE);
+      bpoNew.EditTexture(1).CopyTextureProperties( itbpo->bpo_abptTextures[1], TRUE);
+      bpoNew.EditTexture(2).CopyTextureProperties( itbpo->bpo_abptTextures[2], TRUE);
 
       bpoNew.bpo_colColor         = itbpo->bpo_colColor;
       bpoNew.bpo_ulFlags          = itbpo->bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
@@ -676,9 +676,9 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
         // copy parameters from old polygon
         bpoNew.bpo_pbplPlane =      itbpo->bpo_pbplPlane;
 
-        bpoNew.bpo_abptTextures[0].CopyTextureProperties( itbpo->bpo_abptTextures[0], TRUE);
-        bpoNew.bpo_abptTextures[1].CopyTextureProperties( itbpo->bpo_abptTextures[1], TRUE);
-        bpoNew.bpo_abptTextures[2].CopyTextureProperties( itbpo->bpo_abptTextures[2], TRUE);
+        bpoNew.EditTexture(0).CopyTextureProperties( itbpo->bpo_abptTextures[0], TRUE);
+        bpoNew.EditTexture(1).CopyTextureProperties( itbpo->bpo_abptTextures[1], TRUE);
+        bpoNew.EditTexture(2).CopyTextureProperties( itbpo->bpo_abptTextures[2], TRUE);
 
         bpoNew.bpo_colColor         = itbpo->bpo_colColor;
         bpoNew.bpo_ulFlags          = itbpo->bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
@@ -825,9 +825,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
       CBrushPolygon &bpoNew = abpoPolygonsNew[ iNewPolygons];
       bpoNew.bpo_pbplPlane =      bpoOld.bpo_pbplPlane;
 
-      bpoNew.bpo_abptTextures[0].CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
-      bpoNew.bpo_abptTextures[1].CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
-      bpoNew.bpo_abptTextures[2].CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
+      bpoNew.EditTexture(0).CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
+      bpoNew.EditTexture(1).CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
+      bpoNew.EditTexture(2).CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
 
       bpoNew.bpo_colColor         = bpoOld.bpo_colColor;
       bpoNew.bpo_ulFlags          = bpoOld.bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
@@ -940,9 +940,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
 
       // copy parameters from old polygon
       bpoNew1.bpo_pbplPlane = bpoOld.bpo_pbplPlane;
-      bpoNew1.bpo_abptTextures[0].CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
-      bpoNew1.bpo_abptTextures[1].CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
-      bpoNew1.bpo_abptTextures[2].CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
+      bpoNew1.EditTexture(0).CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
+      bpoNew1.EditTexture(1).CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
+      bpoNew1.EditTexture(2).CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
       bpoNew1.bpo_colColor         = bpoOld.bpo_colColor;
       bpoNew1.bpo_ulFlags          = bpoOld.bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
       bpoNew1.bpo_colShadow        = bpoOld.bpo_colShadow;
@@ -977,9 +977,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
 
       // copy parameters from old polygon
       bpoNew2.bpo_pbplPlane = bpoOld.bpo_pbplPlane;
-      bpoNew2.bpo_abptTextures[0].CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
-      bpoNew2.bpo_abptTextures[1].CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
-      bpoNew2.bpo_abptTextures[2].CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
+      bpoNew2.EditTexture(0).CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
+      bpoNew2.EditTexture(1).CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
+      bpoNew2.EditTexture(2).CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
       bpoNew2.bpo_colColor         = bpoOld.bpo_colColor;
       bpoNew2.bpo_ulFlags          = bpoOld.bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
       bpoNew2.bpo_colShadow        = bpoOld.bpo_colShadow;
@@ -1014,9 +1014,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
 
       // copy parameters from old polygon
       bpoNew3.bpo_pbplPlane = bpoOld.bpo_pbplPlane;
-      bpoNew3.bpo_abptTextures[0].CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
-      bpoNew3.bpo_abptTextures[1].CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
-      bpoNew3.bpo_abptTextures[2].CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
+      bpoNew3.EditTexture(0).CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
+      bpoNew3.EditTexture(1).CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
+      bpoNew3.EditTexture(2).CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
       bpoNew3.bpo_colColor         = bpoOld.bpo_colColor;
       bpoNew3.bpo_ulFlags          = bpoOld.bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
       bpoNew3.bpo_colShadow        = bpoOld.bpo_colShadow;
@@ -1202,9 +1202,9 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
       CBrushPolygon &bpoNew = abpoPolygonsNew[ iNewPolygons];
       bpoNew.bpo_pbplPlane = bpoOld.bpo_pbplPlane;
 
-      bpoNew.bpo_abptTextures[0].CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
-      bpoNew.bpo_abptTextures[1].CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
-      bpoNew.bpo_abptTextures[2].CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
+      bpoNew.EditTexture(0).CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
+      bpoNew.EditTexture(1).CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
+      bpoNew.EditTexture(2).CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
 
       bpoNew.bpo_colColor         = bpoOld.bpo_colColor;
       bpoNew.bpo_ulFlags          = bpoOld.bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
@@ -1326,9 +1326,9 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
     CBrushPolygon &bpoOld = *pbpoOld0;
     bpoNew.bpo_pbplPlane = bpoOld.bpo_pbplPlane;
 
-    bpoNew.bpo_abptTextures[0].CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
-    bpoNew.bpo_abptTextures[1].CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
-    bpoNew.bpo_abptTextures[2].CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
+    bpoNew.EditTexture(0).CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
+    bpoNew.EditTexture(1).CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
+    bpoNew.EditTexture(2).CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
 
     bpoNew.bpo_colColor         = bpoOld.bpo_colColor;
     bpoNew.bpo_ulFlags          = bpoOld.bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);
@@ -1369,9 +1369,9 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
     CBrushPolygon &bpoOld = *pbpoOld1;
     bpoNew.bpo_pbplPlane = bpoOld.bpo_pbplPlane;
 
-    bpoNew.bpo_abptTextures[0].CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
-    bpoNew.bpo_abptTextures[1].CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
-    bpoNew.bpo_abptTextures[2].CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
+    bpoNew.EditTexture(0).CopyTextureProperties( bpoOld.bpo_abptTextures[0], TRUE);
+    bpoNew.EditTexture(1).CopyTextureProperties( bpoOld.bpo_abptTextures[1], TRUE);
+    bpoNew.EditTexture(2).CopyTextureProperties( bpoOld.bpo_abptTextures[2], TRUE);
 
     bpoNew.bpo_colColor         = bpoOld.bpo_colColor;
     bpoNew.bpo_ulFlags          = bpoOld.bpo_ulFlags & ~(BPOF_MARKED_FOR_USE|BPOF_SELECTED);

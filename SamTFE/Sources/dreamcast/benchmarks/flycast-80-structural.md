@@ -875,3 +875,18 @@ Karnak's stock world-ready live heap dropped from 12,414,136 B to
 12,343,176 B, saving 70,960 B. With the original archive profile the
 replay advanced from 5.0 to 6.7 seconds of gameplay. A 2,048-byte
 allocation failed with 4 KiB remaining during the weapon load.
+
+### Share identical brush texture-layer sets
+
+A Dreamcast polygon holds one reference to its three loaded texture
+layers. Shared records match bit for bit on mapping values and
+properties and use the same texture objects. A polygon that changes
+its material gets private storage. The host check covered sharing,
+bitwise properties, editing, copying and releasing 10,000 sets.
+
+The asset scan found 2,697 unique layer sets in Karnak's 7,229
+polygons. Its stock world-ready live heap fell from 12,343,176 B
+to 12,198,528 B, a savings of 144,648 B. Loading left 480 KiB of
+headroom. The replay again reached 6.7 seconds, where a 2,048-byte
+allocation failed with 4 KiB remaining. GLdc capacity was
+32/8/32 KiB at both peaks.

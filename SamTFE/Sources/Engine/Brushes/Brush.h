@@ -532,7 +532,7 @@ public:
   CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
   const CMappingDefinition &GetMapping() const { return bpt_mapping.GetMapping(); }
   void SetMapping(const CMappingDefinition &mapping) { bpt_mapping.SetMapping(mapping); }
-  CTextureObject *GetTextureObject() { return bpt_toTexture.GetTextureObject(); }
+  CTextureObject *GetTextureObject() const { return bpt_toTexture.GetTextureObject(); }
   void SetFieldTexture(CAnimData *data) { bpt_toTexture.SetMutableData(data); }
 #else
   CTextureObject bpt_toTexture;
@@ -579,7 +579,7 @@ public:
     }
 
   /* Copy polygon properties */
-  CBrushPolygonTexture &CopyTextureProperties(CBrushPolygonTexture &bptOther, BOOL bCopyMapping) {
+  CBrushPolygonTexture &CopyTextureProperties(const CBrushPolygonTexture &bptOther, BOOL bCopyMapping) {
     bpt_toTexture.SetData( bptOther.bpt_toTexture.GetData());
     s.bpt_ubScroll = bptOther.s.bpt_ubScroll;
     s.bpt_ubBlend = bptOther.s.bpt_ubBlend;
@@ -594,12 +594,31 @@ public:
   };
   // read/write to stream
   void Read_t( CTStream &strm); // throw char *
-  void Write_t( CTStream &strm);  // throw char *
+  void Write_t( CTStream &strm) const;  // throw char *
 
   // get amount of memory used by this object
   inline SLONG GetUsedMemory(void) { return sizeof(CBrushPolygonTexture); };
 };
 
+
+#ifdef PLATFORM_DREAMCAST
+class CBrushPolygonTextureSet {
+  struct Entry;
+  static constexpr unsigned BucketCount = 256;
+  static Entry *bts_apEntries[BucketCount];
+  Entry *bts_entry = nullptr;
+
+public:
+  CBrushPolygonTextureSet() = default;
+  CBrushPolygonTextureSet(const CBrushPolygonTextureSet &other);
+  CBrushPolygonTextureSet &operator=(const CBrushPolygonTextureSet &other);
+  ~CBrushPolygonTextureSet();
+  const CBrushPolygonTexture &operator[](INDEX layer) const;
+  CBrushPolygonTexture &Edit(INDEX layer);
+  void Share(const CBrushPolygonTexture (&textures)[3]);
+  void Release();
+};
+#endif
 
 // a polygon in brush
 // Flags
@@ -770,7 +789,19 @@ public:
   CStaticArray<CBrushPolygonEdge> bpo_abpePolygonEdges;   // edges in this polygon
   CBrushTriangleVertices bpo_apbvxTriangleVertices; // triangle vertices
   CBrushTriangleElements bpo_aiTriangleElements; // element indices inside vertex arrays
+#ifdef PLATFORM_DREAMCAST
+  CBrushPolygonTextureSet bpo_abptTextures;
+#else
   CBrushPolygonTexture bpo_abptTextures[3];   // texture on this polygon
+#endif
+  CBrushPolygonTexture &EditTexture(INDEX layer)
+  {
+#ifdef PLATFORM_DREAMCAST
+    return bpo_abptTextures.Edit(layer);
+#else
+    return bpo_abptTextures[layer];
+#endif
+  }
   COLOR bpo_colColor;                         // color of this polygon
   COLOR bpo_colShadow;                        // color of shadow on this polygon
   CBrushShadowMap bpo_smShadowMap;            // shadow map of this polygon

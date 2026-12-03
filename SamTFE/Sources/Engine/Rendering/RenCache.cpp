@@ -641,13 +641,13 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   // if this is a field brush
   if (br.br_pfsFieldSettings!=NULL) {
     // set the polygon up to render as a field brush
-    bpo.bpo_abptTextures[0].SetFieldTexture(br.br_pfsFieldSettings->fs_toTexture.GetData());
-    bpo.bpo_abptTextures[0].s.bpt_colColor = br.br_pfsFieldSettings->fs_colColor;
-    bpo.bpo_abptTextures[0].s.bpt_ubScroll = 0;
-    bpo.bpo_abptTextures[0].s.bpt_ubFlags = 0;
-    bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_BLEND;
-    bpo.bpo_abptTextures[1].bpt_toTexture.SetData(NULL);
-    bpo.bpo_abptTextures[2].bpt_toTexture.SetData(NULL);
+    bpo.EditTexture(0).SetFieldTexture(br.br_pfsFieldSettings->fs_toTexture.GetData());
+    bpo.EditTexture(0).s.bpt_colColor = br.br_pfsFieldSettings->fs_colColor;
+    bpo.EditTexture(0).s.bpt_ubScroll = 0;
+    bpo.EditTexture(0).s.bpt_ubFlags = 0;
+    bpo.EditTexture(0).s.bpt_ubBlend = BPT_BLEND_BLEND;
+    bpo.EditTexture(1).bpt_toTexture.SetData(NULL);
+    bpo.EditTexture(2).bpt_toTexture.SetData(NULL);
     bpo.bpo_ulFlags = BPOF_PORTAL|BPOF_RENDERASPORTAL|BPOF_FULLBRIGHT|BPOF_TRANSLUCENT|BPOF_DETAILPOLYGON;
   }
 
