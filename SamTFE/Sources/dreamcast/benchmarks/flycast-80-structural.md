@@ -415,3 +415,15 @@ precaching. The trial includes both changes above.
 The trial was `campaign-13-mips80-memory-release-precise-brush-residuals-16`.
 GLdc capacity is opaque, punch-through and translucent in that order.
 No 32 MiB run was needed for the passing trial.
+
+The same executable completed loading in Valley of the Kings and
+reached 5.7 seconds of gameplay on 16 MiB. It ran out of heap opening
+`Models/Weapons/DoubleShotgun/Barrels.tex`, on a 32 KiB ZIP read window.
+Loading and gameplay headroom were 392 KiB and 20 KiB, respectively.
+Both peaks had 32/8/32 KiB of GLdc capacity.
+
+Karnak passed the previous model and torch texture failures. It stopped
+during entity loading with 4 KiB of heap headroom and 32/8/32 KiB of
+GLdc capacity. The last named asset was `Models/Enemies/Woman/Woman.mdl`.
+A 56-byte allocation triggered a 4 KiB heap extension at the stock
+boundary. The address is shared by multiple array allocations under LTO.
