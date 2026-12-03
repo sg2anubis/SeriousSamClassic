@@ -20,6 +20,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Models/RenderModel.h>
 #include <Engine/Models/Model_internal.h>
 #include <Engine/Models/Normals.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Network/Compression.h>
+#endif
 #include <Engine/Base/Stream.h>
 #include <Engine/Base/CTString.inl>
 #include <Engine/Math/Clipping.inl>
@@ -47,6 +50,44 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 // the player's own body (Models/Player/...): in first person only the hands and
 // weapon are drawn, so a low-detail body is enough; it was ~1 MB at full detail
 #define DC_MAX_PLAYER_POLYGONS 200
+
+// A raw block has its original byte count. A packed block is always smaller.
+static void DCPackModelPositions(CStaticArray<FLOAT3D> &positions,
+                                 CStaticArray<UBYTE> &storage)
+{
+  if (!positions.Count()) return;
+  const SLONG size = positions.Count() * sizeof(FLOAT3D);
+  CLZCompressor compressor;
+  CStaticArray<UBYTE> packed;
+  // Small blocks generally cannot repay the scratch space or allocation.
+  if (size >= 96) {
+    SLONG packedSize = compressor.NeededDestinationSize(size);
+    packed.New(packedSize);
+    compressor.Pack(positions.sa_Array, size, packed.sa_Array, packedSize);
+    if (packedSize + 8 <= size) {
+      storage.New(packedSize);
+      memcpy(storage.sa_Array, packed.sa_Array, packedSize);
+      positions.Clear();
+      return;
+    }
+    packed.Clear();
+  }
+  storage.New(size);
+  memcpy(storage.sa_Array, positions.sa_Array, size);
+  positions.Clear();
+}
+
+static void *DCReadModelPositions(CStaticArray<UBYTE> &storage,
+                                        INDEX count, CStaticArray<FLOAT3D> &scratch)
+{
+  SLONG size = count * sizeof(FLOAT3D);
+  if (storage.Count() == size) return storage.sa_Array;
+  scratch.New(count);
+  CLZCompressor compressor;
+  compressor.Unpack(storage.sa_Array, storage.Count(), scratch.sa_Array, size);
+  ASSERT(size == count * sizeof(FLOAT3D));
+  return scratch.sa_Array;
+}
 
 static ModelFrameVertex8 DCConvertFrameVertex(const ModelFrameVertex16 &mfv16)
 {
@@ -462,7 +503,9 @@ void CModelData::Clear(void)
   md_FrameVertices8.Clear();
   md_FrameInfos.Clear();
   md_MainMipVertices.Clear();
-#ifndef PLATFORM_DREAMCAST
+#ifdef PLATFORM_DREAMCAST
+  md_aEditorMainMip.Clear();
+#else
   md_TransformedVertices.Clear();
 #endif
   md_VertexMipMask.Clear();
@@ -496,7 +539,9 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_FrameVertices8.Count()*sizeof(struct ModelFrameVertex8);
   slUsed += md_FrameInfos.Count()*sizeof(struct ModelFrameInfo);
   slUsed += md_MainMipVertices.Count()*sizeof(FLOAT3D);
-#ifndef PLATFORM_DREAMCAST
+#ifdef PLATFORM_DREAMCAST
+  slUsed += md_aEditorMainMip.Count();
+#else
   slUsed += md_TransformedVertices.Count()*sizeof(struct TransformedVertexData);
 #endif
   slUsed += md_VertexMipMask.Count()*sizeof(ULONG);
@@ -515,6 +560,7 @@ SLONG CModelData::GetUsedMemory(void)
     slUsed += md_MipInfos[i].mmpi_TextureVertices.Count()*sizeof(struct ModelTextureVertex);
 #ifdef PLATFORM_DREAMCAST
     slUsed += md_MipInfos[i].mmpi_aBumpDirections.Count() * sizeof(ModelTextureBumpDirections);
+    slUsed += md_MipInfos[i].mmpi_aEditorUVW.Count();
 #endif
     slUsed += md_MipInfos[i].mmpi_MappingSurfaces.Count()*sizeof(struct MappingSurface);
   }
@@ -1149,13 +1195,16 @@ void ModelMipInfo::Write_t( CTStream *pFile)  // throw char *
   (*pFile) << iMembersCt;
 #ifdef PLATFORM_DREAMCAST
   pFile->WriteID_t("TXV2");
-  constexpr SLONG slTXV2VertexBytes = sizeof(ModelTextureVertex) + sizeof(ModelTextureBumpDirections);
+  constexpr SLONG slTXV2VertexBytes = sizeof(FLOAT3D) + sizeof(ModelTextureVertex) + sizeof(ModelTextureBumpDirections);
   static_assert(slTXV2VertexBytes == 52, "TXV2 vertex size changed");
   pFile->WriteSize_t(iMembersCt * slTXV2VertexBytes);
+  CStaticArray<FLOAT3D> uvwScratch;
+  const auto *uvw = static_cast<const UBYTE *>(DCReadModelPositions(mmpi_aEditorUVW, iMembersCt, uvwScratch));
   const FLOAT3D vZero(0, 0, 0);
   for (INDEX i = 0; i < iMembersCt; ++i) {
     const ModelTextureVertex &vertex = mmpi_TextureVertices[i];
-    *pFile << vertex.mtv_UVW << vertex.mtv_UV << vertex.mtv_iSurfaceVx << vertex.mtv_iTransformedVertex;
+    pFile->Write_t(uvw + i * sizeof(FLOAT3D), sizeof(FLOAT3D));
+    *pFile << vertex.mtv_UV << vertex.mtv_iSurfaceVx << vertex.mtv_iTransformedVertex;
     if (mmpi_aBumpDirections.Count() > 0) {
       *pFile << mmpi_aBumpDirections[i].vU << mmpi_aBumpDirections[i].vV;
     } else {
@@ -1241,10 +1290,12 @@ void ModelMipInfo::Read_t(CTStream *pFile,
   }
   pFile->GetSize_t();
   const BOOL bBumpDirections = bReadPolygonsPerSurface && cidVertices == CChunkID("TXV2");
+  CStaticArray<FLOAT3D> uvw;
+  uvw.New(iMembersCt);
   const FLOAT3D vZero(0, 0, 0);
   for (INDEX i = 0; i < iMembersCt; ++i) {
     ModelTextureVertex &vertex = mmpi_TextureVertices[i];
-    *pFile >> vertex.mtv_UVW >> vertex.mtv_UV >> vertex.mtv_iSurfaceVx;
+    *pFile >> uvw[i] >> vertex.mtv_UV >> vertex.mtv_iSurfaceVx;
     if (bReadPolygonsPerSurface) *pFile >> vertex.mtv_iTransformedVertex;
     if (bBumpDirections) {
       ModelTextureBumpDirections bump;
@@ -1261,6 +1312,7 @@ void ModelMipInfo::Read_t(CTStream *pFile,
       if (mmpi_aBumpDirections.Count() > 0) mmpi_aBumpDirections[i] = bump;
     }
   }
+  DCPackModelPositions(uvw, mmpi_aEditorUVW);
 #else
   if( bReadPolygonsPerSurface)
   {
@@ -1560,8 +1612,16 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
   pFile->WriteFullChunk_t( CChunkID("AFIN"), &md_FrameInfos[ 0], md_FramesCt *
                          sizeof(struct ModelFrameInfo));
   // Save frame main mip vertices array
-  pFile->WriteFullChunk_t( CChunkID("AMMV"), &md_MainMipVertices[ 0], md_VerticesCt *
-                         sizeof(FLOAT3D));
+#ifdef PLATFORM_DREAMCAST
+  if (md_aEditorMainMip.Count()) {
+    CStaticArray<FLOAT3D> scratch;
+    pFile->WriteFullChunk_t(CChunkID("AMMV"), DCReadModelPositions(md_aEditorMainMip, md_VerticesCt, scratch),
+                           md_VerticesCt * sizeof(FLOAT3D));
+  } else
+#endif
+  {
+    pFile->WriteFullChunk_t(CChunkID("AMMV"), md_MainMipVertices.sa_Array, md_VerticesCt * sizeof(FLOAT3D));
+  }
   // Save vertex mip-mask array
   pFile->WriteFullChunk_t( CChunkID("AVMK"), &md_VertexMipMask[ 0], md_VerticesCt *
                          sizeof(ULONG));
@@ -2271,6 +2331,7 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
     DCReadDeferredFrames(*this, *pFile, slDCFrameData, bDCConvertedTo8Bit);
     IndicesToPtrs();
   }
+  DCPackModelPositions(md_MainMipVertices, md_aEditorMainMip);
 #endif
 
   // precalculate rendering data
@@ -2329,6 +2390,7 @@ void ModelMipInfo::Clear()
 #ifdef PLATFORM_DREAMCAST
   mmpi_aPolygonVertices.Clear();
   mmpi_aBumpDirections.Clear();
+  mmpi_aEditorUVW.Clear();
 #endif
   mmpi_TextureVertices.Clear();
   mmpi_MappingSurfaces.Clear();

@@ -151,7 +151,9 @@ struct ENGINE_API ModelFrameInfo {
 
 struct ENGINE_API ModelTextureVertex {
   ModelTextureVertex(void);
+#ifndef PLATFORM_DREAMCAST
 	FLOAT3D mtv_UVW;																// 3D coordinate of one texture vertex
+#endif
 	MEX2D mtv_UV;									  							  // U,V mapping coordinates
   union {
 	  BOOL mtv_Done;																	// flag used for mapping
