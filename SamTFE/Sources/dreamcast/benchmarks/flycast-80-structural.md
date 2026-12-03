@@ -1032,3 +1032,17 @@ World-ready live heap fell by 296 B in the matched archive test. Both
 runs had 136 KiB of loading headroom, and gameplay stopped at 4 KiB.
 GLdc capacities were 32/8/152 KiB at the loading peak and 32/8/168 KiB
 during gameplay.
+
+### Size packet storage for each payload
+
+A Dreamcast packet now reserves 96 inline bytes for its header and
+payload. The SH-4 allocation in `CClientInterface::Send` fell from
+1,456 B to 148 B, saving 1,308 B for packets that fit inline. Larger
+packets allocate their actual length separately. A host test compared
+serialized bytes and checked copy, assignment, reset and readback for
+payloads from 1 to 1,400 bytes, including both sides of the inline limit.
+
+With the same 64 KiB game stack and stored assets as the preceding
+29.2-second trial, Karnak reached 50.1 seconds on 16 MiB. Loading headroom
+was 144 KiB. Gameplay reached 4 KiB of headroom and the next 4 KiB
+break advance was refused. GLdc capacities at both peaks were unchanged.

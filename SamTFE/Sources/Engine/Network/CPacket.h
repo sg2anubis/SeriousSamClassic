@@ -72,7 +72,16 @@ public:
 	CTimerValue pa_tvSendWhen;	// When to try sending this packet (includes latency bandwidth limitations 
 															// as well as retry intervals)
 
-	UBYTE pa_pubPacketData[MAX_PACKET_SIZE];		// Packet header + actual data contained in the packet
+#ifdef PLATFORM_DREAMCAST
+private:
+  alignas(ULONG) UBYTE pa_aubInlineData[96];
+  SLONG pa_slCapacity = sizeof(pa_aubInlineData);
+  void ReservePacketBytes(SLONG size);
+public:
+  UBYTE *pa_pubPacketData = pa_aubInlineData;
+#else
+  UBYTE pa_pubPacketData[MAX_PACKET_SIZE]; // packet header and payload
+#endif
 
 	CListNode pa_lnListNode;					// used to create a linked list of packets - buffer
 
