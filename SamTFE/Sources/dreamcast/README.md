@@ -1039,7 +1039,10 @@ compact collision spheres, shared empty strings, compressed editor
 coordinates and per-mip render buffers, Valley of the Kings completed
 its 60-second 16 MiB Flycast replay with 344 KiB of gameplay headroom.
 Karnak completed its first gameplay minute on 16 MiB Flycast, with
-224 KiB of loading headroom and 44 KiB of gameplay headroom. This
+224 KiB of loading headroom and 44 KiB of gameplay headroom. A
+180-second run on the same build reached the same heap peak. Valley
+of the Kings passed the latest stock regression with 1,388 KiB of
+gameplay headroom. This
 brings the campaign to 15 of 15 maps with a first-minute pass across
 the memory builds. The Karnak run used `-DDC_GAME_STACK_KIB=48`,
 vendored compact segmented GLdc, and `gam_iPrecachePolicy = 0;`

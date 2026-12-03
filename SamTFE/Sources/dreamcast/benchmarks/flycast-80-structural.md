@@ -1095,3 +1095,26 @@ Loading headroom increased from 204 to 224 KiB, and gameplay headroom
 increased from 20 to 44 KiB. The GLdc capacities at both peaks stayed
 at 16/8/152 KiB and 32/8/152 KiB, respectively. At sampled points,
 sound RAM had at least 824 KiB free and no voices were stolen or dropped.
+
+### Extended Karnak replay and stock regressions
+
+The compact-directory build completed a 180-second stock Karnak replay.
+Gameplay started at VBlank 36,477 and ended at 47,277, after 751 more
+rendered frames. The extended route kept sending movement, turns and
+fire input through 131 seconds. Loading and gameplay heap headroom
+were 224 and 44 KiB, with the same GLdc capacities as the first-minute
+test. The sampled stack high-water mark was 24,808 B of 49,152 B.
+Sound RAM kept at least 824 KiB free with zero reported stolen or
+dropped voices.
+
+The preceding eight-handle build also passed the 60-second Hatshepsut
+and Valley of the Kings regressions on the same disc profile:
+
+| Map | Loading headroom | Gameplay headroom | Loading GLdc | Gameplay GLdc |
+| --- | ---: | ---: | ---: | ---: |
+| Hatshepsut | 5,256 KiB | 5,188 KiB | 16/8/184 KiB | 32/8/176 KiB |
+| Valley of the Kings | 1,412 KiB | 1,388 KiB | 16/8/232 KiB | 32/8/216 KiB |
+
+Both archives were rebuilt using the README commands and matched the
+replay archives byte for byte. The three tested world files for
+Hatshepsut, Valley of the Kings and Karnak matched the base game files.
