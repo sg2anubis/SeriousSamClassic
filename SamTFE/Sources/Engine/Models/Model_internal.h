@@ -253,11 +253,14 @@ struct ENGINE_API ModelPolygon
 	CStaticArray<struct ModelPolygonVertex> mp_PolygonVertices;	// this polygon's vertices
 	ULONG mp_RenderFlags;														// flags which define rendering of this polygon
 	ULONG mp_ColorAndAlpha;							      			// color and global alpha for this polygon
-	INDEX mp_Surface;																// in which surface this polygon belongs
 #ifdef PLATFORM_DREAMCAST
-  SBYTE mp_slVisibility; // mask renderer uses back (-1), hidden (0) or front (1)
-  bool  mp_bClipped;
+  // A surface table fits well within this range on Dreamcast. Share the
+  // remaining bits with the mask renderer's three visibility states.
+  INDEX mp_Surface : 29;
+  SLONG mp_slVisibility : 2;
+  ULONG mp_bClipped : 1;
 #else
+	INDEX mp_Surface;																// in which surface this polygon belongs
 	SLONG mp_slVisibility;                          // how this poligon is visible
   BOOL  mp_bClipped;                              // is polygon clipped
 #endif

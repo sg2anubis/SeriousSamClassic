@@ -102,6 +102,22 @@ the break to stay below `0x8cff0000`. This run is
 `full-tourist-12-rockets-direct-16`. The test-only configuration bound
 the standard rocket weapon group to D-pad Up.
 
+### Compact in-memory model polygons
+
+The Dreamcast model polygon now stores its surface index and the mask
+renderer flags in one 32-bit field group. Each record drops from 24 to
+20 bytes. Model files still use the original serialized surface index.
+At the matched Karnak post-entity checkpoint, the same 108 loaded models
+used 1,183,836 bytes of model data, down from 1,217,948 bytes. That saved
+34,112 bytes across 8,528 retained polygons. Total live heap fell by
+34,328 bytes, from 11,730,588 to 11,696,260 bytes.
+
+The same 16 MiB run fired the rocket through its explosion on the
+opening route and switched to the grenade launcher at X 774.95. It
+reached the body texture and then ran out of RAM on a 4,180-byte model
+allocation. It had 4 KiB of headroom when it stopped. The run ID is
+`full-tourist-12-combat-polygons20-16`.
+
 ## Other route attempts
 
 The other four maps started and accepted movement on 16 MiB. Each was

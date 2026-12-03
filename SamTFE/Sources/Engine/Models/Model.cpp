@@ -957,7 +957,7 @@ void ModelPolygon::Write_t( CTStream *pFile) // throw char *
     { it.Current().Write_t( pFile);}}
   (*pFile) << mp_RenderFlags;
   (*pFile) << mp_ColorAndAlpha;
-  (*pFile) << mp_Surface;
+  (*pFile) << static_cast<INDEX>(mp_Surface);
 };
 //------------------------------------------ READ
 #ifdef PLATFORM_DREAMCAST
@@ -982,7 +982,12 @@ void ModelPolygon::Read_t(CTStream *pFile, CStaticStackArray<ModelPolygonVertex>
     ModelPolygonVertex *pVertices = aVertices.Push(ctVertices);
     for (INDEX i = 0; i < ctVertices; ++i) pVertices[i].Read_t(pFile);
   }
-  *pFile >> mp_RenderFlags >> mp_ColorAndAlpha >> mp_Surface;
+  INDEX iSurface;
+  *pFile >> mp_RenderFlags >> mp_ColorAndAlpha >> iSurface;
+  if (iSurface < -(1L << 28) || iSurface >= (1L << 28)) {
+    ThrowF_t(TRANS("Invalid model polygon surface index: %d"), (int)iSurface);
+  }
+  mp_Surface = iSurface;
   if (bOld) {
     ULONG ulDummy;
     *pFile >> ulDummy >> ulDummy;
@@ -2593,6 +2598,9 @@ void ModelMipInfo::Clear()
   mmpi_aPolygonsPerPatch.Clear();
 }
 //--------------------------------------------------------------------------------------------
+#ifdef PLATFORM_DREAMCAST
+static_assert(sizeof(ModelPolygon) == 20, "Dreamcast model polygon size");
+#endif
 ModelPolygon::ModelPolygon()
 {
   mp_RenderFlags = 0;
