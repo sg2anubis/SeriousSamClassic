@@ -55,6 +55,10 @@ public:
   // Construction/destruction.
   CRelationLnk(void);
   ~CRelationLnk(void);
+#ifdef PLATFORM_DREAMCAST
+  static void *operator new(size_t size);
+  static void operator delete(void *pointer) noexcept;
+#endif
   // Get the domain member of this pair.
   ENGINE_API CRelationSrc &GetSrc(void);
   // Get the codomain member of this pair.

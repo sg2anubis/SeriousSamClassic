@@ -802,3 +802,34 @@ model and reached 2.0 seconds of gameplay. It stopped while loading
 the knife and hand assets. The final heap break was 60 KiB below the
 stock limit and the next 64 KiB break increase would cross it. GLdc
 capacity was 32/8/32 KiB at the sampled peaks.
+
+### Pack shadow layer flags and mask counts
+
+A 40-byte Dreamcast shadow layer replaces the prior 44-byte record.
+The four runtime flags share a word with the mask bit count. Existing
+on-disc values keep their full width, with a fallback allocation for
+values outside the compact range. Mask contents are unchanged.
+
+Measured at world ready, the stock live heap fell from 10,508,600 B
+to 10,430,792 B in Valley of the Kings, saving 77,808 B. The 60-second
+replay passed again with 436 KiB of loading headroom and 420 KiB
+during gameplay. GLdc capacity at both peaks was 408/8/232 KiB.
+Karnak's live heap fell from 12,625,960 B to 12,503,632 B, saving
+122,328 B. It passed the earlier load failure and reached 4.9 seconds
+of gameplay. A 5,836-byte model mip allocation failed with 4 KiB
+remaining. Loading headroom was 180 KiB and GLdc capacity remained
+32/8/32 KiB.
+
+### Allocate world relation links in pages
+
+The relation links now reuse the same stable-slot allocator as
+shadow layers. A page returns to the heap as soon as its last
+relation is removed. List order and per-relation data are unchanged.
+
+Valley of the Kings freed another 27,216 B of live heap at world
+ready and passed its replay with 460 KiB of loading headroom and
+444 KiB during gameplay. GLdc capacities at both peaks remained
+408/8/232 KiB. Karnak freed 91,688 B at world ready, reached 5.0 seconds
+of gameplay and stopped on a 32 KiB ZIP read window. It had 280 KiB
+of loading headroom, 16 KiB when the request failed, and 32/8/32 KiB
+GLdc capacity at both peaks.
