@@ -938,6 +938,92 @@ void PrintPlayerDeathMessage(CPlayer *ppl, const EDeath &eDeath)
   }
 }
 
+// Dreamcast: level-start checkpoint on the VMU (Engine/Base/Dreamcast/DCVmu.cpp).
+// A full save is far bigger than a VMU, so when Sam arrives in a campaign
+// level his state is kept; "Continue" restarts that level with it.
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCVmu.h>
+#endif
+
+static void DCPlayerCheckpointCapture(CPlayer *ppl)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (!GetSP()->sp_bSinglePlayer || !_pNetwork->IsPlayerLocal(ppl) || ppl->m_penWeapons==NULL) {
+    return;
+  }
+  // only campaign levels ("01_Hatshepsut"), not the tech test or demos
+  const CTFileName fnmWorld = ppl->GetWorld()->wo_fnmFileName;
+  const CTString strName = fnmWorld.FileName();
+  const char chFirst = ((const char *)strName)[0];
+  if (chFirst<'0' || chFirst>'9') {
+    return;
+  }
+  DCCheckpoint cp;
+  memset(&cp, 0, sizeof(cp));
+  strncpy(cp.level, (const char *)fnmWorld, sizeof(cp.level)-1);
+  cp.difficulty = GetSP()->sp_gdGameDifficulty;
+  cp.health = ppl->GetHealth();
+  cp.armor  = ppl->m_fArmor;
+  cp.keys   = ppl->m_ulKeys;
+  CPlayerWeapons &pw = (CPlayerWeapons&)*ppl->m_penWeapons;
+  cp.weapons = pw.m_iAvailableWeapons;
+  cp.ammo[0] = pw.m_iBullets;
+  cp.ammo[1] = pw.m_iShells;
+  cp.ammo[2] = pw.m_iRockets;
+  cp.ammo[3] = pw.m_iGrenades;
+  cp.ammo[4] = pw.m_iElectricity;
+  cp.ammo[5] = pw.m_iIronBalls;
+  cp.score   = ppl->m_psGameStats.ps_iScore;
+  cp.kills   = ppl->m_psGameStats.ps_iKills;
+  cp.deaths  = ppl->m_psGameStats.ps_iDeaths;
+  cp.secrets = ppl->m_psGameStats.ps_iSecrets;
+  cp.time    = ppl->m_psGameStats.ps_tmTime;
+  DCCheckpoint_Store(&cp);
+#endif
+}
+
+static void DCPlayerCheckpointApply(CPlayer *ppl)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (!GetSP()->sp_bSinglePlayer || !_pNetwork->IsPlayerLocal(ppl) || ppl->m_penWeapons==NULL) {
+    return;
+  }
+  DCCheckpoint cp;
+  if (!DCCheckpoint_TakePending((const char *)ppl->GetWorld()->wo_fnmFileName, &cp)) {
+    return;
+  }
+  if (cp.health>0.0f) {
+    ppl->SetHealth(cp.health);
+  }
+  ppl->m_fArmor = cp.armor;
+  ppl->m_ulKeys = cp.keys;
+  ppl->m_psGameStats.ps_iScore   = cp.score;
+  ppl->m_psGameStats.ps_iKills   = cp.kills;
+  ppl->m_psGameStats.ps_iDeaths  = cp.deaths;
+  ppl->m_psGameStats.ps_iSecrets = cp.secrets;
+  ppl->m_psGameStats.ps_tmTime   = cp.time;
+  CPlayerWeapons &pw = (CPlayerWeapons&)*ppl->m_penWeapons;
+  pw.m_iAvailableWeapons |= cp.weapons;
+  pw.m_iBullets     = cp.ammo[0];
+  pw.m_iShells      = cp.ammo[1];
+  pw.m_iRockets     = cp.ammo[2];
+  pw.m_iGrenades    = cp.ammo[3];
+  pw.m_iElectricity = cp.ammo[4];
+  pw.m_iIronBalls   = cp.ammo[5];
+  // nothing new to give: this recomputes the ammo limits and selects the best
+  // weapon, as at any level start
+  pw.InitializeWeapons(0, 0, 0, 0.0f);
+  pw.m_iBullets     = ClampUp(pw.m_iBullets,     pw.m_iMaxBullets);
+  pw.m_iShells      = ClampUp(pw.m_iShells,      pw.m_iMaxShells);
+  pw.m_iRockets     = ClampUp(pw.m_iRockets,     pw.m_iMaxRockets);
+  pw.m_iGrenades    = ClampUp(pw.m_iGrenades,    pw.m_iMaxGrenades);
+  pw.m_iElectricity = ClampUp(pw.m_iElectricity, pw.m_iMaxElectricity);
+  pw.m_iIronBalls   = ClampUp(pw.m_iIronBalls,   pw.m_iMaxIronBalls);
+  CPrintF("SSDC: continuing %s: health %g, armor %g, weapons 0x%x, score %d\n",
+    cp.level, cp.health, cp.armor, cp.weapons, cp.score);
+#endif
+}
+
 %}
 
 class export CPlayer : CPlayerEntity {
@@ -4823,6 +4909,8 @@ procedures:
     UpdateLevelStats();
     m_ulFlags |= PLF_INITIALIZED;
     m_ulFlags &= ~PLF_CHANGINGLEVEL;
+    // Dreamcast: Sam's state on arrival is the level's VMU checkpoint
+    DCPlayerCheckpointCapture(this);
     return;
   };
 
@@ -5159,6 +5247,10 @@ procedures:
 
     // initialize player (from PlayerMarker)
     InitializePlayer();
+    // Dreamcast: "Continue" restores the VMU checkpoint here; a new game
+    // replaces it with this level's start
+    DCPlayerCheckpointApply(this);
+    DCPlayerCheckpointCapture(this);
 
     // add statistics message
     ReceiveComputerMessage(CTFILENAME("Data\\Messages\\Statistics\\Statistics.txt"), CMF_READ);

@@ -19,6 +19,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Unzip.h>
 #include <Engine/Base/FileSystem.h>
 #include <Engine/Templates/DynamicStackArray.cpp>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCVmu.h>
+#endif
 #ifndef PLATFORM_UNIX
 #include <io.h>
 #endif
@@ -66,6 +69,32 @@ void FillDirList_internal(const CTFileName &fnmBasePath,
     }
     
     const char *dirsep = CFileSystem::GetDirSeparator();
+
+    #ifdef PLATFORM_DREAMCAST
+    // The RAM disk has no directories: user files are stored in its root with
+    // flattened names ("SaveGame~Player0~Quick~QuickSave0001.sav"), so list
+    // the root and keep the files directly inside the wanted folder.
+    if (strncmp((const char *)fnmBasePath, DC_RAMDISK_DIR, DC_RAMDISK_DIR_LEN) == 0) {
+      char strPrefix[256];
+      DCRamDirPrefix((const char *)fnmBasePath + DC_RAMDISK_DIR_LEN, strPrefix, sizeof(strPrefix));
+      const size_t ctBase = strlen(strPrefix);
+      DCRamDirPrefix((const char *)fnmDir, strPrefix + ctBase, sizeof(strPrefix) - ctBase);
+      const size_t ctPrefix = strlen(strPrefix);
+      CDynamicArray<CTString> *files = _pFileSystem->FindFiles(DC_RAMDISK_DIR, "*");
+      for (int i = 0; i < files->Count(); i++) {
+        const char *fname = (*files)[i];
+        if (strncmp(fname, strPrefix, ctPrefix) != 0) continue;
+        const char *strRest = fname + ctPrefix;
+        if (*strRest == '\0' || strchr(strRest, DC_RAMDISK_DIRSEP) != NULL) continue;
+        CTFileName fnm = fnmDir + strRest;
+        if (strPattern=="" || fnm.Matches(strPattern)) {
+          afnm.Push() = fnm;
+        }
+      }
+      delete files;
+      continue;
+    }
+    #endif
 
     #ifdef PLATFORM_UNIX
     // start listing the directory

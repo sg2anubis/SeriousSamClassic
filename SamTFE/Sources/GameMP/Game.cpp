@@ -29,6 +29,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <io.h>
 #endif
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCVmu.h>
+// Set once startup has read the settings restored from the VMU. Before that,
+// saving players and controls (InitInternal does) must not touch the VMU or
+// the settings file: it would replace them with defaults.
+static BOOL _bDCSettingsLoaded = FALSE;
+#endif
 #include <Engine/Base/Profiling.h>
 #include <Engine/Base/Statistics.h>
 #include <Engine/CurrentVersion.h>
@@ -1397,6 +1404,13 @@ void CGame::InitInternal( void)
 
   CON_DiscardLastLineTimes();
 
+#ifdef PLATFORM_DREAMCAST
+  // the settings restored from the VMU have been read: free the RAM disk copy
+  // and let later saves of players and controls update the VMU
+  RemoveFile(fnmPersistentSymbols);
+  _bDCSettingsLoaded = TRUE;
+#endif
+
   // provide URL to the engine
   _strModURL = "http://www.croteam.com/mods/TheSecondEncounter";
 }
@@ -1985,9 +1999,12 @@ void LoadControls(CControls &ctrl, INDEX i)
     CTFileName fnm;
     fnm.PrintF("Controls\\Controls%d.ctl", i);
 #ifdef PLATFORM_DREAMCAST
-    // the PC control files only bind keyboard and mouse; until saved controls
-    // persist (VMU), every player starts with the Dreamcast pad layout
-    fnm = CTString("Controls\\Dreamcast.ctl");
+    // The PC control files only bind keyboard and mouse. Player 0's controls
+    // come back from the VMU once they have been saved (DCVmu.cpp); otherwise
+    // every player starts with the Dreamcast pad layout.
+    if (i != 0 || !FileExists(fnm)) {
+      fnm = CTString("Controls\\Dreamcast.ctl");
+    }
 #endif
     ctrl.Load_t(fnm);
   } catch (const char *strError) {
@@ -2047,6 +2064,7 @@ void CGame::SavePlayersAndControls( void)
   {
     // save players
     gm_apcPlayers[0].Save_t( CTString( "Players\\Player0.plr"));
+#ifndef PLATFORM_DREAMCAST  // the RAM disk is main RAM: only player 0 is kept (VMU)
     gm_apcPlayers[1].Save_t( CTString( "Players\\Player1.plr"));
     gm_apcPlayers[2].Save_t( CTString( "Players\\Player2.plr"));
     gm_apcPlayers[3].Save_t( CTString( "Players\\Player3.plr"));
@@ -2054,8 +2072,10 @@ void CGame::SavePlayersAndControls( void)
     gm_apcPlayers[5].Save_t( CTString( "Players\\Player5.plr"));
     gm_apcPlayers[6].Save_t( CTString( "Players\\Player6.plr"));
     gm_apcPlayers[7].Save_t( CTString( "Players\\Player7.plr"));
+#endif
     // save controls
     gm_actrlControls[0].Save_t( CTString( "Controls\\Controls0.ctl"));
+#ifndef PLATFORM_DREAMCAST
     gm_actrlControls[1].Save_t( CTString( "Controls\\Controls1.ctl"));
     gm_actrlControls[2].Save_t( CTString( "Controls\\Controls2.ctl"));
     gm_actrlControls[3].Save_t( CTString( "Controls\\Controls3.ctl"));
@@ -2063,12 +2083,24 @@ void CGame::SavePlayersAndControls( void)
     gm_actrlControls[5].Save_t( CTString( "Controls\\Controls5.ctl"));
     gm_actrlControls[6].Save_t( CTString( "Controls\\Controls6.ctl"));
     gm_actrlControls[7].Save_t( CTString( "Controls\\Controls7.ctl"));
+#endif
   }
   // catch throwed error
   catch (const char *strError)
   {
     (void) strError;
   }
+#ifdef PLATFORM_DREAMCAST
+  // The RAM disk is lost at power-off: keep the settings, player profile and
+  // controls on the VMU. Nothing is written if they haven't changed.
+  if (_bDCSettingsLoaded && !_bDedicatedServer) {
+    _pShell->StorePersistentSymbols(fnmPersistentSymbols);
+    DCVmu_SaveSettings();
+    // the settings file is only read at startup, when it comes back from the
+    // VMU: don't keep ~20 KB of it on the RAM disk (main RAM)
+    RemoveFile(fnmPersistentSymbols);
+  }
+#endif
 
   // skip checking of players if game isn't on
   if( !gm_bGameOn) return;

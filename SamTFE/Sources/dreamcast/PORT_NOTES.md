@@ -354,6 +354,32 @@ PowerVR facts (2DCHWOperation00.ppt) for later rendering work
   (DC_LTO ON, DC_GAME_STACK_KIB 64 - an old cached 128 is moved to 64);
   without them the program is ~400 KB bigger and 16 MB would not fit.
 
+## VMU saves (2026-12-03, branch `dreamcast-vmu`, untested on Dreamcast)
+- KOS's RAM disk has no directories (fs_ramdisk.c: mkdir is NULL), so every
+  user file in a folder silently failed to write: settings, player profile,
+  controls and saves were never kept, even until power-off. User paths under
+  /ram are now flattened ("Players/Player0.plr" -> "/ram/Players~Player0.plr")
+  in Stream.cpp, and Directory.cpp lists them back.
+- Full saves ("SaveGame/...") are deliberately NOT flattened, so they keep
+  failing: the RAM disk is main RAM and a save is hundreds of KB, mid-level.
+  Only player 0's profile and controls are written (8 x 5 KB controls was
+  too much for Karnak's 44 KB of headroom), and the ~20 KB settings file is
+  removed from the RAM disk once it is read or on the VMU.
+- VMU files (Engine/Base/Dreamcast/DCVmu.cpp), valid VMS with an "SS" icon:
+  SSAMTFE.CFG (~7 blocks) settings + Player0.plr + Controls0.ctl, zlib with a
+  2 KB window (~24 KB RAM, not 256 KB). Restored at boot before the game
+  reads them; saved when leaving Options or the player profile and after the
+  controls menu, only if changed. SSAMTFE.SAV (2 blocks) is the level-start
+  checkpoint: Player.es captures level, difficulty, health, armor, keys,
+  weapons, ammo and game stats in WorldChange() and FirstInit(); the frame
+  loop writes it. Single-player LOAD is CONTINUE on Dreamcast: it starts the
+  saved level and FirstInit() applies the checkpoint.
+- Not kept: mid-level progress, NETRICSA messages, level-start position other
+  than the level's normal start. Custom Level on a campaign map also replaces
+  the checkpoint.
+- Host-tested (fake memory card + engine zlib): round trips, change
+  detection, damaged files ignored, VMS CRC checked independently.
+
 ## Known noise
 - After a crash, the automatic reboot often shows "Wrong signature",
   "Unhandled exception" or a snd_stream assertion. These are side effects; ignore them.

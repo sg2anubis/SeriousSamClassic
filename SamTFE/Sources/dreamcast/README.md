@@ -21,8 +21,8 @@ It's playable, but slowly, and it needs more RAM than a stock Dreamcast has.
 - **Memory:** needs **32 MB of RAM** for now (a RAM-modded console, or an
   emulator set to 32 MB). Hatshepsut peaks around 10 MB over a stock 16 MB.
 - **Tested mostly in Flycast** with the serial console.
-- **Not done yet:** music, VMU saves (saves and settings go to the RAM disk
-  and are lost), running on a stock 16 MB console, a decent frame rate.
+- **Not done yet:** music, mid-level saves (the VMU keeps settings and the
+  start of the last level), a decent frame rate.
 
 [`PORT_NOTES.md`](PORT_NOTES.md) has the full, dated status, every fix so far
 and what's being worked on next.
@@ -88,6 +88,20 @@ read at startup. Put one word per line:
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
+
+### Saving (VMU)
+
+A Serious Engine save holds the whole level and is far bigger than a VMU, so
+the Dreamcast port saves two small files on the first VMU it finds:
+
+- `SSAMTFE.CFG` (about 7 blocks): settings, player profile and controls.
+  They come back at startup and are saved when you leave Options.
+- `SSAMTFE.SAV` (2 blocks): the start of the last campaign level you reached,
+  with your difficulty, health, armor, weapons, ammo and score.
+  **Single Player → Continue** restarts that level with them.
+
+Progress inside a level isn't kept after power-off. Details are in
+[`PORT_NOTES.md`](PORT_NOTES.md).
 
 ### Crash screen
 

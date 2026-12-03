@@ -25,6 +25,7 @@ extern "C" uint64_t DCGL_usGame;   // DCGLBridge.c timing line: game logic time
 extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.TXT
 extern "C" int dc_bOptNoSound;
 extern "C" int dc_bOptWeaponCachePressure;
+#include <Engine/Base/Dreamcast/DCVmu.h>
 extern "C" void *mm_sbrk(unsigned long increment);
 #endif
 #include "SeriousSam/StdH.h"
@@ -582,6 +583,11 @@ void InitializeGame(void)
   } catch (char *strError) {
     FatalError("%s", strError);
   }
+#ifdef PLATFORM_DREAMCAST
+  // settings, player profile and controls saved on the VMU go back on the
+  // RAM disk before the game reads them (DCVmu.cpp)
+  DCVmu_RestoreSettings();
+#endif
   // init game - this will load persistent symbols
   _pGame->Initialize(CTString("Data\\SeriousSam.gms"));
   // save executable path and sys var.
@@ -1042,6 +1048,8 @@ void DoGame(void)
 {
 #ifdef PLATFORM_DREAMCAST
   uint64_t usGameStart = timer_us_gettime64();
+  // a level-start checkpoint stored by the player entity goes to the VMU
+  DCVmu_Poll();
   static uint64_t nextWeaponSweep = 0;
   constexpr uintptr_t stockHeapLimit = 0x8cff0000u;
   if (dc_bOptWeaponCachePressure && _gmRunningGameMode == GM_SINGLE_PLAYER &&

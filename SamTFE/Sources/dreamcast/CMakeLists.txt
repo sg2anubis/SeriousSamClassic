@@ -193,6 +193,7 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Sound/Dreamcast/DCVoices.cpp      # playing sounds -> AICA channels (no mixer)
   ${SRC}/Engine/Base/Dreamcast/DCPosix.cpp          # access() - missing from KOS
   ${SRC}/Engine/Base/Dreamcast/DCGameAgent.cpp      # no online server browsing
+  ${SRC}/Engine/Base/Dreamcast/DCVmu.cpp            # flat RAM disk paths, settings and checkpoints on the VMU
   ${SRC}/Engine/Graphics/Dreamcast/DCOpenGL.cpp     # GL "context" on GLdc
   ${SRC}/Engine/Graphics/Dreamcast/DCGLBridge.c     # engine GL function table -> GLdc
 )

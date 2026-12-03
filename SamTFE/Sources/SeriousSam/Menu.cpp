@@ -16,6 +16,9 @@
 #include <Engine/Templates/Stock_CSoundData.h>
 #include <GameMP/LCDDrawing.h>
 #include "MenuPrinting.h"
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCVmu.h>
+#endif
 #include "LevelInfo.h"
 #include "VarList.h"
 
@@ -1084,6 +1087,29 @@ void StartSinglePlayerGame(void)
     _gmRunningGameMode = GM_NONE;
   }
 }
+
+#ifdef PLATFORM_DREAMCAST
+// "CONTINUE": restart the level whose start is saved on the VMU, with Sam's
+// health, armor, weapons, ammo and score from when he arrived (DCVmu.cpp)
+void StartSinglePlayerContinue(void)
+{
+  DCCheckpoint cp;
+  if (!DCCheckpoint_Load(&cp)) {
+    gmDisabledFunction.gm_pgmParentMenu = pgmCurrentMenu;
+    mgDisabledMenuButton.mg_strText = TRANS("No level start is saved on the VMU");
+    mgDisabledTitle.mg_strText = TRANS("CONTINUE");
+    ChangeToMenu( &gmDisabledFunction);
+    return;
+  }
+  _pShell->SetINDEX("gam_iStartDifficulty", cp.difficulty);
+  _pGame->gam_strCustomLevel = CTString(cp.level);
+  DCCheckpoint_SetPending(&cp);
+  StartSinglePlayerGame();
+  if (_gmRunningGameMode != GM_SINGLE_PLAYER) {
+    DCCheckpoint_ClearPending();
+  }
+}
+#endif
 
 void StartSinglePlayerGame_Tourist(void)
 {
@@ -3225,6 +3251,12 @@ void CGameMenu::StartMenu(void)
 
 void CGameMenu::EndMenu(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  // leaving Options: keep changed settings on the VMU (DCVmu.cpp)
+  if (this == &gmOptionsMenu) {
+    _pGame->SavePlayersAndControls();
+  }
+#endif
   // for each menu gadget in menu
   FOREACHINLIST( CMenuGadget, mg_lnNode, gm_lhGadgets, itmg)
   {
@@ -3785,6 +3817,13 @@ void CSinglePlayerMenu::Initialize_t(void)
   mgSingleLoad.mg_pmgUp = &mgSingleQuickLoad;
   mgSingleLoad.mg_pmgDown = &mgSingleTraining;
   mgSingleLoad.mg_pActivatedFunction = &StartSinglePlayerLoadMenu;
+#ifdef PLATFORM_DREAMCAST
+  // A full save is far bigger than a VMU and doesn't fit in a stock
+  // console's RAM disk either; the level start is saved on the VMU instead.
+  mgSingleLoad.mg_strText = TRANS("CONTINUE");
+  mgSingleLoad.mg_strTip = TRANS("restart the level saved on the VMU, with your weapons and score");
+  mgSingleLoad.mg_pActivatedFunction = &StartSinglePlayerContinue;
+#endif
 
   mgSingleTraining.mg_strText = TRANS("TRAINING");
   mgSingleTraining.mg_bfsFontSize = BFS_LARGE;

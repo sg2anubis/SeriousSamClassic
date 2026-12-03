@@ -49,6 +49,17 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "iconvlite.h"
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
+#include <Engine/Base/Dreamcast/DCVmu.h>
+// The RAM disk has no directories: store user files under flattened names
+// ("/ram/Players/Player0.plr" -> "/ram/Players~Player0.plr"). See DCVmu.h.
+static void DCFlattenRamPath(CTFileName &fnm)
+{
+  const char *str = fnm;
+  if (strncmp(str, DC_RAMDISK_DIR, DC_RAMDISK_DIR_LEN) != 0) return;
+  char strFlat[512];
+  DCRamFlattenPath(str, strFlat, sizeof(strFlat));
+  fnm = CTString(strFlat);
+}
 #endif
 
 // default size of page used for stream IO operations (4Kb)
@@ -1658,6 +1669,9 @@ BOOL RemoveFile(const CTFileName &fnmFile)
 
 static BOOL IsFileReadable_internal(CTFileName &fnmFullFileName)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCFlattenRamPath(fnmFullFileName);
+#endif
   FILE *pFile = fopen(fnmFullFileName, "rb");
   if (pFile!=NULL) {
     fclose(pFile);
@@ -1773,6 +1787,7 @@ static INDEX ExpandFilePath_read(ULONG ulType, const CTFileName &fnmFile, CTFile
 }
 
 
+#ifndef PLATFORM_DREAMCAST  // the Dreamcast RAM disk has no directories
 // rcg01042002 User dir and children may need to be created on the fly...
 static void VerifyDirsExist(const char *_path)
 {
@@ -1809,6 +1824,7 @@ static void VerifyDirsExist(const char *_path)
 
   FreeMemory(path);
 }
+#endif
 
 // Expand a file's filename to full path
 INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileName &fnmExpanded)
@@ -1871,7 +1887,9 @@ INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileName &fnmExp
       // do that
       fnmExpanded = _fnmApplicationPathTMP + _fnmMod + convertWindow1251ToUtf8(fnmFileAbsolute);
       fnmExpanded.SetAbsolutePath();
-#ifdef PLATFORM_UNIX
+#ifdef PLATFORM_DREAMCAST
+      DCFlattenRamPath(fnmExpanded);
+#elif defined(PLATFORM_UNIX)
       VerifyDirsExist(fnmExpanded.FileDir());
 #endif
       return EFP_FILE;
@@ -1880,7 +1898,9 @@ INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileName &fnmExp
       // write to base dir
       fnmExpanded = _fnmApplicationPathTMP + convertWindow1251ToUtf8(fnmFileAbsolute);
       fnmExpanded.SetAbsolutePath();
-#ifdef PLATFORM_UNIX
+#ifdef PLATFORM_DREAMCAST
+      DCFlattenRamPath(fnmExpanded);
+#elif defined(PLATFORM_UNIX)
       VerifyDirsExist(fnmExpanded.FileDir());
 #endif
       return EFP_FILE;
@@ -1916,6 +1936,9 @@ INDEX ExpandFilePath(ULONG ulType, const CTFileName &fnmFile, CTFileName &fnmExp
 
   fnmExpanded = _fnmApplicationPathTMP + convertWindow1251ToUtf8(fnmFileAbsolute);
   fnmExpanded.SetAbsolutePath();
+#ifdef PLATFORM_DREAMCAST
+  DCFlattenRamPath(fnmExpanded);
+#endif
   return EFP_NONE;
 }
 
