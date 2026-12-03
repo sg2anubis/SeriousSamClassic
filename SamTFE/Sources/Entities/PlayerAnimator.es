@@ -860,7 +860,7 @@ functions:
     CPlayer &pl = (CPlayer&)*m_penPlayer;
     // find eyes offset and speed (differential formula realized in numerical mathematics)
     FLOAT fRelY = (pl.GetPlacement().pl_PositionVector-m_vLastPlayerPosition) %
-                  FLOAT3D(pl.en_mRotation(1, 2), pl.en_mRotation(2, 2), pl.en_mRotation(3, 2));
+                  FLOAT3D(pl.GetRotationMatrix()(1, 2), pl.GetRotationMatrix()(2, 2), pl.GetRotationMatrix()(3, 2));
 
     // if just jumped
     if (pl.en_tmJumped>_pTimer->CurrentTick()-0.5f) {
@@ -994,7 +994,7 @@ functions:
     CPlayer &pl = (CPlayer&)*m_penPlayer;
 
     FLOAT3D vDesiredTranslation = pl.en_vDesiredTranslationRelative;
-    FLOAT3D vCurrentTranslation = pl.en_vCurrentTranslationAbsolute * !pl.en_mRotation;
+    FLOAT3D vCurrentTranslation = pl.en_vCurrentTranslationAbsolute * !pl.GetRotationMatrix();
     ANGLE3D aDesiredRotation = pl.en_aDesiredRotationRelative;
     //ANGLE3D aCurrentRotation = pl.en_aCurrentRotationAbsolute;
 

@@ -277,7 +277,7 @@ void CRenderer::PrepareBrush(CEntity *penBrush)
   } else {
     // for static brushes
     CProjection3D &pr = *brBrush.GetRenderProjection();
-    const FLOATmatrix3D &mRot = penBrush->en_mRotation;
+    const FLOATmatrix3D &mRot = penBrush->GetRotationMatrix();
     //const FLOAT3D       &vRot = penBrush->en_plPlacement.pl_PositionVector;
     // fixup projection to use placement of this brush
     pr.pr_mDirectionRotation = pr.pr_ViewerRotationMatrix*mRot;

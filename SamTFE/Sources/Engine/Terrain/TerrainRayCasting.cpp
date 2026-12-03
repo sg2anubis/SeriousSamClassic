@@ -497,7 +497,7 @@ FLOAT TestRayCastHit(CTerrain *ptrTerrain, const FLOATmatrix3D &mRotation, const
   // casting ray
   FLOAT fDistance = TestRayCastHit(ptrTerrain, mRotation, vPosition, vOrigin, vTarget, fOldDistance, bHitInvisibleTris);
   // convert hit point to absulute point
-  vHitPoint  = (_vHitExact * pen->en_mRotation) + pen->en_plPlacement.pl_PositionVector;
+  vHitPoint  = (_vHitExact * pen->GetRotationMatrix()) + pen->en_plPlacement.pl_PositionVector;
 
   plHitPlane = _plHitPlane;
   return fDistance;

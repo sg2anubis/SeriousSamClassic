@@ -566,7 +566,7 @@ UBYTE GetValueFromMask(CTerrain *ptrTerrain, INDEX iLayer, FLOAT3D vHitPoint)
   
   CEntity *penEntity = ptrTerrain->tr_penEntity;
   // convert hit point to terrain space and remove terrain stretch from terrain
-  FLOAT3D vHit = (vHitPoint - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->en_mRotation;
+  FLOAT3D vHit = (vHitPoint - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->GetRotationMatrix();
   vHit(1)=ceil(vHit(1)/ptrTerrain->tr_vStretch(1));
   vHit(3)=ceil(vHit(3)/ptrTerrain->tr_vStretch(3));
 
@@ -831,7 +831,7 @@ static void CalcDirectionalLight(CPlacement3D &plLight, CLightSource *plsLight, 
 
   // Calculate light normal
   AnglesToDirectionVector(plLight.pl_OrientationAngle,vLightNormal);
-  vLightNormal *= !_ptrTerrain->tr_penEntity->en_mRotation;
+  vLightNormal *= !_ptrTerrain->tr_penEntity->GetRotationMatrix();
   vLightNormal = -vLightNormal.Normalize();
 
   // for each row in shadow map
@@ -898,7 +898,7 @@ static FLOATaabbox3D AbsoluteToRelative(const CTerrain *ptrTerrain, const FLOATa
   FLOATaabbox3D bboxRelative;
   CEntity *pen = ptrTerrain->tr_penEntity;
   
-  #define TRANSPT(x) (x-pen->en_plPlacement.pl_PositionVector) * !pen->en_mRotation
+  #define TRANSPT(x) (x-pen->en_plPlacement.pl_PositionVector) * !pen->GetRotationMatrix()
   bboxRelative  = TRANSPT(FLOAT3D(bbox.minvect(1),bbox.minvect(2),bbox.minvect(3)));
   bboxRelative |= TRANSPT(FLOAT3D(bbox.minvect(1),bbox.minvect(2),bbox.maxvect(3)));
   bboxRelative |= TRANSPT(FLOAT3D(bbox.maxvect(1),bbox.minvect(2),bbox.minvect(3)));
@@ -977,7 +977,7 @@ void UpdateTerrainShadowMap(CTerrain *ptrTerrain, FLOATaabbox3D *pboxUpdate/*=NU
     
     // Translate light placement to terrain space
     plLight.pl_PositionVector = 
-     (plLight.pl_PositionVector - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->en_mRotation;
+     (plLight.pl_PositionVector - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->GetRotationMatrix();
 
     if (pls!=NULL) {
       // Get light bounding box
@@ -1047,7 +1047,7 @@ Point Calculate2dHitPoint(CTerrain *ptrTerrain, FLOAT3D &vHitPoint)
   // Get entity that holds this terrain
   CEntity *penEntity = ptrTerrain->tr_penEntity;
   // Get relative hit point
-  FLOAT3D vRelHitPoint = (vHitPoint - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->en_mRotation;
+  FLOAT3D vRelHitPoint = (vHitPoint - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->GetRotationMatrix();
   
   // Unstretch hit point and convert it to 2d
   Point pt;
@@ -1065,7 +1065,7 @@ FLOAT2D CalculateShadingTexCoords(CTerrain *ptrTerrain, FLOAT3D &vPoint)
   // Get entity that holds this terrain
   CEntity *penEntity = ptrTerrain->tr_penEntity;
   // Get relative hit point
-  FLOAT3D vRelPoint = (vPoint - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->en_mRotation;
+  FLOAT3D vRelPoint = (vPoint - penEntity->en_plPlacement.pl_PositionVector) * !penEntity->GetRotationMatrix();
 
   // Unstretch hit point and convert it to 2d point in shading map
   FLOAT fX = vRelPoint(1) / ptrTerrain->tr_vStretch(1);

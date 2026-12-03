@@ -70,7 +70,7 @@ inline void CClipMove::GetPositionsOfEntity(
 
   // start is where entity is now
   v0 = pen->en_plPlacement.pl_PositionVector;
-  m0 = pen->en_mRotation;
+  m0 = pen->GetRotationMatrix();
   // if entity is movable
   if (pen->en_ulPhysicsFlags&EPF_MOVABLE) {
     // get end position from movable entity
@@ -950,7 +950,7 @@ void CClipMove::ClipToTerrain(CEntity *pen)
   FLOAT3D vMax = cm_boxMovementPath.Max();
 
   FLOATaabbox3D boxMovementPath;
-  #define TRANSPT(x) (x-pen->en_plPlacement.pl_PositionVector) * !pen->en_mRotation
+  #define TRANSPT(x) (x-pen->en_plPlacement.pl_PositionVector) * !pen->GetRotationMatrix()
   boxMovementPath  = TRANSPT(FLOAT3D(vMin(1),vMin(2),vMin(3)));
   boxMovementPath |= TRANSPT(FLOAT3D(vMin(1),vMin(2),vMax(3)));
   boxMovementPath |= TRANSPT(FLOAT3D(vMax(1),vMin(2),vMin(3)));

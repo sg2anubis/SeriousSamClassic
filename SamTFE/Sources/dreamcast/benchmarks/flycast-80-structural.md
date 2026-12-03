@@ -934,3 +934,19 @@ instead of the prior 104/8/32 KiB. It exhausted the heap while growing
 the translucent list. Loading headroom was 612 KiB and gameplay
 headroom was 4 KiB at the failure. Sound RAM stayed at or above
 933 KiB free at the sampled points.
+
+### Share identical entity rotation matrices
+
+Entities loaded with identical rotation matrices share the same
+nine floats. A moving entity allocates its own matrix when its
+rotation first changes. World and save streams retain the full
+matrix fields. The host check covered sharing, movement, resetting
+the rotation and releasing 4,680 entities.
+
+With the stored opening weapons and opaque submission enabled,
+Karnak's world-ready live heap dropped from 12,104,912 B to
+11,979,208 B, saving 125,704 B. The previous 13.1-second replay
+stopped on an 8,224-byte polygon block. The new run reached 13.2
+seconds, with a higher translucent capacity of 144 KiB and the
+same opaque and punch-through capacities of 32 and 8 KiB.
+The next 32 KiB break increase failed with 4 KiB of stock headroom.

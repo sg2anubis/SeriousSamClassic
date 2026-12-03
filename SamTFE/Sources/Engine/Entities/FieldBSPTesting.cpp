@@ -41,7 +41,7 @@ static BOOL EntityIsInside(CEntity *pen)
   if (_pbsc->bsc_boxBoundingBox.TouchesSphere(vSphereCenter, fSphereRadius)) {
     // make oriented bounding box of the entity
     const FLOAT3D &v = pen->en_plPlacement.pl_PositionVector;
-    const FLOATmatrix3D &m = pen->en_mRotation;
+    const FLOATmatrix3D &m = pen->GetRotationMatrix();
     FLOATobbox3D boxEntity = FLOATobbox3D(pen->en_boxSpatialClassification, v, m);
     DOUBLEobbox3D boxdEntity = FLOATtoDOUBLE(boxEntity);
 

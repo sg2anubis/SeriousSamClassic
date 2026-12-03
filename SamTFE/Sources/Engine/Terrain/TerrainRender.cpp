@@ -156,12 +156,12 @@ void PrepareScene(CAnyProjection3D &apr, CDrawPort *pdp, CTerrain *ptrTerrain)
   _vViewer(2) = -mViewer(3,2);
   _vViewer(3) = -mViewer(3,3);
   // calculate projection of viewer in object space
-  _vViewerObj = _vViewer * !pen->en_mRotation;
+  _vViewerObj = _vViewer * !pen->GetRotationMatrix();
 
 
   const CPlacement3D &plTerrain = pen->GetLerpedPlacement();
 
-  _mObjectToView  = mViewer * pen->en_mRotation;
+  _mObjectToView  = mViewer * pen->GetRotationMatrix();
   _vObjectToView  = (plTerrain.pl_PositionVector - _aprProjection->pr_vViewerPosition) * mViewer;
 
   // make transform matrix 
@@ -176,7 +176,7 @@ void PrepareScene(CAnyProjection3D &apr, CDrawPort *pdp, CTerrain *ptrTerrain)
 
   // Get viewer in absolute space
   _vViewerAbs = (_aprProjection->ViewerPlacementR().pl_PositionVector - 
-                 pen->en_plPlacement.pl_PositionVector) * !pen->en_mRotation;
+                 pen->en_plPlacement.pl_PositionVector) * !pen->GetRotationMatrix();
 
   gfxDisableBlend();
   gfxDisableTexture();
@@ -1188,7 +1188,7 @@ static void DrawQuadTreeNode(INDEX iqtn)
   
   FLOATmatrix3D &mAbsToView = _aprProjection->pr_ViewerRotationMatrix;
   FLOATobbox3D obbox = FLOATobbox3D( qtn.qtn_aabbox, 
-    (pen->en_plPlacement.pl_PositionVector-_aprProjection->pr_vViewerPosition)*mAbsToView, mAbsToView*pen->en_mRotation);
+    (pen->en_plPlacement.pl_PositionVector-_aprProjection->pr_vViewerPosition)*mAbsToView, mAbsToView*pen->GetRotationMatrix());
 
   INDEX iFrustumTest = _aprProjection->TestBoxToFrustum(obbox);
   if(iFrustumTest!=(-1)) {
@@ -1305,7 +1305,7 @@ static void DrawWireQuadTreeNode(INDEX iqtn)
   
   FLOATmatrix3D &mAbsToView = _aprProjection->pr_ViewerRotationMatrix;
   FLOATobbox3D obbox = FLOATobbox3D( qtn.qtn_aabbox, 
-    (pen->en_plPlacement.pl_PositionVector-_aprProjection->pr_vViewerPosition)*mAbsToView, mAbsToView*pen->en_mRotation);
+    (pen->en_plPlacement.pl_PositionVector-_aprProjection->pr_vViewerPosition)*mAbsToView, mAbsToView*pen->GetRotationMatrix());
 
   INDEX iFrustumTest = _aprProjection->TestBoxToFrustum(obbox);
   if(iFrustumTest!=(-1)) {

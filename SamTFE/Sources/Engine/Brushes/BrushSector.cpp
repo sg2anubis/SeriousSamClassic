@@ -248,7 +248,7 @@ void CBrushSector::FindEntitiesInSector(void)
           FLOATtoDOUBLE(vSphereCenter), FLOATtoDOUBLE(fSphereRadius))>=0) {
         // make oriented bounding box of the entity
         FLOATobbox3D boxEntity(iten->en_boxSpatialClassification, 
-          iten->en_plPlacement.pl_PositionVector, iten->en_mRotation);
+          iten->en_plPlacement.pl_PositionVector, iten->GetRotationMatrix());
 
         // if the box is inside the sector
         if (boxSector.HasContactWith(boxEntity) &&

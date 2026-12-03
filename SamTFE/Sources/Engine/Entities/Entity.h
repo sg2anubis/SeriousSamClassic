@@ -183,7 +183,14 @@ public:
   ULONG en_ulID;                  // unique entity identifier
 
   CPlacement3D en_plPlacement;      // placement in world space
+#ifdef PLATFORM_DREAMCAST
+private:
+  uintptr_t en_rotation;
+  void ReleaseRotation();
+public:
+#else
   FLOATmatrix3D en_mRotation;       // precalc. matrix for object rotation
+#endif
   CEntityClass *en_pecClass;         // class used to construct this entity
   union {   // rendering object
     CBrush3D *en_pbrBrush;            // brush -- if brush entity
@@ -494,7 +501,21 @@ public:
   void SetPlacement(const CPlacement3D &plNew);     // use this only in WEd
   void FallDownToFloor( void);
   inline const CPlacement3D &GetPlacement(void) const { return en_plPlacement; };
-  inline const FLOATmatrix3D &GetRotationMatrix(void) const { return en_mRotation; };
+  inline const FLOATmatrix3D &GetRotationMatrix(void) const
+  {
+#ifdef PLATFORM_DREAMCAST
+    return *reinterpret_cast<const FLOATmatrix3D *>(en_rotation & ~uintptr_t(3));
+#else
+    return en_mRotation;
+#endif
+  }
+#ifdef PLATFORM_DREAMCAST
+  void SetInitialRotation(const FLOATmatrix3D &rotation);
+  void SetRotation(const FLOATmatrix3D &rotation);
+#else
+  void SetInitialRotation(const FLOATmatrix3D &rotation) { en_mRotation = rotation; }
+  void SetRotation(const FLOATmatrix3D &rotation) { en_mRotation = rotation; }
+#endif
   // this one is used in rendering - gets lerped placement between ticks
   virtual CPlacement3D GetLerpedPlacement(void) const;
   /* Find first sector that entity is in */

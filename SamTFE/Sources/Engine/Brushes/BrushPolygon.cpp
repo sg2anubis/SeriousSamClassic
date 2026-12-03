@@ -365,7 +365,7 @@ void CBrushVertex::SetAbsolutePosition(const DOUBLE3D &vAbsolute)
   }
   // back-transform to relative coordinates
   DOUBLE3D vRelative = vAbsolute-FLOATtoDOUBLE(pen->en_plPlacement.pl_PositionVector);
-  vRelative *= FLOATtoDOUBLE(!pen->en_mRotation);
+  vRelative *= FLOATtoDOUBLE(!pen->GetRotationMatrix());
 
   // remember new coordinates
   SetPreciseRelative(vRelative);

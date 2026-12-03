@@ -218,7 +218,7 @@ void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
   // prepare 3D positions
   CEntity *penWithPolygon = lm_pbpoPolygon->bpo_pbscSector->bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
   ASSERT(penWithPolygon!=NULL);
-  const FLOATmatrix3D &mPolygonRotation = penWithPolygon->en_mRotation;
+  const FLOATmatrix3D &mPolygonRotation = penWithPolygon->GetRotationMatrix();
   const FLOAT3D &vPolygonTranslation = penWithPolygon->GetPlacement().pl_PositionVector;
 
   // get first pixel in texture in 3D

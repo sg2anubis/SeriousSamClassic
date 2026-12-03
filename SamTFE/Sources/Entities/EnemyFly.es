@@ -108,7 +108,7 @@ functions:
     // calculate the position from the height
     return 
       m_penEnemy->GetPlacement().pl_PositionVector
-      + FLOAT3D(m_penEnemy->en_mRotation(1, 2), m_penEnemy->en_mRotation(2, 2), m_penEnemy->en_mRotation(3, 2))
+      + FLOAT3D(m_penEnemy->GetRotationMatrix()(1, 2), m_penEnemy->GetRotationMatrix()(2, 2), m_penEnemy->GetRotationMatrix()(3, 2))
         * fHeight;
   }
 
@@ -170,7 +170,7 @@ functions:
     // if we may move
     if (m_fMoveSpeed>0.0f) {
       // fix translation for 3d movement
-      FLOAT3D vTranslation = (m_vDesiredPosition - GetPlacement().pl_PositionVector) * !en_mRotation;
+      FLOAT3D vTranslation = (m_vDesiredPosition - GetPlacement().pl_PositionVector) * !GetRotationMatrix();
       vTranslation(1) = 0.0f;
       if (vTranslation(3)>0) { 
         vTranslation(3) = 0.0f;

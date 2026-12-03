@@ -53,7 +53,7 @@ public:
     const FLOAT fCylinderRadius);
   // project spheres of a collision info to given placement
   void ProjectSpheresToPlacement(CCollisionInfo &ci, 
-    FLOAT3D &vPosition, FLOATmatrix3D &mRotation);
+    FLOAT3D &vPosition, const FLOATmatrix3D &mRotation);
 
   // test if a sphere touches brush polygon
   BOOL SphereTouchesBrushPolygon(const FLOAT3D &vCenter, FLOAT fRadius,
@@ -83,7 +83,7 @@ BOOL CanEntityChangeCollisionBox(CEntity *pen, INDEX iNewCollisionBox, CEntity *
 }
   // project spheres of a collision info to given placement
 void CClipTest::ProjectSpheresToPlacement(CCollisionInfo &ci, 
-  FLOAT3D &vPosition, FLOATmatrix3D &mRotation)
+  FLOAT3D &vPosition, const FLOATmatrix3D &mRotation)
 {
   const INDEX count = ci.ci_absSpheres.Count();
 #ifdef PLATFORM_DREAMCAST
@@ -250,16 +250,16 @@ BOOL CClipTest::CanChange(CEntity *pen, INDEX iNewCollisionBox)
   ct_ciNew.FromModel(pen, iNewCollisionBox);
   // project it to entity placement
   ProjectSpheresToPlacement(ct_ciNew, 
-    pen->en_plPlacement.pl_PositionVector, pen->en_mRotation);
+    pen->en_plPlacement.pl_PositionVector, pen->GetRotationMatrix());
 
   // get total bounding box encompassing both old and new collision boxes
   FLOATaabbox3D boxOld, boxNew;
   ASSERT(ct_penEntity->en_pciCollisionInfo!=NULL);
   CCollisionInfo &ciOld = *ct_penEntity->en_pciCollisionInfo;
   ciOld.MakeBoxAtPlacement(ct_penEntity->en_plPlacement.pl_PositionVector,
-    ct_penEntity->en_mRotation, boxOld);
+    ct_penEntity->GetRotationMatrix(), boxOld);
   ct_ciNew.MakeBoxAtPlacement(ct_penEntity->en_plPlacement.pl_PositionVector,
-    ct_penEntity->en_mRotation, boxNew);
+    ct_penEntity->GetRotationMatrix(), boxNew);
 
   ct_boxTotal  = boxOld;
   ct_boxTotal |= boxNew;

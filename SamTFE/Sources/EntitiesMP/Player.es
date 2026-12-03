@@ -4805,7 +4805,7 @@ functions:
         FLOATmatrix3D mCurr;      MakeRotationMatrixFast(mCurr, aCurr);
         FLOATmatrix3D mLast;      MakeRotationMatrixFast(mLast, aLast);
         FLOATmatrix3D mDesired;   MakeRotationMatrixFast(mDesired, aDesired);
-        mDesired = en_mRotation*(mDesired*!en_mRotation);
+        mDesired = GetRotationMatrix()*(mDesired*!GetRotationMatrix());
         FLOATmatrix3D mForced = !mDesired*mCurr*!mLast; // = aCurr-aLast-aDesired;
         ANGLE3D aForced; DecomposeRotationMatrixNoSnap(aForced, mForced);
         if (aForced.MaxNorm()<1E-2f) {
@@ -5361,7 +5361,7 @@ functions:
       // fixed start position
       } else if (EwltType == WLT_FIXED) {
         CPlacement3D plNew = CpmStart.GetPlacement();
-        vOffsetRel*=CpmStart.en_mRotation;
+        vOffsetRel*=CpmStart.GetRotationMatrix();
         plNew.pl_PositionVector += vOffsetRel;
         Teleport(plNew);
       // error -> teleport to zero
@@ -5543,7 +5543,7 @@ functions:
           // put it at marker
           CPlacement3D pl = ppam->GetPlacement();
           FLOAT3D vOffsetRel = ppl->GetTeleportingOffset();
-          pl.pl_PositionVector += vOffsetRel*ppam->en_mRotation;
+          pl.pl_PositionVector += vOffsetRel*ppam->GetRotationMatrix();
           ppl->Teleport(pl, FALSE);
           // remember new respawn place
           ppl->m_vDied = pl.pl_PositionVector;
@@ -5556,7 +5556,7 @@ functions:
       // put yourself at marker
       CPlacement3D pl = ppam->GetPlacement();
       FLOAT3D vOffsetRel = GetTeleportingOffset();
-      pl.pl_PositionVector += vOffsetRel*ppam->en_mRotation;
+      pl.pl_PositionVector += vOffsetRel*ppam->GetRotationMatrix();
       Teleport(pl, FALSE);
     }
   }
@@ -6319,7 +6319,7 @@ procedures:
   {
     // put it at marker
     CPlacement3D pl = GetActionMarker()->GetPlacement();
-    pl.pl_PositionVector += FLOAT3D(0, 0.01f, 0)*GetActionMarker()->en_mRotation;
+    pl.pl_PositionVector += FLOAT3D(0, 0.01f, 0)*GetActionMarker()->GetRotationMatrix();
     Teleport(pl);
     en_plViewpoint.pl_OrientationAngle(1) = 20.0f;
     en_plLastViewpoint.pl_OrientationAngle = en_plViewpoint.pl_OrientationAngle;

@@ -406,7 +406,7 @@ functions:
     en_plLastPlacement = en_plPlacement;
     // init moving parameters so that they are valid for collision if entity is not moving
     en_vNextPosition = en_plPlacement.pl_PositionVector;
-    en_mNextRotation = en_mRotation;
+    en_mNextRotation = GetRotationMatrix();
 ///*!*/    en_vIntendedTranslation = FLOAT3D(0,0,0);
 ///*!*/    en_mIntendedRotation.Diagonal(1.0f);
     en_vAppliedTranslation = FLOAT3D(0,0,0);
@@ -655,14 +655,14 @@ functions:
     CMovableEntity *penLauncher)
   {
     en_vDesiredTranslationRelative = vImpulseSpeedRelative;
-    en_vCurrentTranslationAbsolute += vImpulseSpeedRelative*en_mRotation;
+    en_vCurrentTranslationAbsolute += vImpulseSpeedRelative*GetRotationMatrix();
 //    en_vCurrentTranslationAbsolute += penLauncher->en_vCurrentTranslationAbsolute;
     AddToMovers();
   }
   export void LaunchAsFreeProjectile(const FLOAT3D &vImpulseSpeedRelative, 
     CMovableEntity *penLauncher)
   {
-    en_vCurrentTranslationAbsolute += vImpulseSpeedRelative*en_mRotation;
+    en_vCurrentTranslationAbsolute += vImpulseSpeedRelative*GetRotationMatrix();
 //    en_vCurrentTranslationAbsolute += penLauncher->en_vCurrentTranslationAbsolute;
 //    en_fAcceleration = en_fDeceleration = 0.0f;
     AddToMovers();
@@ -740,14 +740,14 @@ functions:
     ASSERT(Abs(vDirection.Length()-1)<0.001f); // must be normalized!
     // get front component of vector
     FLOAT fFront = 
-      -vDirection(1)*en_mRotation(1,3)
-      -vDirection(2)*en_mRotation(2,3)
-      -vDirection(3)*en_mRotation(3,3);
+      -vDirection(1)*GetRotationMatrix()(1,3)
+      -vDirection(2)*GetRotationMatrix()(2,3)
+      -vDirection(3)*GetRotationMatrix()(3,3);
     // get left component of vector
     FLOAT fLeft = 
-      -vDirection(1)*en_mRotation(1,1)
-      -vDirection(2)*en_mRotation(2,1)
-      -vDirection(3)*en_mRotation(3,1);
+      -vDirection(1)*GetRotationMatrix()(1,1)
+      -vDirection(2)*GetRotationMatrix()(2,1)
+      -vDirection(3)*GetRotationMatrix()(3,1);
     // relative heading is arctan of angle between front and left
     return ATan2(fLeft, fFront);
   }
@@ -755,14 +755,14 @@ functions:
     ASSERT(Abs(vDirection.Length()-1)<0.001f); // must be normalized!
     // get front component of vector
     FLOAT fFront = 
-      -vDirection(1)*en_mRotation(1,3)
-      -vDirection(2)*en_mRotation(2,3)
-      -vDirection(3)*en_mRotation(3,3);
+      -vDirection(1)*GetRotationMatrix()(1,3)
+      -vDirection(2)*GetRotationMatrix()(2,3)
+      -vDirection(3)*GetRotationMatrix()(3,3);
     // get up component of vector
     FLOAT fUp = 
-      +vDirection(1)*en_mRotation(1,2)
-      +vDirection(2)*en_mRotation(2,2)
-      +vDirection(3)*en_mRotation(3,2);
+      +vDirection(1)*GetRotationMatrix()(1,2)
+      +vDirection(2)*GetRotationMatrix()(2,2)
+      +vDirection(3)*GetRotationMatrix()(3,2);
     // relative pitch is arctan of angle between front and up
     return ATan2(fUp, fFront);
   }
@@ -770,7 +770,7 @@ functions:
   /* Get absolute direction for a heading relative to another direction. */
   export void GetReferenceHeadingDirection(const FLOAT3D &vReference, ANGLE aH, FLOAT3D &vDirection) {
     ASSERT(Abs(vReference.Length()-1)<0.001f); // must be normalized!
-    FLOAT3D vY(en_mRotation(1,2), en_mRotation(2,2), en_mRotation(3,2));
+    FLOAT3D vY(GetRotationMatrix()(1,2), GetRotationMatrix()(2,2), GetRotationMatrix()(3,2));
     FLOAT3D vX = (vY*vReference).Normalize();
     FLOAT3D vMZ = vY*vX;
     vDirection = -vX*Sin(aH)+vMZ*Cos(aH);
@@ -778,15 +778,15 @@ functions:
 
   /* Get absolute direction for a heading relative to current direction. */
   export void GetHeadingDirection(ANGLE aH, FLOAT3D &vDirection) {
-    FLOAT3D vX(en_mRotation(1,1), en_mRotation(2,1), en_mRotation(3,1));
-    FLOAT3D vZ(en_mRotation(1,3), en_mRotation(2,3), en_mRotation(3,3));
+    FLOAT3D vX(GetRotationMatrix()(1,1), GetRotationMatrix()(2,1), GetRotationMatrix()(3,1));
+    FLOAT3D vZ(GetRotationMatrix()(1,3), GetRotationMatrix()(2,3), GetRotationMatrix()(3,3));
     vDirection = -vX*Sin(aH)-vZ*Cos(aH);
   }
 
   /* Get absolute direction for a pitch relative to current direction. */
   export void GetPitchDirection(ANGLE aH, FLOAT3D &vDirection) {
-    FLOAT3D vY(en_mRotation(1,2), en_mRotation(2,2), en_mRotation(3,2));
-    FLOAT3D vZ(en_mRotation(1,3), en_mRotation(2,3), en_mRotation(3,3));
+    FLOAT3D vY(GetRotationMatrix()(1,2), GetRotationMatrix()(2,2), GetRotationMatrix()(3,2));
+    FLOAT3D vZ(GetRotationMatrix()(1,3), GetRotationMatrix()(2,3), GetRotationMatrix()(3,3));
     vDirection = -vZ*Cos(aH)+vY*Sin(aH);
   }
 
@@ -850,7 +850,7 @@ functions:
     FLOAT fDn = 0.0f;
 
     FLOAT3D &vOffset = en_plPlacement.pl_PositionVector;
-    FLOATmatrix3D &mRotation = en_mRotation;
+    const FLOATmatrix3D &mRotation = GetRotationMatrix();
     // project height min/max in the entity to absolute space
     FLOAT3D vMin = FLOAT3D(0, en_pciCollisionInfo->ci_fMinHeight, 0);
     FLOAT3D vMax = FLOAT3D(0, en_pciCollisionInfo->ci_fMaxHeight, 0);
@@ -1115,9 +1115,9 @@ functions:
     const FLOATplane3D &plPolygon = pbpo->bpo_pbplPlane->bpl_plAbsolute;
     // get stand-on handle
     FLOAT3D vHandle = en_plPlacement.pl_PositionVector;
-    vHandle(1)+=en_pciCollisionInfo->ci_fHandleY*en_mRotation(1,2);
-    vHandle(2)+=en_pciCollisionInfo->ci_fHandleY*en_mRotation(2,2);
-    vHandle(3)+=en_pciCollisionInfo->ci_fHandleY*en_mRotation(3,2);
+    vHandle(1)+=en_pciCollisionInfo->ci_fHandleY*GetRotationMatrix()(1,2);
+    vHandle(2)+=en_pciCollisionInfo->ci_fHandleY*GetRotationMatrix()(2,2);
+    vHandle(3)+=en_pciCollisionInfo->ci_fHandleY*GetRotationMatrix()(3,2);
     vHandle-=((FLOAT3D&)plPolygon)*en_pciCollisionInfo->ci_fHandleR;
 
     // if handle is not on the plane
@@ -1384,7 +1384,7 @@ out:;
   void ClearNextPosition(void)
   {
     en_vNextPosition = en_plPlacement.pl_PositionVector;
-    en_mNextRotation = en_mRotation;
+    en_mNextRotation = GetRotationMatrix();
   }
   // set current placement from next position
   void SetPlacementFromNextPosition(void)
@@ -1478,7 +1478,7 @@ out:;
       BOOL bStepOK = TRUE;
       // create new placement with the translation step
       en_vNextPosition = en_plPlacement.pl_PositionVector+avTranslation[iStep];
-      en_mNextRotation = en_mRotation;
+      en_mNextRotation = GetRotationMatrix();
       // clip the movement to the entity's world
       CClipMove cm(this);
       en_pwoWorld->ClipMove(cm);
@@ -1610,9 +1610,9 @@ out:;
     }
     if (bRotate) {
 //      CPrintF("  r:???\n");
-      en_mNextRotation = en_mMoveRotation*en_mRotation;
+      en_mNextRotation = en_mMoveRotation*GetRotationMatrix();
     } else {
-      en_mNextRotation = en_mRotation;
+      en_mNextRotation = GetRotationMatrix();
     }
 
     // test if rotation can be ignored
@@ -2096,7 +2096,7 @@ out:;
     FLOAT3D vDesiredTranslationAbsolute = en_vDesiredTranslationRelative;
     // relative absolute
     if (!(en_ulPhysicsFlags & EPF_ABSOLUTETRANSLATE)) {
-      vDesiredTranslationAbsolute *= en_mRotation;
+      vDesiredTranslationAbsolute *= GetRotationMatrix();
     }
     // transform translation and rotation into tick time units
     vDesiredTranslationAbsolute*=fTickQuantum;
@@ -2110,18 +2110,18 @@ out:;
     if ((en_ulPhysicsFlags&EPF_ONBLOCK_MASK)==EPF_ONBLOCK_PUSH) {
       FLOATmatrix3D mNewRotation;
       MakeRotationMatrixFast(mNewRotation, en_plPlacement.pl_OrientationAngle+aRotationRelative);
-      mRotationAbsolute = mNewRotation*!en_mRotation;
+      mRotationAbsolute = mNewRotation*!GetRotationMatrix();
 
     } else {
       MakeRotationMatrixFast(mRotationAbsolute, aRotationRelative);
-      mRotationAbsolute = en_mRotation*(mRotationAbsolute*!en_mRotation);
+      mRotationAbsolute = GetRotationMatrix()*(mRotationAbsolute*!GetRotationMatrix());
     }
 
     // modify desired speed for fluid parameters
     vDesiredTranslationAbsolute*=fSpeedModifier;
 
     // remember jumping strength (if any)
-    FLOAT fJump = -en_mRotation.GetColumn(2)%vDesiredTranslationAbsolute;
+    FLOAT fJump = -GetRotationMatrix().GetColumn(2)%vDesiredTranslationAbsolute;
 
     BOOL bReferenceMovingInY = FALSE;
     BOOL bReferenceRotatingNonY = FALSE;
@@ -2152,9 +2152,9 @@ out:;
     if (en_ulPhysicsFlags&EPF_ORIENTEDBYGRAVITY) {
       // find entity's down vector
       FLOAT3D vDown;
-      vDown(1) = -en_mRotation(1,2);
-      vDown(2) = -en_mRotation(2,2);
-      vDown(3) = -en_mRotation(3,2);
+      vDown(1) = -GetRotationMatrix()(1,2);
+      vDown(2) = -GetRotationMatrix()(2,2);
+      vDown(3) = -GetRotationMatrix()(3,2);
 
       // find angle entities down and gravity down
       FLOAT fCos = vDown%en_vGravityDir;
@@ -2174,9 +2174,9 @@ out:;
         FLOAT3D vAxis = vDown*en_vGravityDir;
         FLOAT fLen = vAxis.Length();
         if (fLen<0.01f) {
-          vAxis(1) = en_mRotation(1,3);
-          vAxis(2) = en_mRotation(2,3);
-          vAxis(3) = en_mRotation(3,3);
+          vAxis(1) = GetRotationMatrix()(1,3);
+          vAxis(2) = GetRotationMatrix()(2,3);
+          vAxis(3) = GetRotationMatrix()(3,3);
         // NOTE: must have this patch for smooth rocking on moving brushes
         // (should infact do fRad/=fLen always)
         } else if (!bReferenceRotatingNonY) {
@@ -2390,7 +2390,7 @@ out:;
 
     // make box of the entity for its current rotation
     FLOATaabbox3D box;
-    en_pciCollisionInfo->MakeBoxAtPlacement(FLOAT3D(0,0,0), en_mRotation, box);
+    en_pciCollisionInfo->MakeBoxAtPlacement(FLOAT3D(0,0,0), GetRotationMatrix(), box);
     // if it is a light source
     {CLightSource *pls = GetLightSource();
     if (pls!=NULL && !(pls->ls_ulFlags&LSF_LENSFLAREONLY)) {
@@ -2511,7 +2511,7 @@ out:;
 /* old */    FLOAT3D vDesiredTranslationAbsolute = en_vDesiredTranslationRelative;
 /* old */    // relative absolute
 /* old */    if (!(en_ulPhysicsFlags & EPF_ABSOLUTETRANSLATE)) {
-/* old */      vDesiredTranslationAbsolute *= en_mRotation;
+/* old */      vDesiredTranslationAbsolute *= GetRotationMatrix();
 /* old */    }
 /* old */    // transform translation and rotation into tick time units
 /* old */    vDesiredTranslationAbsolute*=fTickQuantum;
@@ -2525,18 +2525,18 @@ out:;
 /* old */    if ((en_ulPhysicsFlags&EPF_ONBLOCK_MASK)==EPF_ONBLOCK_PUSH) {
 /* old */      FLOATmatrix3D mNewRotation;
 /* old */      MakeRotationMatrixFast(mNewRotation, en_plPlacement.pl_OrientationAngle+aRotationRelative);
-/* old */      mRotationAbsolute = mNewRotation*!en_mRotation;
+/* old */      mRotationAbsolute = mNewRotation*!GetRotationMatrix();
 /* old */
 /* old */    } else {
 /* old */      MakeRotationMatrixFast(mRotationAbsolute, aRotationRelative);
-/* old */      mRotationAbsolute = en_mRotation*(mRotationAbsolute*!en_mRotation);
+/* old */      mRotationAbsolute = GetRotationMatrix()*(mRotationAbsolute*!GetRotationMatrix());
 /* old */    }
 /* old */
 /* old */    // modify desired speed for fluid parameters
 /* old */    vDesiredTranslationAbsolute*=fSpeedModifier;
 /* old */
 /* old */    // remember jumping strength (if any)
-/* old */    FLOAT fJump = -en_mRotation.GetColumn(2)%vDesiredTranslationAbsolute;
+/* old */    FLOAT fJump = -GetRotationMatrix().GetColumn(2)%vDesiredTranslationAbsolute;
 /* old */
 /* old */    BOOL bReferenceMovingInY = FALSE;
 /* old */    BOOL bReferenceRotatingNonY = FALSE;
@@ -2567,9 +2567,9 @@ out:;
 /* old */    if (en_ulPhysicsFlags&EPF_ORIENTEDBYGRAVITY) {
 /* old */      // find entity's down vector
 /* old */      FLOAT3D vDown;
-/* old */      vDown(1) = -en_mRotation(1,2);
-/* old */      vDown(2) = -en_mRotation(2,2);
-/* old */      vDown(3) = -en_mRotation(3,2);
+/* old */      vDown(1) = -GetRotationMatrix()(1,2);
+/* old */      vDown(2) = -GetRotationMatrix()(2,2);
+/* old */      vDown(3) = -GetRotationMatrix()(3,2);
 /* old */
 /* old */      // find angle entities down and gravity down
 /* old */      FLOAT fCos = vDown%en_vGravityDir;
@@ -2589,9 +2589,9 @@ out:;
 /* old */        FLOAT3D vAxis = vDown*en_vGravityDir;
 /* old */        FLOAT fLen = vAxis.Length();
 /* old */        if (fLen<0.01f) {
-/* old */          vAxis(1) = en_mRotation(1,3);
-/* old */          vAxis(2) = en_mRotation(2,3);
-/* old */          vAxis(3) = en_mRotation(3,3);
+/* old */          vAxis(1) = GetRotationMatrix()(1,3);
+/* old */          vAxis(2) = GetRotationMatrix()(2,3);
+/* old */          vAxis(3) = GetRotationMatrix()(3,3);
 /* old */        // NOTE: must have this patch for smooth rocking on moving brushes
 /* old */        // (should infact do fRad/=fLen always)
 /* old */        } else if (!bReferenceRotatingNonY) {
@@ -2804,7 +2804,7 @@ out:;
 /* old */
 /* old */    // make box of the entity for its current rotation
 /* old */    FLOATaabbox3D box;
-/* old */    en_pciCollisionInfo->MakeBoxAtPlacement(FLOAT3D(0,0,0), en_mRotation, box);
+/* old */    en_pciCollisionInfo->MakeBoxAtPlacement(FLOAT3D(0,0,0), GetRotationMatrix(), box);
 /* old */    // if it is a light source
 /* old */    {CLightSource *pls = GetLightSource();
 /* old */    if (pls!=NULL && !(pls->ls_ulFlags&LSF_LENSFLAREONLY)) {

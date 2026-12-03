@@ -732,7 +732,7 @@ functions:
     if( m_penEnemy != NULL)
     {
       vSource = GetPlacement().pl_PositionVector +
-      FLOAT3D(m_penEnemy->en_mRotation(1, 2), m_penEnemy->en_mRotation(2, 2), m_penEnemy->en_mRotation(3, 2));
+      FLOAT3D(m_penEnemy->GetRotationMatrix()(1, 2), m_penEnemy->GetRotationMatrix()(2, 2), m_penEnemy->GetRotationMatrix()(3, 2));
     }
     else
     {

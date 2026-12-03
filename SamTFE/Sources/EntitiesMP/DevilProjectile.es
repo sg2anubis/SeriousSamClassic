@@ -131,9 +131,9 @@ functions:
 /*    EntityInfo *peiTarget = (EntityInfo*) (m_penTarget->GetEntityInfo());
     GetEntityInfoPosition(m_penTarget, peiTarget->vTargetCenter, vTarget);*/
     vTarget = m_penTarget->GetPlacement().pl_PositionVector;
-    vTarget += FLOAT3D(m_penTarget->en_mRotation(1, 2),
-                       m_penTarget->en_mRotation(2, 2),
-                       m_penTarget->en_mRotation(3, 2)) * 2.0f;
+    vTarget += FLOAT3D(m_penTarget->GetRotationMatrix()(1, 2),
+                       m_penTarget->GetRotationMatrix()(2, 2),
+                       m_penTarget->GetRotationMatrix()(3, 2)) * 2.0f;
 
     // find relative orientation towards the desired position
     m_vDesiredAngle = (vTarget - GetPlacement().pl_PositionVector).Normalize();
@@ -158,12 +158,12 @@ functions:
 /*    EntityInfo *peiTarget = (EntityInfo*) (m_penTarget->GetEntityInfo());
     GetEntityInfoPosition(m_penTarget, peiTarget->vTargetCenter, vTarget);*/
     vTarget = m_penTarget->GetPlacement().pl_PositionVector;
-    vTarget += FLOAT3D(m_penTarget->en_mRotation(1, 2),
-                       m_penTarget->en_mRotation(2, 2),
-                       m_penTarget->en_mRotation(3, 2)) * 2.0f;
+    vTarget += FLOAT3D(m_penTarget->GetRotationMatrix()(1, 2),
+                       m_penTarget->GetRotationMatrix()(2, 2),
+                       m_penTarget->GetRotationMatrix()(3, 2)) * 2.0f;
 
     // determine translation speed
-    FLOAT3D vTranslation = (vTarget - GetPlacement().pl_PositionVector) * !en_mRotation;
+    FLOAT3D vTranslation = (vTarget - GetPlacement().pl_PositionVector) * !GetRotationMatrix();
     vTranslation(1) = 0.0f;
     vTranslation.Normalize();
     vTranslation *= MOVING_SPEED;

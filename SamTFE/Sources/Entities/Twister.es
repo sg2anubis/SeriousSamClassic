@@ -204,9 +204,9 @@ functions:
       if (pen->GetPhysicsFlags()&EPF_MOVABLE) {
         // throw target away
         FLOAT3D vSpeed;
-        vSpeed = FLOAT3D(en_mRotation(1, 2), en_mRotation(2, 2), en_mRotation(3, 2)) * m_fUpMultiply;
+        vSpeed = FLOAT3D(GetRotationMatrix()(1, 2), GetRotationMatrix()(2, 2), GetRotationMatrix()(3, 2)) * m_fUpMultiply;
         FLOAT3D vDiff = (pen->GetPlacement().pl_PositionVector - GetPlacement().pl_PositionVector).Normalize();
-        vSpeed += (vDiff*m_fDiffMultiply) * pen->en_mRotation;
+        vSpeed += (vDiff*m_fDiffMultiply) * pen->GetRotationMatrix();
         // give absolute speed
         ((CMovableEntity&)*pen).en_vCurrentTranslationAbsolute = vSpeed;
         ((CMovableEntity&)*pen).en_aDesiredRotationRelative = ANGLE3D(180.0f, 0, 0);

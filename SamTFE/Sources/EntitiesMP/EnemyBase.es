@@ -1472,9 +1472,9 @@ functions:
 
         FLOATmatrix3D mHeading;
         MakeRotationMatrixFast(mHeading, angEnemy);        
-        vDesiredPos = vDesiredPos*!en_mRotation;
+        vDesiredPos = vDesiredPos*!GetRotationMatrix();
         vDesiredPos = vDesiredPos*mHeading;
-        vDesiredPos = vDesiredPos*en_mRotation;
+        vDesiredPos = vDesiredPos*GetRotationMatrix();
 
         break; }
       
@@ -1503,9 +1503,9 @@ functions:
           angEnemy(3) = 0.0f;
                   
           MakeRotationMatrixFast(mHeading, angEnemy);        
-          vDesiredPos = vDesiredPos*!en_mRotation;
+          vDesiredPos = vDesiredPos*!GetRotationMatrix();
           vDesiredPos = vDesiredPos*mHeading;
-          vDesiredPos = vDesiredPos*en_mRotation;
+          vDesiredPos = vDesiredPos*GetRotationMatrix();
         // if further from spawner-enemy line then supposed to
         } else if (fLineDist>m_fTacticVar1+m_fTacticVar2) {       
           if (fLineDist<1.0f) { fLineDist=1.0f; }
@@ -1514,9 +1514,9 @@ functions:
           angEnemy(3) = 0.0f;
                   
           MakeRotationMatrixFast(mHeading, angEnemy);        
-          vDesiredPos = vDesiredPos*!en_mRotation;
+          vDesiredPos = vDesiredPos*!GetRotationMatrix();
           vDesiredPos = vDesiredPos*mHeading;
-          vDesiredPos = vDesiredPos*en_mRotation;
+          vDesiredPos = vDesiredPos*GetRotationMatrix();
           // right on the line
         } else {
           vDesiredPos = -vLinePlayerToSpawn;
@@ -1534,9 +1534,9 @@ functions:
         
         FLOATmatrix3D mHeading;
         MakeRotationMatrixFast(mHeading, angEnemy);        
-        vDesiredPos = vDesiredPos*!en_mRotation;
+        vDesiredPos = vDesiredPos*!GetRotationMatrix();
         vDesiredPos = vDesiredPos*mHeading;
-        vDesiredPos = vDesiredPos*en_mRotation;
+        vDesiredPos = vDesiredPos*GetRotationMatrix();
         
         break; }
       } 
