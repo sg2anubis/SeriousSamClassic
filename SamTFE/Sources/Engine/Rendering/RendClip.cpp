@@ -84,7 +84,7 @@ __forceinline BOOL CRenderer::IsPolygonCulled(const CBrushPolygon &bpo)
   // for each vertex
   INDEX ctVtx = bpo.bpo_apbvxTriangleVertices.Count();
   {for(INDEX i=0; i<ctVtx; i++) {
-    CBrushVertex *pbvx = bpo.bpo_apbvxTriangleVertices[i];
+    CBrushVertex *pbvx = bpo.GetTriangleVertex(i);
     INDEX ivx = bsc.bsc_abvxVertices.Index(pbvx);
     // get the outcodes for that vertex
     ULONG ulCode = re_avvxViewVertices[bsc.bsc_ivvx0+ivx].vvx_ulOutcode;
@@ -120,7 +120,7 @@ void CRenderer::FindPretenders(void)
         INDEX ctVtx = bpo.bpo_apbvxTriangleVertices.Count();
         CBrushSector &bsc = *bpo.bpo_pbscSector;
         {for(INDEX i=0; i<ctVtx; i++) {
-          CBrushVertex *pbvx = bpo.bpo_apbvxTriangleVertices[i];
+          CBrushVertex *pbvx = bpo.GetTriangleVertex(i);
           INDEX ivx = bsc.bsc_abvxVertices.Index(pbvx);
           // get distance of the vertex from the view plane
           FLOAT fx = re_avvxViewVertices[bsc.bsc_ivvx0+ivx].vvx_vView(1);

@@ -1021,7 +1021,7 @@ void CheckOnePolygon(CBrushSector &bsc, CBrushPolygon &bpo)
   }
   for(INDEX iVtx=0;iVtx<ctVertices;iVtx++)
   {
-    CBrushVertex &vtx=*bpo.bpo_apbvxTriangleVertices[iVtx];
+    CBrushVertex &vtx=*bpo.GetTriangleVertex(iVtx);
     FLOAT3D vAbs=vtx.bvx_vAbsolute;
     FLOAT3D vRel=vtx.bvx_vRelative;
     DOUBLE3D vdRel=vtx.GetPreciseRelative();

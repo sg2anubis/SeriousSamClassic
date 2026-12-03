@@ -491,17 +491,17 @@ void CBrushSector::TriangularizeForVertices( CBrushVertexSelection &selVertex)
       continue;
     }
     // for all vertices in this polygon
-    {FOREACHINSTATICARRAY(itbpo->bpo_apbvxTriangleVertices, CBrushVertex *, itpbvx)
+    for (INDEX vertex = 0; vertex < itbpo->bpo_apbvxTriangleVertices.Count(); ++vertex)
     {
       // if any of polygon's vertices is selected
-      if( (*itpbvx)->bvx_ulFlags&BVXF_SELECTED)
+      if( itbpo->GetTriangleVertex(vertex)->bvx_ulFlags&BVXF_SELECTED)
       {
         // mark for triangularized
         itbpo->bpo_ulFlags |= BPOF_MARKED_FOR_USE;
         // no need to test other vertices in this polygon
         break;
       }
-    }}
+    }
   }}
   
   // triangularize marked polygons
@@ -623,9 +623,9 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
         INDEX iVtx1 = elements[1];
         INDEX iVtx2 = elements[2];
         
-        CBrushVertex *pbvtx0 = itbpo->bpo_apbvxTriangleVertices[ iVtx0];
-        CBrushVertex *pbvtx1 = itbpo->bpo_apbvxTriangleVertices[ iVtx1];
-        CBrushVertex *pbvtx2 = itbpo->bpo_apbvxTriangleVertices[ iVtx2];
+        CBrushVertex *pbvtx0 = itbpo->GetTriangleVertex(iVtx0);
+        CBrushVertex *pbvtx1 = itbpo->GetTriangleVertex(iVtx1);
+        CBrushVertex *pbvtx2 = itbpo->GetTriangleVertex(iVtx2);
 
         // setup edge 0
         abedEdgesNew[iEdge+0].bed_pbvxVertex0 = pbvtx0;
@@ -848,7 +848,7 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
       // remap brush vertex pointers
       for( INDEX iTVtx=0; iTVtx<3; iTVtx++)
       {
-        INDEX iOldVtx = bsc_abvxVertices.Index( bpoOld.bpo_apbvxTriangleVertices[iTVtx]);
+        INDEX iOldVtx = bsc_abvxVertices.Index(bpoOld.GetTriangleVertex(iTVtx));
         bpoNew.bpo_apbvxTriangleVertices[iTVtx] = &abvxVerticesNew[iOldVtx];
       }
 
@@ -868,9 +868,9 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
       INDEX iVtx1 = elements[1];
       INDEX iVtx2 = elements[2];
 
-      INDEX iOldVtx0 = bsc_abvxVertices.Index( bpoOld.bpo_apbvxTriangleVertices[ iVtx0]);
-      INDEX iOldVtx1 = bsc_abvxVertices.Index( bpoOld.bpo_apbvxTriangleVertices[ iVtx1]);
-      INDEX iOldVtx2 = bsc_abvxVertices.Index( bpoOld.bpo_apbvxTriangleVertices[ iVtx2]);
+      INDEX iOldVtx0 = bsc_abvxVertices.Index(bpoOld.GetTriangleVertex(iVtx0));
+      INDEX iOldVtx1 = bsc_abvxVertices.Index(bpoOld.GetTriangleVertex(iVtx1));
+      INDEX iOldVtx2 = bsc_abvxVertices.Index(bpoOld.GetTriangleVertex(iVtx2));
       CBrushVertex *pbvtx0 = &abvxVerticesNew[iOldVtx0];
       CBrushVertex *pbvtx1 = &abvxVerticesNew[iOldVtx1];
       CBrushVertex *pbvtx2 = &abvxVerticesNew[iOldVtx2];
@@ -1224,7 +1224,7 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
       // copy old brush vertex pointers
       for( INDEX iTVtx=0; iTVtx<ctOldTVtx; iTVtx++)
       {
-        bpoNew.bpo_apbvxTriangleVertices[iTVtx] = bpoOld.bpo_apbvxTriangleVertices[iTVtx];
+        bpoNew.bpo_apbvxTriangleVertices[iTVtx] = bpoOld.GetTriangleVertex(iTVtx);
       }
 
       // copy triangle and triangle elements arrays

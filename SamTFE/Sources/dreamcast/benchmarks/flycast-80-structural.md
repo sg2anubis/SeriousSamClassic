@@ -422,6 +422,63 @@ reached 5.7 seconds of gameplay on 16 MiB. It ran out of heap opening
 Loading and gameplay headroom were 392 KiB and 20 KiB, respectively.
 Both peaks had 32/8/32 KiB of GLdc capacity.
 
+### Allocation trace for the remaining stock RAM failures
+
+Both expanded-RAM diagnostic replays with byte mip levels completed
+60 seconds. The instrumented ELF adds a 128 KiB allocation ring.
+The table gives peaks from that ELF relative to the stock KallistiOS
+heap boundary. Both traces recorded zero lost events, unmatched frees
+and duplicate live addresses.
+
+| 32 MiB diagnostic replay | Loading peak | Gameplay peak | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | ---: | ---: | ---: | ---: |
+| Valley of the Kings | +1,420 KiB | +1,420 KiB | 408/8/232 KiB | 408/8/232 KiB |
+| Karnak | +3,192 KiB | +3,364 KiB | 160/8/152 KiB | 264/8/104 KiB |
+
+| Resident allocation site | Valley loading / gameplay | Karnak loading / gameplay |
+| --- | ---: | ---: |
+| Brush polygon arrays | 1,860,236 / 1,860,236 B | 1,794,992 / 1,794,992 B |
+| Shadow layer pages | 778,240 / 778,240 B | 1,265,664 / 1,265,664 B |
+| Shared four-byte array allocation site | 1,125,412 / 1,125,412 B | 1,096,632 / 1,100,596 B |
+| Fourth-largest site | GLdc blocks, 592,128 / 592,128 B | Brush vertices, 569,320 / 569,320 B |
+
+The largest individual Valley requests at both peaks were a
+209,440-byte LTO-shared array, a 208,560-byte BSP node array and a
+198,144-byte 16-bit model frame array. Karnak's largest individual
+requests were the 104,448-byte GLdc texture name table, a 92,164-byte
+ZIP entry array and a 91,760-byte allocation at the shared four-byte
+array site.
+
+### Inline short brush triangle vertex lists
+
+Dreamcast polygons with up to four triangle vertices in a small
+sector keep their exact sector indices in the existing eight-byte
+record. This avoids allocating a separate pointer array. Larger
+lists and editable geometry retain pointer arrays. The level format
+still stores the original 32-bit indices.
+
+A campaign asset scan found 6,906 eligible lists in Valley of the
+Kings and 5,725 in Karnak. The 32-bit host test passed 50,000 read,
+copy, move and lookup checks, including sectors outside the inline
+range. It also checked editable arrays and invalid input.
+
+| 16 MiB level | Prior live heap before dictionary preload | With inline indices | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 7,197,128 B | 7,047,104 B | 150,024 B |
+| Karnak | 8,051,864 B | 7,916,488 B | 135,376 B |
+
+Valley of the Kings loaded its double shotgun components and reached
+10.3 seconds of gameplay. Its next failure was the 18,948-byte growth
+allocation in `CRenderer::MakeScreenPolygon`. Loading and gameplay
+headroom were 624 KiB and 16 KiB. Karnak reached a 784-byte allocation
+at the LTO-shared array site while loading entities, with 4 KiB of
+loading headroom. GLdc had 32/8/32 KiB of capacity at each peak.
+
+The two target measurements use the first SH4 build of this change.
+The final implementation resolves the sector through the polygon
+only when accessing inline indices. The SH4 build and host checks
+were repeated for that implementation.
+
 Karnak passed the previous model and torch texture failures. It stopped
 during entity loading with 4 KiB of heap headroom and 32/8/32 KiB of
 GLdc capacity. The last named asset was `Models/Enemies/Woman/Woman.mdl`.
