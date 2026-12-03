@@ -1,0 +1,309 @@
+# Structural memory changes at the 80-polygon model limit
+
+These Flycast replays use the stock campaign worlds, an 80-polygon model
+mip threshold, the 64 KiB game thread stack, the stored Fire02 texture,
+and standard entity precache. Each gameplay window lasts 60 seconds.
+The heap-break figures include the allocator's free space and are relative
+to the stock RAM ceiling. Live heap counts are taken after entity precache.
+Expanded RAM was used to measure a complete window after each target failed
+in stock RAM.
+
+## Brush plane mapping vectors
+
+The Dreamcast working plane retains the normalized relative U axis and
+reconstructs the mapping origin and V axis from the resident plane. This
+reduces each working plane from 68 to 44 bytes. A host comparison of 3,024
+normal and distance combinations produced byte-for-byte identical vectors.
+
+| Level | Stock RAM, control and trial | Expanded live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | --- | ---: | ---: | ---: |
+| Valley of the Kings | Both failed during loading | 163,912 B | +4,796 → +4,636 KiB | +4,796 → +4,636 KiB |
+| Karnak | Both failed while creating entities | 137,528 B | +8,360 → +8,224 KiB | +8,544 → +8,408 KiB |
+| Luxor | Both failed during loading | 127,696 B | +4,192 → +4,064 KiB | +4,652 → +4,512 KiB |
+
+The expanded runs completed the gameplay window in all three levels.
+Replay identifiers use the prefix `campaign-NN-` and the profiles
+`mips80-structural-control` and `mips80-plane-relative-axis`.
+
+## Texture state records
+
+Dreamcast texture state records shrink from 20 to 8 bytes. The stored
+types cover every filter, anisotropy and wrap value used by GLdc. The
+compiler checks the new size. This comparison adds the texture state
+change to the brush plane change above.
+
+| Level | Stock RAM | Additional live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | --- | ---: | ---: | ---: |
+| Valley of the Kings | Failed during loading | 91,784 B | +4,636 → +4,544 KiB | +4,636 → +4,544 KiB |
+| Karnak | Failed while creating entities | 90,312 B | +8,224 → +8,136 KiB | +8,408 → +8,320 KiB |
+| Luxor | Failed during loading | 77,896 B | +4,064 → +3,988 KiB | +4,512 → +4,448 KiB |
+
+All three expanded runs completed 60 seconds. The new replay profile is
+`mips80-plane-axis-texparams`.
+
+## Model patch descriptors
+
+A stock asset scan found 34 of 355 models with the current patch format
+contained any nondefault patch metadata. Dreamcast models now allocate the
+32 patch descriptors when they first encounter meaningful metadata.
+The loader takes the same approach for legacy assets and retains the on-disc
+format when writing either populated or empty descriptors.
+
+| Level | Stock RAM | Additional live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | --- | ---: | ---: | ---: |
+| Valley of the Kings | Failed during entity loading | 217,176 B | +4,544 → +4,332 KiB | +4,544 → +4,332 KiB |
+| Karnak | Failed while creating entities | 288,632 B | +8,136 → +7,848 KiB | +8,320 → +8,040 KiB |
+| Luxor | Failed during entity precache | 274,688 B | +3,988 → +3,720 KiB | +4,448 → +4,180 KiB |
+
+The expanded runs with `mips80-structural-model-patches` completed 60 seconds
+in all three levels. The cumulative live heap savings were 472,872 B in
+Valley of the Kings, 516,472 B in Karnak and 480,280 B in Luxor.
+
+One stock 16 MiB diagnostic added `nomodelpreload` and deferred entity precache
+to the cumulative build. Valley of the Kings hit a 204 KiB heap extension
+during the later part of loading. Karnak hit an 8 KiB heap extension during
+entity loading. These requests measure allocator growth at the point of failure.
+The remaining peaks in the table show the total gap for the standard policy.
+
+## Stock RAM regression checks after the three changes
+
+Each previously passing level ran once in 16 MiB. Each reached the end of
+the first 60-second gameplay window. Alley of the Sphinxes used deferred
+precache and `nomodelpreload`. The other levels used the standard policy.
+The values show headroom to the nominal RAM limit. KallistiOS also
+reserves 64 KiB for the kernel stack at the top of RAM.
+
+| Level | Loading headroom | Gameplay headroom |
+| --- | ---: | ---: |
+| Hatshepsut | 1,736 KiB | 1,700 KiB |
+| Sand Canyon | 1,132 KiB | 1,100 KiB |
+| Moon Mountains | 2,768 KiB | 2,768 KiB |
+| Oasis | 1,416 KiB | 1,316 KiB |
+| Dunes | 3,388 KiB | 3,324 KiB |
+| Suburbs | 3,676 KiB | 3,676 KiB |
+| Sewers | 4,280 KiB | 4,280 KiB |
+| Alley of the Sphinxes | 932 KiB | 760 KiB |
+
+The disc uses `smallglimmediate`, `uploadonlyshadows`, `compactrainmaps`,
+`compactnetricsa`, `lowrammodelmips=80`, `smallgllists`, `lazyeffectframes`,
+`streamaica`, `streamtexframes` and `shareglblocks`.
+
+## Shared BSP leaves
+
+Each loaded Dreamcast BSP tree stores its split nodes and shares two leaf
+objects for the inside and outside classifications. A 32-bit host check
+loaded, wrote and reloaded 6,478 BSP chunks from the supplied worlds.
+Every branch plane, branch tag and leaf classification matched.
+
+| Level | Additional live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 362,688 B | +4,332 → +3,984 KiB | +4,332 → +3,984 KiB |
+| Karnak | 260,456 B | +7,848 → +7,608 KiB | +8,040 → +7,800 KiB |
+| Luxor | 113,768 B | +3,720 → +3,612 KiB | +4,180 → +4,076 KiB |
+
+All three `mips80-bsp-shared-leaves` replays failed while loading under
+stock RAM and completed the gameplay window under expanded RAM.
+
+## Shared brush texture references
+
+Dreamcast brush layers share a texture object when the texture and its
+animation state match exactly. Empty layers retain a null reference.
+Field brushes keep a private texture object for the renderer to update.
+A 32-bit host test exercised 10,000 references with overlapping lifetimes
+and verified animation state, field texture replacement and release.
+
+| Level | Stock RAM | Additional live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | --- | ---: | ---: | ---: |
+| Valley of the Kings | Failed while preparing the world | 447,144 B | +3,984 → +3,548 KiB | +3,984 → +3,548 KiB |
+| Karnak | Failed while creating entities | 432,224 B | +7,608 → +7,188 KiB | +7,800 → +7,372 KiB |
+| Luxor | Failed during entity precache | 372,040 B | +3,612 → +3,252 KiB | +4,076 → +3,724 KiB |
+
+All three expanded runs completed the minute in
+`mips80-brush-texture-refs`. The cumulative live heap savings over the
+original control are 1,282,704 B in Valley of the Kings, 1,209,152 B in
+Karnak and 966,088 B in Luxor.
+
+The cumulative 16 MiB replay for Sacred Yards loaded the world and failed
+before controllable gameplay while extending the heap by 76 KiB. The
+Great Pyramid stopped in precache on an 88 KiB heap extension.
+
+### Tomb of Ramses and Metropolis on stock RAM
+
+Replay `campaign-03-mips80-brush-texture-refs-deferred-16` completed
+the first 60 seconds of controller playback. It used the cumulative
+structural changes, stored Fire02, the 80-polygon threshold,
+`nomodelpreload` and deferred precache. Loading peaked 560 KiB below
+the nominal stock ceiling and gameplay peaked 224 KiB below it.
+The three GLdc lists reached 212,992 bytes opaque, 8,192 bytes punch
+through and 270,336 bytes translucent.
+
+Metropolis also completed 60 seconds with the same disc and policy in
+`campaign-10-mips80-brush-texture-refs-deferred-16`. Loading peaked
+652 KiB below the nominal ceiling and gameplay peaked 616 KiB below it.
+Both replays used stock 16 MiB throughout.
+
+### Luxor with deferred precache
+
+With `nomodelpreload` and deferred entity precache on the cumulative
+build, stock RAM reached the initial world frames and stopped on the
+134,568-byte first-person shotgun animation allocation. In the expanded
+run the policy lowered live heap after setup by 3,527,360 B and lowered
+the full gameplay peak by 516 KiB. The run still peaked 3,208 KiB above
+the nominal stock ceiling after cold assets began loading.
+
+Storing just `Models/Weapons/SingleShotgun/SingleShotgun.mdl` in the
+archive let the stock run allocate that animation with its original
+precision. It next stopped on a 23,496-byte ZIP read buffer. The allocator
+caller resolves to `CTFileStream::Open_t`. The matching archive entry
+size is `Models/Weapons/SingleShotgun/Slider.mdl`. Both runs stopped before
+controllable gameplay.
+
+### Interrupted dictionary reads
+
+Stream teardown now releases preloaded texture and model references when
+a load exits before the dictionary is finished. A host test injected a
+failed seek and verified that teardown released all three owned references
+once. Successful dictionary reads already released these references, so
+this change targets recovery from an interrupted load.
+
+### Cumulative stock regression batch
+
+All eight levels below completed 60 seconds on 16 MiB after the
+shared BSP leaf and brush-texture changes. Values are headroom to the
+nominal RAM ceiling. Alley uses deferred precache and
+`nomodelpreload`, matching its previous passing test.
+
+| Level | Loading headroom | Gameplay headroom |
+| --- | ---: | ---: |
+| Hatshepsut | 2,068 KiB | 2,008 KiB |
+| Sand Canyon | 2,060 KiB | 2,044 KiB |
+| Moon Mountains | 3,352 KiB | 3,352 KiB |
+| Oasis | 1,884 KiB | 1,776 KiB |
+| Dunes | 3,796 KiB | 3,728 KiB |
+| Suburbs | 3,860 KiB | 3,860 KiB |
+| Sewers | 4,484 KiB | 4,480 KiB |
+| Alley of the Sphinxes | 1,128 KiB | 964 KiB |
+
+### Sacred Yards and The Great Pyramid
+
+The cumulative 80-polygon standard-precache replays completed 60 seconds
+with expanded RAM. Peak distances below are relative to the nominal
+16 MiB ceiling. GLdc capacities are opaque, punch-through and
+translucent at the gameplay peak.
+
+| Level | Expanded loading peak | Expanded gameplay peak | GLdc list capacities |
+| --- | ---: | ---: | --- |
+| Sacred Yards | +872 KiB | +916 KiB | 262,144 / 32,768 / 155,648 B |
+| The Great Pyramid | +1,216 KiB | +1,264 KiB | 303,104 / 8,192 / 196,608 B |
+
+With deferred precache and `nomodelpreload` on stock RAM, Sacred
+Yards reached 44.1 seconds of gameplay before a 26,048-byte allocation
+failed. The observed heap reached 76 KiB below nominal RAM at that
+point, leaving 12 KiB to the KallistiOS heap boundary.
+
+### Shadow layer allocation pages
+
+Shadow layers keep stable addresses in 4 KiB allocation pages.
+The allocator reuses vacant slots and frees a page when its last layer
+is deleted. The pool retains the original layer order and masks, and
+the existing reader and shadow calculations use the pooled objects.
+A 32-bit host check exercised 28,283 simultaneously
+live layers and 250,000 allocations and deletions. Teardown returned
+every page.
+
+The expanded-RAM control and trial both used normal precache and the
+80-polygon threshold. The peak columns use the stock KallistiOS heap
+boundary, which is 64 KiB below nominal stock RAM.
+
+| Level | Live heap saved after world state | Expanded loading peak, control to trial | Expanded gameplay peak, control to trial |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 54,320 B | +3,548 to +3,496 KiB | +3,548 to +3,496 KiB |
+| Karnak | 94,256 B | +7,188 to +7,108 KiB | +7,372 to +7,280 KiB |
+| Luxor | 56,664 B | +3,252 to +3,200 KiB | +3,724 to +3,652 KiB |
+
+The corresponding 16 MiB runs still stopped during loading. With
+deferred precache on stock RAM, the pool also saved 15,656 B after
+world state in Sacred Yards and 16,952 B in The Great Pyramid.
+Both deferred replays stopped when a 26,048-byte brush projection
+block failed to allocate.
+
+### Lazy model state and smaller brush projection blocks
+
+Loaded model entities allocate their shading cache when the renderer
+first needs it. Compared with the shadow-layer pool alone, this freed
+70,336 B after world setup in Sacred Yards and 125,184 B in The Great
+Pyramid. The pool and lazy shading together freed 186,504 B at the
+same milestone in Luxor.
+
+Auxiliary reflection, specular and bump slots now store an animation
+object only when they have texture data or nondefault serialized
+animation state. A matched Luxor trial saved another 184,240 B at the
+world setup milestone. It reached the 198,144-byte model allocation
+after loading the 134,568-byte shotgun animation. A 32-bit host
+check exercised empty and populated slots, saved animation states,
+copying and reference release.
+
+With deferred entity precache, inventory updates now let the existing
+component lookup load weapon assets on demand. On the Luxor debug
+build this reached first-scene drawing, where an 8,224-byte GLdc
+polygon block failed to allocate. This profile can move asset I/O
+to the first equip or shot. Normal entity precache warms
+weapon components through the existing path.
+
+The stock-RAM replays below combined these changes with four-entry
+brush projection blocks and a CMake Release build. The brush block
+payload went from 26,048 to 6,512 bytes. Release reduced the loaded
+text section by 191,148 bytes with the same data and BSS sizes.
+The disc's `Scripts/Game_startup.ini` sets `gam_iPrecachePolicy = 0;`
+and its options include `nomodelpreload` and `lowrammodelmips=80`.
+
+| Level | Outcome at 16 MiB | Loading headroom to KOS | Gameplay headroom to KOS | GLdc list capacities at gameplay peak |
+| --- | --- | ---: | ---: | --- |
+| Sacred Yards | Completed 60 seconds | 1,860 KiB | 1,424 KiB | 253,952 / 16,384 / 204,800 B |
+| The Great Pyramid | Completed 60 seconds | 1,992 KiB | 1,964 KiB | 303,104 / 8,192 / 221,184 B |
+
+Both reached 100% simulation speed during the replay. The loading
+phase includes briefing and initial scene setup. Capacities are listed
+as opaque, punch-through and translucent. Replay names end in
+`mips80-memory-release-small-projections-16`. Both levels used stock
+RAM throughout.
+
+### Luxor weapon precache comparison
+
+Both expanded-RAM runs below completed 60 seconds with the same
+deferred policy and asset files. The trial changes when player
+weapon components load. Peak distances use the KallistiOS stock
+heap boundary.
+
+| Luxor profile | Expanded loading peak | Expanded gameplay peak |
+| --- | ---: | ---: |
+| Lazy shading and optional texture slots | +2,496 KiB | +3,048 KiB |
+| Also defer inventory component loads | +280 KiB | +624 KiB |
+
+Deferring weapon components lowered the loading peak by 2,216 KiB
+and the gameplay peak by 2,424 KiB. Both runs had 245,760 / 8,192 /
+163,840 bytes of GLdc list capacity at the gameplay peak. In the
+stock Release replay, Luxor reached the NETRICSA briefing, hit the
+KallistiOS boundary on a 4 KiB heap extension, and rebooted before
+movement.
+
+The stock Release replay for Valley of the Kings completed entity
+loading and stopped on a 196,608-byte collision-grid growth request
+while preparing the world. Karnak stopped on a 20,500-byte model
+polygon allocation during entity loading.
+
+### Allocate lightmap draw state on demand
+
+Each Dreamcast brush shadow map is now 100 bytes, down from 136.
+The renderer acquires a 40-byte draw record when it prepares a
+lightmap and releases the record with that lightmap's cache.
+This record holds upload state, texture names, and the last draw time.
+
+| Level | Live heap saved before dictionary preload | 16 MiB replay | Expanded loading peak | Expanded gameplay peak |
+| --- | ---: | --- | ---: | ---: |
+| Valley of the Kings | 269,216 B | Loaded the world and ran out of heap before movement | +1,808 KiB | +1,808 KiB |
+| Karnak | 259,648 B | Advanced past the previous polygon allocation and stopped on a 32 KiB ZIP read window | +3,636 KiB | +3,804 KiB |
+
+Both expanded runs completed 60 seconds. The table uses the stock
+KallistiOS heap boundary and the Release profile with deferred
+precaching at the 80-polygon threshold.

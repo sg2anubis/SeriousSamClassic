@@ -236,8 +236,8 @@ void CLayerMaker::CalculateData(void)
   Vector<MEX, 2> vmex0;
   vmex0(1) = -lm_mexOffsetU; //+(1<<(lm_iMipLevel-1));
   vmex0(2) = -lm_mexOffsetV; //+(1<<(lm_iMipLevel-1));
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
-      lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
+      lm_pbpoPolygon->bpo_pbplPlane->GetRelativeMapping(),
       vmex0, lm_vO);
   lm_vO = lm_vO*mPolygonRotation+vPolygonTranslation;
   // get steps for walking in texture in 3D
@@ -246,12 +246,12 @@ void CLayerMaker::CalculateData(void)
   vmexU(2) = (0<<lm_iMipLevel)-lm_mexOffsetV; //+(1<<(lm_iMipLevel-1));
   vmexV(1) = (0<<lm_iMipLevel)-lm_mexOffsetU; //+(1<<(lm_iMipLevel-1));
   vmexV(2) = (1<<lm_iMipLevel)-lm_mexOffsetV; //+(1<<(lm_iMipLevel-1));
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
-      lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
+      lm_pbpoPolygon->bpo_pbplPlane->GetRelativeMapping(),
       vmexU, lm_vStepU);
   lm_vStepU = lm_vStepU*mPolygonRotation+vPolygonTranslation;
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
-      lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
+      lm_pbpoPolygon->bpo_pbplPlane->GetRelativeMapping(),
       vmexV, lm_vStepV);
   lm_vStepV = lm_vStepV*mPolygonRotation+vPolygonTranslation;
   lm_vStepU-=lm_vO;
@@ -661,7 +661,7 @@ ULONG CLayerMaker::MakeShadowMask(CBrushShadowLayer *pbsl)
   // convert the shadow mask from byte-packed into bit-packed mask
   ConvertBytesToBits(lm_pubLayer, lm_pubLayer, lm_mmtLayer.mmt_slTotalSize);
   ShrinkMemory((void **)&lm_pubLayer, (lm_mmtLayer.mmt_slTotalSize+7)/8);
-  pbsl->bsl_pubLayer = lm_pubLayer;
+  pbsl->TakeMask(lm_pubLayer);
 
   // update statistics
   _ctShadowLayers++;
@@ -854,8 +854,7 @@ BOOL CLayerMaker::CreateLayers(CBrushPolygon &bpo, CWorld &woWorld, BOOL bDoDire
     // if the layer is not needed
     if( ulLighted&(BSLF_ALLLIGHT|BSLF_ALLDARK)) {
       // free it
-      if( bsl.bsl_pubLayer!=NULL) FreeMemory( bsl.bsl_pubLayer);
-      bsl.bsl_pubLayer = NULL;
+      bsl.FreeMask();
     }
     bCalculatedSome = TRUE;
   }

@@ -36,6 +36,35 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // class that holds information about shadow cluster map of each scene polygon
 // format flags (16+) are defined by texture data
 class ENGINE_API CShadowMap {
+public:
+  struct DrawState {
+    CTimerValue lastDrawn = CTimerValue((__int64)0);
+    PIX uploadWidth = 0, uploadHeight = 0;
+    ULONG internalFormat = NONE;
+    ULONG object = NONE, probeObject = NONE;
+    CTexParams params;
+    INDEX renderFrame = -1;
+  };
+
+  const DrawState *GetDrawState() const {
+#ifdef PLATFORM_DREAMCAST
+    return sm_pDraw;
+#else
+    return &sm_draw;
+#endif
+  }
+  CTimerValue LastDrawn() const {
+    const DrawState *draw = GetDrawState();
+    return draw ? draw->lastDrawn : CTimerValue((__int64)0);
+  }
+private:
+  DrawState &Draw();
+#ifdef PLATFORM_DREAMCAST
+  DrawState *sm_pDraw = nullptr;
+#else
+  DrawState sm_draw;
+#endif
+
 // implementation:
 public:
   CListNode sm_lnInGfx;              // for linking in list of all cached shadow maps
@@ -51,16 +80,7 @@ public:
   SLONG sm_slMemoryUsed;          // memory in use by shadow map (in bytes)
   INDEX sm_iFirstCachedMipLevel;  // first mip level currently cached
   INDEX sm_iFirstUploadMipLevel;  // first mip level that is to be uploaded (if >30, upload nothing)
-  CTimerValue sm_tvLastDrawn;     // timer for shadow uncaching and probing
-
   PIX sm_pixPolygonSizeU, sm_pixPolygonSizeV;  // dimensions of used part of shadowmap
-  PIX sm_pixUploadWidth,  sm_pixUploadHeight;  // dimensions of last upload size
-  ULONG sm_ulInternalFormat;    // last format in which shadowmap was uploaded
-  ULONG sm_ulObject;            // for API
-  ULONG sm_ulProbeObject;       // for API
-  CTexParams sm_tpLocal;        // local texture parameters
-
-  INDEX sm_iRenderFrame; // frame number currently rendering (for profiling)
 
   // skip old shadows saved in stream
   void Read_old_t(CTStream *inFile); // throw char *

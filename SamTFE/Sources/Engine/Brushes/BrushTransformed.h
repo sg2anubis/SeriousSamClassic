@@ -50,8 +50,29 @@ class CWorkingPlane {
 public:
 #ifndef PLATFORM_DREAMCAST
   FLOATplane3D wpl_plRelative;  // coordinates in brush space
-#endif
   CMappingVectors wpl_mvRelative;  // mapping vectors in brush space
+#else
+  // Only the normalized U axis needs to survive between uses of the plane.
+  FLOAT3D wpl_vRelativeU;
+#endif
+  void SetRelativeMapping(const FLOATplane3D &plane) {
+#ifdef PLATFORM_DREAMCAST
+    CMappingVectors mapping;
+    mapping.FromPlane(plane);
+    wpl_vRelativeU = mapping.mv_vU;
+#else
+    wpl_mvRelative.FromPlane(plane);
+#endif
+  }
+#ifdef PLATFORM_DREAMCAST
+  CMappingVectors GetRelativeMapping(const FLOATplane3D &plane) const {
+    CMappingVectors mapping;
+    mapping.mv_vO = plane.ReferencePoint();
+    mapping.mv_vU = wpl_vRelativeU;
+    mapping.mv_vV = wpl_vRelativeU * static_cast<const FLOAT3D &>(plane);
+    return mapping;
+  }
+#endif
   FLOATplane3D wpl_plView;      // coordinates in view space
 #ifndef PLATFORM_DREAMCAST
   CMappingVectors wpl_mvView;   // mapping vectors in view space

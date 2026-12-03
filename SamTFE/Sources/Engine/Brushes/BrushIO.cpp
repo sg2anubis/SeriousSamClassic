@@ -227,11 +227,22 @@ void CBrushMip::Read_new_t( CTStream *pistrm) // throw char *
 }
 
 // read/write to stream
+void CBrushPolygonTexture::SetTextureWithReplacement_t(CTFileName &filename)
+{
+#ifdef PLATFORM_DREAMCAST
+  CTextureObject texture;
+  SetTextureWithPossibleReplacing_t(texture, filename);
+  bpt_toTexture.SetTexture(texture);
+#else
+  SetTextureWithPossibleReplacing_t(bpt_toTexture, filename);
+#endif
+}
+
 void CBrushPolygonTexture::Read_t( CTStream &strm) // throw char *
 {
   CTFileName fnmTexture;
   strm>>fnmTexture;
-  SetTextureWithPossibleReplacing_t(bpt_toTexture, fnmTexture);
+  SetTextureWithReplacement_t(fnmTexture);
   // gather CRC of that texture
   if (bpt_toTexture.GetData()!=NULL) {
     bpt_toTexture.GetData()->AddToCRCTable();
@@ -541,29 +552,31 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       // read textures
       CTFileName fnmTexture;
       (*pistrm)>>fnmTexture;
-      SetTextureWithPossibleReplacing_t(bpo.bpo_abptTextures[0].bpt_toTexture, fnmTexture);
+      bpo.bpo_abptTextures[0].SetTextureWithReplacement_t(fnmTexture);
       CTFileName fnmHyperTexture;
       (*pistrm)>>fnmHyperTexture;
-      SetTextureWithPossibleReplacing_t(bpo.bpo_abptTextures[1].bpt_toTexture, fnmHyperTexture);
+      bpo.bpo_abptTextures[1].SetTextureWithReplacement_t(fnmHyperTexture);
       // read polygon color
       (*pistrm)>>bpo.bpo_colColor;
       // read polygon flags
       (*pistrm)>>bpo.bpo_ulFlags;
       // read texture mapping
-      bpo.bpo_mdShadow.ReadOld_t(*pistrm);
+      CMappingDefinition shadowMapping;
+      shadowMapping.ReadOld_t(*pistrm);
+      bpo.SetShadowMapping(shadowMapping);
       // read other polygon properties
       (*pistrm).Read_t(&bpo.bpo_bppProperties, sizeof(bpo.bpo_bppProperties));
 
       // adjust polygon and texture properties
-      bpo.bpo_abptTextures[0].SetMapping(bpo.bpo_mdShadow);
+      bpo.bpo_abptTextures[0].SetMapping(shadowMapping);
       bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_OPAQUE;
       bpo.bpo_abptTextures[0].s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
-      bpo.bpo_abptTextures[1].SetMapping(bpo.bpo_mdShadow);
+      bpo.bpo_abptTextures[1].SetMapping(shadowMapping);
       bpo.bpo_abptTextures[1].s.bpt_ubBlend = BPT_BLEND_SHADE;
       bpo.bpo_abptTextures[1].s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
-      bpo.bpo_abptTextures[2].SetMapping(bpo.bpo_mdShadow);
+      bpo.bpo_abptTextures[2].SetMapping(shadowMapping);
       bpo.bpo_abptTextures[2].s.bpt_ubBlend = BPT_BLEND_SHADE;
       bpo.bpo_abptTextures[2].s.bpt_colColor = C_WHITE|CT_OPAQUE;
 
@@ -671,7 +684,7 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
     // read it
     bsc_bspBSPTree.Read_t(*pistrm);
     // if read ok
-    if (bsc_bspBSPTree.bt_abnNodes.Count()>0) {
+    if (bsc_bspBSPTree.bt_pbnRoot!=NULL) {
       // mark that tree doesn't have to be recalculated
       bsc_ulTempFlags|=BSCTF_PRELOADEDBSP;
     }

@@ -877,10 +877,161 @@ reached a smaller polygon block allocation after first running out of RAM
 initializing the Crosshair1 texture inflater. Tomb still ran out of stock
 RAM before sustained simulation. Alley of the Sphinxes passed the minute in
 both modes with 500 KiB of gameplay headroom relative to the stock ceiling.
+The matched Alley control with `smallglimmediate` had 464 KiB of headroom.
+
+### Bounded GLdc draw scratch
+
+Filled indexed triangles use batches that fit in 32 KiB of draw scratch.
+Scissor input is generated at the end of its reservation so the expanded
+output cannot overwrite vertices that still need to be clipped. A host
+test compared 80 triangle and quad scenes against separate input storage.
+
+| Level | Draw scratch at the 32 MiB peak, before / after | 32 MiB gameplay peak reduction |
+| --- | ---: | ---: |
+| Metropolis | 128 / 32 KiB | 104 KiB |
+| Tomb of Ramses | 80 / 32 KiB | 36 KiB |
+
+Both maps still stopped before sustained simulation on stock RAM. Metropolis
+reached the opening NETRICSA message and exhausted RAM initializing its
+inflater. The isolated trial that stored only Crosshair1 removed the crosshair
+inflater error from the previous build, but the 32 MiB gameplay peak stayed
+212 KiB above stock and the stock run still failed.
+
+Hatshepsut completed the minute with the original archives, standard
+precache and its 120-polygon profile in both RAM modes. The stock run had
+840 KiB of gameplay headroom.
+
+The 32 MiB stationary Metropolis comparison held its view after the opening
+scene. Both builds rendered 400 frames and reported 132.7 ms per frame in
+the final sample. Bounded scratch lowered the gameplay peak by 104 KiB on
+that route as well.
+
+With the opening message and crosshair stored on disc, the 40-polygon
+Metropolis profile cleared NETRICSA and reached nine seconds on the stock
+gameplay timer before a 32 KiB archive buffer allocation failed. The
+completed 32 MiB replay peaked 52 KiB above the stock ceiling. This option
+can select coarser world-model mips than the 60-polygon profile.
+
+Storing the already streamable Headman projectile texture as well lowered
+that 32 MiB peak another 36 KiB, to 16 KiB over stock. The stock run got
+past the projectile texture load and stopped 12.2 seconds after its
+post-NETRICSA timer began. Changing ZIP storage preserved all three
+extracted files byte for byte. The two prepared archives matched the test
+disc archives byte for byte.
+
+To reproduce the Metropolis media, use the archive commands above with
+`--metropolis-assets` on both invocations and `--projectile-v4` on
+`1_00c.gro`. Keep the deferred-precache startup script and the same disc
+settings, with `smallglimmediate` and `lowrammodelmips=40`.
+
+Reducing only the world-model cap to `lowrammodelmips=30` completed the
+first minute in both RAM modes with the 64 KiB game thread stack. The stock
+run had 48 KiB of loading headroom and 16 KiB during gameplay. Sampled
+player coordinates confirmed movement. The 32 MiB gameplay peak dropped
+32 KiB relative to the otherwise identical 40-polygon profile.
+
+The extended replay with the 64 KiB stack hit a 19,008 B allocation at
+13.4 seconds after NETRICSA on stock RAM. An independent build with
+`-DDC_GAME_STACK_KIB=40` completed three uninterrupted minutes in both
+RAM modes with the 30-polygon cap. The stock peak had 40 KiB of gameplay
+headroom. The sampled stack high water was 19,280 B of 40,960 B.
+The 40-polygon build with that stack reached the stock ceiling on its
+completed 32 MiB run. Its stock replay stopped on a 4 KiB archive buffer.
+
+Deferring the 16 KiB immediate-mode vertex allocation saved that reservation
+only until the opening sequence first used it. Both RAM modes used 16,296 B
+less live heap after world setup and had allocated the full buffer before
+NETRICSA closed. The stock replay reached 13.6 seconds then failed on a
+4,032 B allocation in `ModelMipInfo::Read_t`. The 32 MiB replay finished
+three minutes at 12 KiB over the stock ceiling, 52 KiB higher than the
+matched eager-allocation replay. The branch retains the existing immediate
+buffer with the 40 KiB stack profile.
+
+Tomb of Ramses with the same 30-polygon disc and the 64 KiB stack completed
+the minute in 32 MiB at 672 KiB over the stock ceiling. The 16 MiB run
+stopped before sustained simulation on a 2 KiB model rendering allocation.
+The expanded diagnostic still found 1,879,740 B of resident brush polygons
+and 1,990,284 B of shadow layer records and masks at its gameplay peak.
+Those totals count requested payload bytes from the allocation trace.
+
+The next Tomb of Ramses replays isolate three changes to that resident data.
+The polygon shadow mapping uses the same shared storage as brush texture
+mappings, reducing each Dreamcast polygon's mapping slot from 24 to 4 B.
+Existing and imported non-default mappings retain all six original values.
+The layer stores one- to three-byte masks in its existing pointer slot.
+For stored masks of 16 to 4,096 bytes, it reuses the engine's run-length
+codec when the result saves at least 8 bytes including its header. The
+renderer decodes into bounded scratch storage when it needs the mask.
+Unchanged masks are read directly, and runtime-generated masks keep the
+existing storage path. World and save files retain their existing format.
+
+| Tomb of Ramses change | Live heap saved after setup in either RAM mode | 32 MiB peak reduction during loading / gameplay |
+| --- | ---: | ---: |
+| Share polygon shadow mappings | 97,024 B | 96 / 96 KiB |
+| Inline short shadow masks | 44,816 B | 40 / 36 KiB |
+| Compress larger shadow masks | 330,208 B | 324 / 320 KiB |
+
+Together these changes save 472,048 B of live heap after world setup.
+Tomb reaches gameplay in stock Flycast and stops three seconds later on a
+32 KiB ZIP read-window allocation for `Models/Effects/HeatMaps/Fire02.tex`.
+The complete 32 MiB replay peaks 220 KiB over the stock ceiling, down from
+672 KiB in the control. In the stationary 32 MiB replay, the final
+frame-time sample is 75.1 ms with compression and 75.2 ms with inline masks
+alone. Hatshepsut completes the stock first-minute regression replay with
+2,436 KiB of gameplay headroom on the same 30-polygon profile.
+
+To reproduce the Fire02.tex archive trial, add `--tomb-fire02` to the
+`1_00c.gro` preparation command for the Metropolis media above. The tool
+stores the original 32,864-byte heat map without ZIP compression. The
+archive grows by 21,434 B. The Dreamcast stream halves this entry's read
+window from 32 to 16 KiB and skips inflater setup. The
+`SE1_10b.gro` preparation and the 30-polygon replay settings are the same
+as in the control.
+
+The stock replay passes the heat-map read and fails at 5.2 seconds after
+NETRICSA on a 15,360 B allocation in `RSRenderGroupInternal`. The stock
+diagnostic stops at 5.0 seconds on an 8,224 B GLdc polygon block. The
+expanded replay completes the minute with its peak 212 KiB above the
+stock ceiling, down 8 KiB from the deflated heat-map control.
+The confirmation pair uses the same disc and executable. It reproduces
+the 5.2-second stock failure and captures the player's position changing
+after the first forward input.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.
+
+### Structural memory tests at the 80-polygon model limit
+
+Brush planes retain one mapping axis, texture state records use eight
+bytes, models allocate patch descriptors when the asset uses them, and
+brushes share BSP leaves and texture animation state. Together the changes
+freed 1,253 KiB of live heap in Valley of the Kings, 1,181 KiB in Karnak and
+943 KiB in Luxor after entity precache. All three still failed while
+loading on stock RAM. Their expanded-RAM gameplay peaks were 3,548, 7,372
+and 3,724 KiB above the stock ceiling, respectively.
+See the [per-change measurements](benchmarks/flycast-80-structural.md).
+
+Tomb of Ramses and Metropolis completed 60-second stock-RAM controller
+replays with the cumulative changes, the 80-polygon threshold, stored
+Fire02 and deferred precache. Their gameplay peaks were 224 KiB and
+616 KiB below the nominal RAM ceiling, respectively.
+
+A full Tourist playthrough on 16 MiB Flycast completed Hatshepsut,
+entered Sand Canyon through the campaign exit and played the first
+minute. Releasing unused assets between worlds freed 1,494,008 bytes
+of live RAM at the transition. Sand Canyon peaked 528 KiB below
+the KallistiOS heap boundary in both loading and the first gameplay
+minute. See the [transition report](benchmarks/flycast-hatshepsut-transition.md)
+for the control, checkpoint and full replay results.
+
+Sacred Yards and The Great Pyramid also completed their first gameplay
+minute on 16 MiB Flycast. These runs use the Release build, four-entry
+brush projection blocks, the 80-polygon policy, `nomodelpreload`, and
+`gam_iPrecachePolicy = 0;` in `Scripts/Game_startup.ini`. Their gameplay
+peaks left 1,424 KiB and 1,964 KiB, respectively, below the KallistiOS
+heap boundary. The [structural memory report](benchmarks/flycast-80-structural.md)
+records the build and the measurements for each change.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.

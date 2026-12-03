@@ -28,6 +28,9 @@ template<class Type, int iDimensions>
 class BSPTree {
 public:
   CStaticArray< BSPNode<Type, iDimensions> > bt_abnNodes;  // all nodes are stored here together here
+#ifdef PLATFORM_DREAMCAST
+  bool bt_bSharedLeaves = false;
+#endif
 
   /* Create bsp-subtree from array of polygons oriented inwards. */
   BSPNode<Type, iDimensions> *CreateSubTree(CDynamicArray<BSPPolygon<Type, iDimensions> > &arbpoPolygons);

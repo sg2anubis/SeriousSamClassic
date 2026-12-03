@@ -10,6 +10,12 @@ from zipfile import ZIP_STORED, ZipFile
 
 
 PROJECTILE = 'models/enemies/headman/projectile/texture.tex'
+TOMB_FIRE02 = 'models/effects/heatmaps/fire02.tex'
+METROPOLIS_ASSETS = {
+    'data/messages/background/metropolisstart.txt',
+    'textures/interface/crosshairs/crosshair1.tex',
+    PROJECTILE,
+}
 
 
 def normalized(name):
@@ -37,12 +43,18 @@ def current_projectile(data):
             b'FRMS' + pixels + tail)
 
 
-def prepare(source, output, projectile):
+def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False):
     with ZipFile(source) as original:
         entries = original.infolist()
         matches = [entry for entry in entries if normalized(entry.filename) == PROJECTILE] if projectile else []
         if projectile and len(matches) != 1:
             raise ValueError('Expected one Headman projectile texture in the input archive')
+        fire02 = None
+        if tomb_fire02:
+            fire02_matches = [entry for entry in entries if normalized(entry.filename) == TOMB_FIRE02]
+            if len(fire02_matches) != 1:
+                raise ValueError('Expected one Fire02.tex heat map in the input archive')
+            fire02 = fire02_matches[0]
         changed = matches[0] if matches else None
         pixels = current_projectile(original.read(changed)) if changed else None
         stored = 0
@@ -57,6 +69,8 @@ def prepare(source, output, projectile):
                     if name.startswith('textures/computer/') and name.endswith('.tex'):
                         info.compress_type = ZIP_STORED
                         stored += 1
+                    if (metropolis_assets and name in METROPOLIS_ASSETS) or entry is fire02:
+                        info.compress_type = ZIP_STORED
                     if entry is changed:
                         result.writestr(info, pixels)
                     else:
@@ -69,6 +83,8 @@ def prepare(source, output, projectile):
                 for before, after in zip(entries, actual):
                     if before.filename != after.filename:
                         raise ValueError('Output archive changed entry order')
+                    if before is fire02 and after.compress_type != ZIP_STORED:
+                        raise ValueError('Fire02.tex was not stored uncompressed')
                     if before is changed:
                         if result.read(after) != pixels:
                             raise ValueError('Projectile texture verification failed')
@@ -86,8 +102,12 @@ def main():
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--projectile-v4', action='store_true', help='Enable streaming for the stock Headman projectile')
+    parser.add_argument('--metropolis-assets', action='store_true',
+                        help='Store the opening message, crosshair and Headman projectile used by Metropolis')
+    parser.add_argument('--tomb-fire02', action='store_true',
+                        help='Store the Fire02.tex heat map used by Tomb of Ramses without ZIP compression')
     args = parser.parse_args()
-    count = prepare(args.source, args.output, args.projectile_v4)
+    count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02)
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 

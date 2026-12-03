@@ -964,7 +964,8 @@ GL_FORCE_INLINE void trim_submission(SubmissionTarget* target) {
 #endif
 }
 
-static void apply_exact_scissor_clip(SubmissionTarget* target, GLenum mode, GLuint input_count) {
+static void apply_exact_scissor_clip(SubmissionTarget* target, GLenum mode, GLuint input_count,
+                                     GLuint input_offset) {
     if(!_glIsScissorTestEnabled() || _glGetPolygonMode() != GL_FILL) {
         return;
     }
@@ -986,6 +987,8 @@ static void apply_exact_scissor_clip(SubmissionTarget* target, GLenum mode, GLui
     r.y0 = (float) CLAMP(target_height - sy - sh, 0, target_height);
     r.y1 = (float) CLAMP(target_height - sy, 0, target_height);
 
+    Vertex* input = _glSubmissionTargetStart(target);
+    target->start_offset -= input_offset;
     if(r.x1 <= r.x0 || r.y1 <= r.y0) {
         target->count = 0;
         trim_submission(target);
@@ -997,12 +1000,12 @@ static void apply_exact_scissor_clip(SubmissionTarget* target, GLenum mode, GLui
 
     if(mode == GL_TRIANGLES) {
         for(GLuint i = 0; i < input_count; i += 3) {
-            Vertex tri[3] = {base[i], base[i + 1], base[i + 2]};
+            Vertex tri[3] = {input[i], input[i + 1], input[i + 2]};
             dst = emit_clipped_triangle(dst, &tri[0], &tri[1], &tri[2], &r);
         }
     } else {
         for(GLuint i = 0; i < input_count; i += 4) {
-            Vertex q[4] = {base[i], base[i + 1], base[i + 2], base[i + 3]};
+            Vertex q[4] = {input[i], input[i + 1], input[i + 2], input[i + 3]};
             dst = emit_clipped_triangle(dst, &q[0], &q[1], &q[2], &r);
             dst = emit_clipped_triangle(dst, &q[2], &q[1], &q[3], &r);
         }
@@ -1164,6 +1167,7 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
     GLuint final_count = target->count;
     GLuint capacity_count = calcScissorCapacity(mode, count, final_count);
     const GLuint reserved = capacity_count + header_required;
+    GLuint input_offset = 0;
 #if defined(GLDC_COMPACT_VERTICES)
     if(!DRAW_SCRATCH_READY) {
         aligned_vector_init(&DRAW_SCRATCH, sizeof(Vertex));
@@ -1173,6 +1177,9 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
     aligned_vector_extend(&DRAW_SCRATCH, reserved);
     target->block = NULL;
     target->header_offset = 0;
+    /* Generate at the end of the reservation so expanded clip output at
+       the front cannot overwrite any triangle we have yet to read. */
+    input_offset = capacity_count - final_count;
 #elif defined(GLDC_SEGMENTED_LISTS)
     target->block = polylist_append(target->output, reserved);
     target->header_offset = target->block->size - reserved;
@@ -1180,7 +1187,7 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
     target->header_offset = list_size;
     aligned_vector_extend(&target->output->vector, reserved);
 #endif
-    target->start_offset = target->header_offset + (header_required ? 1 : 0);
+    target->start_offset = target->header_offset + (header_required ? 1 : 0) + input_offset;
 
     gl_assert(target->start_offset >= target->header_offset);
     gl_assert(target->count);
@@ -1198,7 +1205,7 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
 
     _glTnlApplyEffects(target);
 
-    apply_exact_scissor_clip(target, mode, final_count);
+    apply_exact_scissor_clip(target, mode, final_count, input_offset);
 
     if(!target->count) {
 #ifdef GLDC_COMPACT_VERTICES
@@ -1267,6 +1274,23 @@ void APIENTRY glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvo
     }
 
     _glFramebufferMarkDirty();
+#ifdef GLDC_COMPACT_VERTICES
+    /* Each triangle is independent. Bound the temporary vertices and their
+       scissor expansion while preserving the order of the cached draw. */
+    if(mode == GL_TRIANGLES && indices && _glGetPolygonMode() == GL_FILL) {
+        const GLsizei limit = _glIsScissorTestEnabled() ? 96 : 510;
+        if(count > limit) {
+            const GLsizei stride = index_size(type);
+            const GLubyte* next = indices;
+            while(count > limit) {
+                submitVertices(mode, 0, limit, type, next);
+                next += limit * stride;
+                count -= limit;
+            }
+            indices = next;
+        }
+    }
+#endif
     submitVertices(mode, 0, count, type, indices);
 }
 

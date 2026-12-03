@@ -60,6 +60,9 @@ enum GfxMatrixType
 };
 
 enum GfxWrap
+#ifdef PLATFORM_DREAMCAST
+  : UBYTE
+#endif
 {
   GFX_REPEAT = 81,
   GFX_CLAMP  = 82,
@@ -175,15 +178,25 @@ extern void UpdateTextureSettings(void);
 // texture parameters for texture state changes
 class CTexParams {
 public:
+#ifdef PLATFORM_DREAMCAST
+  // Filtering is normalized to 0..222. Anisotropy is capped by GLdc.
+  UWORD tp_iFilter;
+  UWORD tp_iAnisotropy;
+  bool tp_bSingleMipmap;
+#else
   INDEX tp_iFilter;            // OpenGL texture mapping mode
   INDEX tp_iAnisotropy;        // texture degree of anisotropy (>=1.0f; 1.0=isotropic, default)
   BOOL  tp_bSingleMipmap;      // texture has only one mipmap
+#endif
   GfxWrap tp_eWrapU, tp_eWrapV;  // wrapping states
   inline CTexParams(void) { Clear(); tp_bSingleMipmap = FALSE; };
   inline void Clear(void) { tp_iFilter = 00; tp_iAnisotropy = 0; tp_eWrapU = tp_eWrapV = (GfxWrap)NONE; };
   inline BOOL IsEqual( CTexParams tp) { return tp_iFilter==tp.tp_iFilter && tp_iAnisotropy==tp.tp_iAnisotropy &&
                                                tp_eWrapU==tp.tp_eWrapU && tp_eWrapV==tp.tp_eWrapV; };
 };
+#ifdef PLATFORM_DREAMCAST
+static_assert(sizeof(CTexParams) == 8, "A Dreamcast texture parameter record should take eight bytes");
+#endif
 
 // get current texture filtering mode
 extern void gfxGetTextureFiltering( INDEX &iFilterType, INDEX &iAnisotropyDegree);

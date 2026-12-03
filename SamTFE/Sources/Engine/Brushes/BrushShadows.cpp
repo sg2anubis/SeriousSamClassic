@@ -28,12 +28,98 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Entities/Entity.h>
 
 #include <Engine/Light/Shadows_internal.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Synchronization.h>
+#include <Engine/Network/Compression.h>
+#include <malloc.h>
+#include <new>
+#endif
 
 #define VERSION_CURRENT 1
 
 // max allowed size of shadowmap in pixels
 #define MAX_SHADOWMAP_SIZE 65536
 
+#ifdef PLATFORM_DREAMCAST
+namespace {
+
+// A page contains both its bookkeeping and stable addresses for the two
+// intrusive lists in each shadow layer. Only pages with free slots are listed.
+constexpr size_t ShadowLayerPageBytes = 4096;
+
+struct FreeShadowLayer {
+  FreeShadowLayer *next;
+};
+
+struct ShadowLayerPage {
+  CListNode available;
+  FreeShadowLayer *free;
+  size_t used;
+};
+
+struct ShadowLayerSlot {
+  alignas(CBrushShadowLayer) unsigned char bytes[sizeof(CBrushShadowLayer)];
+};
+
+constexpr size_t ShadowLayerSlotCount =
+    (ShadowLayerPageBytes - sizeof(ShadowLayerPage)) / sizeof(ShadowLayerSlot);
+static_assert(sizeof(ShadowLayerPage) % alignof(ShadowLayerSlot) == 0,
+              "Shadow layer slots must be aligned after the page header");
+static_assert(sizeof(FreeShadowLayer) <= sizeof(ShadowLayerSlot) &&
+              alignof(FreeShadowLayer) <= alignof(ShadowLayerSlot),
+              "Unused slots must be able to hold a free-list link");
+
+CListHead shadowLayerPages;
+CTCriticalSection shadowLayerLock;
+
+ShadowLayerPage *AllocateShadowLayerPage()
+{
+  void *memory = memalign(ShadowLayerPageBytes, ShadowLayerPageBytes);
+  if (memory == nullptr) throw std::bad_alloc();
+
+  auto *page = ::new (memory) ShadowLayerPage{};
+  auto *storage = static_cast<unsigned char *>(memory) + sizeof(ShadowLayerPage);
+  for (size_t i = ShadowLayerSlotCount; i > 0; --i) {
+    auto *slot = storage + (i - 1) * sizeof(ShadowLayerSlot);
+    page->free = ::new (slot) FreeShadowLayer{page->free};
+  }
+  shadowLayerPages.AddHead(page->available);
+  return page;
+}
+
+} // namespace
+
+void *CBrushShadowLayer::operator new(size_t size)
+{
+  ASSERT(size == sizeof(CBrushShadowLayer));
+  (void)size;
+  CTSingleLock lock(&shadowLayerLock, TRUE);
+  ShadowLayerPage *page = shadowLayerPages.IsEmpty()
+      ? AllocateShadowLayerPage()
+      : reinterpret_cast<ShadowLayerPage *>(&shadowLayerPages.Head());
+  FreeShadowLayer *slot = page->free;
+  page->free = slot->next;
+  ++page->used;
+  if (page->free == nullptr) page->available.Remove();
+  return slot;
+}
+
+void CBrushShadowLayer::operator delete(void *pointer) noexcept
+{
+  if (pointer == nullptr) return;
+
+  CTSingleLock lock(&shadowLayerLock, TRUE);
+  const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+  auto *page = reinterpret_cast<ShadowLayerPage *>(address & ~uintptr_t(ShadowLayerPageBytes - 1));
+  if (page->free == nullptr) shadowLayerPages.AddHead(page->available);
+  page->free = ::new (pointer) FreeShadowLayer{page->free};
+  if (--page->used == 0) {
+    page->available.Remove();
+    page->~ShadowLayerPage();
+    free(page);
+  }
+}
+#endif
 
 CBrushShadowLayer::CBrushShadowLayer()
 {
@@ -44,7 +130,6 @@ CBrushShadowLayer::CBrushShadowLayer()
   SetRectangle({0, 0, 0, 0});
 #endif
   bsl_slSizeInPixels = 0;
-  bsl_pubLayer = NULL;
   bsl_colLastAnim = C_BLACK;
 }
 
@@ -83,14 +168,101 @@ void CBrushShadowLayer::SetRectangle(const Rectangle &rectangle)
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+namespace {
+struct PackedShadowMask {
+  SLONG size;
+
+  UBYTE *Bytes() { return reinterpret_cast<UBYTE *>(this + 1); }
+};
+}
+#endif
+
+UBYTE *CBrushShadowLayer::GetMask(UBYTE *scratch)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (bsl_mask & 1) return reinterpret_cast<UBYTE *>(&bsl_mask) + 1;
+  if (bsl_mask & 2) {
+    auto *packed = reinterpret_cast<PackedShadowMask *>(bsl_mask & ~uintptr_t(2));
+    SLONG size = MaskScratchBytes;
+    CRLEBBCompressor compressor;
+    compressor.Unpack(packed->Bytes(), packed->size, scratch, size);
+    return scratch;
+  }
+  return reinterpret_cast<UBYTE *>(bsl_mask);
+#else
+  return bsl_mask;
+#endif
+}
+
+// Read legacy and current on-disc masks without changing their byte layout.
+void CBrushShadowLayer::ReadMask_t(CTStream &stream, SLONG size)
+{
+  ASSERT(!HasMask());
+#ifdef PLATFORM_DREAMCAST
+  static_assert(sizeof(bsl_mask) == 4 && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
+                "Inline shadow masks require a 32-bit little-endian target");
+  if (size > 0 && size <= SLONG(sizeof(bsl_mask) - 1)) {
+    bsl_mask = 1;
+    stream.Read_t(reinterpret_cast<UBYTE *>(&bsl_mask) + 1, size);
+    return;
+  }
+  // Keep masks that exceed the read and decode buffers in their original form.
+  if (size >= 16 && size <= MaskScratchBytes) {
+    UBYTE raw[MaskScratchBytes];
+    UBYTE encoded[MaskScratchBytes * 129 / 128 + 5];
+    stream.Read_t(raw, size);
+    CRLEBBCompressor compressor;
+    SLONG encodedSize = compressor.NeededDestinationSize(size);
+    compressor.Pack(raw, size, encoded, encodedSize);
+    // Require enough savings to release at least one heap alignment unit.
+    if (encodedSize + SLONG(sizeof(PackedShadowMask)) + 8 <= size) {
+      auto *packed = static_cast<PackedShadowMask *>(AllocMemory(sizeof(PackedShadowMask) + encodedSize));
+      packed->size = encodedSize;
+      memcpy(packed->Bytes(), encoded, encodedSize);
+      ASSERT((reinterpret_cast<uintptr_t>(packed) & 3) == 0);
+      bsl_mask = reinterpret_cast<uintptr_t>(packed) | 2;
+    } else {
+      auto *mask = static_cast<UBYTE *>(AllocMemory(size));
+      memcpy(mask, raw, size);
+      TakeMask(mask);
+    }
+    return;
+  }
+#endif
+  auto *mask = static_cast<UBYTE *>(AllocMemory(size));
+  TakeMask(mask);
+  stream.Read_t(mask, size);
+}
+
+void CBrushShadowLayer::TakeMask(UBYTE *mask)
+{
+  ASSERT(!HasMask());
+#ifdef PLATFORM_DREAMCAST
+  ASSERT((reinterpret_cast<uintptr_t>(mask) & 3) == 0);
+  bsl_mask = reinterpret_cast<uintptr_t>(mask);
+#else
+  bsl_mask = mask;
+#endif
+}
+
+void CBrushShadowLayer::FreeMask()
+{
+#ifdef PLATFORM_DREAMCAST
+  if (bsl_mask && !(bsl_mask & 1)) FreeMemory(reinterpret_cast<void *>(bsl_mask & ~uintptr_t(2)));
+  bsl_mask = 0;
+#else
+  if (bsl_mask) FreeMemory(bsl_mask);
+  bsl_mask = nullptr;
+#endif
+}
+
 // discard shadows but keep the layer
 void CBrushShadowLayer::DiscardShadows(void)
 {
   // if the layer is calculated
-  if (bsl_pubLayer!=NULL) {
-    // free its memory
-    FreeMemory(bsl_pubLayer);
-    bsl_pubLayer = NULL;
+  if (HasMask()) {
+    FreeMask();
     bsl_slSizeInPixels = 0;
   }
   bsl_ulFlags&=~(BSLF_CALCULATED|BSLF_ALLDARK|BSLF_ALLLIGHT);
@@ -111,7 +283,7 @@ void CBrushPolygon::DiscardShadows(void)
 void CBrushPolygon::InitializeShadowMap(void)
 {
   // reset shadow mapping to be default for its plane
-  bpo_mdShadow = CMappingDefinition();
+  SetShadowMapping(CMappingDefinition());
   // init the bounding box of the shadow map as empty
   MEXaabbox2D boxPolygonMap;
   // for each edge in polygon
@@ -121,8 +293,8 @@ void CBrushPolygon::InitializeShadowMap(void)
     itbpe->GetVertexCoordinatesRelative(v0, v1);
     // find mapping coordinates for first vertex
     MEX2D vTexture;
-    bpo_mdShadow.GetTextureCoordinates(
-      bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, v0, vTexture);
+    GetShadowMapping().GetTextureCoordinates(
+      bpo_pbplPlane->GetRelativeMapping(), v0, vTexture);
     // add the vertex to the box
     boxPolygonMap |= vTexture;
   }
@@ -196,9 +368,11 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
     // full dark
     return 0.0f;
   }
-  if (bsl_pubLayer == NULL || (bsl_ulFlags & BSLF_ALLLIGHT)) {
+  if (!HasMask() || (bsl_ulFlags & BSLF_ALLLIGHT)) {
     return 1.0f;
   }
+  UBYTE scratch[MaskScratchBytes];
+  const UBYTE *mask = GetMask(scratch);
   const Rectangle rectangle = GetRectangle();
   if (pixU < rectangle.minU || pixV < rectangle.minV ||
       pixU >= rectangle.minU + rectangle.sizeU || pixV >= rectangle.minV + rectangle.sizeV) {
@@ -214,10 +388,10 @@ FLOAT CBrushShadowLayer::GetLightStrength(PIX pixU, PIX pixV, FLOAT fLRRatio, FL
   ULONG ulOffsetDR = pixU1+pixV1*rectangle.sizeU;
   // get light at the four pixels
   FLOAT fUL=0.0f, fUR=0.0f, fDL=0.0f, fDR=0.0f;
-  if (bsl_pubLayer[ulOffsetUL/8]&(1<<(ulOffsetUL%8))) { fUL = 1.0f; };
-  if (bsl_pubLayer[ulOffsetUR/8]&(1<<(ulOffsetUR%8))) { fUR = 1.0f; };
-  if (bsl_pubLayer[ulOffsetDL/8]&(1<<(ulOffsetDL%8))) { fDL = 1.0f; };
-  if (bsl_pubLayer[ulOffsetDR/8]&(1<<(ulOffsetDR%8))) { fDR = 1.0f; };
+  if (mask[ulOffsetUL/8]&(1<<(ulOffsetUL%8))) { fUL = 1.0f; };
+  if (mask[ulOffsetUR/8]&(1<<(ulOffsetUR%8))) { fUR = 1.0f; };
+  if (mask[ulOffsetDL/8]&(1<<(ulOffsetDL%8))) { fDL = 1.0f; };
+  if (mask[ulOffsetDR/8]&(1<<(ulOffsetDR%8))) { fDR = 1.0f; };
 
   // return interpolated value
   return Lerp( Lerp(fUL, fUR, fLRRatio), Lerp(fDL, fDR, fLRRatio), fUDRatio);
@@ -259,11 +433,9 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
         SLONG slLayerSize;
         *pstrm>>slLayerSize;
         if (slLayerSize != 0) {
-          pbsl->bsl_pubLayer = (UBYTE *)AllocMemory(slLayerSize);
-          pstrm->Read_t(pbsl->bsl_pubLayer, slLayerSize); // the bit packed layer mask
+          pbsl->ReadMask_t(*pstrm, slLayerSize);
         } else {
           bUncalculated = TRUE;
-          pbsl->bsl_pubLayer = NULL;
         }
         // read layer rectangle
         ReadShadowLayerRectangle_t(*pstrm, *pbsl);
@@ -274,12 +446,8 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
         *pstrm>>slLayerSize;
         if (slLayerSize != 0) {
           pstrm->Seek_t(slLayerSize, CTStream::SD_CUR);
-          pbsl->bsl_pubLayer = NULL;
-          bUncalculated = TRUE;
-        } else {
-          bUncalculated = TRUE;
-          pbsl->bsl_pubLayer = NULL;
         }
+        bUncalculated = TRUE;
         // destroy it
         pbsl->bsl_lnInShadowMap.Remove();
         delete pbsl;
@@ -315,7 +483,6 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
         pstrm->Seek_t(slLayerSize, CTStream::SD_CUR);
       }
       bUncalculated = TRUE;
-      pbsl->bsl_pubLayer = NULL;
       pbsl->bsl_ulFlags&=~BSLF_CALCULATED;
       // read layer rectangle
       ReadShadowLayerRectangle_t(*pstrm, *pbsl);
@@ -352,18 +519,16 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
       *pstrm>>pbsl->bsl_slSizeInPixels;
       if (pbsl->bsl_slSizeInPixels != 0) {
         SLONG slLayerSize = (pbsl->bsl_slSizeInPixels+7)/8;
-        pbsl->bsl_pubLayer = (UBYTE *)AllocMemory(slLayerSize);
-        pstrm->Read_t(pbsl->bsl_pubLayer, slLayerSize); // the bit packed layer mask
+        pbsl->ReadMask_t(*pstrm, slLayerSize);
       } else {
         bUncalculated = TRUE;
-        pbsl->bsl_pubLayer = NULL;
       }
       // read layer rectangle
       ReadShadowLayerRectangle_t(*pstrm, *pbsl);
 
       // fixup for old levels before alllight and alldark flags
       if ((pbsl->bsl_ulFlags&BSLF_CALCULATED)
-        && (pbsl->bsl_pubLayer==NULL)
+        && (!pbsl->HasMask())
         &&!(pbsl->bsl_ulFlags&BSLF_ALLLIGHT)
         &&!(pbsl->bsl_ulFlags&BSLF_ALLDARK)) {
         pbsl->bsl_ulFlags|=BSLF_ALLLIGHT;
@@ -407,12 +572,13 @@ void CBrushShadowMap::WriteLayers_t( CTStream *pstrm) // throw char *
     }
     // write the layer data
     *pstrm<<bsl.bsl_ulFlags;    // flags
-    if (bsl.bsl_pubLayer == NULL ) {
+    if (!bsl.HasMask()) {
       *pstrm<<SLONG(0);
     } else {
       *pstrm<<bsl.bsl_slSizeInPixels;
       SLONG slLayerSize = (bsl.bsl_slSizeInPixels+7)/8;
-      pstrm->Write_t(bsl.bsl_pubLayer, slLayerSize); // the bit packed layer mask
+      UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
+      pstrm->Write_t(bsl.GetMask(scratch), slLayerSize); // the bit packed layer mask
     }
     // write layer rectangle
     const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
@@ -533,8 +699,8 @@ void CBrushShadowMap::FindLightRectangle(CLightSource &ls, class CLightRectangle
     vHotPoint = (vHotPoint-vPolygonTranslation)*!mPolygonRotation;
 
     Vector<MEX, 2> vmexHotPoint;
-    bpoPolygon.bpo_mdShadow.GetTextureCoordinates(
-      bpoPolygon.bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, vHotPoint, vmexHotPoint);
+    bpoPolygon.GetShadowMapping().GetTextureCoordinates(
+      bpoPolygon.bpo_pbplPlane->GetRelativeMapping(), vHotPoint, vmexHotPoint);
 
     if( !(bpoPolygon.bpo_ulFlags&BPOF_DARKCORNERS)) {
       lr.lr_fpixHotU = FLOAT(vmexHotPoint(1)+sm_mexOffsetX+(1<<iMipLevel))/(1L<<iMipLevel);
@@ -749,6 +915,9 @@ SLONG CBrushShadowMap::GetUsedMemory(void)
 {
   // basic size of class
   SLONG slUsedMemory = sizeof(CBrushShadowMap);
+#ifdef PLATFORM_DREAMCAST
+  if (GetDrawState()) slUsedMemory += sizeof(DrawState);
+#endif
 
   // add polyhon mask (if any)
   if( bsm_pubPolygonMask!=NULL) {
@@ -769,7 +938,7 @@ SLONG CBrushShadowMap::GetUsedMemory(void)
   FOREACHINLIST( CBrushShadowLayer, bsl_lnInShadowMap, bsm_lhLayers, itbsl) { // count shadow layers
     CBrushShadowLayer &bsl = *itbsl;
     slUsedMemory += sizeof(CBrushShadowLayer);
-    if (bsl.bsl_pubLayer != NULL) {
+    if (bsl.HasMask()) {
       const CBrushShadowLayer::Rectangle rectangle = bsl.GetRectangle();
       slUsedMemory += rectangle.sizeU * rectangle.sizeV / 8;
     }

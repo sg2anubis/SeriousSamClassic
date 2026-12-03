@@ -250,7 +250,6 @@ void CLightSource::AddLayer(CBrushPolygon &bpo)
   }
 
   // initially it has no shadow
-  bsl.bsl_pubLayer = NULL;
   bsl.bsl_ulFlags = 0;
 
   SetLayerParameters(bsl, bpo, lr);

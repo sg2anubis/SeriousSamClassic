@@ -827,6 +827,20 @@ SLONG CTStream::DictionaryReadBegin_t(void)
   }
 }
 
+static void ReleaseDictionaryPreloads(CDynamicStackArray<CTFileName> &dictionary)
+{
+  for (INDEX index = 0; index < dictionary.Count(); ++index) {
+    CTFileName &filename = dictionary[index];
+    if (filename.fnm_pserPreloaded) {
+      // The stream preloads only model and texture data. Both release through
+      // CAnimData to their respective stocks.
+      auto *asset = static_cast<CAnimData *>(filename.fnm_pserPreloaded);
+      filename.fnm_pserPreloaded = NULL;
+      asset->RemReference();
+    }
+  }
+}
+
 void CTStream::DictionaryReadEnd_t(void)
 {
   if (strm_dmDictionaryMode == DM_ENABLED) {
@@ -837,24 +851,7 @@ void CTStream::DictionaryReadEnd_t(void)
     strm_dmDictionaryMode = DM_NONE;
     strm_ntDictionary.Clear();
 
-    // for each filename
-    INDEX ctFileNames = strm_afnmDictionary.Count();
-    for(INDEX iFileName=0; iFileName<ctFileNames; iFileName++) {
-      CTFileName &fnm = strm_afnmDictionary[iFileName];
-      // if not preloaded
-      if (fnm.fnm_pserPreloaded==NULL) {
-        // skip
-        continue;
-      }
-      // free preloaded instance
-      CTString strExt = fnm.FileExt();
-      if (strExt==".tex") {
-        _pTextureStock->Release((CTextureData*)fnm.fnm_pserPreloaded);
-      } else if (strExt==".mdl") {
-        _pModelStock->Release((CModelData*)fnm.fnm_pserPreloaded);
-      }
-    }
-
+    ReleaseDictionaryPreloads(strm_afnmDictionary);
     strm_afnmDictionary.Clear();
   }
 }
@@ -907,6 +904,7 @@ CTStream::CTStream(void) : strm_ntDictionary(*new CNameTable_CTFileName)
 CTStream::~CTStream(void)
 {
   strm_ntDictionary.Clear();
+  ReleaseDictionaryPreloads(strm_afnmDictionary);
   strm_afnmDictionary.Clear();
 
   delete &strm_ntDictionary;

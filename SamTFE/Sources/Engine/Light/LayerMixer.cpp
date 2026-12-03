@@ -102,7 +102,7 @@ public:
   void MixOneMipmapDynamic(CBrushShadowMap *pbsm, INDEX iMipmap);
 
   // find start of a mip-map inside a layer
-  void FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask);
+  void FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask, UBYTE *scratch);
 
   // add one point layer to the shadow map
   void AddAmbientPoint(void);
@@ -225,8 +225,8 @@ void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
   Vector<MEX, 2> vmex0;
   vmex0(1) = -lm_mexOffsetU+(1<<(lm_iMipLevel-1));
   vmex0(2) = -lm_mexOffsetV+(1<<(lm_iMipLevel-1));
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
-    lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, vmex0, lm_vO);
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
+    lm_pbpoPolygon->bpo_pbplPlane->GetRelativeMapping(), vmex0, lm_vO);
   lm_vO = lm_vO*mPolygonRotation+vPolygonTranslation;
 
   // get steps for walking in texture in 3D
@@ -236,11 +236,11 @@ void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
   vmexV(1) = (0<<lm_iMipLevel)-lm_mexOffsetU+(1<<(lm_iMipLevel-1));
   vmexV(2) = (1<<lm_iMipLevel)-lm_mexOffsetV+(1<<(lm_iMipLevel-1));
 
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
-    lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, vmexU, lm_vStepU);
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
+    lm_pbpoPolygon->bpo_pbplPlane->GetRelativeMapping(), vmexU, lm_vStepU);
   lm_vStepU = lm_vStepU*mPolygonRotation+vPolygonTranslation;
-  lm_pbpoPolygon->bpo_mdShadow.GetSpaceCoordinates(
-    lm_pbpoPolygon->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, vmexV, lm_vStepV);
+  lm_pbpoPolygon->GetShadowMapping().GetSpaceCoordinates(
+    lm_pbpoPolygon->bpo_pbplPlane->GetRelativeMapping(), vmexV, lm_vStepV);
   lm_vStepV = lm_vStepV*mPolygonRotation+vPolygonTranslation;
   lm_vStepU-= lm_vO;
   lm_vStepV-= lm_vO;
@@ -251,7 +251,7 @@ void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
 
 
 // find start of a mip-map inside a layer
-void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask)
+void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &ubMask, UBYTE *scratch)
 {
   struct MipmapTable mmtLayer;
   // find mip-mapping information for the layer
@@ -260,7 +260,7 @@ void CLayerMixer::FindLayerMipmap( CBrushShadowLayer *pbsl, UBYTE *&pub, UBYTE &
   // get pixel offset of the mipmap
   SLONG slPixOffset = mmtLayer.mmt_aslOffsets[lm_iMipLevel-lm_iFirstLevel];
   // convert offset to bits
-  pub = pbsl->bsl_pubLayer + (slPixOffset>>3);
+  pub = pbsl->GetMask(scratch) + (slPixOffset>>3);
   ubMask = 1<<(slPixOffset&7);
 }
 
@@ -2521,11 +2521,12 @@ void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap)
     if( ls.ls_paoLightAnimation!=NULL) lm_pbsmShadowMap->sm_ulFlags |= SMF_ANIMATINGLIGHTS;
 
     // if the layer is calculated
-    if( bsl.bsl_pubLayer!=NULL)
+    if( bsl.HasMask())
     {
       UBYTE *pub;
       UBYTE ubMask;
-      FindLayerMipmap( itbsl, pub, ubMask);
+      UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
+      FindLayerMipmap( itbsl, pub, ubMask, scratch);
       // add the layer to the shadow map with masking
       if( ls.ls_ulFlags&LSF_DIRECTIONAL) {
         AddOneLayerDirectional( itbsl, pub, ubMask);

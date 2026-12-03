@@ -548,7 +548,7 @@ void CRenderer::SetOneTextureParameters(CBrushPolygon &bpo, ScenePolygon &spo, I
 
   CWorkingPlane &wpl  = *bpo.bpo_pbplPlane->bpl_pwplWorking;
   // set texture and its parameters
-  spo.spo_aptoTextures[iLayer] = &bpo.bpo_abptTextures[iLayer].bpt_toTexture;
+  spo.spo_aptoTextures[iLayer] = bpo.bpo_abptTextures[iLayer].GetTextureObject();
 
   // get texture blending type
   CTextureBlending &tb = re_pwoWorld->wo_atbTextureBlendings[bpo.bpo_abptTextures[iLayer].s.bpt_ubBlend];
@@ -629,7 +629,7 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
   // if this is a field brush
   if (br.br_pfsFieldSettings!=NULL) {
     // set the polygon up to render as a field brush
-    bpo.bpo_abptTextures[0].bpt_toTexture.SetData(br.br_pfsFieldSettings->fs_toTexture.GetData());
+    bpo.bpo_abptTextures[0].SetFieldTexture(br.br_pfsFieldSettings->fs_toTexture.GetData());
     bpo.bpo_abptTextures[0].s.bpt_colColor = br.br_pfsFieldSettings->fs_colColor;
     bpo.bpo_abptTextures[0].s.bpt_ubScroll = 0;
     bpo.bpo_abptTextures[0].s.bpt_ubFlags = 0;
@@ -655,7 +655,7 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
 #ifdef PLATFORM_DREAMCAST
   const CProjection3D &projection = *br.GetRenderProjection();
   CMappingVectors viewMapping;
-  ProjectPlaneMapping(wpl.wpl_mvRelative, projection.pr_RotationMatrix,
+  ProjectPlaneMapping(bpo.bpo_pbplPlane->GetRelativeMapping(), projection.pr_RotationMatrix,
                       projection.pr_TranslationVector, viewMapping);
 #else
   const CMappingVectors &viewMapping = wpl.wpl_mvView;

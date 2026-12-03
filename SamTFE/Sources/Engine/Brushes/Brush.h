@@ -90,6 +90,11 @@ public:
 
   // get amount of memory used by this object
   inline SLONG GetUsedMemory(void) { return sizeof(CBrushPlane); };
+#ifdef PLATFORM_DREAMCAST
+  CMappingVectors GetRelativeMapping() const;
+#else
+  const CMappingVectors &GetRelativeMapping() const;
+#endif
 };
 
 
@@ -204,13 +209,22 @@ public:
   PIX bsl_pixSizeV;
 #endif
   SLONG bsl_slSizeInPixels; // size of bit mask in pixels (with all mip-maps)
-  UBYTE *bsl_pubLayer;  // bit mask set where the polygon is lighted
+private:
+#ifdef PLATFORM_DREAMCAST
+  // Bit zero marks an inline mask. Bit one marks a packed heap allocation.
+  uintptr_t bsl_mask = 0;
+#else
+  UBYTE *bsl_mask = nullptr;
+#endif
+public:
   COLOR bsl_colLastAnim;  // last animating color cached
 
 // interface:
   CBrushShadowLayer();
   ~CBrushShadowLayer(void);
 #ifdef PLATFORM_DREAMCAST
+  static void *operator new(size_t size);
+  static void operator delete(void *pointer) noexcept;
   CBrushShadowLayer(const CBrushShadowLayer &) = delete;
   CBrushShadowLayer &operator=(const CBrushShadowLayer &) = delete;
 #endif
@@ -224,6 +238,17 @@ public:
 #endif
   }
   void SetRectangle(const Rectangle &rectangle);
+#ifdef PLATFORM_DREAMCAST
+  static constexpr SLONG MaskScratchBytes = 4096;
+#else
+  static constexpr SLONG MaskScratchBytes = 1;
+#endif
+  bool HasMask() const { return bsl_mask != 0; }
+  // For packed masks, the returned bytes live in the caller's MaskScratchBytes buffer.
+  UBYTE *GetMask(UBYTE *scratch);
+  void ReadMask_t(CTStream &stream, SLONG size);
+  void TakeMask(UBYTE *mask);
+  void FreeMask();
   // discard shadows but keep the layer
   void DiscardShadows(void);
   // get shadow/light percentage at given coordinates in shadow layer
@@ -296,8 +321,8 @@ public:
 #define BPT_BLEND_BLEND   2
 #define BPT_BLEND_ADD     3
 
-class ENGINE_API CBrushPolygonTexture {
 #ifdef PLATFORM_DREAMCAST
+class ENGINE_API CBrushMapping {
   struct SharedMapping {
     CMappingDefinition definition;
     SharedMapping *next;
@@ -309,21 +334,67 @@ class ENGINE_API CBrushPolygonTexture {
   static SharedMapping **FindMapping(const CMappingDefinition &mapping);
   SharedMapping *bpt_psmMapping = nullptr;
   void ReleaseMapping();
-#endif
 public:
-  CTextureObject bpt_toTexture;     // texture object
-#ifdef PLATFORM_DREAMCAST
-  CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
-  ~CBrushPolygonTexture() { ReleaseMapping(); }
+  CBrushMapping() = default;
+  CBrushMapping(const CBrushMapping &source) { SetMapping(source.GetMapping()); }
+  CBrushMapping &operator=(const CBrushMapping &source) {
+    SetMapping(source.GetMapping());
+    return *this;
+  }
+  ~CBrushMapping() { ReleaseMapping(); }
   const CMappingDefinition &GetMapping() const {
     return bpt_psmMapping ? bpt_psmMapping->definition : bpt_mdIdentity;
   }
   void SetMapping(const CMappingDefinition &mapping);
+};
+
+class CBrushTextureRef {
+  struct SharedTexture;
+  static constexpr unsigned BucketCount = 127;
+  static SharedTexture *btr_apTextures[BucketCount];
+  SharedTexture *btr_texture = nullptr;
+  static SharedTexture **FindTexture(const CTextureObject &texture);
+  void Assign(SharedTexture *texture);
+
+public:
+  CBrushTextureRef() = default;
+  CBrushTextureRef(const CBrushTextureRef &other) { Assign(other.btr_texture); }
+  ~CBrushTextureRef() { Assign(nullptr); }
+  CBrushTextureRef &operator=(const CBrushTextureRef &other) {
+    Assign(other.btr_texture);
+    return *this;
+  }
+  void SetTexture(CTextureObject &texture);
+  void SetData(CAnimData *data);
+  void SetMutableData(CAnimData *data);
+  void SetData_t(const CTFileName &filename);
+  CAnimData *GetData() const;
+  const CTFileName &GetName() const;
+  CTextureObject *GetTextureObject() const;
+};
+#endif
+
+class ENGINE_API CBrushPolygonTexture {
+#ifdef PLATFORM_DREAMCAST
+  CBrushMapping bpt_mapping;
+#endif
+public:
+#ifdef PLATFORM_DREAMCAST
+  CBrushTextureRef bpt_toTexture;
+  CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
+  const CMappingDefinition &GetMapping() const { return bpt_mapping.GetMapping(); }
+  void SetMapping(const CMappingDefinition &mapping) { bpt_mapping.SetMapping(mapping); }
+  CTextureObject *GetTextureObject() { return bpt_toTexture.GetTextureObject(); }
+  void SetFieldTexture(CAnimData *data) { bpt_toTexture.SetMutableData(data); }
 #else
+  CTextureObject bpt_toTexture;
   CMappingDefinition bpt_mdMapping; // mapping of texture on polygon
   const CMappingDefinition &GetMapping() const { return bpt_mdMapping; }
   void SetMapping(const CMappingDefinition &mapping) { bpt_mdMapping = mapping; }
+  CTextureObject *GetTextureObject() { return &bpt_toTexture; }
+  void SetFieldTexture(CAnimData *data) { bpt_toTexture.SetData(data); }
 #endif
+  void SetTextureWithReplacement_t(CTFileName &filename);
 
   union {
     struct {
@@ -522,7 +593,15 @@ public:
   COLOR bpo_colColor;                         // color of this polygon
   COLOR bpo_colShadow;                        // color of shadow on this polygon
   CBrushShadowMap bpo_smShadowMap;            // shadow map of this polygon
+#ifdef PLATFORM_DREAMCAST
+  CBrushMapping bpo_shadowMapping;
+  const CMappingDefinition &GetShadowMapping() const { return bpo_shadowMapping.GetMapping(); }
+  void SetShadowMapping(const CMappingDefinition &mapping) { bpo_shadowMapping.SetMapping(mapping); }
+#else
   CMappingDefinition bpo_mdShadow;            // mapping of shadow on polygon
+  const CMappingDefinition &GetShadowMapping() const { return bpo_mdShadow; }
+  void SetShadowMapping(const CMappingDefinition &mapping) { bpo_mdShadow = mapping; }
+#endif
   CBrushPolygonProperties bpo_bppProperties;  // additional properties
   class CScreenPolygon *bpo_pspoScreenPolygon;  // used in rendering
 

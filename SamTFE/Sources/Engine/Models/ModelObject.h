@@ -30,6 +30,34 @@ class CAttachmentModelObject;
 class CRenderModel;
 class CModelInfo;
 
+#ifdef PLATFORM_DREAMCAST
+// Auxiliary textures are usually empty. Keep their full animation object
+// only when there is a texture or a nondefault serialized animation state.
+class COptionalModelTexture {
+  static constexpr uintptr_t EmptyAfterRead = 1;
+  uintptr_t storage = 0;
+
+  CTextureObject *Object() const;
+  CTextureObject &MakeObject();
+  void SetEmpty(uintptr_t state);
+
+public:
+  COptionalModelTexture() = default;
+  COptionalModelTexture(const COptionalModelTexture &) = delete;
+  COptionalModelTexture &operator=(const COptionalModelTexture &) = delete;
+  ~COptionalModelTexture();
+
+  CTextureData *GetData() const;
+  INDEX GetFrame() const;
+  const CTFileName &GetName() const;
+  void SetData(CTextureData *texture);
+  void SetData_t(const CTFileName &name);
+  void Copy(COptionalModelTexture &other);
+  void SetFromRead(CTextureObject &texture);
+  void CopyTo(CTextureObject &texture) const;
+};
+#endif
+
 class ENGINE_API CModelObject : public CAnimObject {
 private:
   ULONG mo_PatchMask;										  				// used to turn on/off texture patches (i.e. blood patches)
@@ -48,9 +76,15 @@ private:
 
 public:
   CTextureObject mo_toTexture;				   					// texture used for model rendering
+#ifdef PLATFORM_DREAMCAST
+  COptionalModelTexture mo_toReflection;
+  COptionalModelTexture mo_toSpecular;
+  COptionalModelTexture mo_toBump;
+#else
   CTextureObject mo_toReflection;				   	  		// texture used for reflection
   CTextureObject mo_toSpecular;				   					// texture used for specularity
   CTextureObject mo_toBump;   				   					// texture used for bump
+#endif
   FLOAT3D mo_Stretch;															// dynamic stretching vector, (usually 1,1,1)
   ULONG mo_ColorMask;															// mask telling what parts (colors) are visible
   INDEX mo_iLastRenderMipLevel;                   // last rendered mip model index remembered

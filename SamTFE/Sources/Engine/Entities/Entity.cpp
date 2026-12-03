@@ -1367,8 +1367,17 @@ void CEntity::FindShadingInfo(void)
 
   // if this entity can't even have shading info
   if (en_psiShadingInfo==NULL) {
+#ifdef PLATFORM_DREAMCAST
+    if (en_RenderType != RT_MODEL && en_RenderType != RT_EDITORMODEL &&
+        en_RenderType != RT_SKAMODEL && en_RenderType != RT_SKAEDITORMODEL) {
+      return;
+    }
+    // Model shading is a render cache. Loaded models start without one.
+    en_psiShadingInfo = new CShadingInfo;
+#else
     // do nothing
     return;
+#endif
   }
 
   // if info is valid
@@ -1442,8 +1451,8 @@ void CEntity::FindShadingInfo(void)
     _vNearPoint = (_vNearPoint-vPolygonTranslation)*!mPolygonRotation;
 
     MEX2D vmexShadow;
-    _pbpoNear->bpo_mdShadow.GetTextureCoordinates(
-      _pbpoNear->bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative,
+    _pbpoNear->GetShadowMapping().GetTextureCoordinates(
+      _pbpoNear->bpo_pbplPlane->GetRelativeMapping(),
       _vNearPoint, vmexShadow);
     CBrushShadowMap &bsm = _pbpoNear->bpo_smShadowMap;
     INDEX iMipLevel = bsm.sm_iFirstMipLevel;
@@ -3334,7 +3343,9 @@ void CEntity::Read_t( CTStream *istr) // throw char *
   } else if ( en_RenderType == RT_MODEL || en_RenderType == RT_EDITORMODEL) {
     // create a new model object
     en_pmoModelObject = new CModelObject;
+#ifndef PLATFORM_DREAMCAST
     en_psiShadingInfo = new CShadingInfo;
+#endif
     en_ulFlags &= ~ENF_VALIDSHADINGINFO;
 
     // read model
@@ -3342,7 +3353,9 @@ void CEntity::Read_t( CTStream *istr) // throw char *
   // if this is a ska model
   } else if( en_RenderType == RT_SKAMODEL || en_RenderType == RT_SKAEDITORMODEL) {
     en_pmiModelInstance = CreateModelInstance("Temp");
+#ifndef PLATFORM_DREAMCAST
     en_psiShadingInfo = new CShadingInfo;
+#endif
     en_ulFlags &= ~ENF_VALIDSHADINGINFO;
 
     ReadModelInstance_t(*istr, *GetModelInstance());

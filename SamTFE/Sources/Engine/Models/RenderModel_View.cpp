@@ -3066,7 +3066,12 @@ void CModelObject::RenderPatches_View( CRenderModel &rm)
 
   // for each possible patch
   INDEX iExistingPatch=0;
-  for( INDEX iMaskBit=0; iMaskBit<MAX_TEXTUREPATCHES; iMaskBit++)
+#ifdef PLATFORM_DREAMCAST
+  const INDEX ctPatches = pmd->md_mpPatches.Count();
+#else
+  const INDEX ctPatches = MAX_TEXTUREPATCHES;
+#endif
+  for( INDEX iMaskBit=0; iMaskBit<ctPatches; iMaskBit++)
   {
     CTextureObject &toPatch = pmd->md_mpPatches[ iMaskBit].mp_toTexture;
     CTextureData  *ptdPatch = (CTextureData*)toPatch.GetData();

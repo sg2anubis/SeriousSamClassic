@@ -150,7 +150,7 @@ void CBrushSector::ToObjectSector(CObjectSector &osc)
     opo.opo_amdMappings[0] = bpo.bpo_abptTextures[0].GetMapping();
     opo.opo_amdMappings[1] = bpo.bpo_abptTextures[1].GetMapping();
     opo.opo_amdMappings[2] = bpo.bpo_abptTextures[2].GetMapping();
-    opo.opo_amdMappings[3] = bpo.bpo_mdShadow;
+    opo.opo_amdMappings[3] = bpo.GetShadowMapping();
 
     // set polygon flags
     opo.opo_ulFlags = bpo.bpo_ulFlags;

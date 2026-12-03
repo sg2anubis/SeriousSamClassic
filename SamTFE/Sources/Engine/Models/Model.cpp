@@ -408,6 +408,14 @@ void CModelPatch::Write_t(CTStream *strFile)
   *strFile << mp_fStretch;
 }
 
+#ifdef PLATFORM_DREAMCAST
+CModelPatch &CModelData::AllocatePatch(INDEX index)
+{
+  if (md_mpPatches.Count() == 0) md_mpPatches.New(MAX_TEXTUREPATCHES);
+  return md_mpPatches[index];
+}
+#endif
+
 //--------------------------------------------------------------------------------------------
 /*
  * Default constructor sets invalid data
@@ -467,7 +475,11 @@ void CModelData::Clear(void)
   for( i=0; i<md_MipCt;           i++) md_MipInfos[i].Clear();
 #endif
   for( i=0; i<MAX_COLOR_NAMES;    i++) md_ColorNames[i].Clear();
+#ifdef PLATFORM_DREAMCAST
+  md_mpPatches.Clear();
+#else
   for( i=0; i<MAX_TEXTUREPATCHES; i++) md_mpPatches[i].mp_toTexture.SetData_t( CTString(""));
+#endif
 
   md_VerticesCt = 0;
   md_FramesCt = 0;
@@ -491,6 +503,7 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_acbCollisionBox.Count()*sizeof(CModelCollisionBox);
   slUsed += md_aampAttachedPosition.Count()*sizeof(CAttachedModelPosition);
 #ifdef PLATFORM_DREAMCAST
+  slUsed += md_mpPatches.Count() * sizeof(CModelPatch);
   if (md_MipInfos.Count() > 0) {
     slUsed += md_MipInfos.Count() * sizeof(ModelMipInfo);
   }
@@ -1563,7 +1576,15 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
 
   // Save patches
   pFile->WriteID_t( CChunkID("PTC2"));
+#ifdef PLATFORM_DREAMCAST
+  CModelPatch emptyPatch;
+  for (INDEX iPatch = 0; iPatch < MAX_TEXTUREPATCHES; ++iPatch) {
+    CModelPatch &patch = md_mpPatches.Count() ? md_mpPatches[iPatch] : emptyPatch;
+    patch.Write_t(pFile);
+  }
+#else
   for( INDEX iPatch=0; iPatch<MAX_TEXTUREPATCHES; iPatch++) md_mpPatches[ iPatch].Write_t(pFile);
+#endif
 
   // Save texture width and height in MEX-es
   pFile->WriteFullChunk_t( CChunkID("STXW"), &md_Width, sizeof(MEX));
@@ -1978,7 +1999,11 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
         *pFile >> fnPatchName;
         try
         {
+#ifdef PLATFORM_DREAMCAST
+          if (fnPatchName != "") AllocatePatch(iPatch).mp_toTexture.SetData_t(fnPatchName);
+#else
           md_mpPatches[ iPatch].mp_toTexture.SetData_t( fnPatchName);
+#endif
         }
         catch (const char *strError)
         {
@@ -1995,7 +2020,24 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
     {
       try
       {
+#ifdef PLATFORM_DREAMCAST
+        if (md_mpPatches.Count() == 0) {
+          CModelPatch patch;
+          patch.Read_t(pFile);
+          if (patch.mp_strName != "" || patch.mp_toTexture.GetData() ||
+              patch.mp_mexPosition != MEX2D(1024, 1024) || patch.mp_fStretch != 1.0f) {
+            CModelPatch &stored = AllocatePatch(iPatch);
+            stored.mp_strName = patch.mp_strName;
+            stored.mp_toTexture.Copy(patch.mp_toTexture);
+            stored.mp_mexPosition = patch.mp_mexPosition;
+            stored.mp_fStretch = patch.mp_fStretch;
+          }
+        } else {
+          md_mpPatches[iPatch].Read_t(pFile);
+        }
+#else
         md_mpPatches[ iPatch].Read_t(pFile);
+#endif
       }
       catch (const char *strError)
       {
@@ -2023,7 +2065,15 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
     for( INDEX iPatch=0; iPatch<MAX_TEXTUREPATCHES; iPatch++)
     {
       // Read patch position
+#ifdef PLATFORM_DREAMCAST
+      MEX2D position;
+      *pFile >> position;
+      if (md_mpPatches.Count() || position != MEX2D(1024, 1024)) {
+        AllocatePatch(iPatch).mp_mexPosition = position;
+      }
+#else
       *pFile >> md_mpPatches[ iPatch].mp_mexPosition;
+#endif
     }
   }
 
@@ -2321,6 +2371,87 @@ MappingSurface::MappingSurface()
 	ms_ulOffColor = SC_ALLWAYS_OFF;
 }
 //--------------------------------------------------------------------------------------------
+#ifdef PLATFORM_DREAMCAST
+CTextureObject *COptionalModelTexture::Object() const
+{
+  static_assert(alignof(CTextureObject) >= 2, "Texture pointers must leave space for the empty state");
+  return storage > EmptyAfterRead ? reinterpret_cast<CTextureObject *>(storage) : nullptr;
+}
+
+CTextureObject &COptionalModelTexture::MakeObject()
+{
+  if (auto *object = Object()) return *object;
+  auto *object = new CTextureObject;
+  if (storage == EmptyAfterRead) object->ao_iCurrentAnim = object->ao_iLastAnim = 0;
+  storage = reinterpret_cast<uintptr_t>(object);
+  return *object;
+}
+
+void COptionalModelTexture::SetEmpty(uintptr_t state)
+{
+  delete Object();
+  storage = state;
+}
+
+COptionalModelTexture::~COptionalModelTexture()
+{
+  delete Object();
+}
+
+CTextureData *COptionalModelTexture::GetData() const
+{
+  auto *object = Object();
+  return object ? static_cast<CTextureData *>(object->GetData()) : nullptr;
+}
+
+INDEX COptionalModelTexture::GetFrame() const
+{
+  auto *object = Object();
+  return object ? object->GetFrame() : 0;
+}
+
+const CTFileName &COptionalModelTexture::GetName() const
+{
+  static const CTFileName empty(CTString(""));
+  auto *object = Object();
+  return object ? object->GetName() : empty;
+}
+
+void COptionalModelTexture::SetData(CTextureData *texture)
+{
+  if (texture || Object()) MakeObject().SetData(texture);
+}
+
+void COptionalModelTexture::SetData_t(const CTFileName &name)
+{
+  if (name != "" || Object()) MakeObject().SetData_t(name);
+}
+
+void COptionalModelTexture::Copy(COptionalModelTexture &other)
+{
+  if (this == &other) return;
+  if (auto *object = other.Object()) MakeObject().Copy(*object);
+  else SetEmpty(other.storage);
+}
+
+void COptionalModelTexture::SetFromRead(CTextureObject &texture)
+{
+  const TIME zero = 0;
+  if (!texture.GetData() && memcmp(&texture.ao_tmAnimStart, &zero, sizeof(zero)) == 0 &&
+      texture.ao_iCurrentAnim == 0 && texture.ao_iLastAnim == 0 && texture.ao_ulFlags == AOF_PAUSED) {
+    SetEmpty(EmptyAfterRead);
+  } else {
+    MakeObject().Copy(texture);
+  }
+}
+
+void COptionalModelTexture::CopyTo(CTextureObject &texture) const
+{
+  if (auto *object = Object()) texture.Copy(*object);
+  else if (storage == EmptyAfterRead) texture.ao_iCurrentAnim = texture.ao_iLastAnim = 0;
+}
+#endif
+
 /*
  * Object constructor
  */
