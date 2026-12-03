@@ -101,10 +101,22 @@ public:
 class CViewVertex {
 public:
   FLOAT3D vvx_vView;      // coordinates in view space
+#ifndef PLATFORM_DREAMCAST
   FLOAT vvx_fD; // distance from clip plane
+#endif
   ULONG vvx_ulOutcode;    // outcode of the vertex -> bits set if polygon is behind the plane
   FLOAT vvx_fI; // screen-space coordinates
   FLOAT vvx_fJ;
+
+  FLOAT &ClipDistance()
+  {
+#ifdef PLATFORM_DREAMCAST
+    // PostClipVertices writes the screen coordinate after clipping the sector.
+    return vvx_fI;
+#else
+    return vvx_fD;
+#endif
+  }
 };
 
 /*

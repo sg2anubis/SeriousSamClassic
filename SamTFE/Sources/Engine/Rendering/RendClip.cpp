@@ -358,9 +358,9 @@ __forceinline BOOL CRenderer::MakeOutcodes(void)
   for(INDEX ivx = re_iViewVx0; ivx<iVxTop; ivx++) {
     CViewVertex &vvx = re_avvxViewVertices[ivx];
     // calculate the distance
-    vvx.vvx_fD = re_plClip.PointDistance(vvx.vvx_vView);
+    vvx.ClipDistance() = re_plClip.PointDistance(vvx.vvx_vView);
     // calculate the outcode
-    const ULONG ulOutCode = (*(SLONG*)&vvx.vvx_fD) & 0x80000000;
+    const ULONG ulOutCode = (*(SLONG*)&vvx.ClipDistance()) & 0x80000000;
     // add to the outcode of the vertex
     vvx.vvx_ulOutcode = (vvx.vvx_ulOutcode>>1)|ulOutCode;
     // add to mask
@@ -389,8 +389,8 @@ void CRenderer::ClipOnePolygon(CScreenPolygon &spo)
     INDEX ivx1 = re_aiEdgeVxClipSrc[ivx+1];
 
     // get vertices
-    FLOAT fD0 = re_avvxViewVertices[ivx0].vvx_fD;
-    FLOAT fD1 = re_avvxViewVertices[ivx1].vvx_fD;
+    FLOAT fD0 = re_avvxViewVertices[ivx0].ClipDistance();
+    FLOAT fD1 = re_avvxViewVertices[ivx1].ClipDistance();
     if (fD0<=0) {
       // if both are back
       if (fD1<=0) {
