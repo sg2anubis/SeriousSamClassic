@@ -141,7 +141,13 @@ public:
 #else
   CModelPatch md_mpPatches[MAX_TEXTUREPATCHES];
 #endif
-	CTString md_ColorNames[MAX_COLOR_NAMES];        // strings containing edited color names
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CTString> md_ColorNames;  // allocated only for models with named colors
+#else
+  CTString md_ColorNames[MAX_COLOR_NAMES];
+#endif
+  const CTString &ColorName(INDEX index) const;
+  void SetColorName(INDEX index, const CTString &name);
   ULONG md_Flags;		      												// model flags (face froward, reflesction mapping)
   SLONG md_ShadowQuality;	          							// determines maximum shadow quality
 	FLOAT3D md_Stretch;															// stretch vector (static one, dynamic one is in model object)

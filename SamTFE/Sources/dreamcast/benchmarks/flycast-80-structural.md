@@ -995,3 +995,23 @@ below the stock heap ceiling. Loading headroom was 124 KiB.
 GLdc capacities were 32/8/152 KiB at the loading peak and
 32/8/168 KiB during gameplay. Sampled sound RAM stayed at or above
 860 KiB free with zero reported stolen or dropped voices.
+
+### Allocate model color names only when present
+
+All 359 archived campaign models examined had zero named colors.
+The Dreamcast build allocates the name table only for a model with
+a named color. Reading, writing and setting color names still use
+the original slot indices.
+
+The stock Karnak test combined this change with a 48 KiB game thread
+stack in place of the 64 KiB stack used for the baseline. World-ready
+live heap fell from 11,822,440 B to 11,792,544 B, saving 29,896 B.
+The stack configuration accounts for 16,384 B and the remaining
+13,512 B is the measured difference at that checkpoint.
+
+The replay ran 38.7 seconds after the second gameplay marker.
+Loading left 156 KiB below the stock heap limit. At the gameplay
+peak, GLdc held 32/8/168 KiB. The heap exhausted with 4 KiB
+remaining when CClientInterface::Send attempted to allocate a
+1,456-byte packet. The minimum sampled available sound RAM was
+824 KiB, with zero reported stolen or dropped voices.

@@ -650,10 +650,11 @@ void CModelData::Clear(void)
 #else
   for( i=0; i<md_MipCt;           i++) md_MipInfos[i].Clear();
 #endif
-  for( i=0; i<MAX_COLOR_NAMES;    i++) md_ColorNames[i].Clear();
 #ifdef PLATFORM_DREAMCAST
+  md_ColorNames.Clear();
   md_mpPatches.Clear();
 #else
+  for( i=0; i<MAX_COLOR_NAMES; i++) md_ColorNames[i].Clear();
   for( i=0; i<MAX_TEXTUREPATCHES; i++) md_mpPatches[i].mp_toTexture.SetData_t( CTString(""));
 #endif
 
@@ -698,6 +699,7 @@ SLONG CModelData::GetUsedMemory(void)
   slUsed += md_aampAttachedPosition.Count()*sizeof(CAttachedModelPosition);
 #ifdef PLATFORM_DREAMCAST
   slUsed += md_mpPatches.Count() * sizeof(CModelPatch);
+  slUsed += md_ColorNames.Count() * sizeof(CTString);
   if (md_MipInfos.Count() > 0) {
     slUsed += md_MipInfos.Count() * sizeof(ModelMipInfo);
   }
@@ -1856,15 +1858,14 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
   // Save color names (get count of valid names, write count and then write existing names)
   INDEX iValidColorsCt = 0;
   for( i=0; i<MAX_COLOR_NAMES; i++)
-    if( md_ColorNames[ i] != "")
-      iValidColorsCt++;
+    if (!ColorName(i).IsEmpty()) ++iValidColorsCt;
   pFile->WriteFullChunk_t( CChunkID("ICLN"), &iValidColorsCt, sizeof(INDEX));
   for( i=0; i<MAX_COLOR_NAMES; i++)
   {
-    if( md_ColorNames[ i] != "")
-    {
+    const CTString &name = ColorName(i);
+    if (!name.IsEmpty()) {
       *pFile << i;
-      *pFile << md_ColorNames[ i];
+      *pFile << name;
     }
   }
 
@@ -2434,7 +2435,9 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   {
     INDEX iExistingColorName;
     *pFile >> iExistingColorName;
-    *pFile >> md_ColorNames[ iExistingColorName];
+    CTString colorName;
+    *pFile >> colorName;
+    SetColorName(iExistingColorName, colorName);
   }
 
   // Read AnimData
@@ -3047,11 +3050,35 @@ void CModelObject::SetPatchesMask(ULONG new_patches_mask)
 /*
  * Sets new name to a color with given index
  */
+const CTString &CModelData::ColorName(INDEX index) const
+{
+  ASSERT(index >= 0 && index < MAX_COLOR_NAMES);
+#ifdef PLATFORM_DREAMCAST
+  if (!md_ColorNames.Count()) {
+    static const CTString empty;
+    return empty;
+  }
+#endif
+  return md_ColorNames[index];
+}
+
+void CModelData::SetColorName(INDEX index, const CTString &name)
+{
+  ASSERT(index >= 0 && index < MAX_COLOR_NAMES);
+#ifdef PLATFORM_DREAMCAST
+  if (!md_ColorNames.Count()) {
+    if (name.IsEmpty()) return;
+    md_ColorNames.New(MAX_COLOR_NAMES);
+  }
+#endif
+  md_ColorNames[index] = name;
+}
+
 void CModelObject::SetColorName( INDEX iColor, CTString &strNewName)
 {
   CModelData *pMD = (CModelData *) GetData();
   ASSERT( iColor < MAX_COLOR_NAMES);
-  pMD->md_ColorNames[ iColor] = strNewName;
+  pMD->SetColorName(iColor, strNewName);
 }
 //--------------------------------------------------------------------------------------------
 /*
@@ -3061,7 +3088,7 @@ CTString CModelObject::GetColorName( INDEX iColor)
 {
   CModelData *pMD = (CModelData *) GetData();
   ASSERT( iColor < MAX_COLOR_NAMES);
-  return pMD->md_ColorNames[ iColor];
+  return pMD->ColorName(iColor);
 }
 //--------------------------------------------------------------------------------------------
 /*
