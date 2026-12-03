@@ -1083,6 +1083,11 @@ assets. Add it to the first command above. The rebuilt combat archive
 matched the replay disc byte for byte. The [longer-route report](benchmarks/flycast-16mib-full-route-attempts.md)
 records how far each combat replay reached on stock RAM.
 
+The optional `weaponcachepressure` disc switch also frees inactive
+weapon models and textures when stock RAM is nearly full. Karnak reclaimed
+228,688 bytes across three measured sweeps and loaded both launchers.
+See the longer-route report for the remaining failure point.
+
 Use these `DCOPTS.TXT` settings with the prepared campaign data:
 
 ```text

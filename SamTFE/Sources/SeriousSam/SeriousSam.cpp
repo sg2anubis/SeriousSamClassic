@@ -20,9 +20,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <kos/thread.h>
 #include <arch/stack.h>
 #include <arch/timer.h>
+#include <malloc.h>
 extern "C" uint64_t DCGL_usGame;   // DCGLBridge.c timing line: game logic time
 extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.TXT
 extern "C" int dc_bOptNoSound;
+extern "C" int dc_bOptWeaponCachePressure;
+extern "C" void *mm_sbrk(unsigned long increment);
 #endif
 #include "SeriousSam/StdH.h"
 
@@ -1039,6 +1042,18 @@ void DoGame(void)
 {
 #ifdef PLATFORM_DREAMCAST
   uint64_t usGameStart = timer_us_gettime64();
+  static uint64_t nextWeaponSweep = 0;
+  constexpr uintptr_t stockHeapLimit = 0x8cff0000u;
+  if (dc_bOptWeaponCachePressure && _gmRunningGameMode == GM_SINGLE_PLAYER &&
+      usGameStart >= nextWeaponSweep &&
+      reinterpret_cast<uintptr_t>(mm_sbrk(0)) >= stockHeapLimit - 768 * 1024) {
+    nextWeaponSweep = usGameStart + 2 * 1000 * 1000;
+    const long before = mallinfo().uordblks;
+    extern void DCReleaseUnusedWeaponStock(void);
+    DCReleaseUnusedWeaponStock();
+    const long released = before - mallinfo().uordblks;
+    if (released > 0) dbgio_printf("SSDC: weapon stock release: %ld B\n", released);
+  }
 #endif
   #ifdef SINGLE_THREADED
     _pTimer->HandleTimerHandlers();
@@ -1881,8 +1896,6 @@ static void *DCGameThread(void *pParam)
 // slow load spends its time. Addresses go through sh-elf-addr2line.
 extern "C" volatile unsigned int DCGL_ctFrames;
 static kthread_t *_dc_pthdGame = NULL;
-
-extern "C" void *mm_sbrk(unsigned long increment);
 
 extern "C" void DCCrash_Show(const char *strWhat, const char *strDetail, unsigned long ulSP);  // DCCrashScreen.c
 extern "C" void DCCrash_Install(void);

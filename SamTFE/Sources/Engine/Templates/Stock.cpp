@@ -103,6 +103,22 @@ void CStock_TYPE::FreeUnused(void)
   BOOL bAnyRemoved;
   // repeat
   do {
+#ifdef PLATFORM_DREAMCAST
+    // Remove swaps in the last element. Recheck that slot and avoid an
+    // allocation for temporary pointers when called under memory pressure.
+    bAnyRemoved = FALSE;
+    for (INDEX i = 0; i < st_ctObjects.Count();) {
+      TYPE *object = st_ctObjects.sa_Array[i];
+      if (object->IsUsed()) {
+        ++i;
+        continue;
+      }
+      st_ctObjects.Remove(object);
+      st_ntObjects.Remove(object);
+      delete object;
+      bAnyRemoved = TRUE;
+    }
+#else
     // create container of objects that should be freed
     CDynamicContainer<TYPE> ctToFree;
     {FOREACHINDYNAMICCONTAINER(st_ctObjects, TYPE, itt) {
@@ -117,6 +133,7 @@ void CStock_TYPE::FreeUnused(void)
       st_ntObjects.Remove(itt);
       delete (&*itt);
     }}
+#endif
 
   // as long as there is something to remove
   } while (bAnyRemoved);

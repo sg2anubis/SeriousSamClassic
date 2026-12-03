@@ -118,6 +118,24 @@ reached the body texture and then ran out of RAM on a 4,180-byte model
 allocation. It had 4 KiB of headroom when it stopped. The run ID is
 `full-tourist-12-combat-polygons20-16`.
 
+### Release inactive weapon assets when stock RAM runs low
+
+The `weaponcachepressure` option releases weapon models and textures
+held only by the player weapon or animator component table. It checks
+at most every two seconds in single-player when the heap break is within
+768 KiB of the stock ceiling. Active references keep assets loaded.
+Choosing an evicted weapon again loads its assets through the existing
+component lookup. The Dreamcast stock sweep does not allocate a separate
+list of objects to release.
+
+Three sweeps reclaimed 113,440 B, 99,448 B and 15,800 B of live heap.
+These are changes at the three sweep points. The stock-RAM run loaded
+and fired both launchers, reached X 724.10 with 200 health and stopped
+1,864 VBlanks after its final gameplay marker. After loading the grenade
+projectile and bounce sound, the engine requested 32 KiB of heap growth
+with 24 KiB left below the ceiling. The run ID is
+`full-tourist-12-combat-cache-16`.
+
 ## Other route attempts
 
 The other four maps started and accepted movement on 16 MiB. Each was

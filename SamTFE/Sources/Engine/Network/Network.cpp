@@ -654,6 +654,37 @@ extern void FreeUnusedStock(void)
   _pAnimStock->FreeUnused();
 }
 
+#ifdef PLATFORM_DREAMCAST
+void DCReleaseUnusedWeaponStock(void)
+{
+  extern CDLLEntityClass CPlayerWeapons_DLLClass, CPlayerAnimator_DLLClass;
+  CDLLEntityClass *classes[] = {&CPlayerWeapons_DLLClass, &CPlayerAnimator_DLLClass};
+  bool released = false;
+  for (CDLLEntityClass *table : classes) {
+    for (INDEX i = 0; i < table->dec_ctComponents; ++i) {
+      CEntityComponent &component = table->dec_aecComponents[i];
+      CSerial *asset = nullptr;
+      if (component.ec_ectType == ECT_MODEL) asset = component.ec_pmdModel;
+      if (component.ec_ectType == ECT_TEXTURE) asset = component.ec_ptdTexture;
+      if (!asset || asset->GetUsedCount() != 1) continue;
+
+      const char *name = component.ec_fnmComponent;
+      if (strnicmp(name, "Models/Weapons/", 15) != 0 &&
+          strnicmp(name, "Models\\Weapons\\", 15) != 0) continue;
+
+      // The component holds the only reference. Its usual lookup will reload
+      // the asset if the player selects this weapon again.
+      component.Release();
+      released = true;
+    }
+  }
+  if (released) {
+    _pModelStock->FreeUnused();
+    _pTextureStock->FreeUnused();
+  }
+}
+#endif
+
 
 /*
  * This is called every TickQuantum seconds.
