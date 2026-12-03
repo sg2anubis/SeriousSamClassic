@@ -50,30 +50,33 @@ void CAddress::MakeBroadcast(void)
 *
 */
 
-// copy constructor
-CPacket::CPacket(CPacket &paOriginal) 
+#ifdef PLATFORM_DREAMCAST
+void CPacket::ReservePacketBytes(SLONG size)
 {
+  if (size <= pa_slCapacity) return;
+  if (pa_pubPacketData == pa_aubInlineData) {
+    pa_pubPacketData = static_cast<UBYTE *>(AllocMemory(size));
+  } else {
+    GrowMemory(reinterpret_cast<void **>(&pa_pubPacketData), size);
+  }
+  pa_slCapacity = size;
+}
+#endif
 
-	ASSERT(paOriginal.pa_pubPacketData != NULL && paOriginal.pa_slSize > 0);
-
-	pa_slSize = paOriginal.pa_slSize;
-  pa_slTransferSize = paOriginal.pa_slTransferSize;
-
-	pa_ulSequence = paOriginal.pa_ulSequence;
-	pa_ubReliable = paOriginal.pa_ubReliable;
-	pa_tvSendWhen = paOriginal.pa_tvSendWhen;
-	pa_ubRetryNumber = paOriginal.pa_ubRetryNumber;
-	pa_adrAddress.adr_ulAddress = paOriginal.pa_adrAddress.adr_ulAddress;
-	pa_adrAddress.adr_uwPort = paOriginal.pa_adrAddress.adr_uwPort;
-	pa_adrAddress.adr_uwID = paOriginal.pa_adrAddress.adr_uwID;
-
-	memcpy(pa_pubPacketData,paOriginal.pa_pubPacketData,pa_slSize);
-
-};
+// copy constructor
+CPacket::CPacket(CPacket &paOriginal) : CPacket()
+{
+	*this = paOriginal;
+}
 
 // initialization of the packet - clear all data and remove the packet from any list (buffer) it is in
-void CPacket::Clear() 
+void CPacket::Clear()
 {
+#ifdef PLATFORM_DREAMCAST
+  if (pa_pubPacketData != pa_aubInlineData) FreeMemory(pa_pubPacketData);
+  pa_pubPacketData = pa_aubInlineData;
+  pa_slCapacity = sizeof(pa_aubInlineData);
+#endif
 
 	pa_slSize = 0;
   pa_slTransferSize = 0;
@@ -87,6 +90,10 @@ void CPacket::Clear()
 
 void CPacket::operator=(const CPacket &paOriginal)
 {
+  if (this == &paOriginal) return;
+#ifdef PLATFORM_DREAMCAST
+  ReservePacketBytes(paOriginal.pa_slSize);
+#endif
 	ASSERT(paOriginal.pa_pubPacketData != NULL && paOriginal.pa_slSize > 0);
 
 	pa_slSize = paOriginal.pa_slSize;
@@ -113,6 +120,9 @@ BOOL CPacket::WriteToPacket(void* pv,SLONG slSize,UBYTE ubReliable,ULONG ulSeque
 	ASSERT(slSize <= MAX_UDP_BLOCK_SIZE && slSize > 0);
 	ASSERT(pv != NULL);
   ASSERT(slTransferSize >= slSize);
+#ifdef PLATFORM_DREAMCAST
+  ReservePacketBytes(slSize + MAX_HEADER_SIZE);
+#endif
 
 	// set packet properties to values received as parameters
 	pa_ubReliable = ubReliable;
@@ -152,6 +162,9 @@ BOOL CPacket::WriteToPacketRaw(void* pv,SLONG slSize)
 
 	ASSERT(slSize <= MAX_PACKET_SIZE && slSize > 0);
 	ASSERT(pv != NULL);
+#ifdef PLATFORM_DREAMCAST
+  ReservePacketBytes(slSize);
+#endif
 
 	// get the packet properties from the pointer, and set the values
 	pubData = (UBYTE*)pv;

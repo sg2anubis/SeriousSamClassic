@@ -1015,3 +1015,69 @@ peak, GLdc held 32/8/168 KiB. The heap exhausted with 4 KiB
 remaining when CClientInterface::Send attempted to allocate a
 1,456-byte packet. The minimum sampled available sound RAM was
 824 KiB, with zero reported stolen or dropped voices.
+
+### Page transformed portal vertices
+
+Transformed view vertices now grow in 64-vertex pages. Each payload
+allocation is 1,536 bytes, and a new sector keeps the pages already
+used by the clipper. Both paths preserve the original logical order.
+A host check wrote and read 8,257 vertices across page boundaries and
+verified that the same pages were reused on the next frame.
+
+The stock Karnak replay with the 64 KiB game stack ran for 28.3 seconds
+of gameplay and stopped on a 10,244-byte delayed-event allocation.
+The same executable with six Scorpman sounds and the weapon flare
+model and texture stored without compression ran for 29.2 seconds.
+World-ready live heap fell by 296 B in the matched archive test. Both
+runs had 136 KiB of loading headroom, and gameplay stopped at 4 KiB.
+GLdc capacities were 32/8/152 KiB at the loading peak and 32/8/168 KiB
+during gameplay.
+
+### Size packet storage for each payload
+
+A Dreamcast packet now reserves 96 inline bytes for its header and
+payload. The SH-4 allocation in `CClientInterface::Send` fell from
+1,456 B to 148 B, saving 1,308 B for packets that fit inline. Larger
+packets allocate their actual length separately. A host test compared
+serialized bytes and checked copy, assignment, reset and readback for
+payloads from 1 to 1,400 bytes, including both sides of the inline limit.
+
+With the same 64 KiB game stack and stored assets as the preceding
+29.2-second trial, Karnak reached 50.1 seconds on 16 MiB. Loading headroom
+was 144 KiB. Gameplay reached 4 KiB of headroom and the next 4 KiB
+break advance was refused. GLdc capacities at both peaks were unchanged.
+
+### Reduce the opaque reservation when streaming
+
+With `smallgllists` and `streamopaque`, segmented GLdc starts the
+opaque list at its 512-record streaming threshold. The initial opaque
+block is 16 KiB, down from 32 KiB. Subsequent draws can still grow or
+borrow blocks. World-ready live heap fell 16,200 B in the matched
+48 KiB stack runs. The gameplay peak moved from 32/8/168 KiB to
+32/8/152 KiB of opaque, punch-through and translucent capacity.
+
+### Share one delayed event per range broadcast
+
+The Dreamcast queue keeps one copy of a range broadcast's event until
+its last recipient is released. Recipients keep their original order and
+still receive the same const event data. A broadcast to N recipients now
+makes one virtual event allocation instead of N. Sending directly to one
+entity keeps its existing ownership path.
+
+### Grow the ZIP handle table in stable blocks
+
+The Dreamcast handle table grows in eight-handle blocks. Open zlib
+streams stay at the same address when another block is allocated.
+Karnak's world-ready live heap fell 26,176 B, from 11,776,952 B to
+11,750,776 B, with the same disc and 48 KiB game thread stack.
+
+| Stock 16 MiB Karnak replay | Gameplay reached | Loading headroom | Gameplay headroom | Loading GLdc | Gameplay GLdc |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Small packets, 48 KiB stack | 58.0 s | 160 KiB | 4 KiB | 32/8/152 KiB | 32/8/168 KiB |
+| Smaller opaque reservation | 49.2 s | 176 KiB | 4 KiB | 16/8/152 KiB | 32/8/152 KiB |
+| Shared range broadcast payloads | 46.3 s | 176 KiB | 4 KiB | 16/8/152 KiB | 32/8/152 KiB |
+| Eight-handle ZIP blocks | **60 s completed** | 204 KiB | 20 KiB | 16/8/152 KiB | 32/8/152 KiB |
+
+The passing run drew 401 frames after NETRICSA closed, with at least
+824 KiB of sampled free sound RAM and no reported stolen or dropped voices.
+These are stock-ceiling readings. An expanded-memory run was skipped.

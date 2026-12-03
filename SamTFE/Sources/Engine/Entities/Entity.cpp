@@ -2260,11 +2260,23 @@ void CEntity::SendEventInRange(const CEntityEvent &ee, const FLOATaabbox3D &boxR
   CDynamicContainer<CEntity> cenToReceive;
   FindEntitiesInRange(boxRange, cenToReceive, FALSE);
 
+#ifdef PLATFORM_DREAMCAST
+  // Handlers receive the event by const reference. The entries for this
+  // broadcast are consecutive, so one copy can serve every recipient.
+  if (cenToReceive.Count() == 0) return;
+  CEntityEvent *peeShared = const_cast<CEntityEvent &>(ee).MakeCopy();
+  FOREACHINDYNAMICCONTAINER(cenToReceive, CEntity, iten) {
+    CSentEvent &se = _aseSentEvents.Push();
+    se.se_penEntity = &*iten;
+    se.se_peeEvent = peeShared;
+  }
+#else
   // for each entity in container
   FOREACHINDYNAMICCONTAINER(cenToReceive, CEntity, iten) {
     // send the event to it
     iten->SendEvent(ee);
   }
+#endif
 }
 
 /* Handle all sent events. */
@@ -2296,7 +2308,14 @@ void CEntity::HandleSentEvents(void)
     CSentEvent &se = _aseSentEvents[iee];
     // release the entity and destroy the event
     se.se_penEntity = NULL;
+#ifdef PLATFORM_DREAMCAST
+    if (iee + 1 == _aseSentEvents.Count() ||
+        se.se_peeEvent != _aseSentEvents[iee + 1].se_peeEvent) {
+      delete se.se_peeEvent;
+    }
+#else
     delete se.se_peeEvent;
+#endif
     se.se_peeEvent = NULL;
   }
 

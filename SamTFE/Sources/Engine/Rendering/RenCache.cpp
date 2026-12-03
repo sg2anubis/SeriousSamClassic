@@ -78,10 +78,11 @@ void CRenderer::PreClipVertices(void)
   re_pbscCurrent->bsc_ivvx0 = re_iViewVx0 = re_avvxViewVertices.Count();
 #ifdef PLATFORM_DREAMCAST
   INDEX ctvx = re_pbscCurrent->bsc_abvxVertices.Count();
+  re_avvxViewVertices.Push(ctvx);
 #else
   INDEX ctvx = re_pbscCurrent->bsc_awvxVertices.Count();
-#endif
   CViewVertex *avvx = re_avvxViewVertices.Push(ctvx);
+#endif
   // for each vertex in sector 
   for( INDEX ivx=0; ivx<ctvx; ivx++)
   {
@@ -94,11 +95,16 @@ void CRenderer::PreClipVertices(void)
     const FLOAT fx = vRelative(1);
     const FLOAT fy = vRelative(2);
     const FLOAT fz = vRelative(3);
-    avvx[ivx].vvx_vView(1) = fx*m(1, 1)+fy*m(1, 2)+fz*m(1, 3)+v(1);
-    avvx[ivx].vvx_vView(2) = fx*m(2, 1)+fy*m(2, 2)+fz*m(2, 3)+v(2);
-    avvx[ivx].vvx_vView(3) = fx*m(3, 1)+fy*m(3, 2)+fz*m(3, 3)+v(3);
+#ifdef PLATFORM_DREAMCAST
+    CViewVertex &vvx = re_avvxViewVertices[re_iViewVx0 + ivx];
+#else
+    CViewVertex &vvx = avvx[ivx];
+#endif
+    vvx.vvx_vView(1) = fx*m(1, 1)+fy*m(1, 2)+fz*m(1, 3)+v(1);
+    vvx.vvx_vView(2) = fx*m(2, 1)+fy*m(2, 2)+fz*m(2, 3)+v(2);
+    vvx.vvx_vView(3) = fx*m(3, 1)+fy*m(3, 2)+fz*m(3, 3)+v(3);
     // clear the outcode initially
-    avvx[ivx].vvx_ulOutcode = 0;
+    vvx.vvx_ulOutcode = 0;
   }
   _pfRenderProfile.IncrementCounter(CRenderProfile::PCI_TRANSFORMEDVERTICES, ctvx);
   _pfRenderProfile.IncrementTimerAveragingCounter(CRenderProfile::PTI_TRANSFORMVERTICES, ctvx);
@@ -832,7 +838,9 @@ void CRenderer::AddPolygonToScene( CScreenPolygon *pspo)
   }
   CBrushSector &bsc  = *pbpo->bpo_pbscSector;
   ScenePolygon &sppo = pspo->spo_spoScenePolygon;
+#ifndef PLATFORM_DREAMCAST
   const CViewVertex *pvvx0 = &re_avvxViewVertices[bsc.bsc_ivvx0];
+#endif
   const INDEX ctVtx = pbpo->bpo_apbvxTriangleVertices.Count();
   sppo.spo_iVtx0    = _avtxScene.Count();
   GFXVertex3 *pvtx  = _avtxScene.Push(ctVtx);
@@ -842,7 +850,11 @@ void CRenderer::AddPolygonToScene( CScreenPolygon *pspo)
   for( INDEX i=0; i<ctVtx; i++) {
     CBrushVertex *pbvx = pbpo->GetTriangleVertex(i);
     const INDEX iVtx = bsc.bsc_abvxVertices.Index(pbvx);
+#ifdef PLATFORM_DREAMCAST
+    const FLOAT3D &v = re_avvxViewVertices[bsc.bsc_ivvx0 + iVtx].vvx_vView;
+#else
     const FLOAT3D &v = pvvx0[iVtx].vvx_vView;
+#endif
     if( -v(3)<fNearestZ) fNearestZ = -v(3);  // inverted because of negative sign
     pvtx[i].x = v(1);
     pvtx[i].y = v(2);

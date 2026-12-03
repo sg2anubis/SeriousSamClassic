@@ -16,6 +16,27 @@ METROPOLIS_ASSETS = {
     'textures/interface/crosshairs/crosshair1.tex',
     PROJECTILE,
 }
+KARNAK_ASSETS = {
+    'models/effects/weapons/flare01/flare.mdl',
+    'models/effects/weapons/flare01/flare.tex',
+    'models/enemies/scorpman/sounds/death.wav',
+    'models/enemies/scorpman/sounds/fire.wav',
+    'models/enemies/scorpman/sounds/idle.wav',
+    'models/enemies/scorpman/sounds/kick.wav',
+    'models/enemies/scorpman/sounds/sight.wav',
+    'models/enemies/scorpman/sounds/wound.wav',
+    'models/weapons/hand.tex',
+    'models/weapons/knife/knife.mdl',
+    'models/weapons/knife/knifeitem.mdl',
+    'models/weapons/knife/knifeitem.tex',
+    'models/weapons/minigun/barrels.mdl',
+    'models/weapons/minigun/barrels.tex',
+    'models/weapons/minigun/body.mdl',
+    'models/weapons/minigun/body.tex',
+    'models/weapons/minigun/engine.mdl',
+    'models/weapons/minigun/minigun.mdl',
+    'models/weapons/minigun/minigunitem.mdl',
+}
 
 
 def normalized(name):
@@ -43,9 +64,13 @@ def current_projectile(data):
             b'FRMS' + pixels + tail)
 
 
-def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False):
+def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False, karnak_assets=False):
     with ZipFile(source) as original:
         entries = original.infolist()
+        if karnak_assets:
+            missing = KARNAK_ASSETS - {normalized(entry.filename) for entry in entries}
+            if missing:
+                raise ValueError(f'Missing Karnak assets: {", ".join(sorted(missing))}')
         matches = [entry for entry in entries if normalized(entry.filename) == PROJECTILE] if projectile else []
         if projectile and len(matches) != 1:
             raise ValueError('Expected one Headman projectile texture in the input archive')
@@ -69,7 +94,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                     if name.startswith('textures/computer/') and name.endswith('.tex'):
                         info.compress_type = ZIP_STORED
                         stored += 1
-                    if (metropolis_assets and name in METROPOLIS_ASSETS) or entry is fire02:
+                    if ((metropolis_assets and name in METROPOLIS_ASSETS) or entry is fire02 or
+                            (karnak_assets and name in KARNAK_ASSETS)):
                         info.compress_type = ZIP_STORED
                     if entry is changed:
                         result.writestr(info, pixels)
@@ -85,6 +111,9 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                         raise ValueError('Output archive changed entry order')
                     if before is fire02 and after.compress_type != ZIP_STORED:
                         raise ValueError('Fire02.tex was not stored uncompressed')
+                    if (karnak_assets and normalized(before.filename) in KARNAK_ASSETS and
+                            after.compress_type != ZIP_STORED):
+                        raise ValueError(f'Karnak asset was not stored uncompressed: {before.filename}')
                     if before is changed:
                         if result.read(after) != pixels:
                             raise ValueError('Projectile texture verification failed')
@@ -106,8 +135,11 @@ def main():
                         help='Store the opening message, crosshair and Headman projectile used by Metropolis')
     parser.add_argument('--tomb-fire02', action='store_true',
                         help='Store the Fire02.tex heat map used by Tomb of Ramses without ZIP compression')
+    parser.add_argument('--karnak-assets', action='store_true',
+                        help='Store selected weapons and Scorpman assets used during Karnak without ZIP compression')
     args = parser.parse_args()
-    count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02)
+    count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02,
+                    args.karnak_assets)
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 

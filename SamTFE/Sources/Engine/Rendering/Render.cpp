@@ -140,6 +140,41 @@ void ChangeStatsMode( enum CStatForm::StatTimerIndex sti)
 
 // screen edges, polygons and trapezoids used in rasterizing
 CDynamicStackArray<CAddEdge> CRenderer::re_aadeAddEdges;
+#ifdef PLATFORM_DREAMCAST
+CViewVertexPages::~CViewVertexPages()
+{
+  Clear();
+}
+
+void CViewVertexPages::Push(INDEX vertices)
+{
+  const INDEX nextCount = count + vertices;
+  const INDEX required = (nextCount + PageSize - 1) / PageSize;
+  while (pages.Count() < required) {
+    CViewVertex *page = new CViewVertex[PageSize];
+    try {
+      pages.Push() = page;
+    } catch (...) {
+      delete[] page;
+      throw;
+    }
+  }
+  count = nextCount;
+}
+
+void CViewVertexPages::Clear()
+{
+  for (INDEX i = 0; i < pages.Count(); ++i) delete[] pages[i];
+  pages.Clear();
+  PopAll();
+}
+
+SLONG CViewVertexPages::GetUsedMemory() const
+{
+  return pages.Count() * PageSize * sizeof(CViewVertex) + pages.sa_Count * sizeof(CViewVertex *);
+}
+#endif
+
 CDynamicStackArray<CScreenEdge> CRenderer::re_asedScreenEdges;
 // spans for current scan line
 CDynamicStackArray<CSpan> CRenderer::re_aspSpans;
@@ -203,7 +238,11 @@ void RendererInfo(void)
     slMem += re.re_cenDrawn.sa_Count*sizeof(CEntity*);
     slMem += re.re_alfiLensFlares.sa_Count*sizeof(CLensFlareInfo);
     slMem += re.re_amiMirrors.da_Count*sizeof(CMirror);
+#ifdef PLATFORM_DREAMCAST
+    slMem += re.re_avvxViewVertices.GetUsedMemory();
+#else
     slMem += re.re_avvxViewVertices.sa_Count*sizeof(CViewVertex);
+#endif
     slMem += re.re_aiEdgeVxMain.sa_Count*sizeof(INDEX);
 #if defined(PLATFORM_DREAMCAST)
     slMem += re.re_aprBrushProjections.da_Count*sizeof(CAnyProjection3D);
@@ -1020,8 +1059,6 @@ CRenderer::CRenderer(void)
   // The Valley of the Kings ran out of contiguous space for a 64-slot
   // block. Allocate 16 screen polygons at a time and reuse the blocks.
   re_aspoScreenPolygons.SetAllocationStep(16);
-  // Adding a sector at a portal grows the contiguous transformed vertex array.
-  re_avvxViewVertices.SetAllocationStep(64);
 #endif
   // setup self index
   INDEX i = this-_areRenderers;

@@ -27,6 +27,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Templates/StaticArray.cpp>
 #include <Engine/Templates/StaticStackArray.cpp>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Templates/DynamicStackArray.cpp>
+#endif
 
 #ifdef PLATFORM_MACOSX
 typedef unsigned char Byte;  // !!! FIXME:  not sure why I suddenly needed this typedef here.
@@ -211,7 +214,13 @@ void CZipHandle::ThrowZLIBError_t(int ierr, const CTString &strDescription)
 // all files in all active zip archives
 static CStaticStackArray<CZipEntry>  _azeFiles;
 // handles for currently open files
+#ifdef PLATFORM_DREAMCAST
+// Growing the handle table must leave the active zlib streams at their
+// original addresses. Only a few files are usually open at once.
+static CDynamicStackArray<CZipHandle> _azhHandles;
+#else
 static CStaticStackArray<CZipHandle> _azhHandles;
+#endif
 // filenames of all archives
 static CStaticStackArray<CTFileName> _afnmArchives;
 
@@ -618,6 +627,9 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
   if (!bHandleFound) {
     // create a new one
     iHandle = _azhHandles.Count();
+#ifdef PLATFORM_DREAMCAST
+    if (iHandle == 0) _azhHandles.SetAllocationStep(8);
+#endif
     _azhHandles.Push(1);
   }
   
