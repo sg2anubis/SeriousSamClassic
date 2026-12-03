@@ -967,6 +967,20 @@ frame-time sample is 75.1 ms with compression and 75.2 ms with inline masks
 alone. Hatshepsut completes the stock first-minute regression replay with
 2,436 KiB of gameplay headroom on the same 30-polygon profile.
 
+To reproduce the Fire02.tex archive trial, add `--tomb-fire02` to the
+`1_00c.gro` preparation command for the Metropolis media above. The tool
+stores the original 32,864-byte heat map without ZIP compression. The
+archive grows by 21,434 B. The Dreamcast stream halves this entry's read
+window from 32 to 16 KiB and skips inflater setup. The
+`SE1_10b.gro` preparation and the 30-polygon replay settings are the same
+as in the control.
+
+The stock replay passes the heat-map read and fails at 5.2 seconds after
+NETRICSA on a 15,360 B allocation in `RSRenderGroupInternal`. The stock
+diagnostic stops at 5.0 seconds on an 8,224 B GLdc polygon block. The
+expanded replay completes the minute with its peak 212 KiB above the
+stock ceiling, down 8 KiB from the deflated heat-map control.
+
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both
 stock Sand Canyon replays still exhausted RAM before the movement test.

@@ -2412,3 +2412,33 @@ A separate 16 MiB diagnostic runs the combined changes and
 logs archive window requests near the stock ceiling.
 `campaign-03-mips30-zip-window-diagnostic-16` reports the last archive window
 request before exhaustion as `32768 bytes for Models/Effects/HeatMaps/Fire02.tex (entry 32864 bytes)`.
+
+## Tomb of Ramses Fire02.tex archive window
+
+The paired replays use the same executable, 64 KiB game thread
+stack, 30-polygon profile, archive payloads and movement input.
+Only `Models/Effects/HeatMaps/Fire02.tex` changes ZIP method, in
+`1_00c.gro`. Its 32,864-byte payload matches byte for byte. The
+entry grows by 21,434 bytes on disc and the resulting CDI grows
+by 25,666 bytes. The stream uses a 16 KiB window and skips the
+inflater and its input buffer for stored entries.
+
+| Fire02.tex ZIP method | RAM | Result | Loading peak | Gameplay peak | Gameplay GLdc capacity |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Deflated | 16 MiB | Failed 3.0 s into gameplay | -76 KiB | -20 KiB | 128/8/176 |
+| Deflated | 32 MiB | 60 s completed | -76 KiB | +220 KiB | 200/8/264 |
+| Stored | 16 MiB | Failed 5.2 s into gameplay | -76 KiB | -12 KiB | 128/8/176 |
+| Stored | 32 MiB | 60 s completed | -76 KiB | +212 KiB | 200/8/264 |
+
+Heap peaks use the stock KOS ceiling. GLdc capacity is
+opaque / punch-through / translucent in KiB.
+
+- `campaign-03-mips30-fire02-stored-16`.
+  `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfed000, diff 16384`.
+  `SSDC: OUT OF MEMORY: new of 15 KB (15360 bytes) by 8c0b2b00`.
+  Caller `8c0b2b00` is `RSRenderGroupInternal(ScenePolygon*, unsigned long)`.
+- `campaign-03-mips30-fire02-stored-32`.
+  Simulation speed samples 71, 99, 100, 100, 100, 100%.
+- Stock archive-window diagnostic `campaign-03-mips30-fire02-window-diagnostic-16`. Failed 5.0 s into gameplay.
+  `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`.
+  `GLdc: cannot allocate 8224 B for a polygon block`.
