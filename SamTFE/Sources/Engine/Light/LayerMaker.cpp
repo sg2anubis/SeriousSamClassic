@@ -629,7 +629,7 @@ ULONG CLayerMaker::MakeShadowMask(CBrushShadowLayer *pbsl)
   if ((lr.lr_pixSizeU==0) || (lr.lr_pixSizeV==0)) return BSLF_ALLDARK;
                              
   lm_pbslLayer->SetRectangle({lr.lr_pixMinU, lr.lr_pixMinV, lr.lr_pixSizeU, lr.lr_pixSizeV});
-  lm_pbslLayer->bsl_slSizeInPixels = lm_mmtLayer.mmt_slTotalSize;
+  lm_pbslLayer->SetMaskBits(lm_mmtLayer.mmt_slTotalSize);
 
   // allocate shadow mask for the light (+8 is safety wall for fast conversions)
   lm_pubLayer = (UBYTE *)AllocMemory(lm_mmtLayer.mmt_slTotalSize+8);

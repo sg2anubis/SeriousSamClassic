@@ -51,6 +51,8 @@ extern "C" int dc_bOptShadowMaskSpu;
 #ifdef PLATFORM_DREAMCAST
 namespace {
 
+static_assert(sizeof(CBrushShadowLayer) == 40, "Dreamcast shadow layer layout");
+
 // A page contains both its bookkeeping and stable addresses for the two
 // intrusive lists in each shadow layer. Only pages with free slots are listed.
 constexpr size_t ShadowLayerPageBytes = 4096;
@@ -137,7 +139,10 @@ CBrushShadowLayer::CBrushShadowLayer()
 #ifndef PLATFORM_DREAMCAST
   SetRectangle({0, 0, 0, 0});
 #endif
-  bsl_slSizeInPixels = 0;
+#ifdef PLATFORM_DREAMCAST
+  bsl_ulMaskBits = 0;
+#endif
+  SetMaskBits(0);
   bsl_colLastAnim = C_BLACK;
 }
 
@@ -146,7 +151,7 @@ CBrushShadowLayer::~CBrushShadowLayer(void)
 {
   DiscardShadows();
 #ifdef PLATFORM_DREAMCAST
-  if (bsl_ulRectangle & 1) delete WideRectangle();
+  delete GetWideLayer();
 #endif
 }
 
@@ -154,18 +159,18 @@ void CBrushShadowLayer::SetRectangle(const Rectangle &rectangle)
 {
 #ifdef PLATFORM_DREAMCAST
   static_assert(sizeof(uintptr_t) == 4, "Packed shadow rectangles need 32-bit pointers");
-  static_assert(alignof(Rectangle) >= 2, "Wide shadow rectangles need an aligned pointer");
+  static_assert(alignof(WideLayer) >= 2, "Wide shadow layers need an aligned pointer");
   const uintptr_t minU = rectangle.minU;
   const uintptr_t minV = rectangle.minV;
   const uintptr_t sizeU = rectangle.sizeU;
   const uintptr_t sizeV = rectangle.sizeV;
-  if (minU <= 255 && minV <= 255 && sizeU <= 255 && sizeV <= 127) {
-    if (bsl_ulRectangle & 1) delete WideRectangle();
+  WideLayer *wide = GetWideLayer();
+  if (minU <= 255 && minV <= 255 && sizeU <= 255 && sizeV <= 127 &&
+      bsl_ulMaskBits != WideMaskBits && (!wide || !wide->extraFlags)) {
+    delete wide;
     bsl_ulRectangle = (minU << 1) | (minV << 9) | (sizeU << 17) | (sizeV << 25);
-  } else if (bsl_ulRectangle & 1) {
-    *WideRectangle() = rectangle;
   } else {
-    bsl_ulRectangle = reinterpret_cast<uintptr_t>(new Rectangle(rectangle)) | 1;
+    MakeWideLayer().rectangle = rectangle;
   }
 #else
   bsl_pixMinU = rectangle.minU;
@@ -175,6 +180,58 @@ void CBrushShadowLayer::SetRectangle(const Rectangle &rectangle)
 #endif
 }
 
+
+#ifdef PLATFORM_DREAMCAST
+CBrushShadowLayer::WideLayer &CBrushShadowLayer::MakeWideLayer()
+{
+  if (auto *wide = GetWideLayer()) return *wide;
+  auto *wide = new WideLayer{GetRectangle(), 0, 0};
+  bsl_ulRectangle = reinterpret_cast<uintptr_t>(wide) | 1;
+  return *wide;
+}
+#endif
+
+void CBrushShadowLayer::SetFlags(ULONG flags)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (flags & ~KnownFlags) MakeWideLayer().extraFlags = flags & ~KnownFlags;
+  else if (auto *wide = GetWideLayer()) wide->extraFlags = 0;
+  bsl_ulFlags = flags & KnownFlags;
+#else
+  bsl_ulFlags = flags;
+#endif
+}
+
+ULONG CBrushShadowLayer::GetFlags() const
+{
+#ifdef PLATFORM_DREAMCAST
+  if (const auto *wide = GetWideLayer()) return bsl_ulFlags | wide->extraFlags;
+#endif
+  return bsl_ulFlags;
+}
+
+void CBrushShadowLayer::SetMaskBits(SLONG bits)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (ULONG(bits) >= WideMaskBits) {
+    MakeWideLayer().maskBits = bits;
+    bsl_ulMaskBits = WideMaskBits;
+  } else {
+    bsl_ulMaskBits = bits;
+  }
+#else
+  bsl_slSizeInPixels = bits;
+#endif
+}
+
+SLONG CBrushShadowLayer::GetMaskBits() const
+{
+#ifdef PLATFORM_DREAMCAST
+  return bsl_ulMaskBits == WideMaskBits ? GetWideLayer()->maskBits : SLONG(bsl_ulMaskBits);
+#else
+  return bsl_slSizeInPixels;
+#endif
+}
 
 #ifdef PLATFORM_DREAMCAST
 namespace {
@@ -244,9 +301,9 @@ UBYTE *CBrushShadowLayer::GetMask(UBYTE *scratch)
       SLONG size = MaskScratchBytes;
       CRLEBBCompressor compressor;
       compressor.Unpack(packed, packedSize, scratch, size);
-      ASSERT(size == (bsl_slSizeInPixels + 7) / 8);
+      ASSERT(size == (GetMaskBits() + 7) / 8);
     } else {
-      spu_memread(scratch, address, (bsl_slSizeInPixels + 7) / 8);
+      spu_memread(scratch, address, (GetMaskBits() + 7) / 8);
     }
     return scratch;
   }
@@ -286,7 +343,7 @@ void CBrushShadowLayer::ReadMask_t(CTStream &stream, SLONG size)
     SLONG encodedSize = compressor.NeededDestinationSize(size);
     compressor.Pack(raw, size, encoded, encodedSize);
 #ifdef DC_HW_SOUND
-    if (dc_bOptShadowMaskSpu && bsl_slSizeInPixels > 0 && size == (bsl_slSizeInPixels + 7) / 8) {
+    if (dc_bOptShadowMaskSpu && GetMaskBits() > 0 && size == (GetMaskBits() + 7) / 8) {
       if (encodedSize <= ShadowMaskSpuPackedLimit && encodedSize < size) {
         bsl_mask = StoreShadowMaskInSpu(encoded, encodedSize);
         if (bsl_mask) {
@@ -350,7 +407,7 @@ void CBrushShadowLayer::DiscardShadows(void)
   // if the layer is calculated
   if (HasMask()) {
     FreeMask();
-    bsl_slSizeInPixels = 0;
+    SetMaskBits(0);
   }
   bsl_ulFlags&=~(BSLF_CALCULATED|BSLF_ALLDARK|BSLF_ALLLIGHT);
 }
@@ -514,7 +571,9 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
       pbsl->bsl_plsLightSource = NULL;
 
       // read the layer data
-      *pstrm>>pbsl->bsl_ulFlags;    // flags
+      ULONG flags;
+      *pstrm >> flags;
+      pbsl->SetFlags(flags);
       // if it is new version
       if (pbsl->bsl_ulFlags&BSLF_RECTANGLE) {
         SLONG slLayerSize;
@@ -563,7 +622,9 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
       pbsl->bsl_plsLightSource = NULL;
 
       // read the layer data
-      *pstrm>>pbsl->bsl_ulFlags;    // flags
+      ULONG flags;
+      *pstrm >> flags;
+      pbsl->SetFlags(flags);
       SLONG slLayerSize;
       *pstrm>>slLayerSize;
       if (slLayerSize != 0) {
@@ -602,10 +663,14 @@ void CBrushShadowMap::ReadLayers_t( CTStream *pstrm)  // throw char *
       pbsl->bsl_plsLightSource = NULL;
 
       // read the layer data
-      *pstrm>>pbsl->bsl_ulFlags;    // flags
-      *pstrm>>pbsl->bsl_slSizeInPixels;
-      if (pbsl->bsl_slSizeInPixels != 0) {
-        SLONG slLayerSize = (pbsl->bsl_slSizeInPixels+7)/8;
+      ULONG flags;
+      *pstrm >> flags;
+      pbsl->SetFlags(flags);
+      SLONG bits;
+      *pstrm >> bits;
+      pbsl->SetMaskBits(bits);
+      if (bits != 0) {
+        SLONG slLayerSize = (bits+7)/8;
         pbsl->ReadMask_t(*pstrm, slLayerSize);
       } else {
         bUncalculated = TRUE;
@@ -658,12 +723,13 @@ void CBrushShadowMap::WriteLayers_t( CTStream *pstrm) // throw char *
       continue;
     }
     // write the layer data
-    *pstrm<<bsl.bsl_ulFlags;    // flags
+    *pstrm << bsl.GetFlags();
     if (!bsl.HasMask()) {
       *pstrm<<SLONG(0);
     } else {
-      *pstrm<<bsl.bsl_slSizeInPixels;
-      SLONG slLayerSize = (bsl.bsl_slSizeInPixels+7)/8;
+      const SLONG bits = bsl.GetMaskBits();
+      *pstrm << bits;
+      SLONG slLayerSize = (bits+7)/8;
       alignas(uint32_t) UBYTE scratch[CBrushShadowLayer::MaskScratchBytes];
       pstrm->Write_t(bsl.GetMask(scratch), slLayerSize); // the bit packed layer mask
     }

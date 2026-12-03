@@ -317,26 +317,42 @@ public:
   };
 
 // implementation:
-  ULONG bsl_ulFlags;    // flags
+#ifdef PLATFORM_DREAMCAST
+  ULONG bsl_ulFlags : 4; // the four runtime flags
+private:
+  ULONG bsl_ulMaskBits : 28;
+public:
+#else
+  ULONG bsl_ulFlags;
+#endif
   CListNode bsl_lnInShadowMap;    // node in list of all layers of a shadow map
   CListNode bsl_lnInLightSource;  // node in list of all layers of a light source
   class CBrushShadowMap *bsl_pbsmShadowMap; // the shadow map
   class CLightSource *bsl_plsLightSource;   // the light source
 #ifdef PLATFORM_DREAMCAST
 private:
-  // A low set bit tags an owned full-width rectangle.
+  // Unusual rectangles, on-disk flags or mask counts share one fallback.
+  struct WideLayer {
+    Rectangle rectangle;
+    ULONG extraFlags;
+    SLONG maskBits;
+  };
+  static constexpr ULONG KnownFlags = BSLF_CALCULATED|BSLF_RECTANGLE|BSLF_ALLDARK|BSLF_ALLLIGHT;
+  static constexpr ULONG WideMaskBits = (1UL << 28) - 1;
   uintptr_t bsl_ulRectangle = 0;
-  Rectangle *WideRectangle() const {
-    return reinterpret_cast<Rectangle *>(bsl_ulRectangle & ~uintptr_t(1));
+  WideLayer *GetWideLayer() const {
+    return bsl_ulRectangle & 1
+      ? reinterpret_cast<WideLayer *>(bsl_ulRectangle & ~uintptr_t(1)) : nullptr;
   }
+  WideLayer &MakeWideLayer();
 public:
 #else
   PIX bsl_pixMinU;  // rectangle where the light influences the polygon
   PIX bsl_pixMinV;
   PIX bsl_pixSizeU;
   PIX bsl_pixSizeV;
-#endif
   SLONG bsl_slSizeInPixels; // size of bit mask in pixels (with all mip-maps)
+#endif
 private:
 #ifdef PLATFORM_DREAMCAST
   // Bit zero marks an inline mask. Bit one marks a packed heap allocation.
@@ -358,7 +374,7 @@ public:
 #endif
   Rectangle GetRectangle() const {
 #ifdef PLATFORM_DREAMCAST
-    if (bsl_ulRectangle & 1) return *WideRectangle();
+    if (const auto *wide = GetWideLayer()) return wide->rectangle;
     return {PIX((bsl_ulRectangle >> 1) & 255), PIX((bsl_ulRectangle >> 9) & 255),
             PIX((bsl_ulRectangle >> 17) & 255), PIX(bsl_ulRectangle >> 25)};
 #else
@@ -366,6 +382,10 @@ public:
 #endif
   }
   void SetRectangle(const Rectangle &rectangle);
+  void SetFlags(ULONG flags);
+  ULONG GetFlags() const;
+  void SetMaskBits(SLONG bits);
+  SLONG GetMaskBits() const;
 #ifdef PLATFORM_DREAMCAST
   static constexpr SLONG MaskScratchBytes = 4096;
 #else
