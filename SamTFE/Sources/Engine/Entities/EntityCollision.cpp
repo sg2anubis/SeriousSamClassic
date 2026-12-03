@@ -33,6 +33,11 @@ public:
 
   INDEX ct_iNewCollisionBox;    // index of new collision box to set
   CCollisionInfo ct_ciNew;      // collision info with new box
+#ifdef PLATFORM_DREAMCAST
+  FLOAT3D ct_avProjected[8];
+  CStaticArray<FLOAT3D> ct_avProjectedOverflow;
+  FLOAT3D *ct_pvProjected;
+#endif
   FLOATaabbox3D ct_boxTotal;    // union box for old and new in absolute coordinates
 
   CListHead ct_lhActiveSectors; // sectors that may be of interest
@@ -51,7 +56,7 @@ public:
     FLOAT3D &vPosition, FLOATmatrix3D &mRotation);
 
   // test if a sphere touches brush polygon
-  BOOL SphereTouchesBrushPolygon(const CMovingSphere &msMoving,
+  BOOL SphereTouchesBrushPolygon(const FLOAT3D &vCenter, FLOAT fRadius,
                                       CBrushPolygon *pbpoPolygon);
   // test if entity touches brush polygon
   BOOL EntityTouchesBrushPolygon(CBrushPolygon *pbpoPolygon);
@@ -80,10 +85,22 @@ BOOL CanEntityChangeCollisionBox(CEntity *pen, INDEX iNewCollisionBox, CEntity *
 void CClipTest::ProjectSpheresToPlacement(CCollisionInfo &ci, 
   FLOAT3D &vPosition, FLOATmatrix3D &mRotation)
 {
-  // for each sphere
-  FOREACHINSTATICARRAY(ci.ci_absSpheres, CMovingSphere, itms) {
-    // project it in start point
-    itms->ms_vRelativeCenter0 = itms->ms_vCenter*mRotation+vPosition;
+  const INDEX count = ci.ci_absSpheres.Count();
+#ifdef PLATFORM_DREAMCAST
+  ct_pvProjected = ct_avProjected;
+  if (count > ARRAYCOUNT(ct_avProjected)) {
+    ct_avProjectedOverflow.New(count);
+    ct_pvProjected = ct_avProjectedOverflow.sa_Array;
+  }
+#endif
+  for (INDEX i = 0; i < count; ++i) {
+    CMovingSphere &sphere = ci.ci_absSpheres[i];
+    const FLOAT3D vCenter = sphere.ms_vCenter*mRotation+vPosition;
+#ifdef PLATFORM_DREAMCAST
+    ct_pvProjected[i] = vCenter;
+#else
+    sphere.ms_vRelativeCenter0 = vCenter;
+#endif
   }
 }
 
@@ -124,21 +141,21 @@ BOOL CClipTest::PointTouchesCylinder(
 }
 
 // test if a sphere touches brush polygon
-BOOL CClipTest::SphereTouchesBrushPolygon(const CMovingSphere &msMoving,
+BOOL CClipTest::SphereTouchesBrushPolygon(const FLOAT3D &vCenter, FLOAT fRadius,
                                     CBrushPolygon *pbpoPolygon)
 {
   const FLOATplane3D &plPolygon = pbpoPolygon->bpo_pbplPlane->bpl_plAbsolute;
   // calculate point distance from polygon plane
-  FLOAT fDistance = plPolygon.PointDistance(msMoving.ms_vRelativeCenter0);
+  FLOAT fDistance = plPolygon.PointDistance(vCenter);
 
   // if is further away than sphere radius
-  if (fDistance>msMoving.ms_fR || fDistance<-msMoving.ms_fR) {
+  if (fDistance>fRadius || fDistance<-fRadius) {
     // no collision
     return FALSE;
   }
 
   // calculate coordinate projected to the polygon plane
-  FLOAT3D vPosMid = msMoving.ms_vRelativeCenter0;
+  FLOAT3D vPosMid = vCenter;
   FLOAT3D vHitPoint = plPolygon.ProjectPoint(vPosMid);
   // find major axes of the polygon plane
   INDEX iMajorAxis1, iMajorAxis2;
@@ -170,19 +187,19 @@ BOOL CClipTest::SphereTouchesBrushPolygon(const CMovingSphere &msMoving,
 
     // test sphere to the edge (point to the edge cylinder)
     if (PointTouchesCylinder(
-          msMoving.ms_vRelativeCenter0, // point,
+          vCenter, // point,
           vVertex0,                     // cylinder bottom center,
           vVertex1,                     // cylinder top center,
-          msMoving.ms_fR                // cylinder radius
+          fRadius                // cylinder radius
         )) {
       return TRUE;
     }
     // test sphere to the first vertex
     // NOTE: using point to sphere collision
     if (PointTouchesSphere(
-          msMoving.ms_vRelativeCenter0,  // pount
+          vCenter,  // pount
           vVertex0,                      // sphere center
-          msMoving.ms_fR                 // sphere radius
+          fRadius                 // sphere radius
           )) {
       return TRUE;
     }
@@ -195,9 +212,14 @@ BOOL CClipTest::SphereTouchesBrushPolygon(const CMovingSphere &msMoving,
 BOOL CClipTest::EntityTouchesBrushPolygon(CBrushPolygon *pbpoPolygon)
 {
   // for each sphere
-  FOREACHINSTATICARRAY(ct_ciNew.ci_absSpheres, CMovingSphere, itms) {
-    // if it touches
-    if (SphereTouchesBrushPolygon(*itms, pbpoPolygon)) {
+  for (INDEX i = 0; i < ct_ciNew.ci_absSpheres.Count(); ++i) {
+    const CMovingSphere &sphere = ct_ciNew.ci_absSpheres[i];
+#ifdef PLATFORM_DREAMCAST
+    const FLOAT3D &vCenter = ct_pvProjected[i];
+#else
+    const FLOAT3D &vCenter = sphere.ms_vRelativeCenter0;
+#endif
+    if (SphereTouchesBrushPolygon(vCenter, sphere.ms_fR, pbpoPolygon)) {
       return TRUE;
     }
   }

@@ -33,14 +33,18 @@ public:
   FLOAT3D ms_vCenter;    // sphere center in space of moving entity
   FLOAT ms_fR;           // sphere radius
 
+#ifndef PLATFORM_DREAMCAST
   FLOAT3D ms_vRelativeCenter0; // start point of sphere center in space of standing entity
   FLOAT3D ms_vRelativeCenter1; // end point of sphere center in space of standing entity
-#ifndef PLATFORM_DREAMCAST
   FLOATaabbox3D ms_boxMovement; // the movement path in space of standing entity
 #endif
 public:
 // interface:
 };
+
+#ifdef PLATFORM_DREAMCAST
+static_assert(sizeof(CMovingSphere) == 16, "Dreamcast collision sphere layout");
+#endif
 
 // Used for caching collision info for models
 #define CIF_IGNOREHEADING     (1L<<0) // heading rotation can be ignored

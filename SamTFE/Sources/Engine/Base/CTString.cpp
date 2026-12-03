@@ -70,6 +70,10 @@ BOOL CTString::operator!=(const char *strOther) const
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+char CTString::str_Empty[1] = {0};
+#endif
+
 /*
  * String concatenation.
  */
@@ -89,8 +93,13 @@ CTString &CTString::operator+=(const CTString &strSecond)
 {
   ASSERT(IsValid() && strSecond.IsValid());
 
-  GrowMemory( (void **)&str_String, strlen( str_String) + strlen( strSecond) + 1 );
-  strcat(str_String, strSecond.str_String);
+  const INDEX firstLength = Length();
+  const INDEX secondLength = strSecond.Length();
+#ifdef PLATFORM_DREAMCAST
+  if (secondLength == 0) return *this;
+#endif
+  GrowStorage(firstLength + secondLength + 1);
+  memmove(str_String + firstLength, strSecond.str_String, secondLength + 1);
   return *this;
 }
 
@@ -100,13 +109,9 @@ CTString &CTString::operator+=(const CTString &strSecond)
 BOOL CTString::RemovePrefix( const CTString &strPrefix)
 {
   INDEX lenPrefix = strlen( strPrefix);
-  INDEX lenDest = strlen( str_String) - lenPrefix;
-
   if( strnicmp( str_String, strPrefix, lenPrefix) != 0)
     return FALSE;
-  CTString strTemp = CTString( &str_String[ lenPrefix]);
-  ShrinkMemory( (void **)&str_String, lenDest+1);
-  strcpy( str_String, strTemp.str_String);
+  *this = str_String + lenPrefix;
   return TRUE;
 }
 /* Check if has given prefix */
@@ -164,7 +169,7 @@ INDEX CTString::TrimLeft( INDEX ctCharacters)
   if( lenPrefix<=0) return 0;
   // crop
   memmove( str_String, &str_String[ lenPrefix], ctCharacters+1);
-  ShrinkMemory( (void **)&str_String, ctCharacters+1);
+  ShrinkStorage(ctCharacters+1);
   return lenPrefix;
 }
 
@@ -180,7 +185,7 @@ INDEX CTString::TrimRight( INDEX ctCharacters)
   if( lenPrefix<=0) return 0;
   // crop
   str_String[ctCharacters] = '\0';
-  ShrinkMemory( (void**)&str_String, ctCharacters+1);
+  ShrinkStorage(ctCharacters+1);
   return lenPrefix;
 }
 
@@ -194,6 +199,9 @@ INDEX CTString::LengthNaked(void) const
 // strip decorations from the string
 CTString CTString::Undecorated(void) const
 {
+#ifdef PLATFORM_DREAMCAST
+  if (IsEmpty()) return CTString();
+#endif
   // make a copy of the string to hold the result - we will rewrite it without the codes
   CTString strResult = *this;
 
@@ -319,8 +327,14 @@ CTStream &operator>>(CTStream &strmStream, CTString &strString)
   INDEX iLength;
   strmStream>>iLength;
   ASSERT(iLength>=0);
+#ifdef PLATFORM_DREAMCAST
+  if (iLength == 0) {
+    strString.Clear();
+    return strmStream;
+  }
+#endif
   // allocate that much memory
-  FreeMemory(strString.str_String);
+  strString.FreeStorage();
   strString.str_String = (char *) AllocMemory(iLength+1);  // take end-marker in account
   // if the string is not empty
   if (iLength>0) {
@@ -389,8 +403,14 @@ void CTString::ReadUntilEOF_t(CTStream &strmFile)  // throw char *
   // get the file size
   SLONG slFileSize = strmFile.GetStreamSize()-strmFile.GetPos_t();
 
+#ifdef PLATFORM_DREAMCAST
+  if (slFileSize == 0) {
+    Clear();
+    return;
+  }
+#endif
   // allocate that much memory
-  FreeMemory(str_String);
+  FreeStorage();
   str_String = (char *) AllocMemory(slFileSize+1);  // take end-marker in account
   // read the entire file there
   if (slFileSize>0) {
@@ -437,8 +457,14 @@ void CTString::LoadKeepCRLF_t(const class CTFileName &fnmFile)  // throw char *
   // get the file size
   SLONG slFileSize = strmFile.GetStreamSize();
 
+#ifdef PLATFORM_DREAMCAST
+  if (slFileSize == 0) {
+    Clear();
+    return;
+  }
+#endif
   // allocate that much memory
-  FreeMemory(str_String);
+  FreeStorage();
   str_String = (char *) AllocMemory(slFileSize+1);  // take end-marker in account
   // read the entire file there
   if (slFileSize>0) {
@@ -573,7 +599,7 @@ void CTString::InsertChar( INDEX iPos, char cChr)
   if( iPos>ctChars) iPos=ctChars;
   else if( iPos<0)  iPos=0;
   // grow memory used by string
-  GrowMemory( (void**)&str_String, ctChars+2);
+  GrowStorage(ctChars+2);
   // copy part of string to make room for char to insert
   memmove( &str_String[iPos+1], &str_String[iPos], ctChars+1-iPos);
   str_String[iPos] = cChr;
@@ -593,7 +619,7 @@ void CTString::DeleteChar( INDEX iPos)
   // copy part of string
   memmove( &str_String[iPos], &str_String[iPos+1], ctChars-iPos);
   // shrink memory used by string over deleted char
-  ShrinkMemory( (void**)&str_String, ctChars);
+  ShrinkStorage(ctChars);
 }
 
 

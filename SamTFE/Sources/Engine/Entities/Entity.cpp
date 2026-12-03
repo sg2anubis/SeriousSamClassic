@@ -2097,9 +2097,9 @@ void CEntity::FindEntitiesInRange(
               // for each sphere
               FOREACHINSTATICARRAY(pen->en_pciCollisionInfo->ci_absSpheres, CMovingSphere, itms) {
                 // project it
-                itms->ms_vRelativeCenter0 = itms->ms_vCenter*pen->en_mRotation+pen->en_plPlacement.pl_PositionVector;
+                const FLOAT3D vSphereCenter = itms->ms_vCenter*pen->en_mRotation+pen->en_plPlacement.pl_PositionVector;
                 // if the sphere touches the range
-                if (boxRange.HasContactWith(FLOATaabbox3D(itms->ms_vRelativeCenter0, itms->ms_fR))) {
+                if (boxRange.HasContactWith(FLOATaabbox3D(vSphereCenter, itms->ms_fR))) {
                   // add it to container
                   if (!cen.IsMember(pen)) {
                     cen.Add(pen);
@@ -2133,9 +2133,9 @@ void CEntity::FindEntitiesInRange(
               // for each sphere
               FOREACHINSTATICARRAY(pen->en_pciCollisionInfo->ci_absSpheres, CMovingSphere, itms) {
                 // project it
-                itms->ms_vRelativeCenter0 = itms->ms_vCenter*pen->en_mRotation+pen->en_plPlacement.pl_PositionVector;
+                const FLOAT3D vSphereCenter = itms->ms_vCenter*pen->en_mRotation+pen->en_plPlacement.pl_PositionVector;
                 // if the sphere touches the range
-                if (boxRange.HasContactWith(FLOATaabbox3D(itms->ms_vRelativeCenter0, itms->ms_fR))) {
+                if (boxRange.HasContactWith(FLOATaabbox3D(vSphereCenter, itms->ms_fR))) {
                   // add it to container
                   if (!cen.IsMember(pen)) {
                     cen.Add(pen);
@@ -3064,11 +3064,11 @@ static BOOL CheckModelRangeDamage(
   // for each sphere
   FOREACHINSTATICARRAY(pci->ci_absSpheres, CMovingSphere, itms) {
     // project it
-    itms->ms_vRelativeCenter0 = itms->ms_vCenter*en.en_mRotation+vO;
-    FLOAT fD = (itms->ms_vRelativeCenter0-vCenter).Length()-itms->ms_fR;
+    const FLOAT3D vSphereCenter = itms->ms_vCenter*en.en_mRotation+vO;
+    FLOAT fD = (vSphereCenter-vCenter).Length()-itms->ms_fR;
     if (fD<fMinD) {
       fMinD = Min(fD, fMinD);
-      vHitPos = itms->ms_vRelativeCenter0;
+      vHitPos = vSphereCenter;
     }
   }
   if (fMinD<0) {
