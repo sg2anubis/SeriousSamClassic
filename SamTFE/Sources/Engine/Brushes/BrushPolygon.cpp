@@ -229,6 +229,59 @@ INDEX &CBrushTriangleElements::operator[](INDEX index)
 }
 #endif
 
+void CBrushVertex::SetPreciseRelative(const DOUBLE3D &position)
+{
+#ifdef PLATFORM_DREAMCAST
+  const FLOAT3D approximate = DOUBLEtoFLOAT(position);
+  bvx_preciseRelative.Set(position.vector, approximate.vector);
+  bvx_vRelative = approximate;
+#else
+  bvx_vdPreciseRelative = position;
+#endif
+}
+
+DOUBLE3D CBrushVertex::GetPreciseRelative() const
+{
+#ifdef PLATFORM_DREAMCAST
+  DOUBLE3D position;
+  bvx_preciseRelative.Get(bvx_vRelative.vector, position.vector);
+  return position;
+#else
+  return bvx_vdPreciseRelative;
+#endif
+}
+
+void CBrushPlane::SetPreciseRelative(const DOUBLEplane3D &plane)
+{
+#ifdef PLATFORM_DREAMCAST
+  const FLOATplane3D approximate = DOUBLEtoFLOAT(plane);
+  const DOUBLE precise[4] = {plane(1), plane(2), plane(3), plane.Distance()};
+  const FLOAT base[4] = {approximate(1), approximate(2), approximate(3), approximate.Distance()};
+  bpl_preciseRelative.Set(precise, base);
+  bpl_plRelative = approximate;
+#else
+  bpl_pldPreciseRelative = plane;
+#endif
+}
+
+DOUBLEplane3D CBrushPlane::GetPreciseRelative() const
+{
+#ifdef PLATFORM_DREAMCAST
+  const FLOATplane3D &approximate = bpl_plRelative;
+  const FLOAT base[4] = {approximate(1), approximate(2), approximate(3), approximate.Distance()};
+  DOUBLE precise[4];
+  bpl_preciseRelative.Get(base, precise);
+  DOUBLEplane3D plane;
+  plane(1) = precise[0];
+  plane(2) = precise[1];
+  plane(3) = precise[2];
+  plane.Distance() = precise[3];
+  return plane;
+#else
+  return bpl_pldPreciseRelative;
+#endif
+}
+
 // set new absolute position for the vertex
 void CBrushVertex::SetAbsolutePosition(const DOUBLE3D &vAbsolute)
 {
@@ -243,10 +296,10 @@ void CBrushVertex::SetAbsolutePosition(const DOUBLE3D &vAbsolute)
   vRelative *= FLOATtoDOUBLE(!pen->en_mRotation);
 
   // remember new coordinates
-  bvx_vdPreciseRelative = vRelative;
+  SetPreciseRelative(vRelative);
   bvx_vAbsolute = DOUBLEtoFLOAT(vAbsolute);
-  bvx_vRelative = DOUBLEtoFLOAT(vRelative);
 #ifndef PLATFORM_DREAMCAST
+  bvx_vRelative = DOUBLEtoFLOAT(vRelative);
   if(bvx_pwvxWorking!=NULL)
   {
     bvx_pwvxWorking->wvx_vRelative = bvx_vRelative;
@@ -271,8 +324,8 @@ void CBrushPolygon::CalculateBoundingBox(void)
   // for all edges in polygon
   {FOREACHINSTATICARRAY(bpo_abpePolygonEdges, CBrushPolygonEdge, itbpe) {
     // add the edges vertices to the bounding box
-    bpo_boxBoundingBox |= itbpe->bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-    bpo_boxBoundingBox |= itbpe->bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
+    bpo_boxBoundingBox |= itbpe->GetEdge()->bed_pbvxVertex0->bvx_vAbsolute;
+    bpo_boxBoundingBox |= itbpe->GetEdge()->bed_pbvxVertex1->bvx_vAbsolute;
   }}
 }
 
@@ -569,7 +622,8 @@ DOUBLE CBrushPolygon::CalculateArea(void)
     // add the area of triangle that the edge closes with the origin
     vArea += v0*v1;
   }}
-  return ( ((DOUBLE3D&)bpo_pbplPlane->bpl_pldPreciseRelative)%vArea ) / 2.0;
+  const DOUBLE3D normal = bpo_pbplPlane->GetPreciseRelative();
+  return (normal % vArea) / 2.0;
 }
 
 // move edges from another polygon into this one
@@ -672,10 +726,10 @@ BOOL CBrushPolygon::TouchesInAnySector(CBrushPolygon &bpoOther)
   INDEX ctEdgesOther = bpoOther.bpo_abpePolygonEdges.Count();
   // for each edge in this polygon
   {for(INDEX ibpeThis=0; ibpeThis<ctEdgesThis; ibpeThis++) {
-    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].bpe_pbedEdge;
+    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].GetEdge();
     // for each edge in other polygon
     {for(INDEX ibpeOther=0; ibpeOther<ctEdgesOther; ibpeOther++) {
-      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].bpe_pbedEdge;
+      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].GetEdge();
       // if they touch
       if (bedThis.TouchesInAnySector(bedOther)) {
         // polygons touch
@@ -692,10 +746,10 @@ BOOL CBrushPolygon::TouchesInSameSector(CBrushPolygon &bpoOther)
   INDEX ctEdgesOther = bpoOther.bpo_abpePolygonEdges.Count();
   // for each edge in this polygon
   {for(INDEX ibpeThis=0; ibpeThis<ctEdgesThis; ibpeThis++) {
-    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].bpe_pbedEdge;
+    CBrushEdge &bedThis = *bpo_abpePolygonEdges[ibpeThis].GetEdge();
     // for each edge in other polygon
     {for(INDEX ibpeOther=0; ibpeOther<ctEdgesOther; ibpeOther++) {
-      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].bpe_pbedEdge;
+      CBrushEdge &bedOther = *bpoOther.bpo_abpePolygonEdges[ibpeOther].GetEdge();
       // if they touch
       if (bedThis.TouchesInSameSector(bedOther)) {
         // polygons touch
@@ -719,8 +773,8 @@ FLOAT CBrushPolygon::GetDistanceFromEdges(const FLOAT3D &vC)
     // for all edges in the polygon
     FOREACHINSTATICARRAY(bpo_abpePolygonEdges, CBrushPolygonEdge, itbpePolygonEdge) {
       // get edge vertices (edge direction is irrelevant here!)
-      const FLOAT3D &vA = itbpePolygonEdge->bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-      const FLOAT3D &vB = itbpePolygonEdge->bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
+      const FLOAT3D &vA = itbpePolygonEdge->GetEdge()->bed_pbvxVertex0->bvx_vAbsolute;
+      const FLOAT3D &vB = itbpePolygonEdge->GetEdge()->bed_pbvxVertex1->bvx_vAbsolute;
       // compute general vectors needed
       FLOAT3D vAC = vC-vA;
       FLOAT3D vAB = vB-vA;

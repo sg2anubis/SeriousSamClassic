@@ -1321,8 +1321,8 @@ static void CheckPolygonForShadingInfo(CBrushPolygon &bpo)
   // for all edges in the polygon
   FOREACHINSTATICARRAY(bpo.bpo_abpePolygonEdges, CBrushPolygonEdge, itbpePolygonEdge) {
     // get edge vertices (edge direction is irrelevant here!)
-    const FLOAT3D &vVertex0 = itbpePolygonEdge->bpe_pbedEdge->bed_pbvxVertex0->bvx_vAbsolute;
-    const FLOAT3D &vVertex1 = itbpePolygonEdge->bpe_pbedEdge->bed_pbvxVertex1->bvx_vAbsolute;
+    const FLOAT3D &vVertex0 = itbpePolygonEdge->GetEdge()->bed_pbvxVertex0->bvx_vAbsolute;
+    const FLOAT3D &vVertex1 = itbpePolygonEdge->GetEdge()->bed_pbvxVertex1->bvx_vAbsolute;
     // pass the edge to the intersector
     isIntersector.AddEdge(
       vVertex0(iMajorAxis1), vVertex0(iMajorAxis2),
@@ -1634,7 +1634,11 @@ void CCollisionInfo::FromBrush(CBrush3D *pbrBrush)
     {FOREACHINSTATICARRAY(itbsc->bsc_abvxVertices, CBrushVertex, itbvx) {
       CBrushVertex &bvx = *itbvx;
       // add it to bounding box
-      box |= DOUBLEtoFLOAT(bvx.bvx_vdPreciseRelative);
+#ifdef PLATFORM_DREAMCAST
+      box |= bvx.bvx_vRelative;
+#else
+      box |= DOUBLEtoFLOAT(bvx.GetPreciseRelative());
+#endif
     }}
   }}
 

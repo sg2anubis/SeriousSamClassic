@@ -307,3 +307,111 @@ This record holds upload state, texture names, and the last draw time.
 Both expanded runs completed 60 seconds. The table uses the stock
 KallistiOS heap boundary and the Release profile with deferred
 precaching at the 80-polygon threshold.
+
+### Remove overlap in collision and view scratch storage
+
+The collision grid grows with stable 1,024-record blocks. A host
+check matched 40,000 allocations and releases against the original
+index order. In a matched 16 MiB Valley of the Kings run, the heap
+break after world setup dropped by 244 KiB and live heap fell by
+7,432 B. The grid finished building and the first scene still ran
+out of RAM before movement.
+
+The Dreamcast model polygon uses 24 bytes, down from 28. The mask
+renderer stores its three visibility values and clip flag in one
+byte each. Model data and the file format carry the same geometry
+and material values.
+
+The deferred model loader uses an 8 KiB ZIP read window for model
+files. This saves 24 KiB per large deflated model window or 8 KiB
+per large stored model window. Karnak got farther through entity
+loading and stopped at another 32 KiB ZIP window, outside the path
+that uses the smaller model window.
+
+The projected-vertex buffer shares its screen-X slot with the
+temporary clip distance before screen projection. The SH4 record
+shrank from 28 to 24 bytes. In Luxor this avoids the previous
+35,840-byte request for room for 1,280 vertices. The next stock
+replay got through NETRICSA and reached 8.3 emulated seconds of
+gameplay, where a 75,780-byte screen-polygon block failed to grow.
+
+### Stock Release regression batch
+
+The Release build from the small-projection-block batch rechecked
+the earlier passing levels once, at 16 MiB. Each completed 60
+seconds. Tomb of Ramses, Metropolis and Alley of the Sphinxes used
+deferred precache and `nomodelpreload`. The other rechecks below
+used standard precache. The separate Sacred Yards and Great
+Pyramid replays above complete the twelve passing levels.
+
+| Level | Loading headroom to KOS | Gameplay headroom to KOS |
+| --- | ---: | ---: |
+| Hatshepsut | 2,368 KiB | 2,308 KiB |
+| Sand Canyon | 2,308 KiB | 2,260 KiB |
+| Tomb of Ramses | 1,360 KiB | 1,084 KiB |
+| Moon Mountains | 3,584 KiB | 3,584 KiB |
+| Oasis | 2,144 KiB | 2,028 KiB |
+| Dunes | 4,004 KiB | 3,916 KiB |
+| Suburbs | 4,060 KiB | 4,060 KiB |
+| Sewers | 4,704 KiB | 4,704 KiB |
+| Metropolis | 3,048 KiB | 3,036 KiB |
+| Alley of the Sphinxes | 3,452 KiB | 3,244 KiB |
+
+### Compact brush edge references
+
+The SH4 brush edge reference uses the low bit of its aligned edge
+pointer for direction. The record went from eight bytes to four.
+A host check passed 40,000 direction, endpoint, pointer remap
+and copy checks.
+
+The Karnak replay saved 147,592 B of live heap before dictionary
+preload and advanced to the TothMonkey model while reading
+entities. Luxor saved 117,408 B after world setup, closed
+NETRICSA, and reached 8.5 emulated seconds of gameplay before
+another heap extension failed.
+
+In Karnak, storing only
+`Models/Ages/Egypt/Gods/TothMonkey/TothMonkey.mdl` in the archive got
+the same executable through that model. The next failure was a
+32 KiB read-ahead allocation for
+`Models/LightSources/WallTorch01/Torch.tex`. The repacker checked
+member contents and CRCs. This result is a loading checkpoint.
+
+The diagnostic discs log the 32 KiB ZIP windows. A shared staging
+file carried the verbose switch into some follow-up discs. The
+packer now restores the staging options after building each disc.
+The comparisons from those discs focus on loading milestones
+and heap sizes.
+
+### Smaller screen-polygon allocations and lossless brush coordinates
+
+Dreamcast screen-polygon scratch storage grows in blocks of 64 entries,
+down from 256. On SH4 this changes an individual block request from
+75,780 to 18,948 bytes. Blocks persist across frames.
+
+Brush vertices and planes store each precise component as a signed
+32-bit offset from the existing float coordinate's double bit pattern.
+An out-of-range component keeps an exact full-width record. The world
+file and collision coordinates retain their original values. A host
+check passed 100,000 bit-exact round trips and copies. An asset scan
+found no full-width fallback records in the five largest targets.
+
+| Level | Prior live heap before dictionary preload | With compact coordinates | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 7,506,936 B | 7,287,312 B | 219,624 B |
+| Karnak | 8,373,152 B | 8,138,952 B | 234,200 B |
+| Luxor | 6,645,984 B | 6,445,928 B | 200,056 B |
+
+These checkpoints precede screen-polygon allocations. The Luxor
+replay also saved 200,136 B after entity state and dictionary release.
+Both Luxor replays use the 80-polygon model threshold and deferred
+precaching. The trial includes both changes above.
+
+| Luxor on 16 MiB | Result | Loading headroom to KOS | Gameplay headroom to KOS | Loading GLdc capacity | Gameplay GLdc capacity |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Packed edge references | Heap exhausted 8.5 s into gameplay | 304 KiB | 12 KiB | 168/8/144 KiB | 240/8/160 KiB |
+| Plus smaller screen blocks and compact coordinates | 60 s completed | 512 KiB | 216 KiB | 168/8/144 KiB | 240/8/160 KiB |
+
+The trial was `campaign-13-mips80-memory-release-precise-brush-residuals-16`.
+GLdc capacity is opaque, punch-through and translucent in that order.
+No 32 MiB run was needed for the passing trial.

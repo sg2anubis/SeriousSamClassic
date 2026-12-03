@@ -235,8 +235,13 @@ struct ENGINE_API ModelPolygon
 	ULONG mp_RenderFlags;														// flags which define rendering of this polygon
 	ULONG mp_ColorAndAlpha;							      			// color and global alpha for this polygon
 	INDEX mp_Surface;																// in which surface this polygon belongs
+#ifdef PLATFORM_DREAMCAST
+  SBYTE mp_slVisibility; // mask renderer uses back (-1), hidden (0) or front (1)
+  bool  mp_bClipped;
+#else
 	SLONG mp_slVisibility;                          // how this poligon is visible
   BOOL  mp_bClipped;                              // is polygon clipped
+#endif
 #ifdef PLATFORM_DREAMCAST
   void Read_t(CTStream *istrFile, CStaticStackArray<ModelPolygonVertex> &aVertices);
 #else

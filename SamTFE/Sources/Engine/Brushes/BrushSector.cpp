@@ -90,11 +90,11 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
     // make the original vertex point to absolute vertex
     bsc_abvxVertices[ivx].bvx_pvdPreciseAbsolute = &avdAbsoluteVertices[ivx];
     // transform original there
-    prRelativeToAbsolute.ProjectCoordinate(bsc_abvxVertices[ivx].bvx_vdPreciseRelative, avdAbsoluteVertices[ivx]);
+    prRelativeToAbsolute.ProjectCoordinate(bsc_abvxVertices[ivx].GetPreciseRelative(), avdAbsoluteVertices[ivx]);
     // remember the absolute and relative coordinates in lower precision
     bsc_abvxVertices[ivx].bvx_vAbsolute = DOUBLEtoFLOAT(avdAbsoluteVertices[ivx]);
-    bsc_abvxVertices[ivx].bvx_vRelative = DOUBLEtoFLOAT(bsc_abvxVertices[ivx].bvx_vdPreciseRelative);
 #ifndef PLATFORM_DREAMCAST
+    bsc_abvxVertices[ivx].bvx_vRelative = DOUBLEtoFLOAT(bsc_abvxVertices[ivx].GetPreciseRelative());
     bsc_abvxVertices[ivx].bvx_pwvxWorking = &bsc_awvxVertices[ivx];
     bsc_awvxVertices[ivx].wvx_vRelative = bsc_abvxVertices[ivx].bvx_vRelative;
 #endif
@@ -112,11 +112,11 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
     bsc_abplPlanes[ipl].bpl_ppldPreciseAbsolute = &apldAbsolutePlanes[ipl];
     bsc_abplPlanes[ipl].bpl_pwplWorking = &bsc_awplPlanes[ipl];
     // transform original there
-    prRelativeToAbsolute.Project(bsc_abplPlanes[ipl].bpl_pldPreciseRelative, apldAbsolutePlanes[ipl]);
+    prRelativeToAbsolute.Project(bsc_abplPlanes[ipl].GetPreciseRelative(), apldAbsolutePlanes[ipl]);
     // remember the absolute and relative coordinates in lower precision
     bsc_abplPlanes[ipl].bpl_plAbsolute = DOUBLEtoFLOAT(apldAbsolutePlanes[ipl]);
-    bsc_abplPlanes[ipl].bpl_plRelative = DOUBLEtoFLOAT(bsc_abplPlanes[ipl].bpl_pldPreciseRelative);
 #ifndef PLATFORM_DREAMCAST
+    bsc_abplPlanes[ipl].bpl_plRelative = DOUBLEtoFLOAT(bsc_abplPlanes[ipl].GetPreciseRelative());
     bsc_awplPlanes[ipl].wpl_plRelative = bsc_abplPlanes[ipl].bpl_plRelative;
 #endif
     // make default mapping coordinates for the plane
@@ -317,7 +317,7 @@ DOUBLE CBrushSector::CalculateVolume(void)
     // calculate the area of the polygon
     DOUBLE fPolygonArea = itbpo->CalculateArea();
     // add the volume of the pyramid that the polygon closes with origin
-    fSectorVolume += fPolygonArea * itbpo->bpo_pbplPlane->bpl_pldPreciseRelative.Distance() / 3.0;
+    fSectorVolume += fPolygonArea * itbpo->bpo_pbplPlane->GetPreciseRelative().Distance() / 3.0;
   }}
 
   // if the volume is positive
@@ -422,12 +422,11 @@ void CBrushSector::MakePlanesFromVertices(void)
       vNormal = DOUBLE3D(0,1,0);
     }
     // construct this plane from normal vector and one point
-	  bpl.bpl_pldPreciseRelative = DOUBLEplane3D(vNormal, vAnyVertex);
+	  bpl.SetPreciseRelative(DOUBLEplane3D(vNormal, vAnyVertex));
 #ifdef PLATFORM_DREAMCAST
-    bpl.bpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
     wpl.SetRelativeMapping(bpl.bpl_plRelative);
 #else
-    wpl.wpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
+    wpl.wpl_plRelative = DOUBLEtoFLOAT(bpl.GetPreciseRelative());
     // make default mapping coordinates for the plane
     wpl.SetRelativeMapping(wpl.wpl_plRelative);
 #endif
@@ -595,12 +594,12 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
         CBrushPolygonEdge &bpeNew = bpoNew.bpo_abpePolygonEdges[iRemapEdge];
         
         // get index of the edge for old edge array
-        INDEX iOldIndex = bsc_abedEdges.Index( bpeOld.bpe_pbedEdge);
+        INDEX iOldIndex = bsc_abedEdges.Index( bpeOld.GetEdge());
 
         // use same index, but point to edge in new edge array
-        bpeNew.bpe_pbedEdge = &abedEdgesNew[iOldIndex];
+        bpeNew.SetEdge(&abedEdgesNew[iOldIndex]);
         // set edge direction
-        bpeNew.bpe_bReverse = bpeOld.bpe_bReverse;
+        bpeNew.SetReversed(bpeOld.IsReversed());
       }
 
       bpoNew.bpo_apbvxTriangleVertices = bpoOld.bpo_apbvxTriangleVertices;
@@ -642,16 +641,16 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
         
         // allocate and set polygon edges for new triangle
         bpoNew.bpo_abpePolygonEdges.New(3);
-        bpoNew.bpo_abpePolygonEdges[0].bpe_pbedEdge = &abedEdgesNew[iEdge+0];
-        bpoNew.bpo_abpePolygonEdges[0].bpe_bReverse = FALSE;
-        bpoNew.bpo_abpePolygonEdges[1].bpe_pbedEdge = &abedEdgesNew[iEdge+1];
-        bpoNew.bpo_abpePolygonEdges[1].bpe_bReverse = FALSE;
-        bpoNew.bpo_abpePolygonEdges[2].bpe_pbedEdge = &abedEdgesNew[iEdge+2];
-        bpoNew.bpo_abpePolygonEdges[2].bpe_bReverse = FALSE;
+        bpoNew.bpo_abpePolygonEdges[0].SetEdge(&abedEdgesNew[iEdge+0]);
+        bpoNew.bpo_abpePolygonEdges[0].SetReversed(FALSE);
+        bpoNew.bpo_abpePolygonEdges[1].SetEdge(&abedEdgesNew[iEdge+1]);
+        bpoNew.bpo_abpePolygonEdges[1].SetReversed(FALSE);
+        bpoNew.bpo_abpePolygonEdges[2].SetEdge(&abedEdgesNew[iEdge+2]);
+        bpoNew.bpo_abpePolygonEdges[2].SetReversed(FALSE);
 
-        //CBrushEdge &edg0 = *bpoNew.bpo_abpePolygonEdges[0].bpe_pbedEdge;
-        //CBrushEdge &edg1 = *bpoNew.bpo_abpePolygonEdges[1].bpe_pbedEdge;
-        //CBrushEdge &edg2 = *bpoNew.bpo_abpePolygonEdges[2].bpe_pbedEdge;
+        //CBrushEdge &edg0 = *bpoNew.bpo_abpePolygonEdges[0].GetEdge();
+        //CBrushEdge &edg1 = *bpoNew.bpo_abpePolygonEdges[1].GetEdge();
+        //CBrushEdge &edg2 = *bpoNew.bpo_abpePolygonEdges[2].GetEdge();
 
         // set brush vertex ptrs
         bpoNew.bpo_apbvxTriangleVertices.New(3);
@@ -836,12 +835,12 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
         CBrushPolygonEdge &bpeNew = bpoNew.bpo_abpePolygonEdges[iRemapEdge];
         
         // get index of the edge for old edge array
-        INDEX iOldIndex = bsc_abedEdges.Index( bpeOld.bpe_pbedEdge);
+        INDEX iOldIndex = bsc_abedEdges.Index( bpeOld.GetEdge());
 
         // use same index, but point to edge in new edge array
-        bpeNew.bpe_pbedEdge = &abedEdgesNew[iOldIndex];
+        bpeNew.SetEdge(&abedEdgesNew[iOldIndex]);
         // set edge direction
-        bpeNew.bpe_bReverse = bpeOld.bpe_bReverse;
+        bpeNew.SetReversed(bpeOld.IsReversed());
       }
 
       // allocate and set vertex pointers
@@ -909,12 +908,12 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
       CBrushPolygon &bpoNew1 = abpoPolygonsNew[ iNewPolygons+0];
       // allocate and set polygon edges
       bpoNew1.bpo_abpePolygonEdges.New(3);
-      bpoNew1.bpo_abpePolygonEdges[0].bpe_pbedEdge = &abedEdgesNew[iEdge+0];
-      bpoNew1.bpo_abpePolygonEdges[0].bpe_bReverse = FALSE;
-      bpoNew1.bpo_abpePolygonEdges[1].bpe_pbedEdge = &abedEdgesNew[iEdge+4];
-      bpoNew1.bpo_abpePolygonEdges[1].bpe_bReverse = FALSE;
-      bpoNew1.bpo_abpePolygonEdges[2].bpe_pbedEdge = &abedEdgesNew[iEdge+3];
-      bpoNew1.bpo_abpePolygonEdges[2].bpe_bReverse = TRUE;
+      bpoNew1.bpo_abpePolygonEdges[0].SetEdge(&abedEdgesNew[iEdge+0]);
+      bpoNew1.bpo_abpePolygonEdges[0].SetReversed(FALSE);
+      bpoNew1.bpo_abpePolygonEdges[1].SetEdge(&abedEdgesNew[iEdge+4]);
+      bpoNew1.bpo_abpePolygonEdges[1].SetReversed(FALSE);
+      bpoNew1.bpo_abpePolygonEdges[2].SetEdge(&abedEdgesNew[iEdge+3]);
+      bpoNew1.bpo_abpePolygonEdges[2].SetReversed(TRUE);
 
       // set brush vertex ptrs
       bpoNew1.bpo_apbvxTriangleVertices.New(3);
@@ -946,12 +945,12 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
       CBrushPolygon &bpoNew2 = abpoPolygonsNew[ iNewPolygons+1];
       // allocate and set polygon edges
       bpoNew2.bpo_abpePolygonEdges.New(3);
-      bpoNew2.bpo_abpePolygonEdges[0].bpe_pbedEdge = &abedEdgesNew[iEdge+1];
-      bpoNew2.bpo_abpePolygonEdges[0].bpe_bReverse = FALSE;
-      bpoNew2.bpo_abpePolygonEdges[1].bpe_pbedEdge = &abedEdgesNew[iEdge+5];
-      bpoNew2.bpo_abpePolygonEdges[1].bpe_bReverse = FALSE;
-      bpoNew2.bpo_abpePolygonEdges[2].bpe_pbedEdge = &abedEdgesNew[iEdge+4];
-      bpoNew2.bpo_abpePolygonEdges[2].bpe_bReverse = TRUE;
+      bpoNew2.bpo_abpePolygonEdges[0].SetEdge(&abedEdgesNew[iEdge+1]);
+      bpoNew2.bpo_abpePolygonEdges[0].SetReversed(FALSE);
+      bpoNew2.bpo_abpePolygonEdges[1].SetEdge(&abedEdgesNew[iEdge+5]);
+      bpoNew2.bpo_abpePolygonEdges[1].SetReversed(FALSE);
+      bpoNew2.bpo_abpePolygonEdges[2].SetEdge(&abedEdgesNew[iEdge+4]);
+      bpoNew2.bpo_abpePolygonEdges[2].SetReversed(TRUE);
 
       // set brush vertex ptrs
       bpoNew2.bpo_apbvxTriangleVertices.New(3);
@@ -983,12 +982,12 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
       CBrushPolygon &bpoNew3 = abpoPolygonsNew[ iNewPolygons+2];
       // allocate and set polygon edges
       bpoNew3.bpo_abpePolygonEdges.New(3);
-      bpoNew3.bpo_abpePolygonEdges[0].bpe_pbedEdge = &abedEdgesNew[iEdge+2];
-      bpoNew3.bpo_abpePolygonEdges[0].bpe_bReverse = FALSE;
-      bpoNew3.bpo_abpePolygonEdges[1].bpe_pbedEdge = &abedEdgesNew[iEdge+3];
-      bpoNew3.bpo_abpePolygonEdges[1].bpe_bReverse = FALSE;
-      bpoNew3.bpo_abpePolygonEdges[2].bpe_pbedEdge = &abedEdgesNew[iEdge+5];
-      bpoNew3.bpo_abpePolygonEdges[2].bpe_bReverse = TRUE;
+      bpoNew3.bpo_abpePolygonEdges[0].SetEdge(&abedEdgesNew[iEdge+2]);
+      bpoNew3.bpo_abpePolygonEdges[0].SetReversed(FALSE);
+      bpoNew3.bpo_abpePolygonEdges[1].SetEdge(&abedEdgesNew[iEdge+3]);
+      bpoNew3.bpo_abpePolygonEdges[1].SetReversed(FALSE);
+      bpoNew3.bpo_abpePolygonEdges[2].SetEdge(&abedEdgesNew[iEdge+5]);
+      bpoNew3.bpo_abpePolygonEdges[2].SetReversed(TRUE);
 
       // set brush vertex ptrs
       bpoNew3.bpo_apbvxTriangleVertices.New(3);
@@ -1061,10 +1060,10 @@ void GetSharedEdge( CBrushPolygon *pbpo0, CBrushPolygon *pbpo1, CBrushEdge *&pse
   {
     for( INDEX iSecond=0; iSecond<3; iSecond++)
     {
-      if( pbpo0->bpo_abpePolygonEdges[iFirst].bpe_pbedEdge == 
-          pbpo1->bpo_abpePolygonEdges[iSecond].bpe_pbedEdge )
+      if( pbpo0->bpo_abpePolygonEdges[iFirst].GetEdge() ==
+          pbpo1->bpo_abpePolygonEdges[iSecond].GetEdge() )
       {
-        pse = pbpo0->bpo_abpePolygonEdges[iFirst].bpe_pbedEdge;
+        pse = pbpo0->bpo_abpePolygonEdges[iFirst].GetEdge();
         return;
       }
     }
@@ -1106,9 +1105,9 @@ void GetNonSharedEdgesContainingVtx(CBrushPolygon *pbpo0, CBrushPolygon *pbpo1,
   for( INDEX itri0=0; itri0<3; itri0++)
   {
     CBrushPolygonEdge *pbpeTest = &pbpo0->bpo_abpePolygonEdges[itri0];
-    if( ( pbpeTest->bpe_pbedEdge != pse) && // if it is not shared edge
-        ((pbpeTest->bpe_pbedEdge->bed_pbvxVertex0 == pvtx) || // and contains given vertex
-         (pbpeTest->bpe_pbedEdge->bed_pbvxVertex1 == pvtx)) )
+    if( ( pbpeTest->GetEdge() != pse) && // if it is not shared edge
+        ((pbpeTest->GetEdge()->bed_pbvxVertex0 == pvtx) || // and contains given vertex
+         (pbpeTest->GetEdge()->bed_pbvxVertex1 == pvtx)) )
     {
       pbpe0 = pbpeTest;
     }
@@ -1117,9 +1116,9 @@ void GetNonSharedEdgesContainingVtx(CBrushPolygon *pbpo0, CBrushPolygon *pbpo1,
   for( INDEX itri1=0; itri1<3; itri1++)
   {
     CBrushPolygonEdge *pbpeTest = &pbpo1->bpo_abpePolygonEdges[itri1];
-    if( ( pbpeTest->bpe_pbedEdge != pse) && // if it is not shared edge
-        ((pbpeTest->bpe_pbedEdge->bed_pbvxVertex0 == pvtx) || // and contains given vertex
-         (pbpeTest->bpe_pbedEdge->bed_pbvxVertex1 == pvtx)) )
+    if( ( pbpeTest->GetEdge() != pse) && // if it is not shared edge
+        ((pbpeTest->GetEdge()->bed_pbvxVertex0 == pvtx) || // and contains given vertex
+         (pbpeTest->GetEdge()->bed_pbvxVertex1 == pvtx)) )
     {
       pbpe1 = pbpeTest;
     }
@@ -1211,12 +1210,12 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
         CBrushPolygonEdge &bpeNew = bpoNew.bpo_abpePolygonEdges[iRemapEdge];
         
         // get index of the edge for old edge array
-        INDEX iOldIndex = bsc_abedEdges.Index( bpeOld.bpe_pbedEdge);
+        INDEX iOldIndex = bsc_abedEdges.Index( bpeOld.GetEdge());
 
         // use same index, but point to edge in new edge array
-        bpeNew.bpe_pbedEdge = &abedEdgesNew[iOldIndex];
+        bpeNew.SetEdge(&abedEdgesNew[iOldIndex]);
         // set edge direction
-        bpeNew.bpe_bReverse = bpeOld.bpe_bReverse;
+        bpeNew.SetReversed(bpeOld.IsReversed());
       }
 
       // allocate and set vertex pointers
@@ -1253,8 +1252,8 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
   GetNonSharedEdgesContainingVtx( pbpoOld0, pbpoOld1, pse, pv0se, pbpev0e0, pbpev0e1);
 
 #define REMAP_EDGE( pedg) \
-  {INDEX iIndex = bsc_abedEdges.Index( pedg->bpe_pbedEdge);\
-  pedg->bpe_pbedEdge = &abedEdgesNew[iIndex];}
+  {INDEX iIndex = bsc_abedEdges.Index( pedg->GetEdge());\
+  pedg->SetEdge(&abedEdgesNew[iIndex]);}
 
   REMAP_EDGE( pbpev0e0);
   REMAP_EDGE( pbpev0e1);
@@ -1270,8 +1269,8 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
   // find edges that exit and enter shared edge's vertex 0
   CBrushPolygonEdge *pbpeExit;
   CBrushPolygonEdge *pbpeEnter;
-  if( ((pbpev0e0->bpe_pbedEdge->bed_pbvxVertex0 == pv0se) && !pbpev0e0->bpe_bReverse) ||
-      ((pbpev0e0->bpe_pbedEdge->bed_pbvxVertex1 == pv0se) && pbpev0e0->bpe_bReverse) )
+  if( ((pbpev0e0->GetEdge()->bed_pbvxVertex0 == pv0se) && !pbpev0e0->IsReversed()) ||
+      ((pbpev0e0->GetEdge()->bed_pbvxVertex1 == pv0se) && pbpev0e0->IsReversed()) )
   {
     pbpeExit = pbpev0e0;
     pbpeEnter = pbpev0e1;
@@ -1284,23 +1283,23 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
 
   // find start vertex of new edge
   CBrushVertex *pvNew0;
-  if( pbpeExit->bpe_pbedEdge->bed_pbvxVertex0 != pv0se)
+  if( pbpeExit->GetEdge()->bed_pbvxVertex0 != pv0se)
   {
-    pvNew0 = pbpeExit->bpe_pbedEdge->bed_pbvxVertex0;
+    pvNew0 = pbpeExit->GetEdge()->bed_pbvxVertex0;
   }
   else
   {
-    pvNew0 = pbpeExit->bpe_pbedEdge->bed_pbvxVertex1;
+    pvNew0 = pbpeExit->GetEdge()->bed_pbvxVertex1;
   }
   // find end vertex of new edge
   CBrushVertex *pvNew1;
-  if( pbpeEnter->bpe_pbedEdge->bed_pbvxVertex0 != pv0se)
+  if( pbpeEnter->GetEdge()->bed_pbvxVertex0 != pv0se)
   {
-    pvNew1 = pbpeEnter->bpe_pbedEdge->bed_pbvxVertex0;
+    pvNew1 = pbpeEnter->GetEdge()->bed_pbvxVertex0;
   }
   else
   {
-    pvNew1 = pbpeEnter->bpe_pbedEdge->bed_pbvxVertex1;
+    pvNew1 = pbpeEnter->GetEdge()->bed_pbvxVertex1;
   }
 
   // add new edge
@@ -1327,12 +1326,12 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
     // allocate polygon edges
     bpoNew.bpo_abpePolygonEdges.New(3);
     // set edges data
-    bpoNew.bpo_abpePolygonEdges[0].bpe_pbedEdge = pbpev0e0->bpe_pbedEdge;
-    bpoNew.bpo_abpePolygonEdges[0].bpe_bReverse = pbpev0e0->bpe_bReverse;
-    bpoNew.bpo_abpePolygonEdges[1].bpe_pbedEdge = pbpev0e1->bpe_pbedEdge;
-    bpoNew.bpo_abpePolygonEdges[1].bpe_bReverse = pbpev0e1->bpe_bReverse;
-    bpoNew.bpo_abpePolygonEdges[2].bpe_pbedEdge = &abedEdgesNew[iEdge];
-    bpoNew.bpo_abpePolygonEdges[2].bpe_bReverse = FALSE;
+    bpoNew.bpo_abpePolygonEdges[0].SetEdge(pbpev0e0->GetEdge());
+    bpoNew.bpo_abpePolygonEdges[0].SetReversed(pbpev0e0->IsReversed());
+    bpoNew.bpo_abpePolygonEdges[1].SetEdge(pbpev0e1->GetEdge());
+    bpoNew.bpo_abpePolygonEdges[1].SetReversed(pbpev0e1->IsReversed());
+    bpoNew.bpo_abpePolygonEdges[2].SetEdge(&abedEdgesNew[iEdge]);
+    bpoNew.bpo_abpePolygonEdges[2].SetReversed(FALSE);
 
     // allocate and set vertex pointers
     bpoNew.bpo_apbvxTriangleVertices.New(3);
@@ -1370,12 +1369,12 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
     // allocate polygon edges
     bpoNew.bpo_abpePolygonEdges.New(3);
     // set edges data
-    bpoNew.bpo_abpePolygonEdges[0].bpe_pbedEdge = pbpev1e0->bpe_pbedEdge;
-    bpoNew.bpo_abpePolygonEdges[0].bpe_bReverse = pbpev1e0->bpe_bReverse;
-    bpoNew.bpo_abpePolygonEdges[1].bpe_pbedEdge = pbpev1e1->bpe_pbedEdge;
-    bpoNew.bpo_abpePolygonEdges[1].bpe_bReverse = pbpev1e1->bpe_bReverse;
-    bpoNew.bpo_abpePolygonEdges[2].bpe_pbedEdge = &abedEdgesNew[iEdge];
-    bpoNew.bpo_abpePolygonEdges[2].bpe_bReverse = TRUE;
+    bpoNew.bpo_abpePolygonEdges[0].SetEdge(pbpev1e0->GetEdge());
+    bpoNew.bpo_abpePolygonEdges[0].SetReversed(pbpev1e0->IsReversed());
+    bpoNew.bpo_abpePolygonEdges[1].SetEdge(pbpev1e1->GetEdge());
+    bpoNew.bpo_abpePolygonEdges[1].SetReversed(pbpev1e1->IsReversed());
+    bpoNew.bpo_abpePolygonEdges[2].SetEdge(&abedEdgesNew[iEdge]);
+    bpoNew.bpo_abpePolygonEdges[2].SetReversed(TRUE);
 
     // allocate and set vertex pointers
     bpoNew.bpo_apbvxTriangleVertices.New(3);

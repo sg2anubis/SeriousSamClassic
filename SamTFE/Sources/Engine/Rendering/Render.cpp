@@ -1017,6 +1017,9 @@ CRenderer::CRenderer(void)
   // Keep each growth allocation below 7 KiB. A 16-slot block needed
   // 26,048 contiguous bytes during the Sacred Yards and Pyramid replays.
   re_aprBrushProjections.SetAllocationStep(4);
+  // The 256-slot default needed 75,780 contiguous bytes when a new
+  // sector entered view in Luxor. Retain smaller blocks across frames.
+  re_aspoScreenPolygons.SetAllocationStep(64);
 #endif
   // setup self index
   INDEX i = this-_areRenderers;

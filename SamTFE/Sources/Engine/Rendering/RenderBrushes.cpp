@@ -73,8 +73,8 @@ void CRenderer::DrawBrushPolygonVerticesAndEdges(CBrushPolygon &bpo)
 
   FOREACHINSTATICARRAY(bpo.bpo_abpePolygonEdges, CBrushPolygonEdge, itpe) {
     // get transformed end vertices
-    CBrushVertex &bvx0 = *itpe->bpe_pbedEdge->bed_pbvxVertex0;
-    CBrushVertex &bvx1 = *itpe->bpe_pbedEdge->bed_pbvxVertex1;
+    CBrushVertex &bvx0 = *itpe->GetEdge()->bed_pbvxVertex0;
+    CBrushVertex &bvx1 = *itpe->GetEdge()->bed_pbvxVertex1;
     INDEX ivx0 = bsc.bsc_abvxVertices.Index(&bvx0);
     INDEX ivx1 = bsc.bsc_abvxVertices.Index(&bvx1);
     FLOAT3D &tv0 = re_avvxViewVertices[bsc.bsc_ivvx0+ivx0].vvx_vView;
@@ -202,8 +202,8 @@ void CRenderer::DrawFieldBrushSectorEdges(CBrushSector &bscSector)
     FOREACHINSTATICARRAY(itpo->bpo_abpePolygonEdges, CBrushPolygonEdge, itpe) {
       
       // get transformed end vertices
-      INDEX ivx0 = bscSector.bsc_abvxVertices.Index(itpe->bpe_pbedEdge->bed_pbvxVertex0);
-      INDEX ivx1 = bscSector.bsc_abvxVertices.Index(itpe->bpe_pbedEdge->bed_pbvxVertex1);
+      INDEX ivx0 = bscSector.bsc_abvxVertices.Index(itpe->GetEdge()->bed_pbvxVertex0);
+      INDEX ivx1 = bscSector.bsc_abvxVertices.Index(itpe->GetEdge()->bed_pbvxVertex1);
       FLOAT3D &tv0 = re_avvxViewVertices[bscSector.bsc_ivvx0+ivx0].vvx_vView;
       FLOAT3D &tv1 = re_avvxViewVertices[bscSector.bsc_ivvx0+ivx1].vvx_vView;
       

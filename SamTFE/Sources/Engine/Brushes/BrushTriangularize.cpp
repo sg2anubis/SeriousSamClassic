@@ -181,12 +181,10 @@ public:
 inline DOUBLE3D CTriangularizer::GetVertex(CBrushVertex *pbvx) const
 {
 #ifdef OPERATEIN2D
-  return DOUBLE3D(
-    pbvx->bvx_vdPreciseRelative(tr_iAxis0), 
-    pbvx->bvx_vdPreciseRelative(tr_iAxis1), 
-    0);
+  const DOUBLE3D position = pbvx->GetPreciseRelative();
+  return DOUBLE3D(position(tr_iAxis0), position(tr_iAxis1), 0);
 #else
-  return pbvx->bvx_vdPreciseRelative;
+  return pbvx->GetPreciseRelative();
 #endif
 }                  
  
@@ -346,15 +344,15 @@ void CTriangularizer::MakeEdgesForTriangularization(void)
     CBrushPolygonEdge &bpe = tr_abpeOriginalEdges[iEdge];
     CBrushEdge &bed = tr_abedEdges[iEdge];
     // if polygon edge is reversed
-    if (bpe.bpe_bReverse) {
+    if (bpe.IsReversed()) {
       // make edge in array reversed
-      bed.bed_pbvxVertex0 = bpe.bpe_pbedEdge->bed_pbvxVertex1;
-      bed.bed_pbvxVertex1 = bpe.bpe_pbedEdge->bed_pbvxVertex0;
+      bed.bed_pbvxVertex0 = bpe.GetEdge()->bed_pbvxVertex1;
+      bed.bed_pbvxVertex1 = bpe.GetEdge()->bed_pbvxVertex0;
     // if polygon edge is not reversed
     } else {
       // make edge in array normal
-      bed.bed_pbvxVertex0 = bpe.bpe_pbedEdge->bed_pbvxVertex0;
-      bed.bed_pbvxVertex1 = bpe.bpe_pbedEdge->bed_pbvxVertex1;
+      bed.bed_pbvxVertex0 = bpe.GetEdge()->bed_pbvxVertex0;
+      bed.bed_pbvxVertex1 = bpe.GetEdge()->bed_pbvxVertex1;
     }
   }
 
@@ -826,8 +824,8 @@ CTriangularizer::CTriangularizer(CBrushPolygon &bpoOriginalPolygon)
 {
   // find polygon normal and major axes
 #ifdef OPERATEIN2D
-  INDEX iMaxNormal = bpoOriginalPolygon.bpo_pbplPlane->bpl_pldPreciseRelative.GetMaxNormal();
-  INDEX iMaxSign = Sgn(bpoOriginalPolygon.bpo_pbplPlane->bpl_pldPreciseRelative(iMaxNormal));
+  INDEX iMaxNormal = bpoOriginalPolygon.bpo_pbplPlane->GetPreciseRelative().GetMaxNormal();
+  INDEX iMaxSign = Sgn(bpoOriginalPolygon.bpo_pbplPlane->GetPreciseRelative()(iMaxNormal));
   ASSERT(iMaxSign!=0);
   switch(iMaxNormal) {
   case 1: 
@@ -857,7 +855,7 @@ CTriangularizer::CTriangularizer(CBrushPolygon &bpoOriginalPolygon)
   }
   tr_vPolygonNormal = DOUBLE3D(0,0,1);
 #else
-    tr_iAxis0 = -1; tr_iAxis1 = -1; tr_vPolygonNormal = bpoOriginalPolygon.bpo_pbplPlane->bpl_pldPreciseRelative;
+    tr_iAxis0 = -1; tr_iAxis1 = -1; tr_vPolygonNormal = bpoOriginalPolygon.bpo_pbplPlane->GetPreciseRelative();
 #endif
   
   // create a dynamic array of edges
