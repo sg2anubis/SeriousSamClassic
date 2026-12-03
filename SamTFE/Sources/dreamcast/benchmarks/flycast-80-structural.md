@@ -87,3 +87,19 @@ reserves 64 KiB for the kernel stack at the top of RAM.
 The disc uses `smallglimmediate`, `uploadonlyshadows`, `compactrainmaps`,
 `compactnetricsa`, `lowrammodelmips=80`, `smallgllists`, `lazyeffectframes`,
 `streamaica`, `streamtexframes` and `shareglblocks`.
+
+## Shared BSP leaves
+
+Each loaded Dreamcast BSP tree stores its split nodes and shares two leaf
+objects for the inside and outside classifications. A 32-bit host check
+loaded, wrote and reloaded 6,478 BSP chunks from the supplied worlds.
+Every branch plane, branch tag and leaf classification matched.
+
+| Level | Additional live heap saved | Loading peak, control → trial | Gameplay peak, control → trial |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 362,688 B | +4,332 → +3,984 KiB | +4,332 → +3,984 KiB |
+| Karnak | 260,456 B | +7,848 → +7,608 KiB | +8,040 → +7,800 KiB |
+| Luxor | 113,768 B | +3,720 → +3,612 KiB | +4,180 → +4,076 KiB |
+
+All three `mips80-bsp-shared-leaves` replays failed while loading under
+stock RAM and completed the gameplay window under expanded RAM.

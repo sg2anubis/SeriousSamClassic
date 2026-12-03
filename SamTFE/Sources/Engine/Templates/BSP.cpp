@@ -28,6 +28,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/StaticStackArray.cpp>
 #include <Engine/Templates/DynamicArray.cpp>
 
+#ifdef PLATFORM_DREAMCAST
+#include <vector>
+#endif
 
 // epsilon value used for BSP cutting
 //#define BSP_EPSILON ((Type) 0.015625)       // 1/2^6 ~= 1.5 cm
@@ -1359,6 +1362,16 @@ void BSPTree<Type, iDimensions>::Create(CDynamicArray<BSPPolygon<Type, iDimensio
 /*
  * Destroy bsp-tree.
  */
+#ifdef PLATFORM_DREAMCAST
+template<class Type, int iDimensions>
+static BSPNode<Type, iDimensions> &SharedBSPLeaf(BSPNodeLocation location)
+{
+  static BSPNode<Type, iDimensions> inside(BNL_INSIDE);
+  static BSPNode<Type, iDimensions> outside(BNL_OUTSIDE);
+  return location == BNL_INSIDE ? inside : outside;
+}
+#endif
+
 template<class Type, int iDimensions>
 void BSPTree<Type, iDimensions>::Destroy(void)
 {
@@ -1366,13 +1379,18 @@ void BSPTree<Type, iDimensions>::Destroy(void)
   if (bt_abnNodes.Count()>0) {
     // clear array
     bt_abnNodes.Clear();
-    bt_pbnRoot = NULL;
   // if there is some free tree
-  } else if (bt_pbnRoot != NULL) {
-    // delete it
+  } else if (bt_pbnRoot != NULL
+#ifdef PLATFORM_DREAMCAST
+             && !bt_bSharedLeaves
+#endif
+  ) {
     bt_pbnRoot->DeleteBSPNodeRecursively();
-    bt_pbnRoot = NULL;
   }
+  bt_pbnRoot = NULL;
+#ifdef PLATFORM_DREAMCAST
+  bt_bSharedLeaves = false;
+#endif
 }
 
 /* Test if a sphere could touch any of inside nodes. (Just a trivial rejection test) */
@@ -1508,6 +1526,75 @@ void BSPTree<Type, iDimensions>::Read_t(CTStream &strm) // throw char *
   strm>>ctNodes;
   // This assert was less silly when it was basically sizeof (*this), but to serialize this across targets, it looks different now.  --ryan.
   ASSERT(slSize==(SLONG)(sizeof(INDEX)+ctNodes*((sizeof(Type)*(iDimensions+1))+16)));
+#ifdef PLATFORM_DREAMCAST
+  constexpr INDEX nodeBytes = sizeof(Type) * (iDimensions + 1) + 16;
+  if (iVersion != 1 || slSize < INDEX(sizeof(INDEX)) || ctNodes < 0 ||
+      slSize > strm.GetStreamSize() ||
+      (slSize - INDEX(sizeof(INDEX))) % nodeBytes != 0 ||
+      ctNodes != (slSize - INDEX(sizeof(INDEX))) / nodeBytes) {
+    ThrowF_t(TRANS("Invalid BSP node list"));
+  }
+
+  struct ChildIndices {
+    INDEX front, back;
+  };
+  CStaticArray<INDEX> compactIndices;
+  compactIndices.New(ctNodes);
+  std::vector<ChildIndices> children;
+  children.reserve(ctNodes / 2);
+  bt_abnNodes.New(ctNodes / 2);
+  for (INDEX index = 0; index < ctNodes; ++index) {
+    BSPNode<Type, iDimensions> node;
+    INDEX location;
+    ChildIndices links;
+    ULONG tag;
+    strm.Read_t(static_cast<Plane<Type, iDimensions> *>(&node), sizeof(Plane<Type, iDimensions>));
+    strm >> location >> links.front >> links.back >> tag;
+    if (location < BNL_INSIDE || location > BNL_BRANCH ||
+        links.front < -1 || links.front >= ctNodes ||
+        links.back < -1 || links.back >= ctNodes) {
+      ThrowF_t(TRANS("Invalid BSP node"));
+    }
+
+    if (location == BNL_INSIDE || location == BNL_OUTSIDE) {
+      // Leaf tests use only the inside/outside classification.
+      compactIndices[index] = location == BNL_INSIDE ? -2 : -3;
+      continue;
+    }
+
+    const INDEX stored = children.size();
+    if (stored == bt_abnNodes.Count()) {
+      bt_abnNodes.Expand(Min(ctNodes, 2 * stored + 1));
+    }
+    compactIndices[index] = stored;
+    children.push_back(links);
+    node.bn_bnlLocation = BNL_BRANCH;
+    node.bn_pbnFront = node.bn_pbnBack = NULL;
+    node.bn_ulPlaneTag = tag;
+    bt_abnNodes[stored] = node;
+  }
+  strm.ExpectID_t("BSPE");
+
+  const auto resolve = [&](INDEX index) -> BSPNode<Type, iDimensions> * {
+    if (index == -1) return NULL;
+    const INDEX stored = compactIndices[index];
+    if (stored == -2) return &SharedBSPLeaf<Type, iDimensions>(BNL_INSIDE);
+    if (stored == -3) return &SharedBSPLeaf<Type, iDimensions>(BNL_OUTSIDE);
+    return &bt_abnNodes[stored];
+  };
+  for (INDEX index = 0; index < INDEX(children.size()); ++index) {
+    bt_abnNodes[index].bn_pbnFront = resolve(children[index].front);
+    bt_abnNodes[index].bn_pbnBack = resolve(children[index].back);
+  }
+  if (children.empty()) {
+    bt_abnNodes.Clear();
+  } else {
+    // The allocation retains its capacity. Every initialized slot is a branch.
+    bt_abnNodes.sa_Count = INDEX(children.size());
+  }
+  bt_pbnRoot = ctNodes > 0 ? resolve(0) : NULL;
+  bt_bSharedLeaves = bt_pbnRoot != NULL;
+#else
   bt_abnNodes.New(ctNodes);
   // for each node
   for(INDEX iNode=0; iNode<ctNodes; iNode++) {
@@ -1545,12 +1632,44 @@ void BSPTree<Type, iDimensions>::Read_t(CTStream &strm) // throw char *
   } else {
     bt_pbnRoot = NULL;
   }
+#endif
 }
 
 template<class Type, int iDimensions>
 void BSPTree<Type, iDimensions>::Write_t(CTStream &strm) // throw char *
 {
   INDEX ctNodes = bt_abnNodes.Count();
+#ifdef PLATFORM_DREAMCAST
+  if (bt_bSharedLeaves) {
+    constexpr INDEX nodeBytes = sizeof(Type) * (iDimensions + 1) + 16;
+    if (bt_pbnRoot->bn_bnlLocation != BNL_BRANCH) {
+      strm << INDEX(1) << INDEX(sizeof(INDEX) + nodeBytes) << INDEX(1);
+      strm.Write_t(static_cast<const Plane<Type, iDimensions> *>(bt_pbnRoot), sizeof(Plane<Type, iDimensions>));
+      strm << INDEX(bt_pbnRoot->bn_bnlLocation) << INDEX(-1) << INDEX(-1) << ULONG(0);
+      strm.WriteID_t("BSPE");
+      return;
+    }
+    const INDEX branchCount = ctNodes;
+    ctNodes = branchCount + 2;
+    strm << INDEX(1) << INDEX(sizeof(INDEX) + ctNodes * nodeBytes) << ctNodes;
+
+    const auto indexOf = [&](BSPNode<Type, iDimensions> *node) -> INDEX {
+      if (node == NULL) return -1;
+      if (node == &SharedBSPLeaf<Type, iDimensions>(BNL_INSIDE)) return branchCount;
+      if (node == &SharedBSPLeaf<Type, iDimensions>(BNL_OUTSIDE)) return branchCount + 1;
+      return bt_abnNodes.Index(node);
+    };
+    for (INDEX index = 0; index < ctNodes; ++index) {
+      const BSPNode<Type, iDimensions> &node = index < branchCount ? bt_abnNodes[index] :
+        SharedBSPLeaf<Type, iDimensions>(index == branchCount ? BNL_INSIDE : BNL_OUTSIDE);
+      strm.Write_t(static_cast<const Plane<Type, iDimensions> *>(&node), sizeof(Plane<Type, iDimensions>));
+      strm << INDEX(node.bn_bnlLocation) << indexOf(node.bn_pbnFront) << indexOf(node.bn_pbnBack)
+           << IntPtrToID(node.bn_ulPlaneTag);
+    }
+    strm.WriteID_t("BSPE");
+    return;
+  }
+#endif
 
   // calculate size of chunk to write
   SLONG slSize = sizeof(INDEX)+ctNodes*sizeof(BSPNode<Type, iDimensions>);

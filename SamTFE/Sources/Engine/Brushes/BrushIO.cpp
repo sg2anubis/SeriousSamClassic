@@ -673,7 +673,7 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
     // read it
     bsc_bspBSPTree.Read_t(*pistrm);
     // if read ok
-    if (bsc_bspBSPTree.bt_abnNodes.Count()>0) {
+    if (bsc_bspBSPTree.bt_pbnRoot!=NULL) {
       // mark that tree doesn't have to be recalculated
       bsc_ulTempFlags|=BSCTF_PRELOADEDBSP;
     }
