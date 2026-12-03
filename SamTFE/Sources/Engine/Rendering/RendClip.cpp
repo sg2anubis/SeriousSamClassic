@@ -84,7 +84,7 @@ __forceinline BOOL CRenderer::IsPolygonCulled(const CBrushPolygon &bpo)
   // for each vertex
   INDEX ctVtx = bpo.bpo_apbvxTriangleVertices.Count();
   {for(INDEX i=0; i<ctVtx; i++) {
-    CBrushVertex *pbvx = bpo.bpo_apbvxTriangleVertices[i];
+    CBrushVertex *pbvx = bpo.GetTriangleVertex(i);
     INDEX ivx = bsc.bsc_abvxVertices.Index(pbvx);
     // get the outcodes for that vertex
     ULONG ulCode = re_avvxViewVertices[bsc.bsc_ivvx0+ivx].vvx_ulOutcode;
@@ -120,7 +120,7 @@ void CRenderer::FindPretenders(void)
         INDEX ctVtx = bpo.bpo_apbvxTriangleVertices.Count();
         CBrushSector &bsc = *bpo.bpo_pbscSector;
         {for(INDEX i=0; i<ctVtx; i++) {
-          CBrushVertex *pbvx = bpo.bpo_apbvxTriangleVertices[i];
+          CBrushVertex *pbvx = bpo.GetTriangleVertex(i);
           INDEX ivx = bsc.bsc_abvxVertices.Index(pbvx);
           // get distance of the vertex from the view plane
           FLOAT fx = re_avvxViewVertices[bsc.bsc_ivvx0+ivx].vvx_vView(1);
@@ -248,18 +248,29 @@ void CRenderer::MakeInitialPolygonEdges(CBrushPolygon &bpo, CScreenPolygon &spo,
 
   // create edge vertices
   INDEX *ai = re_aiEdgeVxClipSrc.Push(ctEdges*2);
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CBrushVertex> &vertices = bpo.bpo_pbscSector->bsc_abvxVertices;
+#endif
 
   // for each edge
   for (INDEX iEdge=0; iEdge<ctEdges; iEdge++) {
     // set the two vertices
     CBrushPolygonEdge &bpe = bpo.bpo_abpePolygonEdges[iEdge];
-    CWorkingEdge &wed = *bpe.GetEdge()->bed_pwedWorking;
+    const CBrushEdge &edge = *bpe.GetEdge();
+#ifdef PLATFORM_DREAMCAST
+    const INDEX first = vertices.Index(edge.bed_pbvxVertex0) + re_iViewVx0;
+    const INDEX second = vertices.Index(edge.bed_pbvxVertex1) + re_iViewVx0;
+#else
+    const CWorkingEdge &wed = *edge.bed_pwedWorking;
+    const INDEX first = wed.wed_iwvx0 + re_iViewVx0;
+    const INDEX second = wed.wed_iwvx1 + re_iViewVx0;
+#endif
     if (bpe.IsReversed()^bInvert) {
-      ai[iEdge*2+0] = wed.wed_iwvx1+re_iViewVx0;
-      ai[iEdge*2+1] = wed.wed_iwvx0+re_iViewVx0;
+      ai[iEdge*2+0] = second;
+      ai[iEdge*2+1] = first;
     } else {
-      ai[iEdge*2+0] = wed.wed_iwvx0+re_iViewVx0;
-      ai[iEdge*2+1] = wed.wed_iwvx1+re_iViewVx0;
+      ai[iEdge*2+0] = first;
+      ai[iEdge*2+1] = second;
     }
   }
 }

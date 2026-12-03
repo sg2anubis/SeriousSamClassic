@@ -198,13 +198,23 @@ class ENGINE_API CBrushEdge {
 public:
   CBrushVertex *bed_pbvxVertex0;   // start vertex
   CBrushVertex *bed_pbvxVertex1;   // end vertex
+#ifndef PLATFORM_DREAMCAST
   CWorkingEdge *bed_pwedWorking;   // pointer to screen edge if active in rendering
+#endif
 
   /* Default constructor. */
+#ifdef PLATFORM_DREAMCAST
+  CBrushEdge() = default;
+#else
   inline CBrushEdge(void) : bed_pwedWorking(NULL) {};
+#endif
   /* Constructor with two vertices. */
   inline CBrushEdge(CBrushVertex *pbvx0, CBrushVertex *pbvx1)
-    : bed_pbvxVertex0(pbvx0), bed_pbvxVertex1(pbvx1), bed_pwedWorking(NULL) {};
+    : bed_pbvxVertex0(pbvx0), bed_pbvxVertex1(pbvx1)
+#ifndef PLATFORM_DREAMCAST
+    , bed_pwedWorking(NULL)
+#endif
+  {};
   /* Clear the object. */
   inline void Clear(void) {};
   /* Test if this edge touches another one. */
@@ -649,6 +659,38 @@ struct CBrushPolygonProperties {
 };
 
 #ifdef PLATFORM_DREAMCAST
+class CBrushTriangleVertices {
+  static constexpr ULONG InlineVertices = 0x80000000U;
+  static constexpr INDEX InlineLimit = 4;
+  static constexpr ULONG VertexIndexMask = (1U << 14) - 1;
+  // The inline form puts two sector indices in each word and the count
+  // in the high bits of the second word. Editable arrays own pointers.
+  ULONG btv_countOrIndices = 0;
+  union {
+    CBrushVertex **btv_vertices = nullptr;
+    ULONG btv_firstIndices;
+  };
+
+  bool IsInline() const { return (btv_countOrIndices & InlineVertices) != 0; }
+public:
+  CBrushTriangleVertices() = default;
+  CBrushTriangleVertices(const CBrushTriangleVertices &other) { *this = other; }
+  ~CBrushTriangleVertices() { Clear(); }
+
+  CBrushTriangleVertices &operator=(const CBrushTriangleVertices &other);
+  void Clear();
+  void New(INDEX count);
+  void Read_t(CTStream &stream, CStaticArray<CBrushVertex> &vertices, INDEX count);
+  void MoveArray(CBrushTriangleVertices &other);
+  INDEX Count() const { return IsInline() ? INDEX((btv_countOrIndices >> 28) & 7) : INDEX(btv_countOrIndices); }
+  SLONG HeapBytes() const { return IsInline() ? 0 : Count() * sizeof(CBrushVertex *); }
+  CBrushVertex *&operator[](INDEX index) {
+    ASSERT(!IsInline() && index >= 0 && index < Count());
+    return btv_vertices[index];
+  }
+  inline CBrushVertex *Get(INDEX index, const CBrushPolygon &owner) const;
+};
+
 class CBrushTriangleElements {
   // A negative count denotes a read-only triangle pattern with static storage.
   INDEX bte_ctElements = 0;
@@ -670,6 +712,7 @@ public:
   INDEX &operator[](INDEX index);
 };
 #else
+typedef CStaticArray<CBrushVertex *> CBrushTriangleVertices;
 typedef CStaticArray<INDEX> CBrushTriangleElements;
 #endif
 
@@ -705,7 +748,7 @@ public:
 
   CBrushPlane *bpo_pbplPlane;                 // plane of this polygon
   CStaticArray<CBrushPolygonEdge> bpo_abpePolygonEdges;   // edges in this polygon
-  CStaticArray<CBrushVertex *> bpo_apbvxTriangleVertices; // triangle vertices
+  CBrushTriangleVertices bpo_apbvxTriangleVertices; // triangle vertices
   CBrushTriangleElements bpo_aiTriangleElements; // element indices inside vertex arrays
   CBrushPolygonTexture bpo_abptTextures[3];   // texture on this polygon
   COLOR bpo_colColor;                         // color of this polygon
@@ -728,6 +771,8 @@ public:
   CRelationSrc bpo_rsOtherSideSectors;        // relation to sectors on other side of portal
   CListHead bpo_lhShadingInfos;               // for linking shading infos of entities
   INDEX bpo_iInWorld;   // index of the polygon in entire world
+
+  inline CBrushVertex *GetTriangleVertex(INDEX index) const;
 
   const INDEX *TriangleElements() const {
 #ifdef PLATFORM_DREAMCAST
@@ -852,7 +897,9 @@ public:
   CStaticArray<CWorkingVertex> bsc_awvxVertices;  // working vertices
 #endif
   CStaticArray<CWorkingPlane> bsc_awplPlanes;     // working planes
+#ifndef PLATFORM_DREAMCAST
   CStaticArray<CWorkingEdge> bsc_awedEdges;       // working edges
+#endif
 
   class CBrushMip *bsc_pbmBrushMip;                   // pointer to brush mip of this sector
   COLOR bsc_colColor;                                 // color of this sector
@@ -1133,6 +1180,24 @@ public:
   /* Write to stream. */
   void Write_t( CTStream *ostrFile);  // throw char *
 };
+
+#ifdef PLATFORM_DREAMCAST
+inline CBrushVertex *CBrushTriangleVertices::Get(INDEX index, const CBrushPolygon &owner) const {
+  ASSERT(index >= 0 && index < Count());
+  if (!IsInline()) return btv_vertices[index];
+  const ULONG pair = index < 2 ? btv_firstIndices : btv_countOrIndices;
+  const ULONG vertex = (pair >> ((index & 1) * 14)) & VertexIndexMask;
+  return &owner.bpo_pbscSector->bsc_abvxVertices.sa_Array[vertex];
+}
+#endif
+
+inline CBrushVertex *CBrushPolygon::GetTriangleVertex(INDEX index) const {
+#ifdef PLATFORM_DREAMCAST
+  return bpo_apbvxTriangleVertices.Get(index, *this);
+#else
+  return bpo_apbvxTriangleVertices[index];
+#endif
+}
 
 // check if this is the first mip in this brush
 inline BOOL CBrushMip::IsFirstMip(void) {

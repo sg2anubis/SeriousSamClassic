@@ -175,6 +175,78 @@ CTextureObject *CBrushTextureRef::GetTextureObject() const
   return btr_texture ? &btr_texture->object : nullptr;
 }
 
+void CBrushTriangleVertices::Clear()
+{
+  if (!IsInline()) delete[] btv_vertices;
+  btv_vertices = nullptr;
+  btv_countOrIndices = 0;
+}
+
+void CBrushTriangleVertices::New(INDEX count)
+{
+  ASSERT(count >= 0 && Count() == 0);
+  if (count == 0) return;
+  btv_vertices = new CBrushVertex *[count];
+  btv_countOrIndices = count;
+}
+
+CBrushTriangleVertices &CBrushTriangleVertices::operator=(const CBrushTriangleVertices &other)
+{
+  if (this == &other) return *this;
+  CBrushTriangleVertices copy;
+  if (other.IsInline()) {
+    copy.btv_firstIndices = other.btv_firstIndices;
+    copy.btv_countOrIndices = other.btv_countOrIndices;
+  } else if (other.Count() > 0) {
+    copy.New(other.Count());
+    memcpy(copy.btv_vertices, other.btv_vertices, other.HeapBytes());
+  }
+  MoveArray(copy);
+  return *this;
+}
+
+void CBrushTriangleVertices::MoveArray(CBrushTriangleVertices &other)
+{
+  if (this == &other) return;
+  Clear();
+  if (other.IsInline()) {
+    btv_firstIndices = other.btv_firstIndices;
+  } else {
+    btv_vertices = other.btv_vertices;
+  }
+  btv_countOrIndices = other.btv_countOrIndices;
+  other.btv_vertices = nullptr;
+  other.btv_countOrIndices = 0;
+}
+
+void CBrushTriangleVertices::Read_t(CTStream &stream, CStaticArray<CBrushVertex> &vertices, INDEX count)
+{
+  ASSERT(Count() == 0);
+  if (count < 0 || count > stream.GetStreamSize() / SLONG(sizeof(INDEX))) {
+    ThrowF_t(TRANS("Invalid brush triangle vertex count: %d"), int(count));
+  }
+  if (count == 0) return;
+  const bool pack = count <= InlineLimit && ULONG(vertices.Count()) <= VertexIndexMask + 1;
+  ULONG indices[2] = {};
+  if (!pack) New(count);
+  for (INDEX index = 0; index < count; ++index) {
+    INDEX vertex;
+    stream >> vertex;
+    if (vertex < 0 || vertex >= vertices.Count()) {
+      ThrowF_t(TRANS("Invalid brush triangle vertex: %d"), int(vertex));
+    }
+    if (pack) {
+      indices[index / 2] |= ULONG(vertex) << ((index & 1) * 14);
+    } else {
+      btv_vertices[index] = &vertices[vertex];
+    }
+  }
+  if (pack) {
+    btv_firstIndices = indices[0];
+    btv_countOrIndices = indices[1] | InlineVertices | (ULONG(count) << 28);
+  }
+}
+
 void CBrushTriangleElements::Clear()
 {
   if (bte_ctElements > 0) delete[] bte_piElements;
@@ -838,7 +910,11 @@ SLONG CBrushPolygon::GetUsedMemory(void)
   SLONG slUsedMemory = sizeof(CBrushPolygon);
   // add arrays
   slUsedMemory += bpo_abpePolygonEdges.sa_Count      * sizeof(CBrushPolygonEdge);
+#ifdef PLATFORM_DREAMCAST
+  slUsedMemory += bpo_apbvxTriangleVertices.HeapBytes();
+#else
   slUsedMemory += bpo_apbvxTriangleVertices.sa_Count * sizeof(CBrushVertex*);
+#endif
   slUsedMemory += bpo_aiTriangleElements.Count()     * sizeof(INDEX);
   slUsedMemory += bpo_rsOtherSideSectors.Count()     * sizeof(CRelationSrc);
   // done

@@ -211,7 +211,7 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
   }
 
   // let the higher level driver mix its layers
-  INDEX iLastMipLevelToCache = Min( sm_iLastMipLevel, sm_iFirstCachedMipLevel-1);
+  INDEX iLastMipLevelToCache = Min<INDEX>(sm_iLastMipLevel, sm_iFirstCachedMipLevel - 1);
   sm_iFirstCachedMipLevel = iWantedMipLevel;
   ASSERT( iWantedMipLevel <= iLastMipLevelToCache); 
   MixStaticMipRange(iWantedMipLevel, iLastMipLevelToCache);
@@ -432,6 +432,9 @@ void CShadowMap::Read_old_t(CTStream *pstrm) // throw char *
   INDEX idx; // this was the only way I could coerce GCC into playing. --ryan.
 
   *pstrm >> idx;
+#ifdef PLATFORM_DREAMCAST
+  if (idx < 0 || idx > 31) throw(TRANS("Invalid shadow map mip level."));
+#endif
   sm_iFirstMipLevel = idx;
   INDEX iNoOfMipmaps;
   *pstrm >> iNoOfMipmaps;
@@ -487,7 +490,12 @@ void CShadowMap::Read_t( CTStream *pstrm)   // throw char *
 
   // load the shadow map data
   *pstrm >> sm_ulFlags;
-  *pstrm >> sm_iFirstMipLevel;
+  INDEX iFirstMipLevel;
+  *pstrm >> iFirstMipLevel;
+#ifdef PLATFORM_DREAMCAST
+  if (iFirstMipLevel < 0 || iFirstMipLevel > 31) throw(TRANS("Invalid shadow map mip level."));
+#endif
+  sm_iFirstMipLevel = iFirstMipLevel;
   *pstrm >> sm_mexOffsetX;
   *pstrm >> sm_mexOffsetY;
   *pstrm >> sm_mexWidth;
@@ -509,7 +517,7 @@ void CShadowMap::Write_t( CTStream *pstrm) // throw char *
 
   // load the shadow map data
   *pstrm << sm_ulFlags;
-  *pstrm << sm_iFirstMipLevel;
+  *pstrm << INDEX(sm_iFirstMipLevel);
   *pstrm << sm_mexOffsetX;
   *pstrm << sm_mexOffsetY;
   *pstrm << sm_mexWidth;
@@ -576,7 +584,7 @@ void CShadowMap::Prepare(void)
                           ClampTextureSize( pixClampAreaSize, _pGfx->gl_pixMaxTextureDimension,
                                             sm_mexWidth>>sm_iFirstMipLevel, sm_mexHeight>>sm_iFirstMipLevel);
   // make sure we didn't run out of range
-  INDEX iWantedMipLevel   = ClampUp( iFinestMipLevel, sm_iLastMipLevel);
+  INDEX iWantedMipLevel   = ClampUp<INDEX>(iFinestMipLevel, sm_iLastMipLevel);
   sm_iFirstUploadMipLevel = 31;
   const PIX pixShadowSize = (sm_mexWidth>>iFinestMipLevel) * (sm_mexHeight>>iFinestMipLevel);
 

@@ -828,7 +828,7 @@ void CRenderer::AddPolygonToScene( CScreenPolygon *pspo)
   // find vertex with nearest Z distance while copying vertices
   FLOAT fNearestZ = 123456789.0f;
   for( INDEX i=0; i<ctVtx; i++) {
-    CBrushVertex *pbvx = pbpo->bpo_apbvxTriangleVertices[i];
+    CBrushVertex *pbvx = pbpo->GetTriangleVertex(i);
     const INDEX iVtx = bsc.bsc_abvxVertices.Index(pbvx);
     const FLOAT3D &v = pvvx0[iVtx].vvx_vView;
     if( -v(3)<fNearestZ) fNearestZ = -v(3);  // inverted because of negative sign

@@ -69,8 +69,10 @@ private:
 public:
   CListNode sm_lnInGfx;              // for linking in list of all cached shadow maps
   ULONG sm_ulFlags;                  // various flags
+#ifndef PLATFORM_DREAMCAST
   INDEX sm_iFirstMipLevel;           // best mip level possible for this shadow map
   INDEX sm_iLastMipLevel;            // minimum possible mip level
+#endif
   COLOR sm_colFlat;                  // color of whole shadowmap if shadowmap is flat
   MEX sm_mexOffsetX, sm_mexOffsetY;  // X and Y offset from the begining of the polygon
   MEX sm_mexWidth,   sm_mexHeight;   // width and height of shadow map
@@ -78,8 +80,16 @@ public:
   ULONG *sm_pulCachedShadowMap;   // pointer to cached calculated shadow map
   ULONG *sm_pulDynamicShadowMap;  // pointer to shadow map with dynamic lights
   SLONG sm_slMemoryUsed;          // memory in use by shadow map (in bytes)
+#ifdef PLATFORM_DREAMCAST
+  // A mip level is a 32-bit shift count. Level 31 also marks a missing mip.
+  UBYTE sm_iFirstMipLevel;
+  UBYTE sm_iLastMipLevel;
+  UBYTE sm_iFirstCachedMipLevel;
+  UBYTE sm_iFirstUploadMipLevel;
+#else
   INDEX sm_iFirstCachedMipLevel;  // first mip level currently cached
   INDEX sm_iFirstUploadMipLevel;  // first mip level that is to be uploaded (if >30, upload nothing)
+#endif
   PIX sm_pixPolygonSizeU, sm_pixPolygonSizeV;  // dimensions of used part of shadowmap
 
   // skip old shadows saved in stream

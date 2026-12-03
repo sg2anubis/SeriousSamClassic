@@ -67,6 +67,13 @@ void CWorld::Save_t(const CTFileName &fnmWorld) // throw char *
 #include <malloc.h>
 #include <Engine/Network/LevelChange.h>
 #include <Engine/Templates/Stock_CModelData.h>
+#ifdef DC_ALLOC_TRACE
+#include <Engine/Graphics/Texture.h>
+#include <Engine/Models/ModelData.h>
+#include <Engine/Templates/Stock_CEntityClass.h>
+#include <unordered_map>
+#include <unordered_set>
+#endif
 
 extern "C" int dbgio_printf(const char *fmt, ...);
 extern "C" void *mm_sbrk(unsigned long increment);
@@ -83,6 +90,50 @@ static void DCReportWorldModelMemory(const char *strPhase)
                (int)_pModelStock->GetUsedCount(), (int)_pModelStock->GetTotalCount(),
                (long)_pModelStock->CalculateUsedMemory());
 }
+
+#ifdef DC_ALLOC_TRACE
+static void DCReportClassOnlyAssets(const char *phase)
+{
+  struct ComponentReferences {
+    EntityComponentType type;
+    INDEX count;
+  };
+  std::unordered_map<CSerial *, ComponentReferences> references;
+  std::unordered_set<const CDLLEntityClass *> classTables;
+  {FOREACHINDYNAMICCONTAINER(_pEntityClassStock->st_ctObjects, CEntityClass, itClass) {
+    for (const CDLLEntityClass *table = itClass->ec_pdecDLLClass;
+         table != nullptr && classTables.insert(table).second; table = table->dec_pdecBase) {
+      for (INDEX index = 0; index < table->dec_ctComponents; ++index) {
+        const CEntityComponent &component = table->dec_aecComponents[index];
+        CSerial *asset = nullptr;
+        if (component.ec_ectType == ECT_MODEL) asset = component.ec_pmdModel;
+        if (component.ec_ectType == ECT_TEXTURE) asset = component.ec_ptdTexture;
+        if (asset) {
+          auto result = references.emplace(asset, ComponentReferences{component.ec_ectType, 0});
+          ++result.first->second.count;
+        }
+      }
+    }
+  }}
+
+  SLONG modelCount = 0, modelBytes = 0, textureCount = 0, textureBytes = 0;
+  for (const auto &entry : references) {
+    CSerial *asset = entry.first;
+    const ComponentReferences &owners = entry.second;
+    if (asset->GetUsedCount() != owners.count) continue;
+    const SLONG bytes = Max(SLONG(0), asset->GetUsedMemory());
+    if (owners.type == ECT_MODEL) {
+      ++modelCount;
+      modelBytes += bytes;
+    } else {
+      ++textureCount;
+      textureBytes += bytes;
+    }
+  }
+  dbgio_printf("SSDC: class-only assets %s: %ld models (%ld B), %ld textures (%ld B)\n",
+               phase, (long)modelCount, (long)modelBytes, (long)textureCount, (long)textureBytes);
+}
+#endif
 #ifdef DC_MEMGUARD
 extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
 #define DC_WTRACE(msg) (dbgio_printf("SSDC: world: %s\n", msg), DCHeapCheck("world: " msg, 0))
@@ -345,6 +396,9 @@ void CWorld::ReadState_t( CTStream *istr) // throw char *
 
 #ifdef PLATFORM_DREAMCAST
   DCReportWorldModelMemory("after entity state and dictionary release");
+#ifdef DC_ALLOC_TRACE
+  DCReportClassOnlyAssets("after entity state and dictionary release");
+#endif
 #endif
   SetProgressDescription(TRANS("precaching"));
   CallProgressHook_t(0.0f);
@@ -354,6 +408,9 @@ void CWorld::ReadState_t( CTStream *istr) // throw char *
   }
 #ifdef PLATFORM_DREAMCAST
   DCReportWorldModelMemory("after entity precache");
+#ifdef DC_ALLOC_TRACE
+  DCReportClassOnlyAssets("after entity precache");
+#endif
 #endif
   CallProgressHook_t(1.0f);
 

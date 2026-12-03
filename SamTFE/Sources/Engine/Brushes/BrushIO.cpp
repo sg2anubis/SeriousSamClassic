@@ -395,10 +395,9 @@ void CBrushSector::Write_t( CTStream *postrm) // throw char *
     // write number of triangle vertices
     (*postrm)<<bpo.bpo_apbvxTriangleVertices.Count();
     // for each triangle vertex
-    {FOREACHINSTATICARRAY(bpo.bpo_apbvxTriangleVertices, CBrushVertex *, itpbvx) {
-      // write its index
-      (*postrm)<<bsc_abvxVertices.Index(*itpbvx);
-    }}
+    for (INDEX vertex = 0; vertex < bpo.bpo_apbvxTriangleVertices.Count(); ++vertex) {
+      (*postrm)<<bsc_abvxVertices.Index(bpo.GetTriangleVertex(vertex));
+    }
 
     // write number of triangle elements
     INDEX ctElements = bpo.bpo_aiTriangleElements.Count();
@@ -500,11 +499,15 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
   (*pistrm)>>ctEdges;
   // create that much edges
   bsc_abedEdges.New(ctEdges);
+#ifndef PLATFORM_DREAMCAST
   bsc_awedEdges.New(ctEdges);
+#endif
   // for all edges in object
   {for(INDEX iEdge=0; iEdge<ctEdges; iEdge++) {
     CBrushEdge &bed = bsc_abedEdges[iEdge];
+#ifndef PLATFORM_DREAMCAST
     CWorkingEdge &wed = bsc_awedEdges[iEdge];
+#endif
     // read indices of edge vertices
     INDEX iVertex0;
     (*pistrm)>>iVertex0;
@@ -513,10 +516,12 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
     // set vertex pointers
     bed.bed_pbvxVertex0 = &bsc_abvxVertices[iVertex0];
     bed.bed_pbvxVertex1 = &bsc_abvxVertices[iVertex1];
+#ifndef PLATFORM_DREAMCAST
     // set the working edge
     bed.bed_pwedWorking = &wed;
     wed.wed_iwvx0 = iVertex0;
     wed.wed_iwvx1 = iVertex1;
+#endif
   }}
 
   INDEX iBPOVersion;
@@ -638,6 +643,9 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
       // read number of triangle vertices
       INDEX ctVertices;
       (*pistrm)>>ctVertices;
+#ifdef PLATFORM_DREAMCAST
+      bpo.bpo_apbvxTriangleVertices.Read_t(*pistrm, bsc_abvxVertices, ctVertices);
+#else
       // allocate them
       bpo.bpo_apbvxTriangleVertices.New(ctVertices);
       // for each triangle vertex
@@ -647,6 +655,7 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
         (*pistrm)>>ivx;
         *itpbvx = &bsc_abvxVertices[ivx];
       }}
+#endif
 
       // read number of triangle elements
       INDEX ctElements;

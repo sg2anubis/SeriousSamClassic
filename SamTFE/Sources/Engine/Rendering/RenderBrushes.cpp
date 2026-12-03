@@ -37,8 +37,8 @@ void CRenderer::DrawBrushPolygonVerticesAndEdges(CBrushPolygon &bpo)
       // get transformed end vertices
       INDEX ielem0 = bpo.TriangleElements()[itri*3+ied];
       INDEX ielem1 = bpo.TriangleElements()[itri*3+(ied+1)%3];
-      CBrushVertex &bvx0 = *bpo.bpo_apbvxTriangleVertices[ielem0];
-      CBrushVertex &bvx1 = *bpo.bpo_apbvxTriangleVertices[ielem1];
+      CBrushVertex &bvx0 = *bpo.GetTriangleVertex(ielem0);
+      CBrushVertex &bvx1 = *bpo.GetTriangleVertex(ielem1);
       INDEX ivx0 = bsc.bsc_abvxVertices.Index(&bvx0);
       INDEX ivx1 = bsc.bsc_abvxVertices.Index(&bvx1);
       FLOAT3D &tv0 = re_avvxViewVertices[bsc.bsc_ivvx0+ivx0].vvx_vView;

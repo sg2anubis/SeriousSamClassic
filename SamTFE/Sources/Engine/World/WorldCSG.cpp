@@ -1021,7 +1021,7 @@ void CheckOnePolygon(CBrushSector &bsc, CBrushPolygon &bpo)
   }
   for(INDEX iVtx=0;iVtx<ctVertices;iVtx++)
   {
-    CBrushVertex &vtx=*bpo.bpo_apbvxTriangleVertices[iVtx];
+    CBrushVertex &vtx=*bpo.GetTriangleVertex(iVtx);
     FLOAT3D vAbs=vtx.bvx_vAbsolute;
     FLOAT3D vRel=vtx.bvx_vRelative;
     DOUBLE3D vdRel=vtx.GetPreciseRelative();
@@ -1322,6 +1322,7 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
 
   pbsc->bsc_pbmBrushMip->bm_pbrBrush->CalculateBoundingBoxes();
 
+#ifndef PLATFORM_DREAMCAST
   // create array of working edges
   INDEX cted = pbsc->bsc_abedEdges.Count();
   pbsc->bsc_awedEdges.Clear();
@@ -1336,6 +1337,7 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
     wed.wed_iwvx0 = pbsc->bsc_abvxVertices.Index(bed.bed_pbvxVertex0);
     wed.wed_iwvx1 = pbsc->bsc_abvxVertices.Index(bed.bed_pbvxVertex1);
   }
+#endif
   pbsc->UpdateSector();
 }
 
