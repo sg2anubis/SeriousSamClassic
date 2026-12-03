@@ -226,3 +226,44 @@ deferred precache on stock RAM, the pool also saved 15,656 B after
 world state in Sacred Yards and 16,952 B in The Great Pyramid.
 Both deferred replays stopped when a 26,048-byte brush projection
 block failed to allocate.
+
+### Lazy model state and smaller brush projection blocks
+
+Loaded model entities allocate their shading cache when the renderer
+first needs it. Compared with the shadow-layer pool alone, this freed
+70,336 B after world setup in Sacred Yards and 125,184 B in The Great
+Pyramid. The pool and lazy shading together freed 186,504 B at the
+same milestone in Luxor.
+
+Auxiliary reflection, specular and bump slots now store an animation
+object only when they have texture data or nondefault serialized
+animation state. A matched Luxor trial saved another 184,240 B at the
+world setup milestone. It reached the 198,144-byte model allocation
+after loading the 134,568-byte shotgun animation. A 32-bit host
+check exercised empty and populated slots, saved animation states,
+copying and reference release.
+
+With deferred entity precache, inventory updates now let the existing
+component lookup load weapon assets on demand. On the Luxor debug
+build this reached first-scene drawing, where an 8,224-byte GLdc
+polygon block failed to allocate. This profile can move asset I/O
+to the first equip or shot. Normal entity precache warms
+weapon components through the existing path.
+
+The stock-RAM replays below combined these changes with four-entry
+brush projection blocks and a CMake Release build. The brush block
+payload went from 26,048 to 6,512 bytes. Release reduced the loaded
+text section by 191,148 bytes with the same data and BSS sizes.
+The disc's `Scripts/Game_startup.ini` sets `gam_iPrecachePolicy = 0;`
+and its options include `nomodelpreload` and `lowrammodelmips=80`.
+
+| Level | Outcome at 16 MiB | Loading headroom to KOS | Gameplay headroom to KOS | GLdc list capacities at gameplay peak |
+| --- | --- | ---: | ---: | --- |
+| Sacred Yards | Completed 60 seconds | 1,860 KiB | 1,424 KiB | 253,952 / 16,384 / 204,800 B |
+| The Great Pyramid | Completed 60 seconds | 1,992 KiB | 1,964 KiB | 303,104 / 8,192 / 221,184 B |
+
+Both reached 100% simulation speed during the replay. The loading
+phase includes briefing and initial scene setup. Capacities are listed
+as opaque, punch-through and translucent. Replay names end in
+`mips80-memory-release-small-projections-16`. Both levels used stock
+RAM throughout.

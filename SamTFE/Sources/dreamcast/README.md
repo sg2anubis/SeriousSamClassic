@@ -1012,6 +1012,14 @@ the KallistiOS heap boundary in both loading and the first gameplay
 minute. See the [transition report](benchmarks/flycast-hatshepsut-transition.md)
 for the control, checkpoint and full replay results.
 
+Sacred Yards and The Great Pyramid also completed their first gameplay
+minute on 16 MiB Flycast. These runs use the Release build, four-entry
+brush projection blocks, the 80-polygon policy, `nomodelpreload`, and
+`gam_iPrecachePolicy = 0;` in `Scripts/Game_startup.ini`. Their gameplay
+peaks left 1,424 KiB and 1,964 KiB, respectively, below the KallistiOS
+heap boundary. The [structural memory report](benchmarks/flycast-80-structural.md)
+records the build and the measurements for each change.
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
