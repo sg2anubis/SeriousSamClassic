@@ -369,3 +369,16 @@ preload and advanced to the TothMonkey model while reading
 entities. Luxor saved 117,408 B after world setup, closed
 NETRICSA, and reached 8.5 emulated seconds of gameplay before
 another heap extension failed.
+
+In Karnak, storing only
+`Models/Ages/Egypt/Gods/TothMonkey/TothMonkey.mdl` in the archive got
+the same executable through that model. The next failure was a
+32 KiB read-ahead allocation for
+`Models/LightSources/WallTorch01/Torch.tex`. The repacker checked
+member contents and CRCs. This result is a loading checkpoint.
+
+The diagnostic discs log the 32 KiB ZIP windows. A shared staging
+file carried the verbose switch into some follow-up discs. The
+packer now restores the staging options after building each disc.
+The comparisons from those discs focus on loading milestones
+and heap sizes.
