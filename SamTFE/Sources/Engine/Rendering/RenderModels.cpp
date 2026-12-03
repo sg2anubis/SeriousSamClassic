@@ -69,6 +69,18 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
                                  FLOAT3D &vTotalLightDirection, FLOATplane3D &plFloorPlane)
 {
   // find shading info if not already cached
+#ifdef PLATFORM_DREAMCAST
+  if (en.en_ulFlags & ENF_NOSHADINGINFO) {
+    delete en.en_psiShadingInfo;
+    en.en_psiShadingInfo = NULL;
+    en.en_ulFlags &= ~ENF_VALIDSHADINGINFO;
+  } else if (!(en.en_ulFlags & ENF_VALIDSHADINGINFO)) {
+    _pfRenderProfile.StartTimer(CRenderProfile::PTI_FINDSHADINGINFO);
+    _pfRenderProfile.IncrementTimerAveragingCounter(CRenderProfile::PTI_FINDSHADINGINFO, 1);
+    en.FindShadingInfo();
+    _pfRenderProfile.StopTimer(CRenderProfile::PTI_FINDSHADINGINFO);
+  }
+#else
   if (en.en_psiShadingInfo!=NULL && !(en.en_ulFlags&ENF_VALIDSHADINGINFO)) {
     _pfRenderProfile.StartTimer(CRenderProfile::PTI_FINDSHADINGINFO);
     _pfRenderProfile.IncrementTimerAveragingCounter(CRenderProfile::PTI_FINDSHADINGINFO, 1);
@@ -79,6 +91,7 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
     }
     _pfRenderProfile.StopTimer(CRenderProfile::PTI_FINDSHADINGINFO);
   }
+#endif
 
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_FINDLIGHTS);
 
