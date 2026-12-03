@@ -708,3 +708,20 @@ The stock trial finished entity loading and passed the earlier
 collision-info allocation during world preparation. It exhausted
 the heap on a 1,024-byte collision-grid request, with 4 KiB of heap
 headroom and 32/8/32 KiB of GLdc capacity.
+
+This Release ELF occupies 3,444,716 bytes from its load address
+`0x8c010000` through the end of BSS at `0x8c358fec`. Its main sections
+include 2,208,456 B of code, 304,428 B of read-only data, 402,836 B of
+unwind tables, 80,120 B of initialized data and 388,588 B of BSS.
+The stock heap boundary is `0x8cff0000`, 12,892 KiB beyond the loaded
+image. That range also holds runtime allocations, including the
+64 KiB game thread stack.
+
+The 32 MiB replay completed 60 seconds. Loading and gameplay peaks
+were 1,740 KiB and 1,896 KiB above the stock boundary. GLdc capacity
+was 160/8/152 KiB while loading and 240/8/112 KiB during gameplay.
+The earlier packed-mask build peaked 2,544 KiB above that boundary
+in gameplay. The 648 KiB difference covers the cumulative brush,
+collision-grid and sphere changes. Sound RAM kept at least 930 KiB
+free at the sampled gameplay points, with zero stolen or dropped
+voices.
