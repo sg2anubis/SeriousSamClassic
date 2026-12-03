@@ -914,3 +914,23 @@ reached 6.7 seconds and exhausted the heap on an 8,224-byte GLdc
 block. GLdc capacities were 32/8/32 KiB at the loading peak and
 104/8/32 KiB at the gameplay peak. The lowest sampled free sound
 RAM was 933 KiB, with zero reported stolen or dropped voices.
+
+The host position-storage check passed byte-for-byte readback,
+padding, release, and fallback when the sound reserve was reached.
+
+### Submit completed opaque batches during the scene
+
+The optional streamopaque setting submits complete opaque batches
+to PowerVR before the scene ends and reuses their system-memory blocks.
+It flushes between draws and leaves translucent and punch-through
+submission order intact. Store queues are released between batches
+so texture uploads can continue.
+
+Hatshepsut passed its 60-second 16 MiB regression with 5,084 KiB
+of loading headroom and 5,008 KiB during gameplay. GLdc capacities
+were 32/8/184 KiB and 32/8/192 KiB. Karnak's original-archive 16 MiB
+replay reached 6.8 seconds. At its gameplay peak, GLdc held 32/8/96 KiB
+instead of the prior 104/8/32 KiB. It exhausted the heap while growing
+the translucent list. Loading headroom was 612 KiB and gameplay
+headroom was 4 KiB at the failure. Sound RAM stayed at or above
+933 KiB free at the sampled points.

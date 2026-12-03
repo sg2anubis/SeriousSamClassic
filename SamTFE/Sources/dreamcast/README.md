@@ -1039,8 +1039,10 @@ compact collision spheres, shared empty strings, compressed editor
 coordinates and per-mip render buffers, Valley of the Kings completed
 its 60-second 16 MiB Flycast replay with 344 KiB of gameplay headroom.
 Fourteen campaign maps have passed the first-minute test across the
-memory builds. Karnak reached 2.0 seconds of gameplay on 16 MiB and
-exhausted the heap during its opening weapon load. The
+memory builds. Karnak reached 12.5 seconds of gameplay on 16 MiB
+when its opening weapon assets were stored without ZIP compression.
+The latest expanded control completed 60 seconds with a gameplay heap
+peak 796 KiB above the stock ceiling. The
 [structural memory report](benchmarks/flycast-80-structural.md) records
 the matched checkpoints and memory measurements.
 
