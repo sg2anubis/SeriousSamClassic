@@ -694,3 +694,17 @@ deferred precaching.
 | --- | ---: | ---: | ---: | ---: |
 | Hatshepsut | 3,804 KiB | 3,736 KiB | 208/8/184 KiB | 208/8/192 KiB |
 | Luxor | 1,116 KiB | 832 KiB | 168/8/144 KiB | 240/8/160 KiB |
+
+### Keep collision movement bounds in the clipping operation
+
+The Dreamcast moving sphere record fell from 64 to 40 bytes. The
+model-to-model clipping path builds its movement bounds from the
+same projected centers and radius once per moving sphere.
+
+The earlier expanded Karnak trace recorded 437,696 B of live sphere
+arrays across the relevant model and brush allocation sites. At the
+new record size those arrays would use 164,136 fewer payload bytes.
+The stock trial finished entity loading and passed the earlier
+collision-info allocation during world preparation. It exhausted
+the heap on a 1,024-byte collision-grid request, with 4 KiB of heap
+headroom and 32/8/32 KiB of GLdc capacity.

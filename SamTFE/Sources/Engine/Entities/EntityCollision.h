@@ -35,7 +35,9 @@ public:
 
   FLOAT3D ms_vRelativeCenter0; // start point of sphere center in space of standing entity
   FLOAT3D ms_vRelativeCenter1; // end point of sphere center in space of standing entity
+#ifndef PLATFORM_DREAMCAST
   FLOATaabbox3D ms_boxMovement; // the movement path in space of standing entity
+#endif
 public:
 // interface:
 };

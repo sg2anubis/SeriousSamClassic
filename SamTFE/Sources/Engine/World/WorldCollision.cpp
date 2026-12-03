@@ -559,9 +559,11 @@ void CClipMove::ProjectASpheresToB(void)
     itmsA->ms_vRelativeCenter0 = itmsA->ms_vCenter*cm_mAToB0+cm_vAToB0;
     // project it in end point
     itmsA->ms_vRelativeCenter1 = itmsA->ms_vCenter*cm_mAToB1+cm_vAToB1;
+#ifndef PLATFORM_DREAMCAST
     // make bounding box
     itmsA->ms_boxMovement = FLOATaabbox3D(itmsA->ms_vRelativeCenter0, itmsA->ms_vRelativeCenter1);
     itmsA->ms_boxMovement.Expand(itmsA->ms_fR);
+#endif
   }
   _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_PROJECTASPHERESTOB);
 }
@@ -632,7 +634,12 @@ void CClipMove::ClipModelMoveToModel(void)
   // for each sphere in entity A
   FOREACHINSTATICARRAY(*cm_pamsA, CMovingSphere, itmsA) {
     CMovingSphere &msA = *itmsA;
+#ifdef PLATFORM_DREAMCAST
+    FLOATaabbox3D boxMovingSphere(msA.ms_vRelativeCenter0, msA.ms_vRelativeCenter1);
+    boxMovingSphere.Expand(msA.ms_fR);
+#else
     FLOATaabbox3D &boxMovingSphere = msA.ms_boxMovement;
+#endif
 
     // for each sphere in entity B
     FOREACHINSTATICARRAY(*cm_pamsB, CMovingSphere, itmsB) {
