@@ -120,7 +120,7 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
     bsc_awplPlanes[ipl].wpl_plRelative = bsc_abplPlanes[ipl].bpl_plRelative;
 #endif
     // make default mapping coordinates for the plane
-    bsc_awplPlanes[ipl].wpl_mvRelative.FromPlane(bsc_abplPlanes[ipl].bpl_plRelative);
+    bsc_awplPlanes[ipl].SetRelativeMapping(bsc_abplPlanes[ipl].bpl_plRelative);
     // remember major axes of the plane in apsolute space
     GetMajorAxesForPlane(bsc_abplPlanes[ipl].bpl_plAbsolute,
       bsc_abplPlanes[ipl].bpl_iPlaneMajorAxis1,
@@ -425,14 +425,26 @@ void CBrushSector::MakePlanesFromVertices(void)
 	  bpl.bpl_pldPreciseRelative = DOUBLEplane3D(vNormal, vAnyVertex);
 #ifdef PLATFORM_DREAMCAST
     bpl.bpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
-    wpl.wpl_mvRelative.FromPlane(bpl.bpl_plRelative);
+    wpl.SetRelativeMapping(bpl.bpl_plRelative);
 #else
     wpl.wpl_plRelative = DOUBLEtoFLOAT(bpl.bpl_pldPreciseRelative);
     // make default mapping coordinates for the plane
-    wpl.wpl_mvRelative.FromPlane(wpl.wpl_plRelative);
+    wpl.SetRelativeMapping(wpl.wpl_plRelative);
 #endif
   }
 }
+
+#ifdef PLATFORM_DREAMCAST
+CMappingVectors CBrushPlane::GetRelativeMapping() const
+{
+  return bpl_pwplWorking->GetRelativeMapping(bpl_plRelative);
+}
+#else
+const CMappingVectors &CBrushPlane::GetRelativeMapping() const
+{
+  return bpl_pwplWorking->wpl_mvRelative;
+}
+#endif
 
 // Update sector after moving vertices
 void CBrushSector::UpdateVertexChanges(void)

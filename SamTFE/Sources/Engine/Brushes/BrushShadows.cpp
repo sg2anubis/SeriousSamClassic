@@ -211,7 +211,7 @@ void CBrushPolygon::InitializeShadowMap(void)
     // find mapping coordinates for first vertex
     MEX2D vTexture;
     GetShadowMapping().GetTextureCoordinates(
-      bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, v0, vTexture);
+      bpo_pbplPlane->GetRelativeMapping(), v0, vTexture);
     // add the vertex to the box
     boxPolygonMap |= vTexture;
   }
@@ -617,7 +617,7 @@ void CBrushShadowMap::FindLightRectangle(CLightSource &ls, class CLightRectangle
 
     Vector<MEX, 2> vmexHotPoint;
     bpoPolygon.GetShadowMapping().GetTextureCoordinates(
-      bpoPolygon.bpo_pbplPlane->bpl_pwplWorking->wpl_mvRelative, vHotPoint, vmexHotPoint);
+      bpoPolygon.bpo_pbplPlane->GetRelativeMapping(), vHotPoint, vmexHotPoint);
 
     if( !(bpoPolygon.bpo_ulFlags&BPOF_DARKCORNERS)) {
       lr.lr_fpixHotU = FLOAT(vmexHotPoint(1)+sm_mexOffsetX+(1<<iMipLevel))/(1L<<iMipLevel);

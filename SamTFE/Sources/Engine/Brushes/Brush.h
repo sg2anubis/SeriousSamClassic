@@ -90,6 +90,11 @@ public:
 
   // get amount of memory used by this object
   inline SLONG GetUsedMemory(void) { return sizeof(CBrushPlane); };
+#ifdef PLATFORM_DREAMCAST
+  CMappingVectors GetRelativeMapping() const;
+#else
+  const CMappingVectors &GetRelativeMapping() const;
+#endif
 };
 
 

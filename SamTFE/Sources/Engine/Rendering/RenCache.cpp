@@ -655,7 +655,7 @@ CScreenPolygon *CRenderer::MakeScreenPolygon(CBrushPolygon &bpo)
 #ifdef PLATFORM_DREAMCAST
   const CProjection3D &projection = *br.GetRenderProjection();
   CMappingVectors viewMapping;
-  ProjectPlaneMapping(wpl.wpl_mvRelative, projection.pr_RotationMatrix,
+  ProjectPlaneMapping(bpo.bpo_pbplPlane->GetRelativeMapping(), projection.pr_RotationMatrix,
                       projection.pr_TranslationVector, viewMapping);
 #else
   const CMappingVectors &viewMapping = wpl.wpl_mvView;
