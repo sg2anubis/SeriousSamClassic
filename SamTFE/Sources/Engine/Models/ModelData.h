@@ -89,6 +89,14 @@ public:
   INDEX md_FramesCt;															// number of all frames used by this model
 	CStaticArray<struct ModelFrameVertex8> md_FrameVertices8;		// all frames and all their vertices [FramesCt*VerticesCt] (8-bit)
 	CStaticArray<struct ModelFrameVertex16> md_FrameVertices16;	// same but 16-bit
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CStaticArray<struct ModelFrameVertex8>> md_aFramePages8;
+  CStaticArray<UWORD> md_auwFrameIndices8;
+  INDEX md_ctFramesPerPage8 = 0;
+  struct ModelFrameVertex8 *GetUniqueFrameVertices8(INDEX iFrame);
+  void ClearFramePages8();
+#endif
+  struct ModelFrameVertex8 *GetFrameVertices8(INDEX iFrame);
   CStaticArray<struct ModelFrameInfo> md_FrameInfos;					// bounding box info [FramesCt]
   CStaticArray<FLOAT3D> md_MainMipVertices;				// global array with coordinates of all vertices of main mip-model, used for creating mip-models [VerticesCt]
 #ifdef PLATFORM_DREAMCAST

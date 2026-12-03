@@ -20,6 +20,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #endif
 
 #include <Engine/Math/AABBox.h>
+#include <Engine/Models/ModelData.h>
 #include <Engine/Graphics/RenderPoly.h>
 
 #define MODEL_VERSION_WITHOUT_STRETCH_CENTER "V002"
@@ -143,6 +144,22 @@ static inline CTStream &operator<<(CTStream &strm, const ModelFrameVertex16 &mfv
 	strm<<mfv.mfv_ubNormH;
     strm<<mfv.mfv_ubNormP;
     return strm;
+}
+
+#ifdef PLATFORM_DREAMCAST
+inline ModelFrameVertex8 *CModelData::GetUniqueFrameVertices8(INDEX iFrame)
+{
+  auto &page = md_aFramePages8[iFrame / md_ctFramesPerPage8];
+  return page.sa_Array + (iFrame % md_ctFramesPerPage8) * md_VerticesCt;
+}
+#endif
+
+inline ModelFrameVertex8 *CModelData::GetFrameVertices8(INDEX iFrame)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (md_auwFrameIndices8.Count()) return GetUniqueFrameVertices8(md_auwFrameIndices8[iFrame]);
+#endif
+  return &md_FrameVertices8[iFrame * md_VerticesCt];
 }
 
 struct ENGINE_API ModelFrameInfo {

@@ -473,8 +473,8 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
     rm.rm_pFrame16_1 = &rm.rm_pmdModelData->md_FrameVertices16[rm.rm_iFrame1 *ctVertices];
   } else {
     // set pFrame to point to last and next frames' vertices
-    rm.rm_pFrame8_0 = &rm.rm_pmdModelData->md_FrameVertices8[rm.rm_iFrame0 *ctVertices];
-    rm.rm_pFrame8_1 = &rm.rm_pmdModelData->md_FrameVertices8[rm.rm_iFrame1 *ctVertices];
+    rm.rm_pFrame8_0 = rm.rm_pmdModelData->GetFrameVertices8(rm.rm_iFrame0);
+    rm.rm_pFrame8_1 = rm.rm_pmdModelData->GetFrameVertices8(rm.rm_iFrame1);
   }
 
   // obtain current rendering preferences

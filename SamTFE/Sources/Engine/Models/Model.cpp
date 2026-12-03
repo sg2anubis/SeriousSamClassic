@@ -168,12 +168,32 @@ static void DCReadDeferredFrames(CModelData &md, CTStream &strm, SLONG slFrameDa
   }
 
   strm.SetPos_t(slFrameData);
-  md.md_FrameVertices8.New(ctKept * md.md_FramesCt);
-  // Process one frame in bounded batches. Only final storage is allocated.
+  const INDEX frameBytes = ctKept * sizeof(ModelFrameVertex8);
+  const INDEX totalBytes = frameBytes * md.md_FramesCt;
+  constexpr INDEX pageBytes = 8192;
+  const bool paged = totalBytes >= 32 * 1024 && frameBytes <= pageBytes &&
+                     md.md_FramesCt <= 1024;
+  CStaticArray<ModelFrameVertex8> frameScratch;
+  CStaticArray<UWORD> frameHash;
+  INDEX uniqueFrames = 0;
+  if (paged) {
+    md.md_ctFramesPerPage8 = pageBytes / frameBytes;
+    const INDEX pages = (md.md_FramesCt + md.md_ctFramesPerPage8 - 1) / md.md_ctFramesPerPage8;
+    md.md_aFramePages8.New(pages);
+    md.md_auwFrameIndices8.New(md.md_FramesCt);
+    frameScratch.New(ctKept);
+    INDEX hashSlots = 1;
+    while (hashSlots < 2 * md.md_FramesCt) hashSlots *= 2;
+    frameHash.New(hashSlots);
+    memset(frameHash.sa_Array, 0, hashSlots * sizeof(UWORD));
+  } else {
+    md.md_FrameVertices8.New(ctKept * md.md_FramesCt);
+  }
+  // Process one frame in bounded batches without staging the on-disc array.
   ModelFrameVertex16 a16[256];
   ModelFrameVertex8 a8[256];
   for (INDEX iFrame = 0; iFrame < md.md_FramesCt; ++iFrame) {
-    ModelFrameVertex8 *pFrame = &md.md_FrameVertices8[iFrame * ctKept];
+    ModelFrameVertex8 *pFrame = paged ? frameScratch.sa_Array : md.GetFrameVertices8(iFrame);
     for (INDEX iFirst = 0; iFirst < ctOriginal; ) {
       const INDEX ctRead = Min((INDEX)256, ctOriginal - iFirst);
       if (bConvert) strm.Read_t(a16, ctRead * sizeof(a16[0]));
@@ -183,6 +203,42 @@ static void DCReadDeferredFrames(CModelData &md, CTStream &strm, SLONG slFrameDa
         if (iNew >= 0) pFrame[iNew] = bConvert ? DCConvertFrameVertex(a16[i]) : a8[i];
       }
       iFirst += ctRead;
+    }
+    if (paged) {
+      const auto *bytes = reinterpret_cast<const UBYTE *>(pFrame);
+      ULONG hash = 2166136261UL;
+      for (INDEX i = 0; i < frameBytes; ++i) hash = (hash ^ bytes[i]) * 16777619UL;
+      const INDEX hashMask = frameHash.Count() - 1;
+      INDEX slot = hash & hashMask;
+      while (frameHash[slot] &&
+             memcmp(md.GetUniqueFrameVertices8(frameHash[slot] - 1), pFrame, frameBytes) != 0) {
+        slot = (slot + 1) & hashMask;
+      }
+      if (!frameHash[slot]) {
+        const INDEX perPage = md.md_ctFramesPerPage8;
+        if (uniqueFrames % perPage == 0) {
+          md.md_aFramePages8[uniqueFrames / perPage].New(Min(perPage, md.md_FramesCt - uniqueFrames) * ctKept);
+        }
+        memcpy(md.GetUniqueFrameVertices8(uniqueFrames), pFrame, frameBytes);
+        frameHash[slot] = ++uniqueFrames;
+      }
+      md.md_auwFrameIndices8[iFrame] = frameHash[slot] - 1;
+    }
+  }
+  if (paged) {
+    const INDEX perPage = md.md_ctFramesPerPage8;
+    const INDEX tailVertices = ((uniqueFrames - 1) % perPage + 1) * ctKept;
+    auto &tail = md.md_aFramePages8[(uniqueFrames - 1) / perPage];
+    if (tail.Count() > tailVertices) {
+      CStaticArray<ModelFrameVertex8> trimmed;
+      trimmed.New(tailVertices);
+      memcpy(trimmed.sa_Array, tail.sa_Array, tailVertices * sizeof(ModelFrameVertex8));
+      tail.MoveArray(trimmed);
+    }
+    if (uniqueFrames < md.md_FramesCt) {
+      dc_model_printf("SSDC: shared model frames: %s, %ld -> %ld, %ld B less vertex payload\n",
+        (const char *)strm.GetDescription(), (long)md.md_FramesCt, (long)uniqueFrames,
+        (long)((md.md_FramesCt - uniqueFrames) * frameBytes));
     }
   }
   strm.SetPos_t(slContinue);
@@ -501,6 +557,9 @@ void CModelData::Clear(void)
 
   md_FrameVertices16.Clear();
   md_FrameVertices8.Clear();
+#ifdef PLATFORM_DREAMCAST
+  ClearFramePages8();
+#endif
   md_FrameInfos.Clear();
   md_MainMipVertices.Clear();
 #ifdef PLATFORM_DREAMCAST
@@ -530,6 +589,15 @@ void CModelData::Clear(void)
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+void CModelData::ClearFramePages8()
+{
+  md_aFramePages8.Clear();
+  md_auwFrameIndices8.Clear();
+  md_ctFramesPerPage8 = 0;
+}
+#endif
+
 // get amount of memory used by this object
 SLONG CModelData::GetUsedMemory(void)
 {
@@ -537,6 +605,13 @@ SLONG CModelData::GetUsedMemory(void)
 
   slUsed += md_FrameVertices16.Count()*sizeof(struct ModelFrameVertex16);
   slUsed += md_FrameVertices8.Count()*sizeof(struct ModelFrameVertex8);
+#ifdef PLATFORM_DREAMCAST
+  slUsed += md_aFramePages8.Count() * sizeof(md_aFramePages8[0]);
+  slUsed += md_auwFrameIndices8.Count() * sizeof(UWORD);
+  for (INDEX page = 0; page < md_aFramePages8.Count(); ++page) {
+    slUsed += md_aFramePages8[page].Count() * sizeof(ModelFrameVertex8);
+  }
+#endif
   slUsed += md_FrameInfos.Count()*sizeof(struct ModelFrameInfo);
   slUsed += md_MainMipVertices.Count()*sizeof(FLOAT3D);
 #ifdef PLATFORM_DREAMCAST
@@ -585,6 +660,9 @@ void CModelData::ClearAnimations(void)
 
   md_FrameVertices16.Clear();
   md_FrameVertices8.Clear();
+#ifdef PLATFORM_DREAMCAST
+  ClearFramePages8();
+#endif
 	md_FrameInfos.Clear();
   md_FramesCt = 0;
 }
@@ -1614,8 +1692,17 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
   }
   else
   {
+#ifdef PLATFORM_DREAMCAST
+    const SLONG size = md_VerticesCt * sizeof(ModelFrameVertex8);
+    pFile->WriteID_t("AFVX");
+    pFile->WriteSize_t(size * md_FramesCt);
+    for (INDEX frame = 0; frame < md_FramesCt; ++frame) {
+      pFile->Write_t(GetFrameVertices8(frame), size);
+    }
+#else
     pFile->WriteFullChunk_t( CChunkID("AFVX"), &md_FrameVertices8[ 0], md_VerticesCt * md_FramesCt *
                            sizeof(struct ModelFrameVertex8));
+#endif
   }
   // Save frame info array
   pFile->WriteFullChunk_t( CChunkID("AFIN"), &md_FrameInfos[ 0], md_FramesCt *
@@ -3059,7 +3146,7 @@ void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipM
   }
   else
   {
-    ModelFrameVertex8 *pFrame = &pMD->md_FrameVertices8[ iCurrentFrame * pMD->md_VerticesCt];
+    ModelFrameVertex8 *pFrame = pMD->GetFrameVertices8(iCurrentFrame);
     for( INDEX i=0; i<pMD->md_VerticesCt; i++)
     {
       if( pMD->md_VertexMipMask[ i] & ulVtxMask)
@@ -3164,7 +3251,7 @@ void CModelObject::UnpackVertex(INDEX iFrame, INDEX iVertex, FLOAT3D &vVertex)
     vVertex(2) = (pFrame16[iVertex].mfv_SWPoint(2)-vOffset(2))*vStretch(2);
     vVertex(3) = (pFrame16[iVertex].mfv_SWPoint(3)-vOffset(3))*vStretch(3);
   } else {
-    struct ModelFrameVertex8 *pFrame8 = &pmd->md_FrameVertices8[iFrame * pmd->md_VerticesCt];
+    struct ModelFrameVertex8 *pFrame8 = pmd->GetFrameVertices8(iFrame);
     vVertex(1) = (pFrame8[iVertex].mfv_SBPoint(1)-vOffset(1))*vStretch(1);
     vVertex(2) = (pFrame8[iVertex].mfv_SBPoint(2)-vOffset(2))*vStretch(2);
     vVertex(3) = (pFrame8[iVertex].mfv_SBPoint(3)-vOffset(3))*vStretch(3);
@@ -3430,7 +3517,7 @@ INDEX CModelObject::PickVertexIndex( CDrawPort *pDP, CProjection3D *pProjection,
       }
       else
       {
-        ModelFrameVertex8 *pFrame = &pMD->md_FrameVertices8[ iCurrentFrame * pMD->md_VerticesCt];
+        ModelFrameVertex8 *pFrame = pMD->GetFrameVertices8(iCurrentFrame);
         vUncompressedVertex(1) = (float) pFrame[ iVertex].mfv_SBPoint(1);
         vUncompressedVertex(2) = (float) pFrame[ iVertex].mfv_SBPoint(2);
         vUncompressedVertex(3) = (float) pFrame[ iVertex].mfv_SBPoint(3);
