@@ -64,3 +64,26 @@ to the cumulative build. Valley of the Kings hit a 204 KiB heap extension
 during the later part of loading. Karnak hit an 8 KiB heap extension during
 entity loading. These requests measure allocator growth at the point of failure.
 The remaining peaks in the table show the total gap for the standard policy.
+
+## Stock RAM regression checks after the three changes
+
+Each previously passing level ran once in 16 MiB. Each reached the end of
+the first 60-second gameplay window. Alley of the Sphinxes used deferred
+precache and `nomodelpreload`. The other levels used the standard policy.
+The values show headroom to the nominal RAM limit. KallistiOS also
+reserves 64 KiB for the kernel stack at the top of RAM.
+
+| Level | Loading headroom | Gameplay headroom |
+| --- | ---: | ---: |
+| Hatshepsut | 1,736 KiB | 1,700 KiB |
+| Sand Canyon | 1,132 KiB | 1,100 KiB |
+| Moon Mountains | 2,768 KiB | 2,768 KiB |
+| Oasis | 1,416 KiB | 1,316 KiB |
+| Dunes | 3,388 KiB | 3,324 KiB |
+| Suburbs | 3,676 KiB | 3,676 KiB |
+| Sewers | 4,280 KiB | 4,280 KiB |
+| Alley of the Sphinxes | 932 KiB | 760 KiB |
+
+The disc uses `smallglimmediate`, `uploadonlyshadows`, `compactrainmaps`,
+`compactnetricsa`, `lowrammodelmips=80`, `smallgllists`, `lazyeffectframes`,
+`streamaica`, `streamtexframes` and `shareglblocks`.
