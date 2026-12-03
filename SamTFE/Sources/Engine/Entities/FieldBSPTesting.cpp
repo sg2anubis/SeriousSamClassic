@@ -53,10 +53,10 @@ static BOOL EntityIsInside(CEntity *pen)
       CStaticArray<CMovingSphere> &absSpheres = pen->en_pciCollisionInfo->ci_absSpheres;
       for(INDEX iSphere=0; iSphere<absSpheres.Count(); iSphere++) {
         CMovingSphere &ms = absSpheres[iSphere];
-        ms.ms_vRelativeCenter0 = ms.ms_vCenter*m+v;
+        const FLOAT3D vSphereCenter = ms.ms_vCenter*m+v;
         // if the sphere is in the sector
         if (_pbsc->bsc_bspBSPTree.TestSphere(
-          FLOATtoDOUBLE(ms.ms_vRelativeCenter0), ms.ms_fR)<=0) {
+          FLOATtoDOUBLE(vSphereCenter), ms.ms_fR)<=0) {
           return TRUE;
         }
       }

@@ -26,6 +26,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Math/Placement.h>
 #include <Engine/Entities/EntityCollision.h>
 
+#ifdef PLATFORM_DREAMCAST
+struct CProjectedMovingSphere {
+  FLOAT ms_fR;
+  FLOAT3D ms_vRelativeCenter0;
+  FLOAT3D ms_vRelativeCenter1;
+};
+#else
+typedef CMovingSphere CProjectedMovingSphere;
+#endif
+
 /*
  * A class used for clipping a movement.
  */
@@ -63,6 +73,22 @@ public:
   CStaticArray<CMovingSphere> *cm_pamsA;  // bounding spheres used by entity A
   CStaticArray<CMovingSphere> *cm_pamsB;  // bounding spheres used by entity B (if not brush)
 
+#ifdef PLATFORM_DREAMCAST
+  // Most models fit inline. Keep larger sets local to the current clip operation.
+  CProjectedMovingSphere cm_amsProjected[8];
+  CStaticArray<CProjectedMovingSphere> cm_amsProjectedOverflow;
+#endif
+
+  CProjectedMovingSphere *ProjectedASpheres(void)
+  {
+#ifdef PLATFORM_DREAMCAST
+    return cm_pamsA->Count() <= ARRAYCOUNT(cm_amsProjected)
+      ? cm_amsProjected : cm_amsProjectedOverflow.sa_Array;
+#else
+    return cm_pamsA->sa_Array;
+#endif
+  }
+
 // helper variables
   FLOATaabbox3D cm_boxMovementPath; // aabbox around entire movement path
   CEntity *cm_penTested;            // entity to be remembered if hit (A or B)
@@ -95,14 +121,14 @@ public:
     const FLOAT fCylinderRadius);
 
   /* Clip a moving sphere to a standing sphere, update collision data. */
-  void ClipMovingSphereToSphere(const CMovingSphere &msMoving,
+  void ClipMovingSphereToSphere(const CProjectedMovingSphere &msMoving,
     const CMovingSphere &msStanding);
   /* Clip a moving sphere to a brush polygon, update collision data. */
   void ClipMovingSphereToBrushPolygon(
-    const CMovingSphere &msMoving, CBrushPolygon *pbpoPolygon);
+    const CProjectedMovingSphere &msMoving, CBrushPolygon *pbpoPolygon);
   /* Clip a moving sphere to a terrain polygon, update collision data. */
   void ClipMovingSphereToTerrainPolygon(
-    const CMovingSphere &msMoving, const FLOAT3D &v0, const FLOAT3D &v1, const FLOAT3D &v2);
+    const CProjectedMovingSphere &msMoving, const FLOAT3D &v0, const FLOAT3D &v1, const FLOAT3D &v2);
   /* Clip movement to a brush polygon. */
   void ClipMoveToBrushPolygon(CBrushPolygon *pbpoPolygon);
   /* Clip movement to a terrain polygon. */

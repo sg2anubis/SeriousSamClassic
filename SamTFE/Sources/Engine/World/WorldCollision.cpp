@@ -308,7 +308,7 @@ inline void CClipMove::ClipMovingPointToCylinder(
 /*
  * Clip a moving sphere to a standing sphere, update collision data.
  */
-void CClipMove::ClipMovingSphereToSphere(const CMovingSphere &msMoving,
+void CClipMove::ClipMovingSphereToSphere(const CProjectedMovingSphere &msMoving,
   const CMovingSphere &msStanding)
 {
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_SPHERETOSPHERETESTS);
@@ -323,7 +323,7 @@ void CClipMove::ClipMovingSphereToSphere(const CMovingSphere &msMoving,
 /*
  * Clip a moving sphere to a brush polygon, update collision data.
  */
-void CClipMove::ClipMovingSphereToBrushPolygon(const CMovingSphere &msMoving,
+void CClipMove::ClipMovingSphereToBrushPolygon(const CProjectedMovingSphere &msMoving,
                                                CBrushPolygon *pbpoPolygon)
 {
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_SPHERETOPOLYGONTESTS);
@@ -415,7 +415,7 @@ void CClipMove::ClipMovingSphereToBrushPolygon(const CMovingSphere &msMoving,
 
 /* Clip a moving sphere to a terrain polygon, update collision data. */
 void CClipMove::ClipMovingSphereToTerrainPolygon(
-  const CMovingSphere &msMoving, const FLOAT3D &v0, const FLOAT3D &v1, const FLOAT3D &v2)
+  const CProjectedMovingSphere &msMoving, const FLOAT3D &v0, const FLOAT3D &v1, const FLOAT3D &v2)
 {
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_SPHERETOPOLYGONTESTS);
   cm_pbpoTested = NULL;
@@ -518,8 +518,7 @@ void CClipMove::ClipMoveToTerrainPolygon(const FLOAT3D &v0, const FLOAT3D &v1, c
 {
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPMOVETOBRUSHPOLYGON);
   // for each sphere of entity A
-  //FOREACHINSTATICARRAY(*cm_pamsA, CMovingSphere, itmsMoving) {
-    CMovingSphere *itmsMoving = cm_pamsA->sa_Array;
+  CProjectedMovingSphere *itmsMoving = ProjectedASpheres();
   int i;
   const int count = cm_pamsA->sa_Count;
   for (i = 0; i < count; i++, itmsMoving++) {
@@ -536,8 +535,7 @@ void CClipMove::ClipMoveToBrushPolygon(CBrushPolygon *pbpoPolygon)
 {
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPMOVETOBRUSHPOLYGON);
   // for each sphere of entity A
-  //FOREACHINSTATICARRAY(*cm_pamsA, CMovingSphere, itmsMoving) {
-  CMovingSphere *itmsMoving = cm_pamsA->sa_Array;
+  CProjectedMovingSphere *itmsMoving = ProjectedASpheres();
   int i;
   const int count = cm_pamsA->sa_Count;
   for (i = 0; i < count; i++, itmsMoving++) {
@@ -553,16 +551,24 @@ void CClipMove::ClipMoveToBrushPolygon(CBrushPolygon *pbpoPolygon)
 void CClipMove::ProjectASpheresToB(void)
 {
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_PROJECTASPHERESTOB);
-  // for each sphere
-  FOREACHINSTATICARRAY(*cm_pamsA, CMovingSphere, itmsA) {
-    // project it in start point
-    itmsA->ms_vRelativeCenter0 = itmsA->ms_vCenter*cm_mAToB0+cm_vAToB0;
-    // project it in end point
-    itmsA->ms_vRelativeCenter1 = itmsA->ms_vCenter*cm_mAToB1+cm_vAToB1;
-#ifndef PLATFORM_DREAMCAST
-    // make bounding box
-    itmsA->ms_boxMovement = FLOATaabbox3D(itmsA->ms_vRelativeCenter0, itmsA->ms_vRelativeCenter1);
-    itmsA->ms_boxMovement.Expand(itmsA->ms_fR);
+  const INDEX count = cm_pamsA->Count();
+#ifdef PLATFORM_DREAMCAST
+  if (count > ARRAYCOUNT(cm_amsProjected) && count > cm_amsProjectedOverflow.Count()) {
+    cm_amsProjectedOverflow.Clear();
+    cm_amsProjectedOverflow.New(count);
+  }
+#endif
+  CProjectedMovingSphere *projected = ProjectedASpheres();
+  for (INDEX i = 0; i < count; ++i) {
+    const CMovingSphere &sphere = (*cm_pamsA)[i];
+    CProjectedMovingSphere &motion = projected[i];
+    motion.ms_vRelativeCenter0 = sphere.ms_vCenter*cm_mAToB0+cm_vAToB0;
+    motion.ms_vRelativeCenter1 = sphere.ms_vCenter*cm_mAToB1+cm_vAToB1;
+#ifdef PLATFORM_DREAMCAST
+    motion.ms_fR = sphere.ms_fR;
+#else
+    motion.ms_boxMovement = FLOATaabbox3D(motion.ms_vRelativeCenter0, motion.ms_vRelativeCenter1);
+    motion.ms_boxMovement.Expand(motion.ms_fR);
 #endif
   }
   _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_PROJECTASPHERESTOB);
@@ -632,13 +638,14 @@ void CClipMove::ClipModelMoveToModel(void)
   FLOAT fRB = (*cm_pamsB)[0].ms_fR;
 
   // for each sphere in entity A
-  FOREACHINSTATICARRAY(*cm_pamsA, CMovingSphere, itmsA) {
-    CMovingSphere &msA = *itmsA;
+  const CProjectedMovingSphere *projected = ProjectedASpheres();
+  for (INDEX i = 0; i < cm_pamsA->Count(); ++i) {
+    const CProjectedMovingSphere &msA = projected[i];
 #ifdef PLATFORM_DREAMCAST
     FLOATaabbox3D boxMovingSphere(msA.ms_vRelativeCenter0, msA.ms_vRelativeCenter1);
     boxMovingSphere.Expand(msA.ms_fR);
 #else
-    FLOATaabbox3D &boxMovingSphere = msA.ms_boxMovement;
+    const FLOATaabbox3D &boxMovingSphere = msA.ms_boxMovement;
 #endif
 
     // for each sphere in entity B

@@ -818,23 +818,6 @@ functions:
     INDEX iForceType = bsc.GetForceType();
     CEntity *penEntity = bsc.bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
 
-/*
-    BOOL bAnyIn = FALSE;
-    CStaticArray<CMovingSphere> &absSpheres = en_pciCollisionInfo->ci_absSpheres;
-    // for each sphere
-    for(INDEX iSphere=0; iSphere<absSpheres.Count(); iSphere++) {
-      CMovingSphere &ms = absSpheres[iSphere];
-      // if the sphere is in field sector
-      if (bsc.bsc_bspBSPTree.TestSphere(
-        FLOATtoDOUBLE(ms.ms_vRelativeCenter0), ms.ms_fR)>=0) {
-        bAnyIn = TRUE;
-        break;
-      }
-    }
-    if (!bAnyIn) {
-      return;
-    }*/
-
     // try to find the force in container
     CEntityForce *pef = NULL;
     for(INDEX iForce=0; iForce<_aefForces.Count(); iForce++) {
@@ -873,12 +856,6 @@ functions:
     FLOAT3D vMax = FLOAT3D(0, en_pciCollisionInfo->ci_fMaxHeight, 0);
     vMin = vMin*mRotation+vOffset;
     vMax = vMax*mRotation+vOffset;
-    // project all spheres in the entity to absolute space (for touch field testing)
-    CStaticArray<CMovingSphere> &absSpheres = en_pciCollisionInfo->ci_absSpheres;
-    FOREACHINSTATICARRAY(absSpheres, CMovingSphere, itms) {
-      itms->ms_vRelativeCenter0 = itms->ms_vCenter*mRotation+vOffset;
-    }
-
     // clear forces
     _aefForces.PopAll();
     // for each sector that this entity is in
