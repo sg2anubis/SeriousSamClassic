@@ -162,7 +162,9 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
       CBrushShadowMap &bsm = en.en_psiShadingInfo->si_pbpoPolygon->bpo_smShadowMap;
       // get ambient light
       UBYTE ubAR, ubAG, ubAB;
-      ColorToRGB( bsm.GetBrushPolygon()->bpo_pbscSector->bsc_colAmbient, ubAR, ubAG, ubAB);
+      COLOR colGroundAmbient = bsm.GetBrushPolygon()->bpo_pbscSector->bsc_colAmbient;
+      const BOOL baked = bsm.GetBakedColor(colGroundAmbient);
+      ColorToRGB(colGroundAmbient, ubAR, ubAG, ubAB);
       SLONG slSAR=ubAR, slSAG=ubAG, slSAB=ubAB;
 
       fTotalShadowIntensity = 0.0f;
@@ -289,7 +291,7 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
 
       // adjust ambient light with gradient if needed
       ULONG ulGradientType = en.en_psiShadingInfo->si_pbpoPolygon->bpo_bppProperties.bpp_ubGradientType;
-      if( ulGradientType>0) {
+      if( ulGradientType>0 && !baked) {
         CGradientParameters gp;
         COLOR colGradientPoint;
         CEntity *pen = en.en_psiShadingInfo->si_pbpoPolygon->bpo_pbscSector->bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;

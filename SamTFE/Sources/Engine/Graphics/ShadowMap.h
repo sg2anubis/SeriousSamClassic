@@ -31,6 +31,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #define SMF_DC_UPLOAD_ONLY  (1UL<<4)    // static texels are generated when needed for upload
 #define SMF_DC_NEEDS_UPLOAD (1UL<<5)    // a prepared mip has not been uploaded yet
 #endif
+// Persistent RGB565 in the unused bits of the serialized shadow flags.
+constexpr ULONG SMF_BAKED_FLAT = 1UL << 24;
+constexpr ULONG SMF_BAKED_COLOR = (0x3fffUL << 6) | (3UL << 22);
 
 
 // class that holds information about shadow cluster map of each scene polygon
@@ -177,6 +180,10 @@ public:
   void Clear();
   // initialize the shadow map
   void Initialize( INDEX iMipLevel, MEX mexOffsetX, MEX mexOffsetY, MEX mexWidth, MEX mexHeight);
+  BOOL GetBakedColor(COLOR &color) const;
+#ifdef PLATFORM_DREAMCAST
+  void SetBakedColor(COLOR color);
+#endif
 
   // read/write from a stream
   void Read_t( CTStream *pstrm);        // throw char *

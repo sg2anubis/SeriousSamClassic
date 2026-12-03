@@ -197,6 +197,24 @@ void CBrushArchive::RemoveDummyLayers(void)
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+INDEX CBrushArchive::BakeStaticLighting()
+{
+  INDEX layers = 0;
+  FOREACHINDYNAMICARRAY(ba_abrBrushes, CBrush3D, itbr) {
+    if (!itbr->br_penEntity || itbr->br_penEntity->GetPhysicsFlags() & EPF_MOVABLE) continue;
+    FOREACHINLIST(CBrushMip, bm_lnInBrush, itbr->br_lhBrushMips, itbm) {
+      FOREACHINDYNAMICARRAY(itbm->bm_abscSectors, CBrushSector, itbsc) {
+        FOREACHINSTATICARRAY(itbsc->bsc_abpoPolygons, CBrushPolygon, itbpo) {
+          layers += itbpo->bpo_smShadowMap.BakeStaticLighting();
+        }
+      }
+    }
+  }
+  return layers;
+}
+#endif
+
 // cache all shadowmaps 
 void CBrushArchive::CacheAllShadowmaps(void)
 {

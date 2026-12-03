@@ -1088,6 +1088,13 @@ weapon models and textures when stock RAM is nearly full. Karnak reclaimed
 228,688 bytes across three measured sweeps and loaded both launchers.
 See the longer-route report for the remaining failure point.
 
+The optional `karnakflatshadows` switch frees about 928 KiB of live heap
+in single-player Karnak. Eligible static surfaces use one baked lighting
+color per polygon, so fine static shadow detail is lost on those surfaces.
+Dynamic and interactive lights retain their normal layers. See the
+[Karnak measurements](benchmarks/flycast-16mib-full-route-attempts.md#karnak-static-lighting)
+for the stock Flycast test.
+
 Use these `DCOPTS.TXT` settings with the prepared campaign data:
 
 ```text

@@ -116,6 +116,7 @@ static void DCInstallCrashHandlers(void)
 //   streamopaque - submit completed opaque draw batches during the scene
 //   streamtexframes - upload eligible animated textures one frame at a time
 //   weaponcachepressure - discard inactive weapon assets when stock RAM is nearly full
+//   karnakflatshadows - bake eligible Karnak static shadows to one color per polygon
 //   crashtest - 5 s after the first frame, read a misaligned address to try
 //               the on-screen crash report (DCCrashScreen.c)
 //   crashtest=halt - the same through abort() (the out-of-memory path)
@@ -148,6 +149,7 @@ extern "C" int dc_bOptColdModelSpu = 0;
 extern "C" int dc_bOptStreamOpaque = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
 extern "C" int dc_bOptWeaponCachePressure = 0;
+extern "C" int dc_bOptKarnakFlatShadows = 0;
 
 extern "C" char _executable_start, end;
 
@@ -208,6 +210,7 @@ extern "C" void DCReadOptions(void)
     else if (strcmp(acLine, "coldmodelspu") == 0) dc_bOptColdModelSpu = 1;
     else if (strcmp(acLine, "streamopaque") == 0) dc_bOptStreamOpaque = 1;
     else if (strcmp(acLine, "weaponcachepressure") == 0) dc_bOptWeaponCachePressure = 1;
+    else if (strcmp(acLine, "karnakflatshadows") == 0) dc_bOptKarnakFlatShadows = 1;
     else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
     else if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
     else bKnown = 0;

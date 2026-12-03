@@ -376,7 +376,7 @@ SLONG CShadowMap::Uncache( void)
   sm_iFirstCachedMipLevel = 31;
   SetCachedPixels(NULL);
   SetCachedBytes(0);
-  sm_ulFlags = NONE;
+  sm_ulFlags = sm_ulFlags & SMF_BAKED_FLAT ? sm_ulFlags & (SMF_BAKED_FLAT | SMF_BAKED_COLOR) : NONE;
   // if added to list of all shadows,  remove from there
   if( sm_lnInGfx.IsLinked()) sm_lnInGfx.Remove();
 #ifdef PLATFORM_DREAMCAST
@@ -420,6 +420,29 @@ void CShadowMap::Initialize( INDEX iMipLevel, MEX mexOffsetX, MEX mexOffsetY, ME
   ASSERT( (mexWidth >>sm_iLastMipLevel)>=1);
   ASSERT( (mexHeight>>sm_iLastMipLevel)>=1);
 }
+
+BOOL CShadowMap::GetBakedColor(COLOR &color) const
+{
+  if (!(sm_ulFlags & SMF_BAKED_FLAT)) return FALSE;
+  const ULONG packed = ((sm_ulFlags >> 6) & 0x3fff) | ((sm_ulFlags >> 8) & 0xc000);
+  const ULONG red = (packed >> 11) & 31;
+  const ULONG green = (packed >> 5) & 63;
+  const ULONG blue = packed & 31;
+  color = RGBToColor((red << 3) | (red >> 2), (green << 2) | (green >> 4),
+                     (blue << 3) | (blue >> 2));
+  return TRUE;
+}
+
+#ifdef PLATFORM_DREAMCAST
+void CShadowMap::SetBakedColor(COLOR color)
+{
+  UBYTE red, green, blue;
+  ColorToRGB(color, red, green, blue);
+  const ULONG packed = ((red >> 3) << 11) | ((green >> 2) << 5) | (blue >> 3);
+  Uncache();
+  sm_ulFlags = SMF_BAKED_FLAT | ((packed & 0x3fff) << 6) | ((packed & 0xc000) << 8);
+}
+#endif
 
 
 // skip old shadows saved in stream

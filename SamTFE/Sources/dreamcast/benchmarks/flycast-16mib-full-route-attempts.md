@@ -192,6 +192,64 @@ zero reported heap failures. The test-only controller preset left the
 executable and world data unchanged. Its run ID is
 `full-tourist-12-endurance-16`.
 
+## Karnak static lighting
+
+The 32 MiB trace attributed 1,142,784 live bytes to shadow-layer pages at
+the combat peak. The port already used the smallest standard static
+shadow texture setting. The `karnakflatshadows` option targets the
+resident layer records and masks in single-player Karnak. It samples the
+existing mixer at a coarse mip and stores one RGB565 color per eligible
+polygon. Moving brushes and maps with targetable, animated or transient
+static lights retain their layers. Dynamic lights still blend over the
+baked color. Eligible surfaces lose fine static shadow detail, and their
+static contribution to model lighting becomes ambient.
+
+The stock 16 MiB build released 26,842 layers and 949,952 B (927.7 KiB)
+of live heap across the bake. At the world-ready checkpoint live heap
+was 10,737,924 B, down from 11,687,660 B in the earlier unbaked,
+non-profiled build. The option adds no bytes to the shadow-map object.
+Compared with the preceding shared-cache ELF, `sh-elf-size` reported
+1,592 B more text and identical data and BSS sizes.
+
+| Stock 16 MiB phase | Previous shared-cache run headroom | Flat-lighting headroom | Flat-lighting GLdc capacity |
+| --- | ---: | ---: | ---: |
+| Loading | 424 KiB | 872 KiB | 16/8/160 KiB |
+| First gameplay minute | 364 KiB | 680 KiB | 32/8/144 KiB |
+| Through recorded death | 220 KiB | 680 KiB | 32/8/144 KiB |
+
+The combat routes differ, so the world-load bake measures the direct
+savings. The unassisted flat-lighting run fired both launchers, reached
+X 701.26 and died in the opening courtyard fight about 84 guest seconds
+after the final gameplay marker. It recorded zero heap failures.
+The run ID is `full-tourist-12-flat-lighting-16`.
+
+The stock 16 MiB extended memory stress run used a test-only Flycast Lua
+hook to restore health during combat. The route used controller input for
+movement, weapons and switches. Enemy spawns, damage, pickups and door
+triggers remained active. The player crossed the divider, opened the
+statue courtyard's two side switches, used the shrine switch and
+returned through its cutscene into the statue courtyard. At X 617.21,
+Z 1873.54, the game exhausted RAM 13 minutes 24 seconds after the opening
+NETRICSA closed. This route did not reach the level exit.
+
+| Extended stock 16 MiB phase | Headroom | GLdc list capacity |
+| --- | ---: | ---: |
+| Initial loading | 872 KiB | 16/8/160 KiB |
+| First gameplay minute | 688 KiB | 24/8/152 KiB |
+| Through allocation failure | 52 KiB | 32/24/232 KiB |
+
+At the failure, a 198,144 B C++ allocation tried to grow the heap by
+188,416 B with 52 KiB left below the stock ceiling. The release linker
+folded the caller with other array allocation instantiations, so the
+failing asset was not identified from that address alone. The run ID is
+`full-tourist-12-flat-assisted-16`.
+
+Hatshepsut completed a 60-second stock regression with the same binary
+and switch. It never entered the Karnak bake and rendered 645 frames after
+the final gameplay marker. Loading and gameplay retained 5,364 KiB
+and 5,296 KiB of headroom, with GLdc capacities of 16/8/184 KiB and
+32/8/176 KiB. The run ID is `hatshepsut-karnak-flat-scope-16`.
+
 ## Other route attempts
 
 The other four maps started and accepted movement on 16 MiB. Each was
