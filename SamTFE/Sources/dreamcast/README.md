@@ -1038,17 +1038,38 @@ shadow masks in up to 512 KiB of sound RAM. The packed trial saved
 compact collision spheres, shared empty strings, compressed editor
 coordinates and per-mip render buffers, Valley of the Kings completed
 its 60-second 16 MiB Flycast replay with 344 KiB of gameplay headroom.
-Fourteen campaign maps have passed the first-minute test across the
-memory builds. With smaller network packets, Karnak ran for 50.1
-seconds on 16 MiB with a 64 KiB game thread stack. It exhausted the
-heap during gameplay. The expanded opaque-streaming control completed
-60 seconds with a gameplay heap peak 316 KiB above the stock ceiling.
-The `--karnak-assets` option for `prepare_stock_ram_gro.py` stores the
-19 selected models, textures and Scorpman sounds in `1_00c.gro` without
-ZIP compression. It added 792,821 bytes to the tested archive and
-preserved every entry's CRC and uncompressed size. The
-[structural memory report](benchmarks/flycast-80-structural.md) records
-the matched checkpoints and memory measurements.
+Karnak completed its first gameplay minute on 16 MiB Flycast, with
+204 KiB of loading headroom and 20 KiB of gameplay headroom. This
+brings the campaign to 15 of 15 maps with a first-minute pass across
+the memory builds. The Karnak run used `-DDC_GAME_STACK_KIB=48`,
+vendored compact segmented GLdc, and `gam_iPrecachePolicy = 0;`
+in `Scripts/Game_startup.ini`.
+
+For the Karnak disc, add `--karnak-assets` when preparing `1_00c.gro`.
+It stores 19 selected models, textures and Scorpman sounds without
+ZIP compression and preserves each entry's CRC and uncompressed
+size. The tested archive grew by 792,821 bytes. Use these tested
+`DCOPTS.TXT` settings with the prepared campaign data:
+
+```text
+nomodelpreload
+smallglimmediate
+uploadonlyshadows
+compactrainmaps
+compactnetricsa
+lowrammodelmips=80
+smallgllists
+lazyeffectframes
+streamaica
+streamtexframes
+shareglblocks
+shadowmaskspu
+coldmodelspu
+streamopaque
+```
+
+The [structural memory report](benchmarks/flycast-80-structural.md)
+records the matched checkpoints and memory measurements.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.

@@ -1046,3 +1046,38 @@ With the same 64 KiB game stack and stored assets as the preceding
 29.2-second trial, Karnak reached 50.1 seconds on 16 MiB. Loading headroom
 was 144 KiB. Gameplay reached 4 KiB of headroom and the next 4 KiB
 break advance was refused. GLdc capacities at both peaks were unchanged.
+
+### Reduce the opaque reservation when streaming
+
+With `smallgllists` and `streamopaque`, segmented GLdc starts the
+opaque list at its 512-record streaming threshold. The initial opaque
+block is 16 KiB, down from 32 KiB. Subsequent draws can still grow or
+borrow blocks. World-ready live heap fell 16,200 B in the matched
+48 KiB stack runs. The gameplay peak moved from 32/8/168 KiB to
+32/8/152 KiB of opaque, punch-through and translucent capacity.
+
+### Share one delayed event per range broadcast
+
+The Dreamcast queue keeps one copy of a range broadcast's event until
+its last recipient is released. Recipients keep their original order and
+still receive the same const event data. A broadcast to N recipients now
+makes one virtual event allocation instead of N. Sending directly to one
+entity keeps its existing ownership path.
+
+### Grow the ZIP handle table in stable blocks
+
+The Dreamcast handle table grows in eight-handle blocks. Open zlib
+streams stay at the same address when another block is allocated.
+Karnak's world-ready live heap fell 26,176 B, from 11,776,952 B to
+11,750,776 B, with the same disc and 48 KiB game thread stack.
+
+| Stock 16 MiB Karnak replay | Gameplay reached | Loading headroom | Gameplay headroom | Loading GLdc | Gameplay GLdc |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Small packets, 48 KiB stack | 58.0 s | 160 KiB | 4 KiB | 32/8/152 KiB | 32/8/168 KiB |
+| Smaller opaque reservation | 49.2 s | 176 KiB | 4 KiB | 16/8/152 KiB | 32/8/152 KiB |
+| Shared range broadcast payloads | 46.3 s | 176 KiB | 4 KiB | 16/8/152 KiB | 32/8/152 KiB |
+| Eight-handle ZIP blocks | **60 s completed** | 204 KiB | 20 KiB | 16/8/152 KiB | 32/8/152 KiB |
+
+The passing run drew 401 frames after NETRICSA closed, with at least
+824 KiB of sampled free sound RAM and no reported stolen or dropped voices.
+These are stock-ceiling readings. An expanded-memory run was skipped.
