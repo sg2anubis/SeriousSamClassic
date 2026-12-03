@@ -165,3 +165,38 @@ a load exits before the dictionary is finished. A host test injected a
 failed seek and verified that teardown released all three owned references
 once. Successful dictionary reads already released these references, so
 this change targets recovery from an interrupted load.
+
+### Cumulative stock regression batch
+
+All eight levels below completed 60 seconds on 16 MiB after the
+shared BSP leaf and brush-texture changes. Values are headroom to the
+nominal RAM ceiling. Alley uses deferred precache and
+`nomodelpreload`, matching its previous passing test.
+
+| Level | Loading headroom | Gameplay headroom |
+| --- | ---: | ---: |
+| Hatshepsut | 2,068 KiB | 2,008 KiB |
+| Sand Canyon | 2,060 KiB | 2,044 KiB |
+| Moon Mountains | 3,352 KiB | 3,352 KiB |
+| Oasis | 1,884 KiB | 1,776 KiB |
+| Dunes | 3,796 KiB | 3,728 KiB |
+| Suburbs | 3,860 KiB | 3,860 KiB |
+| Sewers | 4,484 KiB | 4,480 KiB |
+| Alley of the Sphinxes | 1,128 KiB | 964 KiB |
+
+### Sacred Yards and The Great Pyramid
+
+The cumulative 80-polygon standard-precache replays completed 60 seconds
+with expanded RAM. Peak distances below are relative to the nominal
+16 MiB ceiling. GLdc capacities are opaque, punch-through and
+translucent at the gameplay peak.
+
+| Level | Expanded loading peak | Expanded gameplay peak | GLdc list capacities |
+| --- | ---: | ---: | --- |
+| Sacred Yards | +872 KiB | +916 KiB | 262,144 / 32,768 / 155,648 B |
+| The Great Pyramid | +1,216 KiB | +1,264 KiB | 303,104 / 8,192 / 196,608 B |
+
+With deferred precache and `nomodelpreload` on stock RAM, Sacred
+Yards reached 44.1 seconds of gameplay before a 26,048-byte allocation
+failed. The observed heap reached 76 KiB below nominal RAM at that
+point, leaving 12 KiB to the KallistiOS heap boundary.

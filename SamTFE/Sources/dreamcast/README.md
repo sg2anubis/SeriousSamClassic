@@ -1004,12 +1004,13 @@ replays with the cumulative changes, the 80-polygon threshold, stored
 Fire02 and deferred precache. Their gameplay peaks were 224 KiB and
 616 KiB below the nominal RAM ceiling, respectively.
 
-An end-to-end stock-RAM Tourist replay completed Hatshepsut and then
-rebooted while loading Sand Canyon. Releasing unused assets between worlds
-freed 1,485,936 B of live RAM in a checkpoint replay. The patched
-checkpoint run loaded Sand Canyon and accepted movement on 16 MiB. The
-[transition report](benchmarks/flycast-hatshepsut-transition.md) records
-each run and the remaining full-route verification.
+A full Tourist playthrough on 16 MiB Flycast completed Hatshepsut,
+entered Sand Canyon through the campaign exit and played the first
+minute. Releasing unused assets between worlds freed 1,494,008 bytes
+of live RAM at the transition. Sand Canyon peaked 528 KiB below
+the KallistiOS heap boundary in both loading and the first gameplay
+minute. See the [transition report](benchmarks/flycast-hatshepsut-transition.md)
+for the control, checkpoint and full replay results.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
