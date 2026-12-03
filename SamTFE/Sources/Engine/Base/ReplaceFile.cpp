@@ -241,6 +241,22 @@ void WriteTextureObject_t(CTStream &strm, CTextureObject &to)
   to.Write_t(&strm);
 }
 
+#ifdef PLATFORM_DREAMCAST
+static void ReadTextureObject_t(CTStream &strm, COptionalModelTexture &to)
+{
+  CTextureObject texture;
+  ReadTextureObject_t(strm, texture);
+  to.SetFromRead(texture);
+}
+
+static void WriteTextureObject_t(CTStream &strm, COptionalModelTexture &to)
+{
+  CTextureObject texture;
+  to.CopyTo(texture);
+  WriteTextureObject_t(strm, texture);
+}
+#endif
+
 // read a model object from a file together with its model data filename
 void ReadModelObject_t(CTStream &strm, CModelObject &mo)
 {

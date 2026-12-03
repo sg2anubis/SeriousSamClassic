@@ -2371,6 +2371,87 @@ MappingSurface::MappingSurface()
 	ms_ulOffColor = SC_ALLWAYS_OFF;
 }
 //--------------------------------------------------------------------------------------------
+#ifdef PLATFORM_DREAMCAST
+CTextureObject *COptionalModelTexture::Object() const
+{
+  static_assert(alignof(CTextureObject) >= 2, "Texture pointers must leave space for the empty state");
+  return storage > EmptyAfterRead ? reinterpret_cast<CTextureObject *>(storage) : nullptr;
+}
+
+CTextureObject &COptionalModelTexture::MakeObject()
+{
+  if (auto *object = Object()) return *object;
+  auto *object = new CTextureObject;
+  if (storage == EmptyAfterRead) object->ao_iCurrentAnim = object->ao_iLastAnim = 0;
+  storage = reinterpret_cast<uintptr_t>(object);
+  return *object;
+}
+
+void COptionalModelTexture::SetEmpty(uintptr_t state)
+{
+  delete Object();
+  storage = state;
+}
+
+COptionalModelTexture::~COptionalModelTexture()
+{
+  delete Object();
+}
+
+CTextureData *COptionalModelTexture::GetData() const
+{
+  auto *object = Object();
+  return object ? static_cast<CTextureData *>(object->GetData()) : nullptr;
+}
+
+INDEX COptionalModelTexture::GetFrame() const
+{
+  auto *object = Object();
+  return object ? object->GetFrame() : 0;
+}
+
+const CTFileName &COptionalModelTexture::GetName() const
+{
+  static const CTFileName empty(CTString(""));
+  auto *object = Object();
+  return object ? object->GetName() : empty;
+}
+
+void COptionalModelTexture::SetData(CTextureData *texture)
+{
+  if (texture || Object()) MakeObject().SetData(texture);
+}
+
+void COptionalModelTexture::SetData_t(const CTFileName &name)
+{
+  if (name != "" || Object()) MakeObject().SetData_t(name);
+}
+
+void COptionalModelTexture::Copy(COptionalModelTexture &other)
+{
+  if (this == &other) return;
+  if (auto *object = other.Object()) MakeObject().Copy(*object);
+  else SetEmpty(other.storage);
+}
+
+void COptionalModelTexture::SetFromRead(CTextureObject &texture)
+{
+  const TIME zero = 0;
+  if (!texture.GetData() && memcmp(&texture.ao_tmAnimStart, &zero, sizeof(zero)) == 0 &&
+      texture.ao_iCurrentAnim == 0 && texture.ao_iLastAnim == 0 && texture.ao_ulFlags == AOF_PAUSED) {
+    SetEmpty(EmptyAfterRead);
+  } else {
+    MakeObject().Copy(texture);
+  }
+}
+
+void COptionalModelTexture::CopyTo(CTextureObject &texture) const
+{
+  if (auto *object = Object()) texture.Copy(*object);
+  else if (storage == EmptyAfterRead) texture.ao_iCurrentAnim = texture.ao_iLastAnim = 0;
+}
+#endif
+
 /*
  * Object constructor
  */
