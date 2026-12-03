@@ -20,6 +20,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Templates/StaticStackArray.cpp>
 #include <Engine/Templates/AllocationArray.h>
 #include <Engine/Templates/AllocationArray.cpp>
+#ifdef PLATFORM_DREAMCAST
+  #include <memory>
+  #include <vector>
+#endif
 
 #define DEBUG_COLLIDEWITHALL 0
 
@@ -108,11 +112,71 @@ public:
   INDEX ge_iNextEntry;      // next entry in same cell
 };
 
+#ifdef PLATFORM_DREAMCAST
+// Keep grid indices stable without allocating and copying the whole grid on growth.
+template<class Type, INDEX Type::*NextFree>
+class CGridAllocationArray {
+  enum { BlockSize = 1024, BlockMask = BlockSize - 1 };
+  std::vector<std::unique_ptr<Type[]>> ga_blocks;
+  INDEX ga_ctIssued = 0;
+  INDEX ga_iFree = -1;
+
+public:
+  CGridAllocationArray() = default;
+  CGridAllocationArray(const CGridAllocationArray &) = delete;
+  CGridAllocationArray &operator=(const CGridAllocationArray &) = delete;
+
+  void Clear(void)
+  {
+    decltype(ga_blocks){}.swap(ga_blocks);
+    ga_ctIssued = 0;
+    ga_iFree = -1;
+  }
+
+  Type &operator[](INDEX i)
+  {
+    ASSERT(i >= 0 && size_t(i / BlockSize) < ga_blocks.size());
+    return ga_blocks[i / BlockSize][i & BlockMask];
+  }
+
+  INDEX Allocate(void)
+  {
+    if (ga_iFree >= 0) {
+      const INDEX i = ga_iFree;
+      ga_iFree = (*this)[i].*NextFree;
+      return i;
+    }
+    if ((ga_ctIssued & BlockMask) == 0) {
+      ga_blocks.push_back(std::unique_ptr<Type[]>(new Type[BlockSize]));
+    }
+    // The old allocator issued newly reserved indices in descending order.
+    return ga_ctIssued++ ^ BlockMask;
+  }
+
+  void Free(INDEX i)
+  {
+    (*this)[i].*NextFree = ga_iFree;
+    ga_iFree = i;
+  }
+
+  SLONG GetUsedMemory(void) const
+  {
+    return SLONG(ga_blocks.size() * BlockSize * sizeof(Type) +
+                 ga_blocks.capacity() * sizeof(ga_blocks.front()));
+  }
+};
+#endif
+
 class CCollisionGrid {
 public:
   CStaticArray<INDEX> cg_aiFirstCells;     // first cell for each hash entry
+#ifdef PLATFORM_DREAMCAST
+  CGridAllocationArray<CGridCell, &CGridCell::gc_iNextCell> cg_agcCells;
+  CGridAllocationArray<CGridEntry, &CGridEntry::ge_iNextEntry> cg_ageEntries;
+#else
   CAllocationArray<CGridCell> cg_agcCells;     // all cells
   CAllocationArray<CGridEntry> cg_ageEntries;  // all entries
+#endif
 
   CCollisionGrid(void);
   ~CCollisionGrid(void);
@@ -149,8 +213,10 @@ void CCollisionGrid::Clear(void)
   cg_ageEntries.Clear();
 
   cg_aiFirstCells.New(GRID_HASHTABLESIZE);
+#ifndef PLATFORM_DREAMCAST
   cg_agcCells.SetAllocationStep(1024);
   cg_ageEntries.SetAllocationStep(1024);
+#endif
 
   // mark all cells as unused
   for(INDEX iKey=0; iKey<GRID_HASHTABLESIZE; iKey++) {
@@ -264,10 +330,11 @@ void CCollisionGrid::RemoveEntry(INDEX igc, CEntity *pen)
     CGridEntry &ge = cg_ageEntries[*pige];
     if (ge.ge_penEntity==pen) {
       // remove the entry from the list
-      cg_ageEntries.Free(*pige);
+      const INDEX ige = *pige;
       *pige = ge.ge_iNextEntry;
       ge.ge_iNextEntry = -2;
       ge.ge_penEntity = NULL;
+      cg_ageEntries.Free(ige);
       // if the cell becomes empty
       if (gc.gc_iFirstEntry<0) {
         // remove the cell
@@ -462,9 +529,14 @@ extern SLONG GetCollisionGridMemory( CCollisionGrid *pcg)
 
   // phew, it's here!
   SLONG slUsedMemory = pcg->cg_aiFirstCells.Count() * sizeof(INDEX);
+#ifdef PLATFORM_DREAMCAST
+  slUsedMemory += pcg->cg_agcCells.GetUsedMemory();
+  slUsedMemory += pcg->cg_ageEntries.GetUsedMemory();
+#else
   slUsedMemory += pcg->cg_agcCells.Count()   * sizeof(CGridCell);
   slUsedMemory += pcg->cg_ageEntries.Count() * sizeof(CGridEntry);
   slUsedMemory += pcg->cg_agcCells.aa_aiFreeElements.sa_Count   * sizeof(INDEX);
   slUsedMemory += pcg->cg_ageEntries.aa_aiFreeElements.sa_Count * sizeof(INDEX);
+#endif
   return slUsedMemory;
 }
