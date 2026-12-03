@@ -1280,7 +1280,7 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
     bplNew.bpl_iPlaneMajorAxis2);
 
   // initialize working planes
-  pbsc->bsc_awplPlanes.Delete();
+  pbsc->bsc_awplPlanes.Clear();
   pbsc->bsc_awplPlanes.New(ctPlanesOld+1);
   for( INDEX iPlane=0; iPlane<ctPlanesOld+1; iPlane++)
   {
@@ -1386,7 +1386,7 @@ void CWorld::FlipPolygon(CBrushPolygon &bpo)
   bpo.bpo_pbplPlane=&bplNew;
 
   // initialize working planes
-  bsc.bsc_awplPlanes.Delete();
+  bsc.bsc_awplPlanes.Clear();
   bsc.bsc_awplPlanes.New(ctPlanesOld+1);
   for( INDEX iPlane=0; iPlane<ctPlanesOld+1; iPlane++)
   {

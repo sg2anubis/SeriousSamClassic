@@ -116,7 +116,8 @@ public:
 // Keep grid indices stable without allocating and copying the whole grid on growth.
 template<class Type, INDEX Type::*NextFree>
 class CGridAllocationArray {
-  enum { BlockSize = 1024, BlockMask = BlockSize - 1 };
+  // A 1,024-entry block needed 12 KiB contiguous during Karnak setup.
+  enum { BlockSize = 128, BlockMask = BlockSize - 1 };
   std::vector<std::unique_ptr<Type[]>> ga_blocks;
   INDEX ga_ctIssued = 0;
   INDEX ga_iFree = -1;

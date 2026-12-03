@@ -484,7 +484,9 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
   (*pistrm)>>ctPlanes;
   // create that much planes
   bsc_abplPlanes.New(ctPlanes);
+#ifndef PLATFORM_DREAMCAST
   bsc_awplPlanes.New(ctPlanes);
+#endif
   // for each plane
   {FOREACHINSTATICARRAY(bsc_abplPlanes, CBrushPlane, itbpl) {
     // read precise plane coordinates

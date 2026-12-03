@@ -108,23 +108,27 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
 
   // for each plane in sector
   for(INDEX ipl=0; ipl<bsc_abplPlanes.Count(); ipl++){
+    CBrushPlane &plane = bsc_abplPlanes[ipl];
     // make the original plane point to absolute plane
-    bsc_abplPlanes[ipl].bpl_ppldPreciseAbsolute = &apldAbsolutePlanes[ipl];
-    bsc_abplPlanes[ipl].bpl_pwplWorking = &bsc_awplPlanes[ipl];
+    plane.bpl_ppldPreciseAbsolute = &apldAbsolutePlanes[ipl];
+#ifdef PLATFORM_DREAMCAST
+    CWorkingPlane *working = bsc_awplPlanes.Count() ? &bsc_awplPlanes[ipl] : nullptr;
+#else
+    CWorkingPlane *working = &bsc_awplPlanes[ipl];
+#endif
+    plane.bpl_pwplWorking = working;
     // transform original there
-    prRelativeToAbsolute.Project(bsc_abplPlanes[ipl].GetPreciseRelative(), apldAbsolutePlanes[ipl]);
+    prRelativeToAbsolute.Project(plane.GetPreciseRelative(), apldAbsolutePlanes[ipl]);
     // remember the absolute and relative coordinates in lower precision
-    bsc_abplPlanes[ipl].bpl_plAbsolute = DOUBLEtoFLOAT(apldAbsolutePlanes[ipl]);
+    plane.bpl_plAbsolute = DOUBLEtoFLOAT(apldAbsolutePlanes[ipl]);
 #ifndef PLATFORM_DREAMCAST
-    bsc_abplPlanes[ipl].bpl_plRelative = DOUBLEtoFLOAT(bsc_abplPlanes[ipl].GetPreciseRelative());
-    bsc_awplPlanes[ipl].wpl_plRelative = bsc_abplPlanes[ipl].bpl_plRelative;
+    plane.bpl_plRelative = DOUBLEtoFLOAT(plane.GetPreciseRelative());
+    working->wpl_plRelative = plane.bpl_plRelative;
 #endif
     // make default mapping coordinates for the plane
-    bsc_awplPlanes[ipl].SetRelativeMapping(bsc_abplPlanes[ipl].bpl_plRelative);
+    if (working) working->SetRelativeMapping(plane.bpl_plRelative);
     // remember major axes of the plane in apsolute space
-    GetMajorAxesForPlane(bsc_abplPlanes[ipl].bpl_plAbsolute,
-      bsc_abplPlanes[ipl].bpl_iPlaneMajorAxis1,
-      bsc_abplPlanes[ipl].bpl_iPlaneMajorAxis2);
+    GetMajorAxesForPlane(plane.bpl_plAbsolute, plane.bpl_iPlaneMajorAxis1, plane.bpl_iPlaneMajorAxis2);
   }
 
   // clear the bounding box of the sector
@@ -438,7 +442,10 @@ void CBrushSector::MakePlanesFromVertices(void)
 #ifdef PLATFORM_DREAMCAST
 CMappingVectors CBrushPlane::GetRelativeMapping() const
 {
-  return bpl_pwplWorking->GetRelativeMapping(bpl_plRelative);
+  if (bpl_pwplWorking) return bpl_pwplWorking->GetRelativeMapping(bpl_plRelative);
+  CWorkingPlane working;
+  working.SetRelativeMapping(bpl_plRelative);
+  return working.GetRelativeMapping(bpl_plRelative);
 }
 #else
 const CMappingVectors &CBrushPlane::GetRelativeMapping() const

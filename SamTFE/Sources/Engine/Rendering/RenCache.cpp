@@ -135,6 +135,18 @@ void CRenderer::PreClipPlanes(void)
 {
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_TRANSFORMPLANES);
 
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CWorkingPlane> &workingPlanes = re_pbscCurrent->bsc_awplPlanes;
+  if (workingPlanes.Count() == 0) {
+    CStaticArray<CBrushPlane> &planes = re_pbscCurrent->bsc_abplPlanes;
+    workingPlanes.New(planes.Count());
+    for (INDEX index = 0; index < planes.Count(); ++index) {
+      CWorkingPlane &working = workingPlanes[index];
+      working.SetRelativeMapping(planes[index].bpl_plRelative);
+      planes[index].bpl_pwplWorking = &working;
+    }
+  }
+#endif
   INDEX ctpl =re_pbscCurrent->bsc_awplPlanes.Count(); 
   CProjection3D *ppr = &*re_pbrCurrent->GetRenderProjection();
   const FLOATmatrix3D &m = ppr->pr_RotationMatrix;
