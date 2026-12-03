@@ -1,0 +1,245 @@
+Guest serial tail
+
+SSDC: frame 1068.1 ms = game 0.0 + draw 1057.0 + swap/PowerVR 11.1; per frame 42 draw calls, 252 vertices, 49 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 2.6 ms (13 KB) per frame
+SSDC: memory: in use 4560 KB, free inside heap 6850 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 311 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.6 fps, game speed 0%
+SSDC: frame 2085.1 ms = game 0.0 + draw 2072.2 + swap/PowerVR 13.0; per frame 42 draw calls, 252 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 2.6 ms (14 KB) per frame
+SSDC: memory: in use 4562 KB, free inside heap 6848 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 317 of 1087
+SSDC: loading 'loading world textures' 75%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3429 KB used, 1529 KB left)
+SSDC: status: RAM 1560 KB left of 16 MB, 0.6 fps, game speed 0%
+SSDC: frame 1192.8 ms = game 0.0 + draw 1179.6 + swap/PowerVR 13.1; per frame 42 draw calls, 252 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 3.8 ms (20 KB) per frame
+SSDC: memory: in use 4565 KB, free inside heap 6845 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 328 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.6 fps, game speed 0%
+SSDC: frame 1847.8 ms = game 0.0 + draw 1836.8 + swap/PowerVR 11.0; per frame 42 draw calls, 252 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 3.1 ms (17 KB) per frame
+SSDC: memory: in use 4567 KB, free inside heap 6843 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 335 of 1087
+SSDC: loading 'loading world textures' 100%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3529 KB used, 1429 KB left)
+SSDC: loading 'loading brushes' 0%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3529 KB used, 1429 KB left)
+SSDC: status: RAM 1560 KB left of 16 MB, 0.9 fps, game speed 0%
+SSDC: big allocation: new of 142 KB (145924 bytes) by 8c0c8cea
+SSDC: big allocation: new of 203 KB (208560 bytes) by 8c08f2f8
+SSDC: frame 2331.4 ms = game 0.0 + draw 2318.7 + swap/PowerVR 12.8; per frame 42 draw calls, 242 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 2.5 ms (14 KB) per frame
+SSDC: memory: in use 5666 KB, free inside heap 5745 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 339 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.3 fps, game speed 0%
+SSDC: frame 781.1 ms = game 0.0 + draw 768.5 + swap/PowerVR 12.6; per frame 42 draw calls, 224 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 7056 KB, free inside heap 4355 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 339 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 1.4 fps, game speed 0%
+SSDC: loading 'loading brushes' 25%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3529 KB used, 1429 KB left)
+SSDC: loading 'loading brushes' 50%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3529 KB used, 1429 KB left)
+SSDC: loading 'loading brushes' 75%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3529 KB used, 1429 KB left)
+SSDC: frame 230.3 ms = game 0.0 + draw 217.2 + swap/PowerVR 13.1; per frame 42 draw calls, 224 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 8546 KB, free inside heap 2864 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 339 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 4.4 fps, game speed 0%
+SSDC: loading 'loading brushes' 100%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3529 KB used, 1429 KB left)
+SSDC: world: reading state
+SSDC: loading 'loading models' 0%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3529 KB used, 1429 KB left)
+SSDC: world model memory: before dictionary preload, heap break 8ce7a000, live 9422292 B, free 2262888 B, models 53 used / 53 total, model data 1591129 B
+SSDC: loading 'loading models' 25%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3569 KB used, 1389 KB left)
+SSDC: frame 489.4 ms = game 0.0 + draw 478.0 + swap/PowerVR 11.4; per frame 42 draw calls, 222 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 1.1 ms (6 KB) per frame
+SSDC: memory: in use 9203 KB, free inside heap 2208 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 346 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 1.8 fps, game speed 0%
+SSDC: status: RAM 1560 KB left of 16 MB, 0.9 fps, game speed 0%
+SSDC: frame 1113.8 ms = game 0.0 + draw 1102.0 + swap/PowerVR 11.7; per frame 42 draw calls, 220 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 4.5 ms (24 KB) per frame
+SSDC: memory: in use 9206 KB, free inside heap 2205 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 358 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.9 fps, game speed 0%
+SSDC: frame 1481.8 ms = game 0.0 + draw 1470.6 + swap/PowerVR 11.2; per frame 42 draw calls, 220 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 4.9 ms (28 KB) per frame
+SSDC: memory: in use 9210 KB, free inside heap 2200 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 375 of 1087
+SSDC: loading 'loading models' 50%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3792 KB used, 1166 KB left)
+SSDC: status: RAM 1560 KB left of 16 MB, 0.5 fps, game speed 0%
+SSDC: frame 2090.7 ms = game 0.0 + draw 2078.3 + swap/PowerVR 12.4; per frame 42 draw calls, 220 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 4.2 ms (24 KB) per frame
+SSDC: memory: in use 9213 KB, free inside heap 2198 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 384 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.4 fps, game speed 0%
+SSDC: status: RAM 1560 KB left of 16 MB, 0.6 fps, game speed 0%
+SSDC: frame 1478.8 ms = game 0.0 + draw 1465.4 + swap/PowerVR 13.4; per frame 42 draw calls, 220 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 4.8 ms (26 KB) per frame
+SSDC: memory: in use 9231 KB, free inside heap 2179 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 396 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.6 fps, game speed 0%
+SSDC: frame 2095.5 ms = game 0.0 + draw 2085.5 + swap/PowerVR 10.0; per frame 42 draw calls, 220 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 4.8 ms (27 KB) per frame
+SSDC: memory: in use 9234 KB, free inside heap 2177 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 405 of 1087
+SSDC: loading 'loading models' 75%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 3970 KB used, 988 KB left)
+SSDC: status: RAM 1560 KB left of 16 MB, 0.8 fps, game speed 0%
+SSDC: world model memory: after texture-only preload, heap break 8ce7a000, live 9461076 B, free 2224104 B, models 53 used / 53 total, model data 1591129 B
+SSDC: loading 'loading models' 100%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 4068 KB used, 890 KB left)
+SSDC: loading 'creating entities' 0%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 4068 KB used, 890 KB left)
+SSDC: frame 1300.3 ms = game 0.0 + draw 1287.4 + swap/PowerVR 12.8; per frame 42 draw calls, 220 vertices, 43 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 16.3 ms (91 KB) per frame
+SSDC: memory: in use 9309 KB, free inside heap 2102 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.7 fps, game speed 0%
+SSDC: loading 'creating entities' 25%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: loading 'creating entities' 50%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: loading 'creating entities' 75%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: loading 'creating entities' 100%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: loading 'loading entities' 0%  (RAM: 1560 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: status: RAM 1560 KB left of 16 MB, 0.7 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 52 vertices x 124 frames, saved 268832 B
+SSDC: frame 1283.5 ms = game 0.0 + draw 1273.4 + swap/PowerVR 10.1; per frame 42 draw calls, 230 vertices, 49 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10556 KB, free inside heap 854 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.4 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Boneman/Boneman.mdl, 538 -> 38 vertices x 126 frames, saved 252000 B
+SSDC: status: RAM 1560 KB left of 16 MB, 0.1 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 23 vertices x 163 frames, saved 296660 B
+SSDC: frame 3923.6 ms = game 0.0 + draw 3913.2 + swap/PowerVR 10.4; per frame 42 draw calls, 228 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10712 KB, free inside heap 698 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.1 fps, game speed 0%
+SSDC: status: RAM 1560 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Headman/Headman.mdl, 467 -> 26 vertices x 257 frames, saved 453348 B
+SSDC: frame 22975.9 ms = game 0.0 + draw 22968.6 + swap/PowerVR 7.3; per frame 42 draw calls, 228 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10763 KB, free inside heap 648 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.6 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Fish/Fish.mdl, 478 -> 42 vertices x 98 frames, saved 170912 B
+SSDC: status: RAM 1560 KB left of 16 MB, 0.1 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Scorpman/Scorpman.mdl, 590 -> 64 vertices x 120 frames, saved 252480 B
+SSDC: frame 3737.0 ms = game 0.0 + draw 3726.0 + swap/PowerVR 11.0; per frame 42 draw calls, 228 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10997 KB, free inside heap 414 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.1 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Walker/Walker.mdl, 601 -> 52 vertices x 57 frames, saved 125172 B
+SSDC: status: RAM 1560 KB left of 16 MB, 0.2 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Werebull/Werebull.mdl, 377 -> 19 vertices x 108 frames, saved 154656 B
+SSDC: frame 4509.3 ms = game 0.0 + draw 4497.3 + swap/PowerVR 12.1; per frame 42 draw calls, 228 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 11078 KB, free inside heap 333 KB, high-water 1560 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: status: RAM 1560 KB left of 16 MB, 0.3 fps, game speed 0%
+SSDC: status: RAM 1552 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Beast/Beast.mdl, 721 -> 51 vertices x 192 frames, saved 514560 B
+SSDC: frame 6478.3 ms = game 0.0 + draw 6466.8 + swap/PowerVR 11.5; per frame 42 draw calls, 228 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 11298 KB, free inside heap 120 KB, high-water 1552 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: loading 'loading entities' 25%  (RAM: 1468 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: status: RAM 1368 KB left of 16 MB, 2.9 fps, game speed 0%
+SSDC: frame 245.5 ms = game 0.0 + draw 233.8 + swap/PowerVR 11.8; per frame 42 draw calls, 228 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 11673 KB, free inside heap 66 KB, high-water 1232 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: loading 'loading entities' 50%  (RAM: 1148 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: loading 'loading entities' 75%  (RAM: 908 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: status: RAM 888 KB left of 16 MB, 3.8 fps, game speed 0%
+SSDC: frame 272.6 ms = game 0.0 + draw 260.8 + swap/PowerVR 11.8; per frame 42 draw calls, 228 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 12156 KB, free inside heap 59 KB, high-water 756 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: status: RAM 392 KB left of 16 MB, 1.6 fps, game speed 0%
+SSDC: loading 'loading entities' 100%  (RAM: 300 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: loading 'preparing world' 0%  (RAM: 300 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: loading 'preparing world' 30%  (RAM: 300 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+SSDC: frame 722.2 ms = game 0.0 + draw 710.9 + swap/PowerVR 11.3; per frame 42 draw calls, 227 vertices, 42 texture binds
+SSDC: of the draw time: GLdc draw calls 0.9 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 12680 KB, free inside heap 78 KB, high-water 212 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+451 KB in sound RAM), GL textures 479 of 1087
+SSDC: loading 'preparing world' 60%  (RAM: 212 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096
+SSDC: OUT OF MEMORY: new of 1 KB (1024 bytes) by 8c1a3ca6
+
+Flycast event trace tail
+
+peak 4170 249963 0x8cf7e000
+heap 249968 8cf7f000
+peak 4170 249968 0x8cf7f000
+heap 249972 8cf80000
+peak 4170 249972 0x8cf80000
+heap 249975 8cf81000
+peak 4170 249975 0x8cf81000
+heap 249978 8cf83000
+peak 4170 249978 0x8cf83000
+heap 249980 8cf84000
+peak 4170 249980 0x8cf84000
+heap 249985 8cf85000
+peak 4171 249985 0x8cf85000
+heap 249992 8cf87000
+peak 4171 249992 0x8cf87000
+heap 249999 8cf89000
+peak 4171 249999 0x8cf89000
+heap 250005 8cf8a000
+peak 4171 250005 0x8cf8a000
+heap 250012 8cf8c000
+peak 4171 250012 0x8cf8c000
+heap 250013 8cf8d000
+peak 4171 250013 0x8cf8d000
+heap 250019 8cf8e000
+peak 4171 250019 0x8cf8e000
+sample 4171 250020 0x8d000000 0x8cf8e000 43072 1
+heap 250021 8cf8f000
+peak 4171 250021 0x8cf8f000
+heap 250022 8cf90000
+peak 4171 250022 0x8cf90000
+heap 250028 8cf92000
+peak 4171 250028 0x8cf92000
+heap 250035 8cf94000
+peak 4171 250035 0x8cf94000
+heap 250041 8cf96000
+peak 4171 250041 0x8cf96000
+heap 250048 8cf97000
+peak 4172 250048 0x8cf97000
+heap 250054 8cf98000
+peak 4172 250054 0x8cf98000
+heap 250055 8cf99000
+peak 4172 250055 0x8cf99000
+heap 250060 8cf9e000
+peak 4172 250060 0x8cf9e000
+sample 4172 250080 0x8d000000 0x8cf9e000 43074 1
+event 4172 250100 SSDC: status: RAM 392 KB left of 16 MB, 1.6 fps, game speed 0%
+heap 250134 8cfa0000
+peak 4173 250134 0x8cfa0000
+heap 250135 8cfa1000
+peak 4173 250135 0x8cfa1000
+sample 4173 250140 0x8d000000 0x8cfa1000 43078 1
+heap 250160 8cfa8000
+peak 4173 250160 0x8cfa8000
+heap 250163 8cfaa000
+peak 4173 250163 0x8cfaa000
+heap 250165 8cfb0000
+peak 4174 250165 0x8cfb0000
+heap 250168 8cfb2000
+peak 4174 250168 0x8cfb2000
+heap 250177 8cfb3000
+peak 4174 250177 0x8cfb3000
+heap 250178 8cfb5000
+peak 4174 250178 0x8cfb5000
+sample 4174 250200 0x8d000000 0x8cfb5000 43083 1
+event 4174 250204 SSDC: loading 'loading entities' 100%  (RAM: 300 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+event 4175 250232 SSDC: loading 'preparing world' 0%  (RAM: 300 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+event 4175 250240 SSDC: loading 'preparing world' 30%  (RAM: 300 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+heap 250249 8cfb7000
+peak 4175 250249 0x8cfb7000
+heap 250252 8cfb9000
+peak 4175 250252 0x8cfb9000
+heap 250254 8cfbb000
+peak 4175 250254 0x8cfbb000
+heap 250257 8cfbd000
+peak 4175 250257 0x8cfbd000
+heap 250259 8cfbf000
+peak 4175 250259 0x8cfbf000
+sample 4175 250260 0x8d000000 0x8cfbf000 43084 1
+heap 250261 8cfc1000
+peak 4175 250261 0x8cfc1000
+heap 250263 8cfc3000
+peak 4175 250263 0x8cfc3000
+heap 250264 8cfc5000
+peak 4175 250264 0x8cfc5000
+heap 250266 8cfc7000
+peak 4175 250266 0x8cfc7000
+heap 250269 8cfc9000
+peak 4175 250269 0x8cfc9000
+heap 250271 8cfcb000
+peak 4175 250271 0x8cfcb000
+event 4175 250272 SSDC: loading 'preparing world' 60%  (RAM: 212 KB left of 16 MB; video RAM for textures: 4400 KB used, 558 KB left)
+heap 250274 8cfdc000
+peak 4175 250274 0x8cfdc000
+heap 250275 8cfef000
+peak 4175 250275 0x8cfef000
+event 4175 250276 Out of memory. Requested sbrk_base 0x8cff0000, was 0x8cfef000, diff 4096
+sample 4176 250320 0x8d000000 0x8cfef000 43085 0
+sample 4177 250380 0x8d000000 0x8cfef000 43085 0
+matrix-end 250276 43085 failure
+sample 4178 250440 0x8d000000 0x8cfef000 43085 0

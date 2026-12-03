@@ -1,0 +1,245 @@
+Guest serial tail
+
+SSDC: status: RAM 3732 KB left of 16 MB, 0.5 fps, game speed 0%
+SSDC: status: RAM 3652 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Beast/Beast.mdl, 721 -> 51 vertices x 192 frames, saved 514560 B
+SSDC: frame 3900.2 ms = game 0.0 + draw 3890.7 + swap/PowerVR 9.4; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 9209 KB, free inside heap 110 KB, high-water 3652 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: status: RAM 3460 KB left of 16 MB, 1.6 fps, game speed 0%
+SSDC: status: RAM 3360 KB left of 16 MB, 0.3 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Eyeman/Eyeman.mdl, 478 -> 23 vertices x 163 frames, saved 296660 B
+SSDC: frame 737.6 ms = game 0.0 + draw 727.7 + swap/PowerVR 10.0; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 9512 KB, free inside heap 99 KB, high-water 3360 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: compact frames: Models/Enemies/Werebull/Werebull.mdl, 377 -> 19 vertices x 108 frames, saved 154656 B
+SSDC: status: RAM 3300 KB left of 16 MB, 0.6 fps, game speed 0%
+SSDC: frame 1452.4 ms = game 0.0 + draw 1442.5 + swap/PowerVR 9.8; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 9613 KB, free inside heap 62 KB, high-water 3296 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: status: RAM 3052 KB left of 16 MB, 1.3 fps, game speed 0%
+SSDC: compact frames: Models/IHVTest/CurvedSurfaces.mdl, 642 -> 47 vertices x 60 frames, saved 142800 B
+SSDC: frame 779.6 ms = game 0.0 + draw 768.6 + swap/PowerVR 10.9; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 9789 KB, free inside heap 129 KB, high-water 3052 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: loading 'loading entities' 25%  (RAM: 3052 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: status: RAM 2900 KB left of 16 MB, 3.8 fps, game speed 0%
+SSDC: status: RAM 2796 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Woman/Woman.mdl, 594 -> 52 vertices x 124 frames, saved 268832 B
+SSDC: frame 528.4 ms = game 0.0 + draw 518.4 + swap/PowerVR 10.1; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10045 KB, free inside heap 129 KB, high-water 2796 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: status: RAM 2724 KB left of 16 MB, 1.7 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/ElementalLava/ElementalLava.mdl, 291 -> 34 vertices x 255 frames, saved 262140 B
+SSDC: frame 816.6 ms = game 0.0 + draw 805.8 + swap/PowerVR 10.7; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10188 KB, free inside heap 59 KB, high-water 2724 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: loading 'loading entities' 50%  (RAM: 2576 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: status: RAM 2512 KB left of 16 MB, 2.5 fps, game speed 0%
+SSDC: frame 239.3 ms = game 0.0 + draw 228.7 + swap/PowerVR 10.6; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10491 KB, free inside heap 63 KB, high-water 2416 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: loading 'loading entities' 75%  (RAM: 2352 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: status: RAM 2208 KB left of 16 MB, 4.4 fps, game speed 0%
+SSDC: frame 233.7 ms = game 0.0 + draw 223.4 + swap/PowerVR 10.3; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10836 KB, free inside heap 54 KB, high-water 2080 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: status: RAM 2032 KB left of 16 MB, 3.1 fps, game speed 0%
+SSDC: compact frames: Models/Enemies/Fish/Fish.mdl, 478 -> 42 vertices x 98 frames, saved 170912 B
+SSDC: loading 'loading entities' 100%  (RAM: 1968 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: frame 703.7 ms = game 0.0 + draw 694.8 + swap/PowerVR 8.9; per frame 22 draw calls, 148 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 0.0 ms (0 KB) per frame
+SSDC: memory: in use 10911 KB, free inside heap 92 KB, high-water 1968 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+11 KB in sound RAM), GL textures 366 of 1087
+SSDC: loading 'preparing world' 0%  (RAM: 1968 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: loading 'preparing world' 30%  (RAM: 1968 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: loading 'preparing world' 60%  (RAM: 1816 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: loading 'preparing world' 100%  (RAM: 1532 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: world model memory: after entity state and dictionary release, heap break 8ce81000, live 11687668 B, free 26184 B, models 108 used / 108 total, model data 1183836 B
+SSDC: loading 'precaching' 0%  (RAM: 1532 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: world model memory: after entity precache, heap break 8ce81000, live 11687660 B, free 26192 B, models 108 used / 108 total, model data 1183836 B
+SSDC: loading 'precaching' 100%  (RAM: 1532 KB left of 16 MB; video RAM for textures: 3725 KB used, 1233 KB left)
+SSDC: world: state done
+SSDC: status: RAM 1452 KB left of 16 MB, 0.8 fps, game speed 0%
+SSDC: status: RAM 1452 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: status: RAM 1452 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: frame 5927.0 ms = game 0.0 + draw 5919.1 + swap/PowerVR 8.0; per frame 22 draw calls, 136 vertices, 22 texture binds
+SSDC: of the draw time: GLdc draw calls 0.5 ms, texture uploads 50.1 ms (287 KB) per frame
+SSDC: memory: in use 11253 KB, free inside heap 289 KB, high-water 1428 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+144 KB in sound RAM), GL textures 435 of 1087
+SSDC: loading 'starting server' 0%  (RAM: 1428 KB left of 16 MB; video RAM for textures: 4263 KB used, 695 KB left)
+SSDC: loading 'starting server' 100%  (RAM: 1428 KB left of 16 MB; video RAM for textures: 4263 KB used, 695 KB left)
+SSDC: loading 'starting session' 0%  (RAM: 1428 KB left of 16 MB; video RAM for textures: 4263 KB used, 695 KB left)
+SSDC: loading 'starting session' 100%  (RAM: 1428 KB left of 16 MB; video RAM for textures: 4263 KB used, 695 KB left)
+  started.
+Adding player: '^oSerious Sam^r'
+  done.
+SSDC: status: RAM 1428 KB left of 16 MB, 0.4 fps, game speed 0%
+SSDC: status: RAM 1396 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: compact frames: Models/Player/SeriousSam/Player.mdl, 274 -> 79 vertices x 278 frames, saved 216840 B
+SSDC: status: RAM 1280 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: compact frames: Models/Player/SeriousSam/Body.mdl, 274 -> 74 vertices x 310 frames, saved 248000 B
+SSDC: status: RAM 1200 KB left of 16 MB, 0.0 fps, game speed 0%
+SSDC: frame 8879.8 ms = game 8818.3 + draw 52.3 + swap/PowerVR 9.2; per frame 22 draw calls, 146 vertices, 54 texture binds
+SSDC: of the draw time: GLdc draw calls 0.8 ms, texture uploads 2.7 ms (13 KB) per frame
+SSDC: memory: in use 11535 KB, free inside heap 235 KB, high-water 1200 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+305 KB in sound RAM), GL textures 418 of 1087
+SSDC: sound: 1 of 48 channels playing, 0 stolen, 0 dropped; sound RAM 305 KB used, 933 KB free
+Not precached: (0x00019216)'Models/Weapons/Knife/Knife.mdl'
+Not precached: (0x0001920A)'Models/Weapons/Hand.tex'
+Not precached: (0x00019214)'Models/Weapons/Knife/KnifeItem.mdl'
+Not precached: (0x00019215)'Models/Weapons/Knife/KnifeItem.tex'
+Not precached: (0x00019250)'Models/Weapons/MiniGun/MiniGun.mdl'
+Not precached: (0x00019251)'Models/Weapons/MiniGun/Barrels.mdl'
+SSDC: status: RAM 1000 KB left of 16 MB, 0.4 fps, game speed 2%
+Not precached: (0x00019263)'Models/Weapons/MiniGun/Barrels.tex'
+Not precached: (0x00019252)'Models/Weapons/MiniGun/Body.mdl'
+Not precached: (0x00019254)'Models/Weapons/MiniGun/Body.tex'
+Not precached: (0x00019253)'Models/Weapons/MiniGun/Engine.mdl'
+Not precached: (0x000192FA)'Models/Effects/Weapons/Flare01/Flare.mdl'
+Not precached: (0x000192FB)'Models/Effects/Weapons/Flare01/Flare.tex'
+Not precached: (0x00019650)'Models/Weapons/MiniGun/MiniGunItem.mdl'
+SSDC: frame 3984.5 ms = game 3868.5 + draw 107.3 + swap/PowerVR 8.7; per frame 3 draw calls, 747 vertices, 3 texture binds
+SSDC: of the draw time: GLdc draw calls 7.3 ms, texture uploads 13.2 ms (77 KB) per frame
+SSDC: memory: in use 12508 KB, free inside heap 50 KB, high-water 412 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+305 KB in sound RAM), GL textures 474 of 1087
+god: ON
+giveall: ON
+Creating directory /ram/SaveGame ...
+Creation of directory /ram/SaveGame FAILED!
+Cannot save game: Cannot create file `/ram/SaveGame/Player0/Quick/QuickSave000000.sav' (No such file or directory) ()
+Creating directory /ram/SaveGame ...
+Creation of directory /ram/SaveGame FAILED!
+Cannot save variable to 'SaveGame/Player0/Quick/QuickSave000000.des':
+Cannot create file `/ram/SaveGame/Player0/Quick/QuickSave000000.des' (No such file or directory) ()
+SSDC: status: RAM 380 KB left of 16 MB, 0.1 fps, game speed 3%
+Not precached: (0x00019318)'Sounds/Misc/Silence.wav'
+Not precached: (0x00019259)'Models/Weapons/MiniGun/Sounds/Click.wav'
+Not precached: (0x00019257)'Models/Weapons/MiniGun/Sounds/RotateUp.wav'
+Not precached: (0x00019256)'Models/Weapons/MiniGun/Sounds/Rotate.wav'
+Not precached: (0x00019255)'Models/Weapons/MiniGun/Sounds/Fire.wav'
+SSDC: frame 91.4 ms = game 33.5 + draw 43.3 + swap/PowerVR 14.6; per frame 45 draw calls, 2493 vertices, 50 texture binds
+SSDC: of the draw time: GLdc draw calls 17.7 ms, texture uploads 0.1 ms (0 KB) per frame
+SSDC: memory: in use 12516 KB, free inside heap 75 KB, high-water 380 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+374 KB in sound RAM), GL textures 475 of 1087
+SSDC: sound: 7 of 48 channels playing, 0 stolen, 0 dropped; sound RAM 374 KB used, 863 KB free
+Not precached: (0x00019258)'Models/Weapons/MiniGun/Sounds/RotateDown.wav'
+SSDC: status: RAM 280 KB left of 16 MB, 13.4 fps, game speed 37%
+Not precached: (0x00013232)'Models/Enemies/Scorpman/Sounds/Idle.wav'
+SSDC: frame 112.9 ms = game 20.9 + draw 76.6 + swap/PowerVR 15.4; per frame 194 draw calls, 10374 vertices, 222 texture binds
+SSDC: of the draw time: GLdc draw calls 27.2 ms, texture uploads 2.0 ms (11 KB) per frame
+SSDC: memory: in use 12654 KB, free inside heap 60 KB, high-water 256 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+400 KB in sound RAM), GL textures 541 of 1087
+SSDC: sound: 2 of 48 channels playing, 0 stolen, 0 dropped; sound RAM 400 KB used, 837 KB free
+SSDC: status: RAM 256 KB left of 16 MB, 10.6 fps, game speed 97%
+Not precached: (0x0001925A)'Models/Weapons/RocketLauncher/RocketLauncher.mdl'
+SSDC: status: RAM 176 KB left of 16 MB, 7.6 fps, game speed 62%
+Not precached: (0x0001925C)'Models/Weapons/RocketLauncher/Body.tex'
+Not precached: (0x0001925B)'Models/Weapons/RocketLauncher/Body.mdl'
+Not precached: (0x0001925D)'Models/Weapons/RocketLauncher/RotatingPart.mdl'
+Not precached: (0x0001925E)'Models/Weapons/RocketLauncher/RotatingPart.tex'
+Not precached: (0x0001965A)'Models/Weapons/RocketLauncher/RocketLauncherItem.mdl'
+SSDC: frame 126.3 ms = game 49.6 + draw 63.3 + swap/PowerVR 13.5; per frame 146 draw calls, 9352 vertices, 164 texture binds
+SSDC: of the draw time: GLdc draw calls 24.6 ms, texture uploads 1.7 ms (11 KB) per frame
+SSDC: memory: in use 12814 KB, free inside heap 80 KB, high-water 76 KB under 16 MB, lightmap cache 0 KB, sounds 0 KB (+400 KB in sound RAM), GL textures 543 of 1087
+SSDC: sound: 4 of 48 channels playing, 0 stolen, 0 dropped; sound RAM 400 KB used, 837 KB free
+Not precached: (0x0001F508)'Sounds/Weapons/RocketFly.wav'
+Not precached: (0x00019261)'Models/Weapons/RocketLauncher/Sounds/_Fire.wav'
+Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfee000, diff 32768
+
+Flycast event trace tail
+
+peak 615 36872 0x8cfbe000
+campaign-peak 36872 Levels/12_Karnak.wld 8cfbe000 443b4367 400053a9 45000000
+heap 36885 8cfbf000
+peak 615 36885 0x8cfbf000
+campaign-peak 36885 Levels/12_Karnak.wld 8cfbf000 443ac367 400053a9 45000000
+heap 36892 8cfc0000
+peak 615 36892 0x8cfc0000
+campaign-peak 36892 Levels/12_Karnak.wld 8cfc0000 443a6367 400053a9 45000000
+sample 616 36900 0x8d000000 0x8cfc0000 743 1
+route-end 5 36924
+route-start 6 36951 19 512 0 0 0 65535
+sample 617 36960 0x8d000000 0x8cfc0000 752 1
+route-end 6 36970
+sample 618 37020 0x8d000000 0x8cfc0000 763 1
+sample 619 37080 0x8d000000 0x8cfc0000 774 1
+sample 620 37140 0x8d000000 0x8cfc0000 781 1
+sample 621 37200 0x8d000000 0x8cfc0000 793 1
+sample 622 37260 0x8d000000 0x8cfc0000 805 1
+sample 623 37320 0x8d000000 0x8cfc0000 817 1
+sample 624 37380 0x8d000000 0x8cfc0000 829 1
+event 624 37408 SSDC: status: RAM 256 KB left of 16 MB, 10.6 fps, game speed 97%
+sample 625 37440 0x8d000000 0x8cfc0000 842 1
+sample 626 37500 0x8d000000 0x8cfc0000 854 1
+sample 627 37560 0x8d000000 0x8cfc0000 867 1
+sample 628 37620 0x8d000000 0x8cfc0000 879 1
+sample 629 37680 0x8d000000 0x8cfc0000 892 1
+route-start 7 37737 42 16 0 0 0 0
+sample 630 37740 0x8d000000 0x8cfc0000 904 1
+heap 37772 8cfca000
+peak 630 37772 0x8cfca000
+campaign-peak 37772 Levels/12_Karnak.wld 8cfca000 4437e69b 400053a9 45000000
+heap 37775 8cfcc000
+peak 630 37775 0x8cfcc000
+campaign-peak 37775 Levels/12_Karnak.wld 8cfcc000 4437e69b 400053a9 45000000
+heap 37779 8cfd4000
+peak 630 37779 0x8cfd4000
+campaign-peak 37779 Levels/12_Karnak.wld 8cfd4000 4437e69b 400053a9 45000000
+route-end 7 37779
+sample 631 37800 0x8d000000 0x8cfd4000 911 1
+route-start 8 37824 165 512 0 0 0 65535
+sample 632 37860 0x8d000000 0x8cfd4000 911 1
+sample 633 37920 0x8d000000 0x8cfd4000 911 1
+sample 634 37980 0x8d000000 0x8cfd4000 911 1
+route-end 8 37989
+event 634 38004 SSDC: status: RAM 176 KB left of 16 MB, 7.6 fps, game speed 62%
+route-start 9 38013 165 512 0 0 0 65535
+heap 38024 8cfd7000
+peak 634 38024 0x8cfd7000
+campaign-peak 38024 Levels/12_Karnak.wld 8cfd7000 4437e69b 400053a9 45000000
+heap 38026 8cfd8000
+peak 634 38026 0x8cfd8000
+campaign-peak 38026 Levels/12_Karnak.wld 8cfd8000 4437e69b 400053a9 45000000
+heap 38028 8cfd9000
+peak 634 38028 0x8cfd9000
+campaign-peak 38028 Levels/12_Karnak.wld 8cfd9000 4437e69b 400053a9 45000000
+heap 38029 8cfdd000
+peak 634 38029 0x8cfdd000
+campaign-peak 38029 Levels/12_Karnak.wld 8cfdd000 4437e69b 400053a9 45000000
+heap 38032 8cfde000
+peak 634 38032 0x8cfde000
+campaign-peak 38032 Levels/12_Karnak.wld 8cfde000 4437e69b 400053a9 45000000
+heap 38033 8cfe0000
+peak 635 38033 0x8cfe0000
+campaign-peak 38033 Levels/12_Karnak.wld 8cfe0000 4437e69b 400053a9 45000000
+heap 38034 8cfe1000
+peak 635 38034 0x8cfe1000
+campaign-peak 38034 Levels/12_Karnak.wld 8cfe1000 4437e69b 400053a9 45000000
+heap 38035 8cfe3000
+peak 635 38035 0x8cfe3000
+campaign-peak 38035 Levels/12_Karnak.wld 8cfe3000 4437e69b 400053a9 45000000
+heap 38036 8cfe5000
+peak 635 38036 0x8cfe5000
+campaign-peak 38036 Levels/12_Karnak.wld 8cfe5000 4437e69b 400053a9 45000000
+heap 38037 8cfe6000
+peak 635 38037 0x8cfe6000
+campaign-peak 38037 Levels/12_Karnak.wld 8cfe6000 4437e69b 400053a9 45000000
+heap 38040 8cfec000
+peak 635 38040 0x8cfec000
+sample 635 38040 0x8d000000 0x8cfec000 911 1
+campaign-peak 38040 Levels/12_Karnak.wld 8cfec000 4437e69b 400053a9 45000000
+heap 38081 8cfed000
+peak 635 38081 0x8cfed000
+campaign-peak 38081 Levels/12_Karnak.wld 8cfed000 4437e69b 400053a9 45000000
+sample 636 38100 0x8d000000 0x8cfed000 914 1
+heap 38106 8cfee000
+peak 636 38106 0x8cfee000
+campaign-peak 38106 Levels/12_Karnak.wld 8cfee000 4437169b 400053a9 45000000
+sample 637 38160 0x8d000000 0x8cfee000 915 1
+route-end 9 38178
+route-start 10 38202 165 512 0 0 0 65535
+sample 638 38220 0x8d000000 0x8cfee000 927 1
+sample 639 38280 0x8d000000 0x8cfee000 927 1
+fatal 639 38298 0x8cfee000
+event 639 38300 Out of memory. Requested sbrk_base 0x8cff6000, was 0x8cfee000, diff 32768
+sample 640 38340 0x8d000000 0x8cfee000 930 0
+route-end 10 38367
+route-start 11 38394 165 512 0 0 0 65535
+sample 641 38400 0x8d000000 0x8cfee000 930 0
+matrix-end 38298 930 failure
+sample 642 38460 0x8d000000 0x8cfee000 930 0
