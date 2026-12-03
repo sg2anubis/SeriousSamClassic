@@ -1081,3 +1081,17 @@ Karnak's world-ready live heap fell 26,176 B, from 11,776,952 B to
 The passing run drew 401 frames after NETRICSA closed, with at least
 824 KiB of sampled free sound RAM and no reported stolen or dropped voices.
 These are stock-ceiling readings. An expanded-memory run was skipped.
+
+### Pack ZIP directory flags with entry sizes
+
+The Dreamcast directory keeps each ZIP flag in the unused high bit of
+a size word. The reader still accepts the full non-negative signed
+32-bit size range, and the offset and CRC keep their original widths.
+This removes eight payload bytes per entry. World-ready live heap in
+Karnak fell another 20,272 B, from 11,750,776 B to 11,730,504 B.
+
+The stock replay completed the same 60 seconds and 401 gameplay frames.
+Loading headroom increased from 204 to 224 KiB, and gameplay headroom
+increased from 20 to 44 KiB. The GLdc capacities at both peaks stayed
+at 16/8/152 KiB and 32/8/152 KiB, respectively. At sampled points,
+sound RAM had at least 824 KiB free and no voices were stolen or dropped.

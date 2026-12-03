@@ -119,12 +119,23 @@ class CZipEntry {
 public:
   CTFileName *ze_pfnmArchive;   // path of the archive
   CTFileName ze_fnm;            // file name with path inside archive
+#ifdef PLATFORM_DREAMCAST
+  // The reader accepts non-negative signed 32-bit sizes. Store each
+  // directory flag in the otherwise unused high bit of a size word.
+  ULONG ze_slCompressedSize : 31;
+  ULONG ze_bStored : 1;
+  ULONG ze_slUncompressedSize : 31;
+  ULONG ze_bMod : 1;
+#else
   SLONG ze_slCompressedSize;    // size of file in the archive
   SLONG ze_slUncompressedSize;  // size when uncompressed
+#endif
   SLONG ze_slDataOffset;        // position of compressed data inside archive
   ULONG ze_ulCRC;               // checksum of the file
+#ifndef PLATFORM_DREAMCAST
   BOOL ze_bStored;              // set if file is not compressed, but stored
   BOOL ze_bMod;                 // set if from a mod's archive
+#endif
 
   void Clear(void)
   {
@@ -368,6 +379,11 @@ void ReadZIPDirectory_t(CTFileName *pfnmZip)
       // convert filename
       ConvertSlashes(strBuffer);
       // create a new entry
+#ifdef PLATFORM_DREAMCAST
+      if (fh.fh_slCompressedSize < 0 || fh.fh_slUncompressedSize < 0) {
+        ThrowF_t(TRANS("Archive entry size is too large: %s"), strBuffer);
+      }
+#endif
       CZipEntry &ze = _azeFiles.Push();
       // remember the file's data
       ze.ze_fnm = CTString(strBuffer);
@@ -778,13 +794,14 @@ void UNZIPReadBlock_t(INDEX iHandle, UBYTE *pub, SLONG slStart, SLONG slLen)
   }
 
   // if behind the end of file
-  if (slStart>=zh.zh_zeEntry.ze_slUncompressedSize) {
+  const SLONG slUncompressedSize = zh.zh_zeEntry.ze_slUncompressedSize;
+  if (slStart>=slUncompressedSize) {
     // do nothing
     return;
   }
 
   // clamp length to end of the entry data
-  slLen = Min(slLen, zh.zh_zeEntry.ze_slUncompressedSize-slStart);
+  slLen = Min(slLen, slUncompressedSize-slStart);
 
   // if not compressed
   if (zh.zh_zeEntry.ze_bStored) {
