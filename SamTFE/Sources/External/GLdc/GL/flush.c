@@ -17,6 +17,12 @@ PolyList TR_LIST;
 
 GLboolean AUTOSORT_ENABLED = GL_FALSE;
 
+#if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
+extern int dc_bOptSmallGLLists;
+extern int dc_bOptStreamOpaque;
+enum { OPAQUE_STREAM_RECORDS = 512 };
+#endif
+
 PolyList* _glOpaquePolyList() {
     return &OP_LIST;
 }
@@ -57,7 +63,6 @@ static bool _initialized = false;
 static bool SCENE_ACTIVE = false;
 
 #if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
-extern int dc_bOptStreamOpaque;
 static bool OPAQUE_STREAM_OPEN = false;
 
 void _glStreamOpaqueIfReady(PolyList* list) {
@@ -65,7 +70,7 @@ void _glStreamOpaqueIfReady(PolyList* list) {
      * within strips, so never submit a partial strip when a block fills. */
     if(!dc_bOptStreamOpaque || !SCENE_ACTIVE || list != &OP_LIST) return;
     const uint32_t count = polylist_size(list);
-    if(count < 512) return;
+    if(count < OPAQUE_STREAM_RECORDS) return;
     const ListVertex* last = list->current->vertices + list->current->size - 1;
     if(last->flags != GPU_CMD_VERTEX_EOL) return;
     if(OPAQUE_STREAM_OPEN) {
@@ -116,7 +121,13 @@ void APIENTRY glKosInitEx(GLdcConfig* config) {
     TR_LIST.list_type = GPU_LIST_TR_POLY;
 
 #ifdef GLDC_SEGMENTED_LISTS
-    polylist_init(&OP_LIST, config->initial_op_capacity);
+    uint32_t opaque_capacity = config->initial_op_capacity;
+#if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
+    if(dc_bOptSmallGLLists && dc_bOptStreamOpaque && opaque_capacity > OPAQUE_STREAM_RECORDS) {
+        opaque_capacity = OPAQUE_STREAM_RECORDS;
+    }
+#endif
+    polylist_init(&OP_LIST, opaque_capacity);
     polylist_init(&PT_LIST, config->initial_pt_capacity);
     polylist_init(&TR_LIST, config->initial_tr_capacity);
 #else
