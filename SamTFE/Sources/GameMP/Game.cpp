@@ -156,6 +156,9 @@ INDEX gam_bUseExtraEnemies = TRUE;
 static INDEX hud_iEnableStats = 1;
 static FLOAT hud_fEnableFPS   = 1;
 static INDEX hud_iStats    = 0;
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptShowFPS;   // DCPosix.cpp: "showfps" in DCOPTS.TXT
+#endif
 static INDEX hud_bShowTime = FALSE;
 static INDEX hud_bShowClock = FALSE;
 static INDEX hud_bShowNetGraph = FALSE;
@@ -1361,6 +1364,10 @@ void CGame::InitInternal( void)
   }
   // execute the startup script
   _pShell->Execute(CTString("include \"")+fnmStartupScript+"\";");
+#ifdef PLATFORM_DREAMCAST
+  // "showfps" in DCOPTS.TXT: the engine's frame-rate counter during play
+  if (dc_bOptShowFPS) hud_iStats = 1;
+#endif
 
   // check the size and pointer of player control variables that are local to each player
   if (ctl_slPlayerControlsSize <= 0

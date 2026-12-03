@@ -100,6 +100,7 @@ static void DCInstallCrashHandlers(void)
 //   nocddma   - never let the CD drive DMA straight into game buffers
 //   nosky     - don't render the level's background (sky) world; the
 //               world's background colour shows instead (Render.cpp)
+//   showfps   - show the frame rate in the corner during play (hud_iStats)
 //   nomodelpreload - load world-state models on first reference
 //   fullmodelvertices - retain all animation vertices for comparison
 //   lowrammodelmips[=N] - use coarser existing mips for large world models (default 220 polygons)
@@ -132,6 +133,7 @@ extern "C" int dc_bOptNoSound = 0;
 extern "C" int dc_bVerboseLog = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
+extern "C" int dc_bOptShowFPS = 0;
 extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
@@ -188,6 +190,7 @@ extern "C" void DCReadOptions(void)
     else if (strcmp(acLine, "verbose") == 0) dc_bVerboseLog = 1;
     else if (strcmp(acLine, "nocddma") == 0) dc_bOptNoCDDMA = 1;
     else if (strcmp(acLine, "nosky") == 0) dc_bOptNoSky = 1;
+    else if (strcmp(acLine, "showfps") == 0) dc_bOptShowFPS = 1;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     else if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
     else if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;
