@@ -208,7 +208,36 @@ public:
   CListNode en_lnInParent;      // node in the parent entity
   CListHead en_lhChildren;      // list of child entities
   public:
+#ifdef PLATFORM_DREAMCAST
+  CPlacement3D *en_pplRelativeToParent = nullptr;
+#else
   CPlacement3D en_plRelativeToParent;   // placement relative to parent placement
+#endif
+  const CPlacement3D &ParentPlacement() const
+  {
+#ifdef PLATFORM_DREAMCAST
+    ASSERT(en_pplRelativeToParent);
+    return *en_pplRelativeToParent;
+#else
+    return en_plRelativeToParent;
+#endif
+  }
+  CPlacement3D &EnsureParentPlacement()
+  {
+#ifdef PLATFORM_DREAMCAST
+    if (!en_pplRelativeToParent) en_pplRelativeToParent = new CPlacement3D;
+    return *en_pplRelativeToParent;
+#else
+    return en_plRelativeToParent;
+#endif
+  }
+  void ReleaseParentPlacement()
+  {
+#ifdef PLATFORM_DREAMCAST
+    delete en_pplRelativeToParent;
+    en_pplRelativeToParent = nullptr;
+#endif
+  }
 
 public:
   // reference counting functions

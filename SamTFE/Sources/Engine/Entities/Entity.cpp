@@ -150,6 +150,7 @@ CEntity::CEntity(void)
  */
 CEntity::~CEntity(void)
 {
+  ReleaseParentPlacement();
   ASSERT(en_ctReferences==0);
   ASSERT(en_ulID!=0);
   ASSERT(en_RenderType==RT_NONE);
@@ -924,8 +925,9 @@ void CEntity::SetPlacement(const CPlacement3D &plNew)
   // if this entity has parent
   if (en_penParent!=NULL) {
     // adjust relative placement
-    en_plRelativeToParent = en_plPlacement;
-    en_plRelativeToParent.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
+    CPlacement3D &relative = EnsureParentPlacement();
+    relative = en_plPlacement;
+    relative.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
   }
 }
 
@@ -1135,7 +1137,7 @@ void CEntity::SetPlacement_internal(const CPlacement3D &plNew, const FLOATmatrix
 
   // for each child of this entity
   {FOREACHINLIST(CEntity, en_lnInParent, en_lhChildren, itenChild) {
-    CPlacement3D plNew = itenChild->en_plRelativeToParent;
+    CPlacement3D plNew = itenChild->ParentPlacement();
     plNew.RelativeToAbsoluteSmooth(en_plPlacement);
     itenChild->SetPlacement(plNew);
   }}
@@ -1151,7 +1153,7 @@ CPlacement3D CEntity::GetLerpedPlacement(void) const
   } else {
     // get lerped placement relative to parent
     CPlacement3D plParentLerped = en_penParent->GetLerpedPlacement();
-    CPlacement3D plLerped = en_plRelativeToParent;
+    CPlacement3D plLerped = ParentPlacement();
     plLerped.RelativeToAbsoluteSmooth(plParentLerped);
     return plLerped;
   }
@@ -1187,6 +1189,7 @@ void CEntity::SetParent(CEntity *penNewParent)
     // remove from it
     en_penParent = NULL;
     en_lnInParent.Remove();
+    ReleaseParentPlacement();
   }
 
   // if should set new parent
@@ -1201,11 +1204,12 @@ void CEntity::SetParent(CEntity *penNewParent)
     }
 
     // set new parent
+    CPlacement3D &relative = EnsureParentPlacement();
     en_penParent = penNewParent;
     penNewParent->en_lhChildren.AddTail(en_lnInParent);
     // calculate relative placement
-    en_plRelativeToParent = en_plPlacement;
-    en_plRelativeToParent.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
+    relative = en_plPlacement;
+    relative.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
   }
 }
 
@@ -1250,10 +1254,12 @@ void CEntity::Destroy(void)
   if (en_penParent != NULL) {
     en_penParent = NULL;
     en_lnInParent.Remove();
+    ReleaseParentPlacement();
   }
   {FORDELETELIST( CEntity, en_lnInParent, en_lhChildren, itenChild) {
     itenChild->en_penParent = NULL;
     itenChild->en_lnInParent.Remove();
+    itenChild->ReleaseParentPlacement();
   }}
 
   // set its flags to mark that it doesn't not exist anymore
@@ -3380,7 +3386,7 @@ void CEntity::Read_t( CTStream *istr) // throw char *
     } else {
       en_penParent = en_pwoWorld->wo_cenAllEntities.Pointer(iParent);
     }
-    *istr>>en_plRelativeToParent;
+    *istr >> EnsureParentPlacement();
     // link to parent
     en_penParent->en_lhChildren.AddTail(en_lnInParent);
   }
@@ -3456,7 +3462,7 @@ void CEntity::Write_t( CTStream *ostr) // throw char *
     ostr->WriteID_t("PART"); // parent
     INDEX iParent = en_penParent->en_ulID;
     *ostr<<iParent;
-    *ostr<<en_plRelativeToParent;
+    *ostr << ParentPlacement();
   }
 
   // write the derived class properties to stream

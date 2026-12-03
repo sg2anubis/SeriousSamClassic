@@ -833,3 +833,45 @@ ready and passed its replay with 460 KiB of loading headroom and
 of gameplay and stopped on a 32 KiB ZIP read window. It had 280 KiB
 of loading headroom, 16 KiB when the request failed, and 32/8/32 KiB
 GLdc capacity at both peaks.
+
+### Page compact animation frames and share exact duplicates
+
+Large compact eight-bit animations use pages of up to 8 KiB of vertex
+data. Identical post-compaction frames share a page slot. The on-disk
+frame order, animation indices and vertex bytes are preserved.
+
+Karnak added 2,192 B at world ready because of the page tables and
+frame indices. After both player models loaded, the sampled live
+heap was 6 KiB smaller and the heap break was 16 KiB lower. The
+standard stock replay still stopped at 5.0 seconds on a 32 KiB ZIP
+window. Valley of the Kings passed on stock RAM.
+
+The expanded Karnak control completed 60 seconds. Loading and gameplay
+peaks were 564 KiB and 796 KiB above the stock heap ceiling, with
+160/8/152 KiB and 256/8/112 KiB of GLdc capacity. These peaks are
+1,176 KiB and 1,100 KiB lower than the earlier collision-bounds build.
+The comparison covers the cumulative changes since that build. The
+lowest sampled sound RAM headroom was 930 KiB, with zero stolen
+or dropped voices.
+
+A second stock replay on the same ELF stored eleven original weapon
+files without ZIP compression. The archive directory, bytes and CRCs
+were verified against the source archive. The CDI grew by 385 sectors.
+It stored Hand.tex, the Knife and KnifeItem models and KnifeItem.tex,
+and the MiniGun, MiniGunItem, Barrels, Body and Engine models plus
+Barrels.tex and Body.tex from the MiniGun directory. This passed the
+opening ZIP window and reached 12.5 seconds of gameplay. Loading
+headroom was 328 KiB. The next failure needed a 24 KiB break increase
+with 8 KiB remaining. GLdc capacity was 32/8/32 KiB at both peaks.
+
+### Store parent placement only on attached entities
+
+Dreamcast entities hold a pointer to a relative placement. The
+placement itself is allocated for a child when its parent link is
+created or loaded, and freed when the link is removed. The save and
+world data still carry the same parent and placement fields.
+
+Karnak's stock world-ready live heap dropped from 12,414,136 B to
+12,343,176 B, saving 70,960 B. With the original archive profile the
+replay advanced from 5.0 to 6.7 seconds of gameplay. A 2,048-byte
+allocation failed with 4 KiB remaining during the weapon load.
