@@ -88,9 +88,17 @@ inline Type &CStaticStackArray<Type>::Push(void) {
 template<class Type>
 inline Type *CStaticStackArray<Type>::Push(INDEX ct) {
   sa_UsedCount+=ct;
+#ifdef PLATFORM_DREAMCAST
+  const INDEX missing = sa_UsedCount - CStaticArray<Type>::Count();
+  if (missing > 0) {
+    const INDEX steps = (missing - 1) / sa_ctAllocationStep + 1;
+    this->Expand(CStaticArray<Type>::Count() + steps * sa_ctAllocationStep);
+  }
+#else
   while(sa_UsedCount>CStaticArray<Type>::Count()) {
     this->Expand(CStaticArray<Type>::Count()+sa_ctAllocationStep);
   }
+#endif
   ASSERT(sa_UsedCount <= CStaticArray<Type>::Count());
   return &CStaticArray<Type>::operator[](sa_UsedCount-ct);
 }
