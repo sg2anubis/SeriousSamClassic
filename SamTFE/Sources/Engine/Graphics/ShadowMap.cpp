@@ -84,9 +84,9 @@ extern BOOL _bMultiPlayer;
 
 CShadowMap::CShadowMap()
 {
-  sm_pulCachedShadowMap = NULL;
-  sm_pulDynamicShadowMap = NULL;
-  sm_slMemoryUsed = 0;
+  SetCachedPixels(NULL);
+  SetDynamicPixels(NULL);
+  SetCachedBytes(0);
   sm_ulFlags = NONE;
   Clear();
 }
@@ -115,7 +115,7 @@ ULONG CShadowMap::GetShadowSize(void)
   ULONG ulFlags=pbpo->bpo_ulFlags;
   BOOL bIsTransparent = (ulFlags&BPOF_PORTAL) && !(ulFlags&(BPOF_TRANSLUCENT|BPOF_TRANSPARENT));
   BOOL bTakesShadow = !(ulFlags&BPOF_FULLBRIGHT);
-  BOOL bIsFlat = sm_pulCachedShadowMap==&sm_colFlat;
+  BOOL bIsFlat = CachedPixels()==&sm_colFlat;
   if( bIsTransparent || !bTakesShadow || bIsFlat) return 0;  // not influenced
   const PIX pixSizeU = sm_mexWidth >>sm_iFirstMipLevel;
   const PIX pixSizeV = sm_mexHeight>>sm_iFirstMipLevel;
@@ -131,21 +131,21 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
 
   // level must be in valid range and caching has to be needed
   ASSERT( iWantedMipLevel>=sm_iFirstMipLevel && iWantedMipLevel<=sm_iLastMipLevel);
-  ASSERT( sm_pulCachedShadowMap==NULL || iWantedMipLevel<sm_iFirstCachedMipLevel);
+  ASSERT( CachedPixels()==NULL || iWantedMipLevel<sm_iFirstCachedMipLevel);
 
   // dynamic layers are invalid when shadowmap is cached
   sm_ulFlags |= SMF_DYNAMICINVALID;
-  if( sm_pulDynamicShadowMap!=NULL) {
-    FreeMemory( sm_pulDynamicShadowMap);
-    sm_pulDynamicShadowMap = NULL;
+  if( DynamicPixels()!=NULL) {
+    FreeMemory( DynamicPixels());
+    SetDynamicPixels(NULL);
   }
 
   // calculate (new) amount of memory
   const PIX pixSizeU  = sm_mexWidth >>iWantedMipLevel;
   const PIX pixSizeV  = sm_mexHeight>>iWantedMipLevel;
   const SLONG slSize  = GetMipmapOffset( 15, pixSizeU, pixSizeV) *BYTES_PER_TEXEL;
-  const BOOL bWasFlat = sm_pulCachedShadowMap==&sm_colFlat;
-  const BOOL bCached  = sm_pulCachedShadowMap!=NULL;
+  const BOOL bWasFlat = CachedPixels()==&sm_colFlat;
+  const BOOL bCached  = CachedPixels()!=NULL;
 
   // determine whether shadowmap is all flat (once flat - always flat!)
   if( IsShadowFlat(sm_colFlat)) {
@@ -154,12 +154,12 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
 #endif
     // release memory if allocated
     if( bCached) {
-      ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
-      if( !bWasFlat) FreeMemory( sm_pulCachedShadowMap);
+      ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
+      if( !bWasFlat) FreeMemory( CachedPixels());
     }
-    sm_pulCachedShadowMap = &sm_colFlat;
+    SetCachedPixels(&sm_colFlat);
     sm_iFirstCachedMipLevel = iWantedMipLevel;
-    sm_slMemoryUsed = slSize;
+    SetCachedBytes(slSize);
     // add it to shadow list
     if( !sm_lnInGfx.IsLinked()) _pGfx->gl_lhCachedShadows.AddTail(sm_lnInGfx);
     _pfGfxProfile.StopTimer( CGfxProfile::PTI_CACHESHADOW);
@@ -168,9 +168,9 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
 
 #ifdef PLATFORM_DREAMCAST
   if (dc_bOptUploadOnlyShadows && _pGfx->gl_eCurrentAPI == GAT_OGL && !HasDynamicLayers()) {
-    if (bCached && !bWasFlat) FreeMemory(sm_pulCachedShadowMap);
-    sm_pulCachedShadowMap = NULL;
-    sm_slMemoryUsed = slSize;
+    if (bCached && !bWasFlat) FreeMemory(CachedPixels());
+    SetCachedPixels(NULL);
+    SetCachedBytes(slSize);
     sm_iFirstCachedMipLevel = iWantedMipLevel;
     sm_ulFlags |= SMF_DC_UPLOAD_ONLY|SMF_DC_NEEDS_UPLOAD;
     if (!sm_lnInGfx.IsLinked()) _pGfx->gl_lhCachedShadows.AddTail(sm_lnInGfx);
@@ -187,24 +187,24 @@ void CShadowMap::Cache( INDEX iWantedMipLevel)
   if( !bCached || bWasFlat)
   {
     // allocate the memory
-    sm_pulCachedShadowMap = (ULONG*)AllocMemory(slSize);
-    sm_slMemoryUsed = slSize;
-    ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
+    SetCachedPixels((ULONG*)AllocMemory(slSize));
+    SetCachedBytes(slSize);
+    ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
   }
   // if already allocated, but too small
   else if( iWantedMipLevel<sm_iFirstCachedMipLevel)
   {
     // allocate new block
     ULONG *pulNew = (ULONG*)AllocMemory(slSize);
-    ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
-    if( slSize>sm_slMemoryUsed && !bWasFlat) {
+    ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
+    if( slSize>CachedBytes() && !bWasFlat) {
       // copy old shadow map at the end of buffer
-      memcpy( pulNew + (slSize-sm_slMemoryUsed)/BYTES_PER_TEXEL, sm_pulCachedShadowMap, sm_slMemoryUsed);
+      memcpy( pulNew + (slSize-CachedBytes())/BYTES_PER_TEXEL, CachedPixels(), CachedBytes());
     } // free old block if needed and use the new one
-    if( !bWasFlat) FreeMemory( sm_pulCachedShadowMap); 
-    sm_pulCachedShadowMap = pulNew;
-    sm_slMemoryUsed = slSize;
-    ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
+    if( !bWasFlat) FreeMemory( CachedPixels());
+    SetCachedPixels(pulNew);
+    SetCachedBytes(slSize);
+    ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
   } else {
     // WHAT?
     ASSERTALWAYS( "Trying to cache shadowmap again in the same mipmap!");
@@ -236,7 +236,7 @@ void CShadowMap::MixStaticMipRange(INDEX iFirstMipLevel, INDEX iLastMipLevel)
     if( fR>0.5f) colSize = LerpColor( C_dYELLOW, C_dRED,  (fR-0.5f)*2);
     else         colSize = LerpColor( C_dGREEN, C_dYELLOW, fR*2);
     // fill!
-    for( INDEX iPix=0; iPix<sm_slMemoryUsed/4; iPix++) sm_pulCachedShadowMap[iPix] = ByteSwap(colSize);
+    for( INDEX iPix=0; iPix<CachedBytes()/4; iPix++) CachedPixels()[iPix] = ByteSwap(colSize);
   }
   // no colorization - just mix the layers in
   else MixLayers(iFirstMipLevel, iLastMipLevel);
@@ -254,11 +254,11 @@ ULONG CShadowMap::UpdateDynamicLayers(void)
   // if there are no dynamic layers
   if( !HasDynamicLayers()) {
     // free dynamic shadows if allocated
-    if( sm_pulDynamicShadowMap!=NULL) {
+    if( DynamicPixels()!=NULL) {
       _bShadowsUpdated = TRUE;
-      ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
-      FreeMemory( sm_pulDynamicShadowMap);
-      sm_pulDynamicShadowMap = NULL;
+      ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
+      FreeMemory( DynamicPixels());
+      SetDynamicPixels(NULL);
       return sm_iFirstCachedMipLevel;
     } else return 31;
   }
@@ -268,7 +268,7 @@ ULONG CShadowMap::UpdateDynamicLayers(void)
 #ifdef PLATFORM_DREAMCAST
   const BOOL bNeedsStaticUpload = (sm_ulFlags & SMF_DC_NEEDS_UPLOAD) != 0;
   if (sm_ulFlags & SMF_DC_UPLOAD_ONLY) {
-    sm_pulCachedShadowMap = (ULONG *)AllocMemory(sm_slMemoryUsed);
+    SetCachedPixels((ULONG *)AllocMemory(CachedBytes()));
     MixStaticMipRange(sm_iFirstCachedMipLevel, sm_iLastMipLevel);
     sm_ulFlags &= ~(SMF_DC_UPLOAD_ONLY|SMF_DC_NEEDS_UPLOAD);
     _bShadowsUpdated = TRUE;
@@ -276,9 +276,9 @@ ULONG CShadowMap::UpdateDynamicLayers(void)
 #endif
 
   // allocate the memory if not yet allocated
-  if( sm_pulDynamicShadowMap==NULL) {
-    ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
-    sm_pulDynamicShadowMap = (ULONG*)AllocMemory(sm_slMemoryUsed);
+  if( DynamicPixels()==NULL) {
+    ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
+    SetDynamicPixels((ULONG*)AllocMemory(CachedBytes()));
   }
 
   // determine and clamp to max allowed dynamic shadow dimension
@@ -351,37 +351,38 @@ SLONG CShadowMap::Uncache( void)
       gfxDeleteTexture(draw->object);
       gfxDeleteTexture(draw->probeObject);
     }
-#ifdef PLATFORM_DREAMCAST
-    delete sm_pDraw;
-    sm_pDraw = nullptr;
-#else
+#ifndef PLATFORM_DREAMCAST
     sm_draw = DrawState{};
 #endif
   }
   SLONG slFreed = 0;
   // if dynamic allocated, release memory
-  if( sm_pulDynamicShadowMap != NULL) {
-    FreeMemory( sm_pulDynamicShadowMap);
-    sm_pulDynamicShadowMap = NULL;
-    ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
-    slFreed += sm_slMemoryUsed;
+  if( DynamicPixels() != NULL) {
+    FreeMemory( DynamicPixels());
+    SetDynamicPixels(NULL);
+    ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
+    slFreed += CachedBytes();
   }
   // if static non-flat has been allocated 
-  if( sm_pulCachedShadowMap!=NULL) {
+  if( CachedPixels()!=NULL) {
     // release memory
-    ASSERT( sm_slMemoryUsed>0 && sm_slMemoryUsed<=SHADOWMAXBYTES);
-    if( sm_pulCachedShadowMap!=&sm_colFlat) {
-      FreeMemory( sm_pulCachedShadowMap);
-      slFreed += sm_slMemoryUsed;
+    ASSERT( CachedBytes()>0 && CachedBytes()<=SHADOWMAXBYTES);
+    if( CachedPixels()!=&sm_colFlat) {
+      FreeMemory( CachedPixels());
+      slFreed += CachedBytes();
     } else slFreed += sizeof(sm_colFlat);
   }
   // reset params
   sm_iFirstCachedMipLevel = 31;
-  sm_pulCachedShadowMap = NULL;
-  sm_slMemoryUsed = 0;
+  SetCachedPixels(NULL);
+  SetCachedBytes(0);
   sm_ulFlags = NONE;
   // if added to list of all shadows,  remove from there
   if( sm_lnInGfx.IsLinked()) sm_lnInGfx.Remove();
+#ifdef PLATFORM_DREAMCAST
+  delete sm_pDraw;
+  sm_pDraw = nullptr;
+#endif
   return slFreed;
 }
 
@@ -392,10 +393,10 @@ void CShadowMap::Clear()
   // uncache the shadow map
   Uncache();
   // reset structure members
-  sm_pulCachedShadowMap  = NULL;
-  sm_pulDynamicShadowMap = NULL;
+  SetCachedPixels(NULL);
+  SetDynamicPixels(NULL);
   sm_iFirstMipLevel = 0;
-  sm_slMemoryUsed = 0;
+  SetCachedBytes(0);
   sm_mexOffsetX = 0;
   sm_mexOffsetY = 0;
   sm_mexWidth  = 0;
@@ -535,10 +536,10 @@ void CShadowMap::MixLayers( INDEX iFirstMip, INDEX iLastMip, BOOL bDynamic/*=FAL
   (void)iLastMip;
   // just fill with white
   ULONG ulValue = ByteSwap(C_WHITE);
-  ASSERT( sm_pulCachedShadowMap!=NULL);
-  if( sm_pulCachedShadowMap==NULL || sm_pulCachedShadowMap==&sm_colFlat) return;
+  ASSERT( CachedPixels()!=NULL);
+  if( CachedPixels()==NULL || CachedPixels()==&sm_colFlat) return;
   for( INDEX i=0; i<(sm_mexWidth>>sm_iFirstMipLevel)*(sm_mexHeight>>sm_iFirstMipLevel); i++) {
-    sm_pulCachedShadowMap[i] = ulValue;
+    CachedPixels()[i] = ulValue;
   }
 }
 
@@ -684,16 +685,16 @@ void CShadowMap::SetAsCurrent(void)
 #ifdef PLATFORM_DREAMCAST
     const BOOL bUploadOnly = (sm_ulFlags & SMF_DC_UPLOAD_ONLY) != 0;
     if (bUploadOnly) {
-      sm_pulCachedShadowMap = (ULONG *)AllocMemory(sm_slMemoryUsed);
+      SetCachedPixels((ULONG *)AllocMemory(CachedBytes()));
       MixStaticMipRange(sm_iFirstCachedMipLevel, sm_iLastMipLevel);
     }
 #endif
     // determine shadow map pointer (static or dynamic shadow)
-    ULONG *pulShadowMap = sm_pulCachedShadowMap;
+    ULONG *pulShadowMap = CachedPixels();
     BOOL bSingleMipmap  = FALSE;
     sm_ulFlags &= ~SMF_DYNAMICUPLOADED;
-    if( sm_pulDynamicShadowMap!=NULL && !(sm_ulFlags&SMF_DYNAMICBLACK)) {
-      pulShadowMap = sm_pulDynamicShadowMap;
+    if( DynamicPixels()!=NULL && !(sm_ulFlags&SMF_DYNAMICBLACK)) {
+      pulShadowMap = DynamicPixels();
       if( !shd_bDynamicMipmaps && gap_bAllowSingleMipmap) bSingleMipmap = TRUE;
       sm_ulFlags |= SMF_DYNAMICUPLOADED;
       bUseProbe = FALSE; // don't probe dynamic shadowmaps
@@ -711,7 +712,7 @@ void CShadowMap::SetAsCurrent(void)
     PIX pixWidth=1, pixHeight=1;
     pixWidth      = sm_mexWidth  >>sm_iFirstUploadMipLevel;
     pixHeight     = sm_mexHeight >>sm_iFirstUploadMipLevel;
-    pulShadowMap += sm_slMemoryUsed/BYTES_PER_TEXEL - GetMipmapOffset( 15, pixWidth, pixHeight);
+    pulShadowMap += CachedBytes()/BYTES_PER_TEXEL - GetMipmapOffset( 15, pixWidth, pixHeight);
 
     // paranoid
     ASSERT( pixWidth>0 && pixHeight>0);
@@ -752,8 +753,8 @@ void CShadowMap::SetAsCurrent(void)
     }
 #ifdef PLATFORM_DREAMCAST
     if (bUploadOnly) {
-      FreeMemory(sm_pulCachedShadowMap);
-      sm_pulCachedShadowMap = NULL;
+      FreeMemory(CachedPixels());
+      SetCachedPixels(NULL);
       sm_ulFlags &= ~SMF_DC_NEEDS_UPLOAD;
       sm_iFirstUploadMipLevel = 31;
     }
@@ -782,19 +783,19 @@ void CShadowMap::SetAsCurrent(void)
 // and whether the shadowmap is flat or not
 BOOL CShadowMap::GetUsedMemory( SLONG &slStaticSize, SLONG &slDynamicSize, SLONG &slUploadSize, FLOAT &fSlackRatio)
 {
-  const BOOL bFlat = (sm_pulCachedShadowMap==&sm_colFlat);
+  const BOOL bFlat = (CachedPixels()==&sm_colFlat);
 
   // determine static portion size
   slStaticSize = 0;
-  if( sm_pulCachedShadowMap!=NULL) slStaticSize = sm_slMemoryUsed;
+  if( CachedPixels()!=NULL) slStaticSize = CachedBytes();
 
   // determine dynamic portion size
   slDynamicSize = 0;
-  if( sm_pulDynamicShadowMap!=NULL) slDynamicSize = sm_slMemoryUsed;
+  if( DynamicPixels()!=NULL) slDynamicSize = CachedBytes();
 
   // determine uploaded portion size
   slUploadSize = 0;
-  const PIX pixMemoryUsed = HasCachedShadow() ? sm_slMemoryUsed/BYTES_PER_TEXEL : 0;
+  const PIX pixMemoryUsed = HasCachedShadow() ? CachedBytes()/BYTES_PER_TEXEL : 0;
   if( pixMemoryUsed==0) return bFlat; // done if no memory is used
 
   const DrawState *draw = GetDrawState();

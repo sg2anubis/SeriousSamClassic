@@ -227,7 +227,9 @@ CEntity *CWorld::CreateEntity(const CPlacement3D &plPlacement, CEntityClass *pec
   // set up the placement
   penEntity->en_plPlacement = plPlacement;
   // calculate rotation matrix
-  MakeRotationMatrixFast(penEntity->en_mRotation, penEntity->en_plPlacement.pl_OrientationAngle);
+  FLOATmatrix3D rotation;
+  MakeRotationMatrixFast(rotation, penEntity->en_plPlacement.pl_OrientationAngle);
+  penEntity->SetInitialRotation(rotation);
 
   // if now predicting
   if (_pNetwork->IsPredicting()) {

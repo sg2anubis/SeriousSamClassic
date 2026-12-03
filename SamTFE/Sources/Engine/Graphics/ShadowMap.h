@@ -44,6 +44,11 @@ public:
     ULONG object = NONE, probeObject = NONE;
     CTexParams params;
     INDEX renderFrame = -1;
+#ifdef PLATFORM_DREAMCAST
+    ULONG *cachedPixels = nullptr;
+    ULONG *dynamicPixels = nullptr;
+    SLONG cachedBytes = 0;
+#endif
   };
 
   const DrawState *GetDrawState() const {
@@ -57,8 +62,62 @@ public:
     const DrawState *draw = GetDrawState();
     return draw ? draw->lastDrawn : CTimerValue((__int64)0);
   }
+  ULONG *CachedPixels() const
+  {
+#ifdef PLATFORM_DREAMCAST
+    return sm_pDraw ? sm_pDraw->cachedPixels : nullptr;
+#else
+    return sm_pulCachedShadowMap;
+#endif
+  }
+
+  ULONG *DynamicPixels() const
+  {
+#ifdef PLATFORM_DREAMCAST
+    return sm_pDraw ? sm_pDraw->dynamicPixels : nullptr;
+#else
+    return sm_pulDynamicShadowMap;
+#endif
+  }
+
+  SLONG CachedBytes() const
+  {
+#ifdef PLATFORM_DREAMCAST
+    return sm_pDraw ? sm_pDraw->cachedBytes : 0;
+#else
+    return sm_slMemoryUsed;
+#endif
+  }
+
 private:
   DrawState &Draw();
+
+  void SetCachedPixels(ULONG *pixels)
+  {
+#ifdef PLATFORM_DREAMCAST
+    if (pixels || sm_pDraw) Draw().cachedPixels = pixels;
+#else
+    sm_pulCachedShadowMap = pixels;
+#endif
+  }
+
+  void SetDynamicPixels(ULONG *pixels)
+  {
+#ifdef PLATFORM_DREAMCAST
+    if (pixels || sm_pDraw) Draw().dynamicPixels = pixels;
+#else
+    sm_pulDynamicShadowMap = pixels;
+#endif
+  }
+
+  void SetCachedBytes(SLONG bytes)
+  {
+#ifdef PLATFORM_DREAMCAST
+    if (bytes || sm_pDraw) Draw().cachedBytes = bytes;
+#else
+    sm_slMemoryUsed = bytes;
+#endif
+  }
 #ifdef PLATFORM_DREAMCAST
   DrawState *sm_pDraw = nullptr;
 #else
@@ -77,9 +136,11 @@ public:
   MEX sm_mexOffsetX, sm_mexOffsetY;  // X and Y offset from the begining of the polygon
   MEX sm_mexWidth,   sm_mexHeight;   // width and height of shadow map
 
+#ifndef PLATFORM_DREAMCAST
   ULONG *sm_pulCachedShadowMap;   // pointer to cached calculated shadow map
   ULONG *sm_pulDynamicShadowMap;  // pointer to shadow map with dynamic lights
   SLONG sm_slMemoryUsed;          // memory in use by shadow map (in bytes)
+#endif
 #ifdef PLATFORM_DREAMCAST
   // A mip level is a 32-bit shift count. Level 31 also marks a missing mip.
   UBYTE sm_iFirstMipLevel;
@@ -146,13 +207,13 @@ public:
 #ifdef PLATFORM_DREAMCAST
     if (sm_ulFlags & SMF_DC_UPLOAD_ONLY) return TRUE;
 #endif
-    return sm_pulCachedShadowMap != NULL;
+    return CachedPixels() != NULL;
   }
 
   // returns whether the shadowmap is flat or not
   inline BOOL IsFlat(void) {
-    return( (sm_pulCachedShadowMap==&sm_colFlat)
-         && (sm_pulDynamicShadowMap==NULL || (sm_ulFlags&SMF_DYNAMICBLACK)));
+    return( (CachedPixels()==&sm_colFlat)
+         && (DynamicPixels()==NULL || (sm_ulFlags&SMF_DYNAMICBLACK)));
   };
 };
 

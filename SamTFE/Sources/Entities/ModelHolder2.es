@@ -225,7 +225,7 @@ functions:
       eSpawnSpray.fSizeMultiplier = 1.0f;
 
       // get your down vector (simulates gravity)
-      FLOAT3D vDn(-en_mRotation(1,2), -en_mRotation(2,2), -en_mRotation(3,2));
+      FLOAT3D vDn(-GetRotationMatrix()(1,2), -GetRotationMatrix()(2,2), -GetRotationMatrix()(3,2));
   
       // setup direction of spray
       FLOAT3D vHitPointRelative = vHitPoint - GetPlacement().pl_PositionVector;

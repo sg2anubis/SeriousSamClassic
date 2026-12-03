@@ -298,6 +298,10 @@ void SceneListSubmitBlocks(struct PolyListBlock* block, int n);
 void SceneListSubmit(Vertex* v2, int n);
 #endif
 void SceneListFinish();
+#if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
+void SceneListSuspend(void);
+void SceneListResume(void);
+#endif
 
 void SceneFinish();
 

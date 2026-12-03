@@ -129,7 +129,9 @@ public:
 #else
   DOUBLE3D bvx_vdPreciseRelative;       // precise relative coordinates used for editing
 #endif
+#ifndef PLATFORM_DREAMCAST
   DOUBLE3D *bvx_pvdPreciseAbsolute;     // precise vertex coordinates in absolute space
+#endif
   ULONG    bvx_ulFlags;                 // flags
   CBrushSector *bvx_pbscSector;         // back-pointer to sector
 
@@ -165,7 +167,9 @@ public:
   class CWorkingPlane *bpl_pwplWorking;  // use for rendering and ray casting
   FLOATplane3D bpl_plAbsolute;
   FLOATplane3D bpl_plRelative;    // relative coordinates used for collision
+#ifndef PLATFORM_DREAMCAST
   DOUBLEplane3D *bpl_ppldPreciseAbsolute; // precise relative plane coordinates in absolute space
+#endif
 #ifdef PLATFORM_DREAMCAST
 private:
   CBrushCoordinateResiduals<4> bpl_preciseRelative;
@@ -296,12 +300,14 @@ public:
     v0 = first->GetPreciseRelative();
     v1 = second->GetPreciseRelative();
   };
+#ifndef PLATFORM_DREAMCAST
   inline void GetVertexCoordinatesPreciseAbsolute(DOUBLE3D &v0, DOUBLE3D &v1) {
     CBrushVertex *first, *second;
     GetVertices(first, second);
     v0 = *first->bvx_pvdPreciseAbsolute;
     v1 = *second->bvx_pvdPreciseAbsolute;
   };
+#endif
 };
 
 
@@ -317,26 +323,42 @@ public:
   };
 
 // implementation:
-  ULONG bsl_ulFlags;    // flags
+#ifdef PLATFORM_DREAMCAST
+  ULONG bsl_ulFlags : 4; // the four runtime flags
+private:
+  ULONG bsl_ulMaskBits : 28;
+public:
+#else
+  ULONG bsl_ulFlags;
+#endif
   CListNode bsl_lnInShadowMap;    // node in list of all layers of a shadow map
   CListNode bsl_lnInLightSource;  // node in list of all layers of a light source
   class CBrushShadowMap *bsl_pbsmShadowMap; // the shadow map
   class CLightSource *bsl_plsLightSource;   // the light source
 #ifdef PLATFORM_DREAMCAST
 private:
-  // A low set bit tags an owned full-width rectangle.
+  // Unusual rectangles, on-disk flags or mask counts share one fallback.
+  struct WideLayer {
+    Rectangle rectangle;
+    ULONG extraFlags;
+    SLONG maskBits;
+  };
+  static constexpr ULONG KnownFlags = BSLF_CALCULATED|BSLF_RECTANGLE|BSLF_ALLDARK|BSLF_ALLLIGHT;
+  static constexpr ULONG WideMaskBits = (1UL << 28) - 1;
   uintptr_t bsl_ulRectangle = 0;
-  Rectangle *WideRectangle() const {
-    return reinterpret_cast<Rectangle *>(bsl_ulRectangle & ~uintptr_t(1));
+  WideLayer *GetWideLayer() const {
+    return bsl_ulRectangle & 1
+      ? reinterpret_cast<WideLayer *>(bsl_ulRectangle & ~uintptr_t(1)) : nullptr;
   }
+  WideLayer &MakeWideLayer();
 public:
 #else
   PIX bsl_pixMinU;  // rectangle where the light influences the polygon
   PIX bsl_pixMinV;
   PIX bsl_pixSizeU;
   PIX bsl_pixSizeV;
-#endif
   SLONG bsl_slSizeInPixels; // size of bit mask in pixels (with all mip-maps)
+#endif
 private:
 #ifdef PLATFORM_DREAMCAST
   // Bit zero marks an inline mask. Bit one marks a packed heap allocation.
@@ -358,7 +380,7 @@ public:
 #endif
   Rectangle GetRectangle() const {
 #ifdef PLATFORM_DREAMCAST
-    if (bsl_ulRectangle & 1) return *WideRectangle();
+    if (const auto *wide = GetWideLayer()) return wide->rectangle;
     return {PIX((bsl_ulRectangle >> 1) & 255), PIX((bsl_ulRectangle >> 9) & 255),
             PIX((bsl_ulRectangle >> 17) & 255), PIX(bsl_ulRectangle >> 25)};
 #else
@@ -366,6 +388,10 @@ public:
 #endif
   }
   void SetRectangle(const Rectangle &rectangle);
+  void SetFlags(ULONG flags);
+  ULONG GetFlags() const;
+  void SetMaskBits(SLONG bits);
+  SLONG GetMaskBits() const;
 #ifdef PLATFORM_DREAMCAST
   static constexpr SLONG MaskScratchBytes = 4096;
 #else
@@ -512,7 +538,7 @@ public:
   CBrushPolygonTexture(const CBrushPolygonTexture &source) : CBrushPolygonTexture() { *this = source; }
   const CMappingDefinition &GetMapping() const { return bpt_mapping.GetMapping(); }
   void SetMapping(const CMappingDefinition &mapping) { bpt_mapping.SetMapping(mapping); }
-  CTextureObject *GetTextureObject() { return bpt_toTexture.GetTextureObject(); }
+  CTextureObject *GetTextureObject() const { return bpt_toTexture.GetTextureObject(); }
   void SetFieldTexture(CAnimData *data) { bpt_toTexture.SetMutableData(data); }
 #else
   CTextureObject bpt_toTexture;
@@ -559,7 +585,7 @@ public:
     }
 
   /* Copy polygon properties */
-  CBrushPolygonTexture &CopyTextureProperties(CBrushPolygonTexture &bptOther, BOOL bCopyMapping) {
+  CBrushPolygonTexture &CopyTextureProperties(const CBrushPolygonTexture &bptOther, BOOL bCopyMapping) {
     bpt_toTexture.SetData( bptOther.bpt_toTexture.GetData());
     s.bpt_ubScroll = bptOther.s.bpt_ubScroll;
     s.bpt_ubBlend = bptOther.s.bpt_ubBlend;
@@ -574,12 +600,31 @@ public:
   };
   // read/write to stream
   void Read_t( CTStream &strm); // throw char *
-  void Write_t( CTStream &strm);  // throw char *
+  void Write_t( CTStream &strm) const;  // throw char *
 
   // get amount of memory used by this object
   inline SLONG GetUsedMemory(void) { return sizeof(CBrushPolygonTexture); };
 };
 
+
+#ifdef PLATFORM_DREAMCAST
+class CBrushPolygonTextureSet {
+  struct Entry;
+  static constexpr unsigned BucketCount = 256;
+  static Entry *bts_apEntries[BucketCount];
+  Entry *bts_entry = nullptr;
+
+public:
+  CBrushPolygonTextureSet() = default;
+  CBrushPolygonTextureSet(const CBrushPolygonTextureSet &other);
+  CBrushPolygonTextureSet &operator=(const CBrushPolygonTextureSet &other);
+  ~CBrushPolygonTextureSet();
+  const CBrushPolygonTexture &operator[](INDEX layer) const;
+  CBrushPolygonTexture &Edit(INDEX layer);
+  void Share(const CBrushPolygonTexture (&textures)[3]);
+  void Release();
+};
+#endif
 
 // a polygon in brush
 // Flags
@@ -724,9 +769,15 @@ public:
   /* Calculate bounding box of this polygon. */
   void CalculateBoundingBox(void);
   /* Create a BSP polygon from this polygon. */
+#ifdef PLATFORM_DREAMCAST
+  void CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo,
+                        const CStaticArray<DOUBLE3D> &absoluteVertices,
+                        const CStaticArray<DOUBLEplane3D> &absolutePlanes);
+#else
   void CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo);
-  void CreateBSPPolygonNonPrecise(BSPPolygon<DOUBLE, 3> &bspo);
   void CreateBSPPolygon(BSPPolygon<FLOAT, 3> &bspo);
+#endif
+  void CreateBSPPolygonNonPrecise(BSPPolygon<DOUBLE, 3> &bspo);
   void CreateBSPPolygonNonPrecise(BSPPolygon<FLOAT, 3> &bspo);
   /* Create shadow map for the polygon. */
   void MakeShadowMap(CWorld *pwoWorld, BOOL bDoDirectionalLights);
@@ -750,7 +801,19 @@ public:
   CStaticArray<CBrushPolygonEdge> bpo_abpePolygonEdges;   // edges in this polygon
   CBrushTriangleVertices bpo_apbvxTriangleVertices; // triangle vertices
   CBrushTriangleElements bpo_aiTriangleElements; // element indices inside vertex arrays
+#ifdef PLATFORM_DREAMCAST
+  CBrushPolygonTextureSet bpo_abptTextures;
+#else
   CBrushPolygonTexture bpo_abptTextures[3];   // texture on this polygon
+#endif
+  CBrushPolygonTexture &EditTexture(INDEX layer)
+  {
+#ifdef PLATFORM_DREAMCAST
+    return bpo_abptTextures.Edit(layer);
+#else
+    return bpo_abptTextures[layer];
+#endif
+  }
   COLOR bpo_colColor;                         // color of this polygon
   COLOR bpo_colShadow;                        // color of shadow on this polygon
   CBrushShadowMap bpo_smShadowMap;            // shadow map of this polygon

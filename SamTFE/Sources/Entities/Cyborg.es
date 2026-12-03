@@ -279,9 +279,9 @@ functions:
     FLOAT fDist = (m_penEnemy->GetPlacement().pl_PositionVector - 
                    GetPlacement().pl_PositionVector).Length();
     vPos = m_penEnemy->GetPlacement().pl_PositionVector;
-    vPos += FLOAT3D(m_penEnemy->en_mRotation(1, 2),
-                    m_penEnemy->en_mRotation(2, 2),
-                    m_penEnemy->en_mRotation(3, 2)) * m_fFlyAboveEnemy;
+    vPos += FLOAT3D(m_penEnemy->GetRotationMatrix()(1, 2),
+                    m_penEnemy->GetRotationMatrix()(2, 2),
+                    m_penEnemy->GetRotationMatrix()(3, 2)) * m_fFlyAboveEnemy;
   };
 
   // fly move in direction
@@ -290,7 +290,7 @@ functions:
     RotateToAngle();
 
     // determine translation speed
-    FLOAT3D vTranslation = (m_vDesiredPosition - GetPlacement().pl_PositionVector) * !en_mRotation;
+    FLOAT3D vTranslation = (m_vDesiredPosition - GetPlacement().pl_PositionVector) * !GetRotationMatrix();
     vTranslation(1) = 0.0f;
     vTranslation.Normalize();
     vTranslation *= m_fMoveSpeed;

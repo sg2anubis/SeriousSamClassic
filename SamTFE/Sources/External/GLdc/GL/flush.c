@@ -56,6 +56,30 @@ void APIENTRY glKosInitConfig(GLdcConfig* config) {
 static bool _initialized = false;
 static bool SCENE_ACTIVE = false;
 
+#if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
+extern int dc_bOptStreamOpaque;
+static bool OPAQUE_STREAM_OPEN = false;
+
+void _glStreamOpaqueIfReady(PolyList* list) {
+    /* Only run after a complete GL draw. The clipper may look ahead
+     * within strips, so never submit a partial strip when a block fills. */
+    if(!dc_bOptStreamOpaque || !SCENE_ACTIVE || list != &OP_LIST) return;
+    const uint32_t count = polylist_size(list);
+    if(count < 512) return;
+    const ListVertex* last = list->current->vertices + list->current->size - 1;
+    if(last->flags != GPU_CMD_VERTEX_EOL) return;
+    if(OPAQUE_STREAM_OPEN) {
+        SceneListResume();
+    } else {
+        SceneListBegin(list->list_type);
+        OPAQUE_STREAM_OPEN = true;
+    }
+    SceneListSubmitBlocks(list->first, count);
+    SceneListSuspend();
+    polylist_clear(list);
+}
+#endif
+
 void APIENTRY glKosInitEx(GLdcConfig* config) {
     if(_initialized) {
         return;
@@ -107,6 +131,9 @@ void APIENTRY glKosInitEx(GLdcConfig* config) {
 }
 
 void APIENTRY glKosShutdown() {
+#if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
+    if(OPAQUE_STREAM_OPEN) _glFinishQueuedScene();
+#endif
 #ifdef GLDC_SEGMENTED_LISTS
     polylist_destroy(&OP_LIST);
     polylist_destroy(&PT_LIST);
@@ -145,7 +172,17 @@ static void submit_list(PolyList* list) {
 }
 
 void _glSubmitQueuedScene(void) {
-    submit_list(&OP_LIST);
+#if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
+    if(OPAQUE_STREAM_OPEN) {
+        SceneListResume();
+        SceneListSubmitBlocks(OP_LIST.first, polylist_size(&OP_LIST));
+        SceneListFinish();
+        OPAQUE_STREAM_OPEN = false;
+    } else
+#endif
+    {
+        submit_list(&OP_LIST);
+    }
     submit_list(&PT_LIST);
     submit_list(&TR_LIST);
 }

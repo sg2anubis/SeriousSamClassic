@@ -18,6 +18,23 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Relations.h>
 
 #include <Engine/Base/ListIterator.inl>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/FixedObjectPages.h>
+
+static CFixedObjectPages<CRelationLnk> relationLinks;
+
+void *CRelationLnk::operator new(size_t size)
+{
+  ASSERT(size == sizeof(CRelationLnk));
+  (void)size;
+  return relationLinks.Allocate();
+}
+
+void CRelationLnk::operator delete(void *pointer) noexcept
+{
+  relationLinks.Free(pointer);
+}
+#endif
 
 
 /////////////////////////////////////////////////////////////////////

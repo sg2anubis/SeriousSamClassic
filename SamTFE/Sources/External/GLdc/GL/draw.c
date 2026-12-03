@@ -1082,6 +1082,10 @@ GL_FORCE_INLINE uint32_t packColour(const float* argb) {
 }
 
 /* Copy the draw from DRAW_SCRATCH into its list as 32-byte records. */
+#ifdef _arch_dreamcast
+void _glStreamOpaqueIfReady(PolyList* list);
+#endif
+
 static void packSubmission(SubmissionTarget* target, GLboolean header_required) {
     if(header_required) {
         /* The PowerVR header is the first 32 bytes of PolyHeader. The rest
@@ -1220,6 +1224,9 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
 
 #ifdef GLDC_COMPACT_VERTICES
     packSubmission(target, header_required);
+#ifdef _arch_dreamcast
+    _glStreamOpaqueIfReady(target->output);
+#endif
 #endif
 
     // /*

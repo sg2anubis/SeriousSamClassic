@@ -3628,7 +3628,7 @@ procedures:
         if (bHit && m_iRebounds>0) {
           //reverse direction
           ReflectDirectionVectorByPlane(etouch.plCollision, en_vCurrentTranslationAbsolute);
-          ReflectRotationMatrixByPlane_cols(etouch.plCollision, en_mRotation);
+          ReflectRotationMatrixByPlane_cols(etouch.plCollision, GetRotationMatrix());
           m_iRebounds--;
         } else {
           // ignore another projectile of same type

@@ -171,7 +171,7 @@ void CCastRay::TestModelSimple(CEntity *penModel, CModelObject &mo)
   // get center and radius of the bounding sphere in absolute space
   FLOAT fSphereRadius = boxModel.Size().Length()/2.0f;
   FLOAT3D vSphereCenter = boxModel.Center();
-  vSphereCenter*=penModel->en_mRotation;
+  vSphereCenter*=penModel->GetRotationMatrix();
   vSphereCenter+=penModel->en_plPlacement.pl_PositionVector;
 
   // if the ray doesn't hit the sphere
@@ -218,7 +218,7 @@ void CCastRay::TestModelCollisionBox(CEntity *penModel)
   CStaticArray<CMovingSphere> &ams = pci->ci_absSpheres;
   // get entity position
   const FLOAT3D &vPosition = penModel->en_plPlacement.pl_PositionVector;
-  const FLOATmatrix3D &mRotation = penModel->en_mRotation;
+  const FLOATmatrix3D &mRotation = penModel->GetRotationMatrix();
 
   // for each sphere
   FOREACHINSTATICARRAY(ams, CMovingSphere, itms) {
@@ -251,7 +251,7 @@ void CCastRay::TestModelFull(CEntity *penModel, CModelObject &mo)
   // get center and radius of the bounding sphere in absolute space
   FLOAT fSphereRadius = boxModel.Size().Length()/2.0f;
   FLOAT3D vSphereCenter = boxModel.Center();
-  vSphereCenter*=penModel->en_mRotation;
+  vSphereCenter*=penModel->GetRotationMatrix();
   vSphereCenter+=penModel->en_plPlacement.pl_PositionVector;
 
   // if the ray doesn't hit the sphere
@@ -366,7 +366,7 @@ void CCastRay::TestSkaModelSimple(CEntity *penModel, CModelInstance &mi)
   // get center and radius of the bounding sphere in absolute space
   FLOAT fSphereRadius = boxModel.Size().Length()/2.0f;
   FLOAT3D vSphereCenter = boxModel.Center();
-  vSphereCenter*=penModel->en_mRotation;
+  vSphereCenter*=penModel->GetRotationMatrix();
   vSphereCenter+=penModel->en_plPlacement.pl_PositionVector;
 
   // if the ray doesn't hit the sphere
@@ -395,7 +395,7 @@ void CCastRay::TestSkaModelFull(CEntity *penModel, CModelInstance &mi)
   // get center and radius of the bounding sphere in absolute space
   FLOAT fSphereRadius = boxModel.Size().Length()/2.0f;
   FLOAT3D vSphereCenter = boxModel.Center();
-  vSphereCenter*=penModel->en_mRotation;
+  vSphereCenter*=penModel->GetRotationMatrix();
   vSphereCenter+=penModel->en_plPlacement.pl_PositionVector;
 
   // if the ray doesn't hit the sphere
@@ -416,10 +416,11 @@ void CCastRay::TestSkaModelFull(CEntity *penModel, CModelInstance &mi)
 //    cr_pbpoBrushPolygon = NULL;
 
 		INDEX iBoneID = -1;
+		FLOATmatrix3D rotation = penModel->GetRotationMatrix();
 		if (cr_bFindBone) {
-			fTriangleHitDistance = RM_TestRayCastHit(mi,penModel->en_mRotation,penModel->en_plPlacement.pl_PositionVector,cr_vOrigin,cr_vTarget,cr_fHitDistance,&iBoneID);
+			fTriangleHitDistance = RM_TestRayCastHit(mi, rotation,penModel->en_plPlacement.pl_PositionVector,cr_vOrigin,cr_vTarget,cr_fHitDistance,&iBoneID);
 		}	else {
-			fTriangleHitDistance = RM_TestRayCastHit(mi,penModel->en_mRotation,penModel->en_plPlacement.pl_PositionVector,cr_vOrigin,cr_vTarget,cr_fHitDistance,NULL);
+			fTriangleHitDistance = RM_TestRayCastHit(mi, rotation,penModel->en_plPlacement.pl_PositionVector,cr_vOrigin,cr_vTarget,cr_fHitDistance,NULL);
 		}
 
 		if (fTriangleHitDistance<cr_fHitDistance && fTriangleHitDistance>0.0f) {
@@ -447,7 +448,7 @@ void CCastRay::TestTerrain(CEntity *penTerrain)
   }
 
   CTerrain *ptrTerrain = penTerrain->GetTerrain();
-  FLOAT fHitDistance = TestRayCastHit(ptrTerrain,penTerrain->en_mRotation, penTerrain->en_plPlacement.pl_PositionVector,
+  FLOAT fHitDistance = TestRayCastHit(ptrTerrain,penTerrain->GetRotationMatrix(), penTerrain->en_plPlacement.pl_PositionVector,
                                       cr_vOrigin,cr_vTarget,cr_fHitDistance,cr_bHitTerrainInvisibleTris);
 
 	if (fHitDistance<cr_fHitDistance && fHitDistance>0.0f) {

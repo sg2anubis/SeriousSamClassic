@@ -183,7 +183,14 @@ public:
   ULONG en_ulID;                  // unique entity identifier
 
   CPlacement3D en_plPlacement;      // placement in world space
+#ifdef PLATFORM_DREAMCAST
+private:
+  uintptr_t en_rotation;
+  void ReleaseRotation();
+public:
+#else
   FLOATmatrix3D en_mRotation;       // precalc. matrix for object rotation
+#endif
   CEntityClass *en_pecClass;         // class used to construct this entity
   union {   // rendering object
     CBrush3D *en_pbrBrush;            // brush -- if brush entity
@@ -208,7 +215,36 @@ public:
   CListNode en_lnInParent;      // node in the parent entity
   CListHead en_lhChildren;      // list of child entities
   public:
+#ifdef PLATFORM_DREAMCAST
+  CPlacement3D *en_pplRelativeToParent = nullptr;
+#else
   CPlacement3D en_plRelativeToParent;   // placement relative to parent placement
+#endif
+  const CPlacement3D &ParentPlacement() const
+  {
+#ifdef PLATFORM_DREAMCAST
+    ASSERT(en_pplRelativeToParent);
+    return *en_pplRelativeToParent;
+#else
+    return en_plRelativeToParent;
+#endif
+  }
+  CPlacement3D &EnsureParentPlacement()
+  {
+#ifdef PLATFORM_DREAMCAST
+    if (!en_pplRelativeToParent) en_pplRelativeToParent = new CPlacement3D;
+    return *en_pplRelativeToParent;
+#else
+    return en_plRelativeToParent;
+#endif
+  }
+  void ReleaseParentPlacement()
+  {
+#ifdef PLATFORM_DREAMCAST
+    delete en_pplRelativeToParent;
+    en_pplRelativeToParent = nullptr;
+#endif
+  }
 
 public:
   // reference counting functions
@@ -465,7 +501,21 @@ public:
   void SetPlacement(const CPlacement3D &plNew);     // use this only in WEd
   void FallDownToFloor( void);
   inline const CPlacement3D &GetPlacement(void) const { return en_plPlacement; };
-  inline const FLOATmatrix3D &GetRotationMatrix(void) const { return en_mRotation; };
+  inline const FLOATmatrix3D &GetRotationMatrix(void) const
+  {
+#ifdef PLATFORM_DREAMCAST
+    return *reinterpret_cast<const FLOATmatrix3D *>(en_rotation & ~uintptr_t(3));
+#else
+    return en_mRotation;
+#endif
+  }
+#ifdef PLATFORM_DREAMCAST
+  void SetInitialRotation(const FLOATmatrix3D &rotation);
+  void SetRotation(const FLOATmatrix3D &rotation);
+#else
+  void SetInitialRotation(const FLOATmatrix3D &rotation) { en_mRotation = rotation; }
+  void SetRotation(const FLOATmatrix3D &rotation) { en_mRotation = rotation; }
+#endif
   // this one is used in rendering - gets lerped placement between ticks
   virtual CPlacement3D GetLerpedPlacement(void) const;
   /* Find first sector that entity is in */

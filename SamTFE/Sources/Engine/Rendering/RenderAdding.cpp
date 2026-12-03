@@ -41,7 +41,7 @@ inline void CreateModelOBBox( CEntity *penModel, FLOAT3D &vHandle, FLOATmatrix3D
   vAntiStretch(3) = 1.0f/vAntiStretch(3);
   FLOATaabbox3D boxModel = penModel->en_boxSpatialClassification;
   boxModel.StretchByVector( vAntiStretch);
-  obbox = FLOATobbox3D( boxModel, vHandle, mAbsToView*penModel->en_mRotation);
+  obbox = FLOATobbox3D( boxModel, vHandle, mAbsToView*penModel->GetRotationMatrix());
 }
 
 

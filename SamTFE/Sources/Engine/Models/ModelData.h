@@ -46,12 +46,33 @@ public:
   void Write_t( CTStream *strFile); // throw char *
 };
 
+#ifdef PLATFORM_DREAMCAST
+class CModelEditorPositions {
+  uintptr_t m_address = 0; // low bit denotes a sound RAM offset
+  INDEX m_size = 0;
+
+public:
+  CModelEditorPositions() = default;
+  CModelEditorPositions(const CModelEditorPositions &) = delete;
+  CModelEditorPositions &operator=(const CModelEditorPositions &) = delete;
+  ~CModelEditorPositions();
+  void Store(const void *bytes, INDEX size);
+  void *Data(CStaticArray<UBYTE> &staging);
+  void Clear();
+  INDEX Count() const { return m_size; }
+  INDEX HeapBytes() const { return (m_address & 1) ? 0 : m_size; }
+};
+#endif
+
 struct ENGINE_API ModelMipInfo
 {
 #ifdef PLATFORM_DREAMCAST
   CStaticStackArray<struct ModelPolygonVertex> mmpi_aPolygonVertices;
   // Empty when every texture vertex has the default zero bump vectors.
   CStaticArray<struct ModelTextureBumpDirections> mmpi_aBumpDirections;
+  // Editor coordinates are needed only when writing a model.
+  CModelEditorPositions mmpi_aEditorUVW;
+  BOOL mmpi_bRenderPrepared = FALSE;
 #endif
   ModelMipInfo();                                 // constructor
   ~ModelMipInfo();                                // destructor
@@ -86,10 +107,21 @@ public:
   INDEX md_FramesCt;															// number of all frames used by this model
 	CStaticArray<struct ModelFrameVertex8> md_FrameVertices8;		// all frames and all their vertices [FramesCt*VerticesCt] (8-bit)
 	CStaticArray<struct ModelFrameVertex16> md_FrameVertices16;	// same but 16-bit
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CStaticArray<struct ModelFrameVertex8>> md_aFramePages8;
+  CStaticArray<UWORD> md_auwFrameIndices8;
+  INDEX md_ctFramesPerPage8 = 0;
+  struct ModelFrameVertex8 *GetUniqueFrameVertices8(INDEX iFrame);
+  void ClearFramePages8();
+#endif
+  struct ModelFrameVertex8 *GetFrameVertices8(INDEX iFrame);
   CStaticArray<struct ModelFrameInfo> md_FrameInfos;					// bounding box info [FramesCt]
   CStaticArray<FLOAT3D> md_MainMipVertices;				// global array with coordinates of all vertices of main mip-model, used for creating mip-models [VerticesCt]
 #ifdef PLATFORM_DREAMCAST
+  CModelEditorPositions md_aEditorMainMip;
   void PrepareProjectedVertices();
+  void PrepareRenderMaterials();
+  void PrepareRenderMip(INDEX iMip);
 #else
   CStaticArray<struct TransformedVertexData> md_TransformedVertices;		// buffer with i,j,k, rotated and stretched gouraud normal [VerticesCt]
 #endif
@@ -109,7 +141,13 @@ public:
 #else
   CModelPatch md_mpPatches[MAX_TEXTUREPATCHES];
 #endif
-	CTString md_ColorNames[MAX_COLOR_NAMES];        // strings containing edited color names
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CTString> md_ColorNames;  // allocated only for models with named colors
+#else
+  CTString md_ColorNames[MAX_COLOR_NAMES];
+#endif
+  const CTString &ColorName(INDEX index) const;
+  void SetColorName(INDEX index, const CTString &name);
   ULONG md_Flags;		      												// model flags (face froward, reflesction mapping)
   SLONG md_ShadowQuality;	          							// determines maximum shadow quality
 	FLOAT3D md_Stretch;															// stretch vector (static one, dynamic one is in model object)

@@ -538,6 +538,18 @@ void SceneListBegin(GPUList list) {
     pvr_dr_init(&dr_state);
 }
 
+#ifdef GLDC_COMPACT_VERTICES
+/* Leave this TA list open while allowing uploads to use both store queues.
+ * The caller has already completed SceneListSubmitBlocks and sq_wait. */
+void SceneListSuspend(void) {
+    sq_unlock();
+}
+
+void SceneListResume(void) {
+    sq_lock((void*)PVR_TA_INPUT);
+}
+#endif
+
 void SceneListFinish() {
     pvr_list_finish();
 }

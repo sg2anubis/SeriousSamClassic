@@ -90,7 +90,7 @@ procedures:
     m_tmSpawn = _pTimer->CurrentTick();
     
     // throw target parameters
-    m_vSpeed = FLOAT3D(penTwister.en_mRotation(1, 2), penTwister.en_mRotation(2, 2), penTwister.en_mRotation(3, 2)) * esi.fUpSpeed;
+    m_vSpeed = FLOAT3D(penTwister.GetRotationMatrix()(1, 2), penTwister.GetRotationMatrix()(2, 2), penTwister.GetRotationMatrix()(3, 2)) * esi.fUpSpeed;
     
     // give absolute speed some randomness
     ANGLE3D aRnd;

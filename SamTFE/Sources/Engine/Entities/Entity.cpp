@@ -126,8 +126,94 @@ BOOL IsDerivedFromClass(CEntity *pen, const char *pstrClassName)
 /*
  * Default constructor.
  */
+#ifdef PLATFORM_DREAMCAST
+namespace {
+struct SharedEntityRotation {
+  FLOATmatrix3D matrix;
+  SharedEntityRotation *next;
+  ULONG hash;
+  unsigned refs;
+};
+
+constexpr unsigned RotationBuckets = 256;
+constexpr uintptr_t SharedRotationTag = 1;
+constexpr uintptr_t StaticRotationTag = 2;
+SharedEntityRotation *sharedEntityRotations[RotationBuckets];
+
+const FLOATmatrix3D &DefaultEntityRotation()
+{
+  static const FLOATmatrix3D identity = [] {
+    FLOATmatrix3D matrix;
+    matrix.Diagonal(1.0f);
+    return matrix;
+  }();
+  return identity;
+}
+
+ULONG RotationHash(const FLOATmatrix3D &matrix)
+{
+  static_assert(sizeof(FLOATmatrix3D) == 9 * sizeof(FLOAT),
+                "Entity rotations hash exactly the nine matrix elements.");
+  const auto *bytes = reinterpret_cast<const unsigned char *>(&matrix);
+  ULONG hash = 2166136261UL;
+  for (size_t i = 0; i < sizeof(matrix); ++i) hash = (hash ^ bytes[i]) * 16777619UL;
+  return hash;
+}
+}
+
+void CEntity::ReleaseRotation()
+{
+  if (en_rotation & SharedRotationTag) {
+    auto *entry = reinterpret_cast<SharedEntityRotation *>(en_rotation & ~uintptr_t(3));
+    if (--entry->refs) return;
+    SharedEntityRotation **link = &sharedEntityRotations[entry->hash & (RotationBuckets - 1)];
+    while (*link != entry) link = &(*link)->next;
+    *link = entry->next;
+    delete entry;
+  } else if (!(en_rotation & StaticRotationTag)) {
+    delete reinterpret_cast<FLOATmatrix3D *>(en_rotation);
+  }
+}
+
+void CEntity::SetInitialRotation(const FLOATmatrix3D &rotation)
+{
+  static_assert(alignof(SharedEntityRotation) >= 4 && alignof(FLOATmatrix3D) >= 4,
+                "Entity rotations need two pointer tag bits.");
+  const ULONG hash = RotationHash(rotation);
+  auto *&bucket = sharedEntityRotations[hash & (RotationBuckets - 1)];
+  for (auto *entry = bucket; entry; entry = entry->next) {
+    if (entry->hash == hash && memcmp(&entry->matrix, &rotation, sizeof(rotation)) == 0) {
+      ++entry->refs;
+      ReleaseRotation();
+      en_rotation = reinterpret_cast<uintptr_t>(entry) | SharedRotationTag;
+      return;
+    }
+  }
+  auto *entry = new SharedEntityRotation{rotation, nullptr, hash, 1};
+  ReleaseRotation();
+  entry->next = bucket;
+  bucket = entry;
+  en_rotation = reinterpret_cast<uintptr_t>(entry) | SharedRotationTag;
+}
+
+void CEntity::SetRotation(const FLOATmatrix3D &rotation)
+{
+  if (!(en_rotation & 3)) {
+    *reinterpret_cast<FLOATmatrix3D *>(en_rotation) = rotation;
+    return;
+  }
+  if (memcmp(&GetRotationMatrix(), &rotation, sizeof(rotation)) == 0) return;
+  auto *matrix = new FLOATmatrix3D(rotation);
+  ReleaseRotation();
+  en_rotation = reinterpret_cast<uintptr_t>(matrix);
+}
+#endif
+
 CEntity::CEntity(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  en_rotation = reinterpret_cast<uintptr_t>(&DefaultEntityRotation()) | StaticRotationTag;
+#endif
   en_pbrBrush = NULL;
   en_psiShadingInfo = NULL;
   en_pciCollisionInfo = NULL;
@@ -150,6 +236,7 @@ CEntity::CEntity(void)
  */
 CEntity::~CEntity(void)
 {
+  ReleaseParentPlacement();
   ASSERT(en_ctReferences==0);
   ASSERT(en_ulID!=0);
   ASSERT(en_RenderType==RT_NONE);
@@ -190,6 +277,9 @@ CEntity::~CEntity(void)
   en_pecClass = NULL;
 
   en_fSpatialClassificationRadius = -1.0f;
+#ifdef PLATFORM_DREAMCAST
+  ReleaseRotation();
+#endif
   _ctEntities--;
 
   if (IsPredictable()) {
@@ -856,7 +946,7 @@ void CEntity::Teleport(const CPlacement3D &plNew, BOOL bTelefrag /*=TRUE*/)
   }
 
   // remember original orientation matrix
-  FLOATmatrix3D mOld = en_mRotation;
+  FLOATmatrix3D mOld = GetRotationMatrix();
 
   // now put the entity there
   SetPlacement(plNew);
@@ -865,7 +955,7 @@ void CEntity::Teleport(const CPlacement3D &plNew, BOOL bTelefrag /*=TRUE*/)
     ((CMovableEntity*)this)->ClearTemporaryData();
     ((CMovableEntity*)this)->en_plLastPlacement = en_plPlacement;
     // transform speeds
-    FLOATmatrix3D mRel = en_mRotation*!mOld;
+    FLOATmatrix3D mRel = GetRotationMatrix()*!mOld;
     ((CMovableEntity*)this)->en_vCurrentTranslationAbsolute *= mRel;
     
     if (_pNetwork->ga_ulDemoMinorVersion>=7) {
@@ -910,7 +1000,7 @@ void CEntity::SetPlacement(const CPlacement3D &plNew)
   // if the orientation has not changed
   if (bSameOrientation) {
     // set the placement and do all needed recalculation
-    SetPlacement_internal(plNew, en_mRotation, FALSE /* doesn't have to be near. */);
+    SetPlacement_internal(plNew, GetRotationMatrix(), FALSE /* doesn't have to be near. */);
 
   // if the orientation has changed
   } else {
@@ -924,8 +1014,9 @@ void CEntity::SetPlacement(const CPlacement3D &plNew)
   // if this entity has parent
   if (en_penParent!=NULL) {
     // adjust relative placement
-    en_plRelativeToParent = en_plPlacement;
-    en_plRelativeToParent.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
+    CPlacement3D &relative = EnsureParentPlacement();
+    relative = en_plPlacement;
+    relative.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
   }
 }
 
@@ -1033,7 +1124,7 @@ void CEntity::SetPlacement_internal(const CPlacement3D &plNew, const FLOATmatrix
   CPlacement3D plOld = en_plPlacement;
   // set new placement of the entity
   en_plPlacement = plNew;
-  en_mRotation = mRotation;
+  SetRotation(mRotation);
   _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_SETPLACEMENT_COORDSUPDATE);
 
   // if this is a brush entity
@@ -1121,7 +1212,7 @@ void CEntity::SetPlacement_internal(const CPlacement3D &plNew, const FLOATmatrix
     _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_SETPLACEMENT_COLLISIONUPDATE);
     FLOATaabbox3D boxNew;
     en_pciCollisionInfo->MakeBoxAtPlacement(
-      en_plPlacement.pl_PositionVector, en_mRotation, boxNew);
+      en_plPlacement.pl_PositionVector, GetRotationMatrix(), boxNew);
     if (en_RenderType!=RT_BRUSH && en_RenderType!=RT_FIELDBRUSH) {
       en_pwoWorld->MoveEntityInCollisionGrid( this, en_pciCollisionInfo->ci_boxCurrent, boxNew);
     }
@@ -1135,7 +1226,7 @@ void CEntity::SetPlacement_internal(const CPlacement3D &plNew, const FLOATmatrix
 
   // for each child of this entity
   {FOREACHINLIST(CEntity, en_lnInParent, en_lhChildren, itenChild) {
-    CPlacement3D plNew = itenChild->en_plRelativeToParent;
+    CPlacement3D plNew = itenChild->ParentPlacement();
     plNew.RelativeToAbsoluteSmooth(en_plPlacement);
     itenChild->SetPlacement(plNew);
   }}
@@ -1151,7 +1242,7 @@ CPlacement3D CEntity::GetLerpedPlacement(void) const
   } else {
     // get lerped placement relative to parent
     CPlacement3D plParentLerped = en_penParent->GetLerpedPlacement();
-    CPlacement3D plLerped = en_plRelativeToParent;
+    CPlacement3D plLerped = ParentPlacement();
     plLerped.RelativeToAbsoluteSmooth(plParentLerped);
     return plLerped;
   }
@@ -1187,6 +1278,7 @@ void CEntity::SetParent(CEntity *penNewParent)
     // remove from it
     en_penParent = NULL;
     en_lnInParent.Remove();
+    ReleaseParentPlacement();
   }
 
   // if should set new parent
@@ -1201,11 +1293,12 @@ void CEntity::SetParent(CEntity *penNewParent)
     }
 
     // set new parent
+    CPlacement3D &relative = EnsureParentPlacement();
     en_penParent = penNewParent;
     penNewParent->en_lhChildren.AddTail(en_lnInParent);
     // calculate relative placement
-    en_plRelativeToParent = en_plPlacement;
-    en_plRelativeToParent.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
+    relative = en_plPlacement;
+    relative.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
   }
 }
 
@@ -1250,10 +1343,12 @@ void CEntity::Destroy(void)
   if (en_penParent != NULL) {
     en_penParent = NULL;
     en_lnInParent.Remove();
+    ReleaseParentPlacement();
   }
   {FORDELETELIST( CEntity, en_lnInParent, en_lhChildren, itenChild) {
     itenChild->en_penParent = NULL;
     itenChild->en_lnInParent.Remove();
+    itenChild->ReleaseParentPlacement();
   }}
 
   // set its flags to mark that it doesn't not exist anymore
@@ -1350,8 +1445,8 @@ static void CheckTerrainForShadingInfo(CTerrain *ptrTerrain)
   FLOAT3D vTerrainNormal;
   FLOAT3D vHitPoint;
   FLOATplane3D plHitPlane;
-  vTerrainNormal = FLOAT3D(0,-1,0) * pen->en_mRotation;
-  FLOAT fDistance = TestRayCastHit(ptrTerrain,pen->en_mRotation,pen->en_plPlacement.pl_PositionVector,
+  vTerrainNormal = FLOAT3D(0,-1,0) * pen->GetRotationMatrix();
+  FLOAT fDistance = TestRayCastHit(ptrTerrain,pen->GetRotationMatrix(),pen->en_plPlacement.pl_PositionVector,
                                    _vHandle,_vHandle+vTerrainNormal,_fNearDistance,FALSE,plHitPlane,vHitPoint);
   if(fDistance<_fNearDistance) {
     _vNearPoint = vHitPoint;
@@ -1445,7 +1540,7 @@ void CEntity::FindShadingInfo(void)
 
     CEntity *penWithPolygon = _pbpoNear->bpo_pbscSector->bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
     ASSERT(penWithPolygon!=NULL);
-    const FLOATmatrix3D &mPolygonRotation = penWithPolygon->en_mRotation;
+    const FLOATmatrix3D &mPolygonRotation = penWithPolygon->GetRotationMatrix();
     const FLOAT3D &vPolygonTranslation = penWithPolygon->GetPlacement().pl_PositionVector;
 
     _vNearPoint = (_vNearPoint-vPolygonTranslation)*!mPolygonRotation;
@@ -1728,7 +1823,7 @@ void CEntity::FindCollisionInfo(void)
     // add entity to collision grid
     FLOATaabbox3D boxNew;
     en_pciCollisionInfo->MakeBoxAtPlacement(
-      en_plPlacement.pl_PositionVector, en_mRotation, boxNew);
+      en_plPlacement.pl_PositionVector, GetRotationMatrix(), boxNew);
     if (en_RenderType!=RT_BRUSH && en_RenderType!=RT_FIELDBRUSH) {
       en_pwoWorld->AddEntityToCollisionGrid(this, boxNew);
     }
@@ -1769,7 +1864,7 @@ void CEntity::CopyCollisionInfo(CEntity &enOrg)
   // add entity to collision grid
   FLOATaabbox3D boxNew;
   en_pciCollisionInfo->MakeBoxAtPlacement(
-    en_plPlacement.pl_PositionVector, en_mRotation, boxNew);
+    en_plPlacement.pl_PositionVector, GetRotationMatrix(), boxNew);
   if (en_RenderType!=RT_BRUSH && en_RenderType!=RT_FIELDBRUSH) {
     en_pwoWorld->AddEntityToCollisionGrid(this, boxNew);
   }
@@ -1842,7 +1937,7 @@ void CEntity::FindSectorsAroundEntity(void)
   const FLOAT3D &vSphereCenter = en_plPlacement.pl_PositionVector;
   // make oriented bounding box of the entity
   FLOATobbox3D boxEntity = FLOATobbox3D(en_boxSpatialClassification, 
-    en_plPlacement.pl_PositionVector, en_mRotation);
+    en_plPlacement.pl_PositionVector, GetRotationMatrix());
   DOUBLEobbox3D boxdEntity = FLOATtoDOUBLE(boxEntity);
 
   // unset spatial clasification
@@ -1906,7 +2001,7 @@ void CEntity::FindSectorsAroundEntityNear(void)
   FLOATaabbox3D boxEntity(vSphereCenter, fSphereRadius);
   // make oriented bounding box of the entity
   FLOATobbox3D oboxEntity = FLOATobbox3D(en_boxSpatialClassification, 
-    en_plPlacement.pl_PositionVector, en_mRotation);
+    en_plPlacement.pl_PositionVector, GetRotationMatrix());
   DOUBLEobbox3D oboxdEntity = FLOATtoDOUBLE(oboxEntity);
 
   CListHead lhActive;
@@ -2097,7 +2192,7 @@ void CEntity::FindEntitiesInRange(
               // for each sphere
               FOREACHINSTATICARRAY(pen->en_pciCollisionInfo->ci_absSpheres, CMovingSphere, itms) {
                 // project it
-                const FLOAT3D vSphereCenter = itms->ms_vCenter*pen->en_mRotation+pen->en_plPlacement.pl_PositionVector;
+                const FLOAT3D vSphereCenter = itms->ms_vCenter*pen->GetRotationMatrix()+pen->en_plPlacement.pl_PositionVector;
                 // if the sphere touches the range
                 if (boxRange.HasContactWith(FLOATaabbox3D(vSphereCenter, itms->ms_fR))) {
                   // add it to container
@@ -2133,7 +2228,7 @@ void CEntity::FindEntitiesInRange(
               // for each sphere
               FOREACHINSTATICARRAY(pen->en_pciCollisionInfo->ci_absSpheres, CMovingSphere, itms) {
                 // project it
-                const FLOAT3D vSphereCenter = itms->ms_vCenter*pen->en_mRotation+pen->en_plPlacement.pl_PositionVector;
+                const FLOAT3D vSphereCenter = itms->ms_vCenter*pen->GetRotationMatrix()+pen->en_plPlacement.pl_PositionVector;
                 // if the sphere touches the range
                 if (boxRange.HasContactWith(FLOATaabbox3D(vSphereCenter, itms->ms_fR))) {
                   // add it to container
@@ -2867,7 +2962,7 @@ void CEntity::GetEntityPointRatio(const FLOAT3D &vRatio, FLOAT3D &vAbsPoint, BOO
     }
     else
     {
-      vAbsPoint = en_plPlacement.pl_PositionVector+vPos*en_mRotation;
+      vAbsPoint = en_plPlacement.pl_PositionVector+vPos*GetRotationMatrix();
     }
   }
 }
@@ -2875,7 +2970,7 @@ void CEntity::GetEntityPointRatio(const FLOAT3D &vRatio, FLOAT3D &vAbsPoint, BOO
 /* Get absolute position of point on entity given in meters. */
 void CEntity::GetEntityPointFixed(const FLOAT3D &vFixed, FLOAT3D &vAbsPoint)
 {
-  vAbsPoint = en_plPlacement.pl_PositionVector+vFixed*en_mRotation;
+  vAbsPoint = en_plPlacement.pl_PositionVector+vFixed*GetRotationMatrix();
 }
 /* Get sector that given point is in - point must be inside this entity. */
 CBrushSector *CEntity::GetSectorFromPoint(const FLOAT3D &vPointAbs)
@@ -3027,7 +3122,7 @@ static BOOL CheckModelRangeDamage(
   }
 
   // create 3 points along entity
-  const FLOATmatrix3D &mR = en.en_mRotation;
+  const FLOATmatrix3D &mR = en.GetRotationMatrix();
   const FLOAT3D &vO = en.en_plPlacement.pl_PositionVector;
   FLOAT3D avPoints[3];
   INDEX ctSpheres = pci->ci_absSpheres.Count();
@@ -3064,7 +3159,7 @@ static BOOL CheckModelRangeDamage(
   // for each sphere
   FOREACHINSTATICARRAY(pci->ci_absSpheres, CMovingSphere, itms) {
     // project it
-    const FLOAT3D vSphereCenter = itms->ms_vCenter*en.en_mRotation+vO;
+    const FLOAT3D vSphereCenter = itms->ms_vCenter*en.GetRotationMatrix()+vO;
     FLOAT fD = (vSphereCenter-vCenter).Length()-itms->ms_fR;
     if (fD<fMinD) {
       fMinD = Min(fD, fMinD);
@@ -3298,7 +3393,9 @@ void CEntity::Read_t( CTStream *istr) // throw char *
            >>en_ulCollisionFlags
            >>en_ulSpawnFlags
            >>en_ulFlags;
-    (*istr).Read_t(&en_mRotation, sizeof(en_mRotation));
+    FLOATmatrix3D rotation;
+    (*istr).Read_t(&rotation, sizeof(rotation));
+    SetInitialRotation(rotation);
   } else if (istr->PeekID_t()==CChunkID("ENT3")) { // entity v3
     istr->ExpectID_t("ENT3");
     (*istr)>>(ULONG &)en_RenderType
@@ -3306,7 +3403,9 @@ void CEntity::Read_t( CTStream *istr) // throw char *
            >>en_ulCollisionFlags
            >>en_ulSpawnFlags
            >>en_ulFlags;
-    (*istr).Read_t(&en_mRotation, sizeof(en_mRotation));
+    FLOATmatrix3D rotation;
+    (*istr).Read_t(&rotation, sizeof(rotation));
+    SetInitialRotation(rotation);
   } else if (istr->PeekID_t()==CChunkID("ENT2")) { // entity v2
     istr->ExpectID_t("ENT2");
     (*istr)>>(ULONG &)en_RenderType
@@ -3380,7 +3479,7 @@ void CEntity::Read_t( CTStream *istr) // throw char *
     } else {
       en_penParent = en_pwoWorld->wo_cenAllEntities.Pointer(iParent);
     }
-    *istr>>en_plRelativeToParent;
+    *istr >> EnsureParentPlacement();
     // link to parent
     en_penParent->en_lhChildren.AddTail(en_lnInParent);
   }
@@ -3428,7 +3527,7 @@ void CEntity::Write_t( CTStream *ostr) // throw char *
          <<en_ulCollisionFlags
          <<en_ulSpawnFlags
          <<en_ulFlags;
-  (*ostr).Write_t(&en_mRotation, sizeof(en_mRotation));
+  (*ostr).Write_t(&GetRotationMatrix(), sizeof(GetRotationMatrix()));
   // if this is a brush
   if ( en_RenderType == RT_BRUSH || en_RenderType == RT_FIELDBRUSH) {
     // write brush index in world's brush archive
@@ -3456,7 +3555,7 @@ void CEntity::Write_t( CTStream *ostr) // throw char *
     ostr->WriteID_t("PART"); // parent
     INDEX iParent = en_penParent->en_ulID;
     *ostr<<iParent;
-    *ostr<<en_plRelativeToParent;
+    *ostr << ParentPlacement();
   }
 
   // write the derived class properties to stream
@@ -3497,7 +3596,7 @@ void CEntity::ChecksumForSync(ULONG &ulCRC, INDEX iExtensiveSyncCheck)
     CRC_AddFLOAT(ulCRC, en_plPlacement.pl_OrientationAngle(2));
     CRC_AddFLOAT(ulCRC, en_plPlacement.pl_OrientationAngle(3));
 
-    CRC_AddBlock(ulCRC, (UBYTE*)(void*)&en_mRotation, sizeof(en_mRotation));
+    CRC_AddBlock(ulCRC, (UBYTE*)(void*)&GetRotationMatrix(), sizeof(GetRotationMatrix()));
   } else {
     CRC_AddLONG(ulCRC, (int)en_plPlacement.pl_PositionVector(1));
     CRC_AddLONG(ulCRC, (int)en_plPlacement.pl_PositionVector(2));
@@ -3543,13 +3642,13 @@ void CEntity::DumpSync_t(CTStream &strm, INDEX iExtensiveSyncCheck)  // throw ch
       (ULONG&)en_plPlacement.pl_OrientationAngle(2),
       (ULONG&)en_plPlacement.pl_OrientationAngle(3));
     strm.FPrintF_t("matrix:\n %g %g %g\n %g %g %g\n %g %g %g\n",
-      en_mRotation(1,1), en_mRotation(1,2), en_mRotation(1,3),
-      en_mRotation(2,1), en_mRotation(2,2), en_mRotation(2,3),
-      en_mRotation(3,1), en_mRotation(3,2), en_mRotation(3,3));
+      GetRotationMatrix()(1,1), GetRotationMatrix()(1,2), GetRotationMatrix()(1,3),
+      GetRotationMatrix()(2,1), GetRotationMatrix()(2,2), GetRotationMatrix()(2,3),
+      GetRotationMatrix()(3,1), GetRotationMatrix()(3,2), GetRotationMatrix()(3,3));
     strm.FPrintF_t("matrix raw:\n %08X %08X %08X\n %08X %08X %08X\n %08X %08X %08X\n",
-      (ULONG&)en_mRotation(1,1), (ULONG&)en_mRotation(1,2), (ULONG&)en_mRotation(1,3),
-      (ULONG&)en_mRotation(2,1), (ULONG&)en_mRotation(2,2), (ULONG&)en_mRotation(2,3),
-      (ULONG&)en_mRotation(3,1), (ULONG&)en_mRotation(3,2), (ULONG&)en_mRotation(3,3));
+      (ULONG&)GetRotationMatrix()(1,1), (ULONG&)GetRotationMatrix()(1,2), (ULONG&)GetRotationMatrix()(1,3),
+      (ULONG&)GetRotationMatrix()(2,1), (ULONG&)GetRotationMatrix()(2,2), (ULONG&)GetRotationMatrix()(2,3),
+      (ULONG&)GetRotationMatrix()(3,1), (ULONG&)GetRotationMatrix()(3,2), (ULONG&)GetRotationMatrix()(3,3));
     if( en_pciCollisionInfo == NULL) {
       strm.FPrintF_t("Collision info NULL\n");
     } else if (en_RenderType==RT_BRUSH || en_RenderType==RT_FIELDBRUSH) {

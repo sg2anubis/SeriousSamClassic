@@ -1025,9 +1025,9 @@ void CheckOnePolygon(CBrushSector &bsc, CBrushPolygon &bpo)
     FLOAT3D vAbs=vtx.bvx_vAbsolute;
     FLOAT3D vRel=vtx.bvx_vRelative;
     DOUBLE3D vdRel=vtx.GetPreciseRelative();
-    DOUBLE3D *pvdPreciseAbsolute=vtx.bvx_pvdPreciseAbsolute;
+
     CBrushSector &bsc=*vtx.bvx_pbscSector;
-    (void)vAbs; (void)vRel; (void)vdRel; (void)pvdPreciseAbsolute; (void)bsc; // shut up, compiler
+    (void)vAbs; (void)vRel; (void)vdRel; (void)bsc; // shut up, compiler
   }
   for(INDEX ite=0;ite<bpo.bpo_aiTriangleElements.Count();ite++)
   {
@@ -1047,8 +1047,8 @@ void CWorld::CopyPolygonInWorld(CBrushPolygon &bpoSrc, CBrushSector &bscDst, IND
 
   CEntity &enSrc=*bpoSrc.bpo_pbscSector->bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
   CEntity &enDst=*bscDst.bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
-  DOUBLEmatrix3D mdSrc=FLOATtoDOUBLE(enSrc.en_mRotation);
-  DOUBLEmatrix3D mdDst=FLOATtoDOUBLE(enDst.en_mRotation);
+  DOUBLEmatrix3D mdSrc=FLOATtoDOUBLE(enSrc.GetRotationMatrix());
+  DOUBLEmatrix3D mdDst=FLOATtoDOUBLE(enDst.GetRotationMatrix());
   DOUBLE3D vdSrcOrigin=FLOATtoDOUBLE(enSrc.en_plPlacement.pl_PositionVector);
   DOUBLE3D vdDstOrigin=FLOATtoDOUBLE(enDst.en_plPlacement.pl_PositionVector);
   // calculate source absolute precise plane
@@ -1272,7 +1272,7 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
   // calculate plane in absolute space
   CEntity &en=*pbsc->bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
   DOUBLE3D vOrigin=FLOATtoDOUBLE(en.en_plPlacement.pl_PositionVector);
-  DOUBLEmatrix3D m=FLOATtoDOUBLE(en.en_mRotation);
+  DOUBLEmatrix3D m=FLOATtoDOUBLE(en.GetRotationMatrix());
   DOUBLEplane3D plAbsPrecise=bplNew.GetPreciseRelative()*m+vOrigin;
   bplNew.bpl_plAbsolute=DOUBLEtoFLOAT(plAbsPrecise);
   GetMajorAxesForPlane(bplNew.bpl_plAbsolute,
@@ -1375,7 +1375,7 @@ void CWorld::FlipPolygon(CBrushPolygon &bpo)
   // calculate plane in absolute space
   CEntity &en=*bsc.bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
   DOUBLE3D vOrigin=FLOATtoDOUBLE(en.en_plPlacement.pl_PositionVector);
-  DOUBLEmatrix3D m=FLOATtoDOUBLE(en.en_mRotation);
+  DOUBLEmatrix3D m=FLOATtoDOUBLE(en.GetRotationMatrix());
   DOUBLEplane3D plAbsPrecise=bplNew.GetPreciseRelative()*m+vOrigin;
   bplNew.bpl_plAbsolute=DOUBLEtoFLOAT(plAbsPrecise);
   GetMajorAxesForPlane(bplNew.bpl_plAbsolute,

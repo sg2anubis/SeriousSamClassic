@@ -426,9 +426,9 @@ functions:
                   // itbpo->bpo_abptTextures[1].s.bpt_colColor
                 if ( strLevelName=="KarnakDemo" || strLevelName=="Intro" || strLevelName=="08_Suburbs"
                   || strLevelName=="13_Luxor" || strLevelName=="14_SacredYards") {
-                  itbpo->bpo_abptTextures[1].s.bpt_colColor = (C_WHITE| 0x5F);
+                  itbpo->EditTexture(1).s.bpt_colColor = (C_WHITE| 0x5F);
                 } else if ( strLevelName=="04_ValleyOfTheKings" || strLevelName=="11_AlleyOfSphinxes" || strLevelName=="12_Karnak"){
-                  itbpo->bpo_abptTextures[1].s.bpt_colColor = (C_GRAY| 0x2F);
+                  itbpo->EditTexture(1).s.bpt_colColor = (C_GRAY| 0x2F);
                 }
               }
             }
@@ -459,8 +459,8 @@ functions:
               int _Wall12_found  = strncmp((const char *)strTextureName, (const char *) "Wall12",  (size_t) 6 );
               int _Wingy02_found = strncmp((const char *)strTextureName, (const char *) "Wingy02", (size_t) 7 );
               if (_EyeOfRa_found == 0 || _Wall12_found == 0 || _Wingy02_found == 0){
-                itbpo->bpo_abptTextures[1].s.bpt_ubBlend  = BPT_BLEND_BLEND;
-                itbpo->bpo_abptTextures[1].s.bpt_colColor = C_GRAY|0x80;
+                itbpo->EditTexture(1).s.bpt_ubBlend  = BPT_BLEND_BLEND;
+                itbpo->EditTexture(1).s.bpt_colColor = C_GRAY|0x80;
               }
             }
           }

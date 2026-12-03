@@ -83,8 +83,8 @@ void CModelObject::GetModelVertices( CStaticStackArray<FLOAT3D> &avVertices, FLO
     pFrame16_0 = &pmd->md_FrameVertices16[ iFrame0 * pmd->md_VerticesCt];
     pFrame16_1 = &pmd->md_FrameVertices16[ iFrame1 * pmd->md_VerticesCt];
   } else {
-    pFrame8_0 = &pmd->md_FrameVertices8[ iFrame0 * pmd->md_VerticesCt];
-    pFrame8_1 = &pmd->md_FrameVertices8[ iFrame1 * pmd->md_VerticesCt];
+    pFrame8_0 = pmd->GetFrameVertices8(iFrame0);
+    pFrame8_1 = pmd->GetFrameVertices8(iFrame1);
   }
 
   // Apply stretch factors
@@ -112,6 +112,9 @@ void CModelObject::GetModelVertices( CStaticStackArray<FLOAT3D> &avVertices, FLO
 
   // get current mip model using mip factor
   INDEX iMipLevel = GetMipModel( fMipFactor);
+#ifdef PLATFORM_DREAMCAST
+  pmd->PrepareRenderMip(iMipLevel);
+#endif
   // get current vertices mask
   //ULONG ulVtxMask = (1L) << iMipLevel;
   struct ModelMipInfo *pmmiMip = &pmd->md_MipInfos[iMipLevel];
@@ -224,8 +227,8 @@ void CModelObject::GetAttachmentMatrices( CAttachmentModelObject *pamo, FLOATmat
   } else {
     _b16Bit = FALSE;
     // set pFrame to point to last and next frames' vertices
-    _pFrame8_0 = &pmdMain->md_FrameVertices8[iFrame0 *ctVertices];
-    _pFrame8_1 = &pmdMain->md_FrameVertices8[iFrame1 *ctVertices];
+    _pFrame8_0 = pmdMain->GetFrameVertices8(iFrame0);
+    _pFrame8_1 = pmdMain->GetFrameVertices8(iFrame1);
   }
 
   // unpack the reference vertices
@@ -299,8 +302,8 @@ void CModelObject::GetAttachmentTransformations( INDEX iAttachment, FLOATmatrix3
   } else {
     _b16Bit = FALSE;
     // set pFrame to point to last and next frames' vertices
-    _pFrame8_0 = &pmdMain->md_FrameVertices8[iFrame0 *ctVertices];
-    _pFrame8_1 = &pmdMain->md_FrameVertices8[iFrame1 *ctVertices];
+    _pFrame8_0 = pmdMain->GetFrameVertices8(iFrame0);
+    _pFrame8_1 = pmdMain->GetFrameVertices8(iFrame1);
   }
 
   // unpack the reference vertices

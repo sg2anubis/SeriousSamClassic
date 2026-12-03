@@ -365,7 +365,7 @@ void CBrushVertex::SetAbsolutePosition(const DOUBLE3D &vAbsolute)
   }
   // back-transform to relative coordinates
   DOUBLE3D vRelative = vAbsolute-FLOATtoDOUBLE(pen->en_plPlacement.pl_PositionVector);
-  vRelative *= FLOATtoDOUBLE(!pen->en_mRotation);
+  vRelative *= FLOATtoDOUBLE(!pen->GetRotationMatrix());
 
   // remember new coordinates
   SetPreciseRelative(vRelative);
@@ -403,14 +403,25 @@ void CBrushPolygon::CalculateBoundingBox(void)
 
 
 /* Create a BSP polygon from this polygon. */
+#ifdef PLATFORM_DREAMCAST
+void CBrushPolygon::CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo,
+                                     const CStaticArray<DOUBLE3D> &absoluteVertices,
+                                     const CStaticArray<DOUBLEplane3D> &absolutePlanes)
+#else
 void CBrushPolygon::CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo)
+#endif
 {
   ASSERT(GetFPUPrecision()==FPT_53BIT);
   CBrushPolygon &brpo = *this;
 
   // set the plane of the bsp polygon
+  const INDEX planeIndex = brpo.bpo_pbscSector->bsc_abplPlanes.Index(brpo.bpo_pbplPlane);
+#ifdef PLATFORM_DREAMCAST
+  ((DOUBLEplane3D &)bspo) = absolutePlanes[planeIndex];
+#else
   ((DOUBLEplane3D &)bspo) = *brpo.bpo_pbplPlane->bpl_ppldPreciseAbsolute;
-  bspo.bpo_ulPlaneTag = (size_t)brpo.bpo_pbscSector->bsc_abplPlanes.Index(brpo.bpo_pbplPlane);
+#endif
+  bspo.bpo_ulPlaneTag = (size_t)planeIndex;
 
   // create the array of edges in the bsp polygon
   INDEX ctEdges = brpo.bpo_abpePolygonEdges.Count();
@@ -422,11 +433,20 @@ void CBrushPolygon::CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo)
     CBrushPolygonEdge &brped = brpo.bpo_abpePolygonEdges[iEdge];
     BSPEdge<DOUBLE, 3>  &bed = bspo.bpo_abedPolygonEdges[iEdge];
     // create the bsp edge in the bsp polygon
+#ifdef PLATFORM_DREAMCAST
+    CBrushVertex *first, *second;
+    brped.GetVertices(first, second);
+    const auto &vertices = brpo.bpo_pbscSector->bsc_abvxVertices;
+    bed.bed_vVertex0 = absoluteVertices[first - vertices.sa_Array];
+    bed.bed_vVertex1 = absoluteVertices[second - vertices.sa_Array];
+#else
     brped.GetVertexCoordinatesPreciseAbsolute(bed.bed_vVertex0, bed.bed_vVertex1);
+#endif
   }}
   bspo.bpo_abedPolygonEdges.Unlock();
 }
 
+#ifndef PLATFORM_DREAMCAST
 void CBrushPolygon::CreateBSPPolygon(BSPPolygon<FLOAT, 3> &bspo)
 {
   ASSERT(GetFPUPrecision()==FPT_53BIT);
@@ -453,6 +473,7 @@ void CBrushPolygon::CreateBSPPolygon(BSPPolygon<FLOAT, 3> &bspo)
   }}
   bspo.bpo_abedPolygonEdges.Unlock();
 }
+#endif
 
 void CBrushPolygon::CreateBSPPolygonNonPrecise(BSPPolygon<DOUBLE, 3> &bspo)
 {
@@ -612,13 +633,132 @@ void CBrushPolygon::SelectByColorInSector(CBrushPolygonSelection &selbpoSimilar)
 }
 
 /* Clear the object. */
+#ifdef PLATFORM_DREAMCAST
+struct CBrushPolygonTextureSet::Entry {
+  CBrushPolygonTexture textures[3];
+  Entry *next = nullptr;
+  ULONG hash = 0; // zero denotes editable storage, outside the shared table
+  unsigned refs = 1;
+
+  Entry() = default;
+  Entry(const CBrushPolygonTexture *source)
+  {
+    for (INDEX layer = 0; layer < 3; ++layer) textures[layer] = source[layer];
+  }
+};
+
+CBrushPolygonTextureSet::Entry *CBrushPolygonTextureSet::bts_apEntries[BucketCount];
+
+CBrushPolygonTextureSet::CBrushPolygonTextureSet(const CBrushPolygonTextureSet &other)
+{
+  *this = other;
+}
+
+CBrushPolygonTextureSet &CBrushPolygonTextureSet::operator=(const CBrushPolygonTextureSet &other)
+{
+  if (this == &other) return *this;
+  Entry *entry = other.bts_entry;
+  if (entry) {
+    if (entry->hash) ++entry->refs;
+    else entry = new Entry(entry->textures);
+  }
+  Release();
+  bts_entry = entry;
+  return *this;
+}
+
+CBrushPolygonTextureSet::~CBrushPolygonTextureSet()
+{
+  Release();
+}
+
+const CBrushPolygonTexture &CBrushPolygonTextureSet::operator[](INDEX layer) const
+{
+  ASSERT(layer >= 0 && layer < 3);
+  static const CBrushPolygonTexture empty;
+  return bts_entry ? bts_entry->textures[layer] : empty;
+}
+
+CBrushPolygonTexture &CBrushPolygonTextureSet::Edit(INDEX layer)
+{
+  ASSERT(layer >= 0 && layer < 3);
+  if (!bts_entry) {
+    bts_entry = new Entry;
+  } else if (bts_entry->hash) {
+    Entry *editable = new Entry(bts_entry->textures);
+    Release();
+    bts_entry = editable;
+  }
+  return bts_entry->textures[layer];
+}
+
+void CBrushPolygonTextureSet::Release()
+{
+  Entry *entry = bts_entry;
+  bts_entry = nullptr;
+  if (!entry || --entry->refs) return;
+  if (entry->hash) {
+    Entry **link = &bts_apEntries[entry->hash & (BucketCount - 1)];
+    while (*link != entry) link = &(*link)->next;
+    *link = entry->next;
+  }
+  delete entry;
+}
+
+void CBrushPolygonTextureSet::Share(const CBrushPolygonTexture (&textures)[3])
+{
+  ULONG hash = 2166136261UL;
+  auto hashBytes = [&](const void *value, size_t size) {
+    const auto *bytes = static_cast<const UBYTE *>(value);
+    for (size_t i = 0; i < size; ++i) hash = (hash ^ bytes[i]) * 16777619UL;
+  };
+  for (const auto &texture : textures) {
+    const auto *object = texture.GetTextureObject();
+    hashBytes(&object, sizeof(object));
+    hashBytes(&texture.GetMapping(), sizeof(CMappingDefinition));
+    hashBytes(texture.bpt_auProperties, sizeof(texture.bpt_auProperties));
+  }
+  if (!hash) hash = 1;
+  Entry *&bucket = bts_apEntries[hash & (BucketCount - 1)];
+  for (Entry *entry = bucket; entry; entry = entry->next) {
+    if (entry->hash != hash) continue;
+    bool equal = true;
+    for (INDEX layer = 0; layer < 3; ++layer) {
+      const auto &a = textures[layer];
+      const auto &b = entry->textures[layer];
+      if (a.GetTextureObject() != b.GetTextureObject() ||
+          memcmp(&a.GetMapping(), &b.GetMapping(), sizeof(CMappingDefinition)) != 0 ||
+          memcmp(a.bpt_auProperties, b.bpt_auProperties, sizeof(a.bpt_auProperties)) != 0) {
+        equal = false;
+        break;
+      }
+    }
+    if (equal) {
+      ++entry->refs;
+      Release();
+      bts_entry = entry;
+      return;
+    }
+  }
+  Entry *entry = new Entry(textures);
+  Release();
+  entry->next = bucket;
+  entry->hash = hash;
+  bucket = bts_entry = entry;
+}
+#endif
+
 void CBrushPolygon::Clear(void)
 {
   bpo_abpePolygonEdges.Clear();
   bpo_smShadowMap.Clear();
+#ifdef PLATFORM_DREAMCAST
+  bpo_abptTextures.Release();
+#else
   bpo_abptTextures[0].Clear();
   bpo_abptTextures[1].Clear();
   bpo_abptTextures[2].Clear();
+#endif
   DiscardShadingInfos();
 };
 // discard all cached shading info for models
@@ -641,9 +781,9 @@ void CBrushPolygon::CopyFromSameSector(CBrushPolygon &bpoOriginal)
   bpo_colColor     = bpoOriginal.bpo_colColor;
   bpo_ulFlags      = bpoOriginal.bpo_ulFlags;
   BOOL bCopyMapping = TRUE;
-  bpo_abptTextures[0].CopyTextureProperties( bpoOriginal.bpo_abptTextures[0], bCopyMapping);
-  bpo_abptTextures[1].CopyTextureProperties( bpoOriginal.bpo_abptTextures[1], bCopyMapping);
-  bpo_abptTextures[2].CopyTextureProperties( bpoOriginal.bpo_abptTextures[2], bCopyMapping);
+  EditTexture(0).CopyTextureProperties( bpoOriginal.bpo_abptTextures[0], bCopyMapping);
+  EditTexture(1).CopyTextureProperties( bpoOriginal.bpo_abptTextures[1], bCopyMapping);
+  EditTexture(2).CopyTextureProperties( bpoOriginal.bpo_abptTextures[2], bCopyMapping);
   SetShadowMapping(bpoOriginal.GetShadowMapping());
   bpo_pbscSector   = bpoOriginal.bpo_pbscSector;
 
@@ -657,9 +797,9 @@ CBrushPolygon &CBrushPolygon::CopyProperties(CBrushPolygon &bpoOther, BOOL bCopy
   bpo_ulFlags |= (bpoOther.bpo_ulFlags&BPOF_MASK_FOR_COPYING);
   bpo_bppProperties = bpoOther.bpo_bppProperties;
   bpo_colShadow = bpoOther.bpo_colShadow;
-  bpo_abptTextures[0].CopyTextureProperties( bpoOther.bpo_abptTextures[0], bCopyMapping);
-  bpo_abptTextures[1].CopyTextureProperties( bpoOther.bpo_abptTextures[1], bCopyMapping);
-  bpo_abptTextures[2].CopyTextureProperties( bpoOther.bpo_abptTextures[2], bCopyMapping);
+  EditTexture(0).CopyTextureProperties( bpoOther.bpo_abptTextures[0], bCopyMapping);
+  EditTexture(1).CopyTextureProperties( bpoOther.bpo_abptTextures[1], bCopyMapping);
+  EditTexture(2).CopyTextureProperties( bpoOther.bpo_abptTextures[2], bCopyMapping);
   return *this;
 };
 
@@ -674,9 +814,9 @@ CBrushPolygon &CBrushPolygon::CopyPropertiesWithoutTexture(CBrushPolygon &bpoOth
 
 /* Copy polygon's textures */
 CBrushPolygon &CBrushPolygon::CopyTextures(CBrushPolygon &bpoOther) {
-  bpo_abptTextures[0].CopyTextureProperties( bpoOther.bpo_abptTextures[0], TRUE);
-  bpo_abptTextures[1].CopyTextureProperties( bpoOther.bpo_abptTextures[1], TRUE);
-  bpo_abptTextures[2].CopyTextureProperties( bpoOther.bpo_abptTextures[2], TRUE);
+  EditTexture(0).CopyTextureProperties( bpoOther.bpo_abptTextures[0], TRUE);
+  EditTexture(1).CopyTextureProperties( bpoOther.bpo_abptTextures[1], TRUE);
+  EditTexture(2).CopyTextureProperties( bpoOther.bpo_abptTextures[2], TRUE);
   return *this;
 };
 

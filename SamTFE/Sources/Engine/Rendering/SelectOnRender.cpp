@@ -186,7 +186,7 @@ void SelectVertexOnRender(CBrushVertex &bvx, const PIX2D &vpix)
 }
 
 // check if given vertice is selected by lasso
-BOOL IsVertexInLasso( CProjection3D &prProjection, const FLOAT3D &vtx, FLOATmatrix3D *pmR, FLOAT3D &vOffset)
+BOOL IsVertexInLasso( CProjection3D &prProjection, const FLOAT3D &vtx, const FLOATmatrix3D *pmR, FLOAT3D &vOffset)
 {
   // convert from relative to absolute space
   FLOAT3D vAbsolute = vOffset+vtx*(*pmR);
@@ -216,7 +216,7 @@ BOOL IsVertexInLasso( CProjection3D &prProjection, const FLOAT3D &vtx, FLOATmatr
 }
 
 // check if given bounding box is selected by lasso
-BOOL IsBoundingBoxInLasso( CProjection3D &prProjection, const FLOATaabbox3D &box, FLOATmatrix3D *pmR, FLOAT3D &vOffset)
+BOOL IsBoundingBoxInLasso( CProjection3D &prProjection, const FLOATaabbox3D &box, const FLOATmatrix3D *pmR, FLOAT3D &vOffset)
 {
   FLOAT3D vMin = box.Min();
   FLOAT3D vMax = box.Max();
@@ -244,7 +244,7 @@ void SelectEntityOnRender(CProjection3D &prProjection, CEntity &en)
 
   FLOATmatrix3D mOne = FLOATmatrix3D(0.0f);
   mOne.Diagonal(1.0f);
-  FLOATmatrix3D *pmR;
+  const FLOATmatrix3D *pmR;
   FLOAT3D vOffset;
 
   // if this entity is model
@@ -253,14 +253,14 @@ void SelectEntityOnRender(CProjection3D &prProjection, CEntity &en)
     // get bbox of current frame
     CModelObject *pmo = en.GetModelObject();
     pmo->GetCurrentFrameBBox( bbox);
-    pmR = &en.en_mRotation;
+    pmR = &en.GetRotationMatrix();
     vOffset = en.GetPlacement().pl_PositionVector;
   }
   // if it is ska model
   else if(en.en_RenderType==CEntity::RT_SKAMODEL || en.en_RenderType==CEntity::RT_SKAEDITORMODEL)
   {
     en.GetModelInstance()->GetCurrentColisionBox( bbox);
-    pmR = &en.en_mRotation;
+    pmR = &en.GetRotationMatrix();
     vOffset = en.GetPlacement().pl_PositionVector;
   }
   // if it is brush

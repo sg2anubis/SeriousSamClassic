@@ -140,7 +140,7 @@ functions:
     // if we may move
     if (m_fMoveSpeed>0.0f) {
       // fix translation for 3d movement
-      FLOAT3D vTranslation = (m_vDesiredPosition - GetPlacement().pl_PositionVector) * !en_mRotation;
+      FLOAT3D vTranslation = (m_vDesiredPosition - GetPlacement().pl_PositionVector) * !GetRotationMatrix();
       vTranslation(1) = 0.0f;
       if (vTranslation(3)>0) { 
         vTranslation(3) = 0.0f;

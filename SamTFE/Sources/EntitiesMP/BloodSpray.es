@@ -163,7 +163,7 @@ procedures:
       m_vGDir = ((CMovableEntity *) m_penOwner.ep_pen)->en_vGravityDir;
       m_fGA = ((CMovableEntity *) m_penOwner.ep_pen)->en_fGravityA;
     } else {
-      FLOATmatrix3D &m = m_penOwner->en_mRotation;
+      const FLOATmatrix3D &m = m_penOwner->GetRotationMatrix();
       m_vGDir = FLOAT3D(-m(1,2), -m(2,2), -m(3,2));
       m_fGA = 30.0f;
     }

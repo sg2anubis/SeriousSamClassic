@@ -1210,7 +1210,7 @@ COLOR CTerrain::GetShadeColor(CShadingInfo *psi)
 FLOATplane3D CTerrain::GetPlaneFromPoint(FLOAT3D &vAbsPoint)
 {
   ASSERT(tr_penEntity!=NULL);
-  FLOAT3D vRelPoint = (vAbsPoint-tr_penEntity->en_plPlacement.pl_PositionVector) * !tr_penEntity->en_mRotation;
+  FLOAT3D vRelPoint = (vAbsPoint-tr_penEntity->en_plPlacement.pl_PositionVector) * !tr_penEntity->GetRotationMatrix();
   vRelPoint(1) /= tr_vStretch(1);
   vRelPoint(3) /= tr_vStretch(3);
   PIX pixX = (PIX) floor(vRelPoint(1));
@@ -1227,10 +1227,10 @@ FLOATplane3D CTerrain::GetPlaneFromPoint(FLOAT3D &vAbsPoint)
   FLOAT3D vx2 = FLOAT3D((pixX+0)*tr_vStretch(1),tr_auwHeightMap[iPix+pixWidth]  * tr_vStretch(2) ,(pixZ+1)*tr_vStretch(3));
   FLOAT3D vx3 = FLOAT3D((pixX+1)*tr_vStretch(1),tr_auwHeightMap[iPix+pixWidth+1]* tr_vStretch(2) ,(pixZ+1)*tr_vStretch(3));
 
-  vx0 = vx0 * tr_penEntity->en_mRotation + tr_penEntity->en_plPlacement.pl_PositionVector;
-  vx1 = vx1 * tr_penEntity->en_mRotation + tr_penEntity->en_plPlacement.pl_PositionVector;
-  vx2 = vx2 * tr_penEntity->en_mRotation + tr_penEntity->en_plPlacement.pl_PositionVector;
-  vx3 = vx3 * tr_penEntity->en_mRotation + tr_penEntity->en_plPlacement.pl_PositionVector;
+  vx0 = vx0 * tr_penEntity->GetRotationMatrix() + tr_penEntity->en_plPlacement.pl_PositionVector;
+  vx1 = vx1 * tr_penEntity->GetRotationMatrix() + tr_penEntity->en_plPlacement.pl_PositionVector;
+  vx2 = vx2 * tr_penEntity->GetRotationMatrix() + tr_penEntity->en_plPlacement.pl_PositionVector;
+  vx3 = vx3 * tr_penEntity->GetRotationMatrix() + tr_penEntity->en_plPlacement.pl_PositionVector;
 
   if(bFacing) {
     if(fXRatio>=fZRatio) {

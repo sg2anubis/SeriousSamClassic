@@ -186,17 +186,17 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
     // get plane
     bpo.bpo_pbplPlane = &bsc_abplPlanes[opo.opo_Plane->opl_Index];
     // get texture from object material
-    bpo.bpo_abptTextures[0].bpt_toTexture.SetData_t(opo.opo_Material->omt_Name);
-    bpo.bpo_abptTextures[1].bpt_toTexture.SetData_t(opo.opo_Material->omt_strName2);
-    bpo.bpo_abptTextures[2].bpt_toTexture.SetData_t(opo.opo_Material->omt_strName3);
+    bpo.EditTexture(0).bpt_toTexture.SetData_t(opo.opo_Material->omt_Name);
+    bpo.EditTexture(1).bpt_toTexture.SetData_t(opo.opo_Material->omt_strName2);
+    bpo.EditTexture(2).bpt_toTexture.SetData_t(opo.opo_Material->omt_strName3);
     // set polygon index
     opo.opo_Index = iPolygon;
     // set polygon color
     bpo.bpo_colColor = opo.opo_colorColor;
     // set polygon mapping
-    bpo.bpo_abptTextures[0].SetMapping(opo.opo_amdMappings[0]);
-    bpo.bpo_abptTextures[1].SetMapping(opo.opo_amdMappings[1]);
-    bpo.bpo_abptTextures[2].SetMapping(opo.opo_amdMappings[2]);
+    bpo.EditTexture(0).SetMapping(opo.opo_amdMappings[0]);
+    bpo.EditTexture(1).SetMapping(opo.opo_amdMappings[1]);
+    bpo.EditTexture(2).SetMapping(opo.opo_amdMappings[2]);
     bpo.SetShadowMapping(opo.opo_amdMappings[3]);
     // set sector pointer
     bpo.bpo_pbscSector = this;
@@ -207,13 +207,13 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
     ASSERT(sizeof(opo.opo_ubUserData)>=sizePolygonProperties+3*sizeTextureProperties);
     UBYTE *pubUserData = (UBYTE*)&opo.opo_ubUserData;
     memcpy(&bpo.bpo_bppProperties, pubUserData, sizePolygonProperties);
-    memcpy(&bpo.bpo_abptTextures[0].bpt_auProperties,
+    memcpy(&bpo.EditTexture(0).bpt_auProperties,
       pubUserData+sizePolygonProperties+0*sizeTextureProperties,
       sizeTextureProperties);
-    memcpy(&bpo.bpo_abptTextures[1].bpt_auProperties,
+    memcpy(&bpo.EditTexture(1).bpt_auProperties,
       pubUserData+sizePolygonProperties+1*sizeTextureProperties,
       sizeTextureProperties);
-    memcpy(&bpo.bpo_abptTextures[2].bpt_auProperties,
+    memcpy(&bpo.EditTexture(2).bpt_auProperties,
       pubUserData+sizePolygonProperties+2*sizeTextureProperties,
       sizeTextureProperties);
     bpo.bpo_colShadow = *(ULONG*)(pubUserData+sizePolygonProperties+3*sizeTextureProperties),
@@ -227,20 +227,20 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
       bpo.bpo_bppProperties.bpp_ubShadowBlend = 1;
       bpo.bpo_colShadow = C_WHITE|CT_OPAQUE;
 
-      bpo.bpo_abptTextures[0].s.bpt_colColor = C_WHITE|CT_OPAQUE;
-      bpo.bpo_abptTextures[0].s.bpt_ubFlags = BPTF_DISCARDABLE;
-      bpo.bpo_abptTextures[0].s.bpt_ubScroll = 0;
-      bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_OPAQUE;
+      bpo.EditTexture(0).s.bpt_colColor = C_WHITE|CT_OPAQUE;
+      bpo.EditTexture(0).s.bpt_ubFlags = BPTF_DISCARDABLE;
+      bpo.EditTexture(0).s.bpt_ubScroll = 0;
+      bpo.EditTexture(0).s.bpt_ubBlend = BPT_BLEND_OPAQUE;
 
-      bpo.bpo_abptTextures[1].s.bpt_colColor = C_WHITE|CT_OPAQUE;
-      bpo.bpo_abptTextures[1].s.bpt_ubFlags = BPTF_DISCARDABLE;
-      bpo.bpo_abptTextures[1].s.bpt_ubScroll = 0;
-      bpo.bpo_abptTextures[1].s.bpt_ubBlend = BPT_BLEND_SHADE;
+      bpo.EditTexture(1).s.bpt_colColor = C_WHITE|CT_OPAQUE;
+      bpo.EditTexture(1).s.bpt_ubFlags = BPTF_DISCARDABLE;
+      bpo.EditTexture(1).s.bpt_ubScroll = 0;
+      bpo.EditTexture(1).s.bpt_ubBlend = BPT_BLEND_SHADE;
 
-      bpo.bpo_abptTextures[2].s.bpt_colColor = C_WHITE|CT_OPAQUE;
-      bpo.bpo_abptTextures[2].s.bpt_ubFlags = BPTF_DISCARDABLE;
-      bpo.bpo_abptTextures[2].s.bpt_ubScroll = 0;
-      bpo.bpo_abptTextures[2].s.bpt_ubBlend = BPT_BLEND_SHADE;
+      bpo.EditTexture(2).s.bpt_colColor = C_WHITE|CT_OPAQUE;
+      bpo.EditTexture(2).s.bpt_ubFlags = BPTF_DISCARDABLE;
+      bpo.EditTexture(2).s.bpt_ubScroll = 0;
+      bpo.EditTexture(2).s.bpt_ubBlend = BPT_BLEND_SHADE;
 
       bpo.bpo_ulFlags|=BPOF_WASBRUSHPOLYGON;
     }
@@ -250,7 +250,7 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
       // turn on usual portal flags
       bpo.bpo_ulFlags |= (BPOF_PASSABLE|BPOF_PORTAL);
       // make its first texture translucent
-      bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_BLEND;
+      bpo.EditTexture(0).s.bpt_ubBlend = BPT_BLEND_BLEND;
       // make its shadow additive
       bpo.bpo_bppProperties.bpp_ubShadowBlend = BPT_BLEND_ADD;
 
@@ -259,7 +259,7 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
       // turn off usual portal flags
       bpo.bpo_ulFlags &= ~(BPOF_PASSABLE|BPOF_PORTAL);
       // make its first texture opaque
-      bpo.bpo_abptTextures[0].s.bpt_ubBlend = BPT_BLEND_OPAQUE;
+      bpo.EditTexture(0).s.bpt_ubBlend = BPT_BLEND_OPAQUE;
       // make its shadow shading
       bpo.bpo_bppProperties.bpp_ubShadowBlend = BPT_BLEND_SHADE;
     }

@@ -112,6 +112,8 @@ static void DCInstallCrashHandlers(void)
 //   shareglblocks - let polygon lists reuse spare blocks from other lists
 //   streamaica - convert WAV samples in bounded blocks during AICA upload
 //   shadowmaskspu - store eligible static light masks in spare sound RAM
+//   coldmodelspu - store model coordinates used only for asset writing in spare sound RAM
+//   streamopaque - submit completed opaque draw batches during the scene
 //   streamtexframes - upload eligible animated textures one frame at a time
 //   crashtest - 5 s after the first frame, read a misaligned address to try
 //               the on-screen crash report (DCCrashScreen.c)
@@ -141,6 +143,8 @@ extern "C" int dc_bOptCompactNetricsa = 0;
 extern "C" int dc_bOptShareGLBlocks = 0;
 extern "C" int dc_bOptStreamAica = 0;
 extern "C" int dc_bOptShadowMaskSpu = 0;
+extern "C" int dc_bOptColdModelSpu = 0;
+extern "C" int dc_bOptStreamOpaque = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
 
 extern "C" char _executable_start, end;
@@ -199,6 +203,8 @@ extern "C" void DCReadOptions(void)
     else if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
     else if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
     else if (strcmp(acLine, "shadowmaskspu") == 0) dc_bOptShadowMaskSpu = 1;
+    else if (strcmp(acLine, "coldmodelspu") == 0) dc_bOptColdModelSpu = 1;
+    else if (strcmp(acLine, "streamopaque") == 0) dc_bOptStreamOpaque = 1;
     else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
     else if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
     else bKnown = 0;

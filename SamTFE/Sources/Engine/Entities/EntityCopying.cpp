@@ -194,8 +194,9 @@ void CEntity::Copy(CEntity &enOther, ULONG ulFlags)
   // if the entity has a parent
   if (en_penParent!=NULL) {
     // create relative offset
-    en_plRelativeToParent = en_plPlacement;
-    en_plRelativeToParent.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
+    CPlacement3D &relative = EnsureParentPlacement();
+    relative = en_plPlacement;
+    relative.AbsoluteToRelativeSmooth(en_penParent->en_plPlacement);
     // link to parent
     en_penParent->en_lhChildren.AddTail(en_lnInParent);
   }
@@ -586,7 +587,7 @@ CEntity *CWorld::CopyEntityInWorld(CEntity &enOriginal, const CPlacement3D &plOt
     // for each child of this entity
     {FOREACHINLIST(CEntity, en_lnInParent, enOriginal.en_lhChildren, itenChild) {
       // copy it relatively to the new entity
-      CPlacement3D plChild = itenChild->en_plRelativeToParent;
+      CPlacement3D plChild = itenChild->ParentPlacement();
       plChild.RelativeToAbsoluteSmooth(penNew->en_plPlacement);
       CEntity *penNewChild = CopyEntityInWorld(*itenChild, plChild, TRUE);
       // add new child to its new parent

@@ -229,7 +229,7 @@ void CLayerMaker::CalculateData(void)
 
   CEntity *penWithPolygon = lm_pbpoPolygon->bpo_pbscSector->bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
   ASSERT(penWithPolygon!=NULL);
-  const FLOATmatrix3D &mPolygonRotation = penWithPolygon->en_mRotation;
+  const FLOATmatrix3D &mPolygonRotation = penWithPolygon->GetRotationMatrix();
   const FLOAT3D &vPolygonTranslation = penWithPolygon->GetPlacement().pl_PositionVector;
 
   // get first pixel in texture in 3D
@@ -629,7 +629,7 @@ ULONG CLayerMaker::MakeShadowMask(CBrushShadowLayer *pbsl)
   if ((lr.lr_pixSizeU==0) || (lr.lr_pixSizeV==0)) return BSLF_ALLDARK;
                              
   lm_pbslLayer->SetRectangle({lr.lr_pixMinU, lr.lr_pixMinV, lr.lr_pixSizeU, lr.lr_pixSizeV});
-  lm_pbslLayer->bsl_slSizeInPixels = lm_mmtLayer.mmt_slTotalSize;
+  lm_pbslLayer->SetMaskBits(lm_mmtLayer.mmt_slTotalSize);
 
   // allocate shadow mask for the light (+8 is safety wall for fast conversions)
   lm_pubLayer = (UBYTE *)AllocMemory(lm_mmtLayer.mmt_slTotalSize+8);

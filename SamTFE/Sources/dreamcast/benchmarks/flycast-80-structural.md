@@ -761,3 +761,257 @@ precaching, reaching the world-ready checkpoint with 196 KiB of stock
 headroom and 13,035,160 B of live heap. Session startup exhausted the
 heap with 8 KiB remaining while requesting a 20 KiB break increase.
 The peak retained GLdc capacities of 32/8/32 KiB.
+
+### Compress model coordinates used only for asset writing
+
+The Dreamcast build stores the editor UVW positions and the original
+main-mip positions with lossless LZRW1 compression when it saves space.
+Only model writing expands them. The renderer keeps the original UVs,
+indices, bump vectors and animation frame data.
+
+| Stock level | Live heap at world ready before | With compressed coordinates | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 10,988,392 B | 10,878,848 B | 109,544 B |
+| Karnak | 13,035,160 B | 12,951,384 B | 83,776 B |
+
+Valley of the Kings reached 10.9 seconds. Loading headroom was 1,712
+KiB with 32/8/32 KiB GLdc capacity. Gameplay exhausted the heap with
+16 KiB remaining and 408/8/216 KiB of GLdc capacity. Karnak completed
+session startup and stopped on an 87,848-byte allocation for the
+player model's 79 retained vertices across 278 frames. It had 24 KiB
+of headroom and 32/8/32 KiB of GLdc capacity at failure.
+
+### Prepare model rendering buffers per mip
+
+Surface ordering and material flags are still prepared when the model
+loads. Per-mip surface and vertex buffers are built on first use and
+reused on subsequent frames. Geometry and the 80-polygon policy
+are identical to the previous build.
+
+| Stock level | Live heap at world ready before | With lazy render buffers | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 10,878,848 B | 10,508,600 B | 370,248 B |
+| Karnak | 12,951,384 B | 12,625,960 B | 325,424 B |
+
+Valley of the Kings passed the 60-second replay on 16 MiB Flycast.
+Loading and gameplay peaks left 364 KiB and 344 KiB, respectively,
+with 408/8/232 KiB of GLdc capacity at both peaks.
+
+Karnak started the session with 468 KiB of headroom, passed the player
+model and reached 2.0 seconds of gameplay. It stopped while loading
+the knife and hand assets. The final heap break was 60 KiB below the
+stock limit and the next 64 KiB break increase would cross it. GLdc
+capacity was 32/8/32 KiB at the sampled peaks.
+
+### Pack shadow layer flags and mask counts
+
+A 40-byte Dreamcast shadow layer replaces the prior 44-byte record.
+The four runtime flags share a word with the mask bit count. Existing
+on-disc values keep their full width, with a fallback allocation for
+values outside the compact range. Mask contents are unchanged.
+
+Measured at world ready, the stock live heap fell from 10,508,600 B
+to 10,430,792 B in Valley of the Kings, saving 77,808 B. The 60-second
+replay passed again with 436 KiB of loading headroom and 420 KiB
+during gameplay. GLdc capacity at both peaks was 408/8/232 KiB.
+Karnak's live heap fell from 12,625,960 B to 12,503,632 B, saving
+122,328 B. It passed the earlier load failure and reached 4.9 seconds
+of gameplay. A 5,836-byte model mip allocation failed with 4 KiB
+remaining. Loading headroom was 180 KiB and GLdc capacity remained
+32/8/32 KiB.
+
+### Allocate world relation links in pages
+
+The relation links now reuse the same stable-slot allocator as
+shadow layers. A page returns to the heap as soon as its last
+relation is removed. List order and per-relation data are unchanged.
+
+Valley of the Kings freed another 27,216 B of live heap at world
+ready and passed its replay with 460 KiB of loading headroom and
+444 KiB during gameplay. GLdc capacities at both peaks remained
+408/8/232 KiB. Karnak freed 91,688 B at world ready, reached 5.0 seconds
+of gameplay and stopped on a 32 KiB ZIP read window. It had 280 KiB
+of loading headroom, 16 KiB when the request failed, and 32/8/32 KiB
+GLdc capacity at both peaks.
+
+### Page compact animation frames and share exact duplicates
+
+Large compact eight-bit animations use pages of up to 8 KiB of vertex
+data. Identical post-compaction frames share a page slot. The on-disk
+frame order, animation indices and vertex bytes are preserved.
+
+Karnak added 2,192 B at world ready because of the page tables and
+frame indices. After both player models loaded, the sampled live
+heap was 6 KiB smaller and the heap break was 16 KiB lower. The
+standard stock replay still stopped at 5.0 seconds on a 32 KiB ZIP
+window. Valley of the Kings passed on stock RAM.
+
+The expanded Karnak control completed 60 seconds. Loading and gameplay
+peaks were 564 KiB and 796 KiB above the stock heap ceiling, with
+160/8/152 KiB and 256/8/112 KiB of GLdc capacity. These peaks are
+1,176 KiB and 1,100 KiB lower than the earlier collision-bounds build.
+The comparison covers the cumulative changes since that build. The
+lowest sampled sound RAM headroom was 930 KiB, with zero stolen
+or dropped voices.
+
+A second stock replay on the same ELF stored eleven original weapon
+files without ZIP compression. The archive directory, bytes and CRCs
+were verified against the source archive. The CDI grew by 385 sectors.
+It stored Hand.tex, the Knife and KnifeItem models and KnifeItem.tex,
+and the MiniGun, MiniGunItem, Barrels, Body and Engine models plus
+Barrels.tex and Body.tex from the MiniGun directory. This passed the
+opening ZIP window and reached 12.5 seconds of gameplay. Loading
+headroom was 328 KiB. The next failure needed a 24 KiB break increase
+with 8 KiB remaining. GLdc capacity was 32/8/32 KiB at both peaks.
+
+### Store parent placement only on attached entities
+
+Dreamcast entities hold a pointer to a relative placement. The
+placement itself is allocated for a child when its parent link is
+created or loaded, and freed when the link is removed. The save and
+world data still carry the same parent and placement fields.
+
+Karnak's stock world-ready live heap dropped from 12,414,136 B to
+12,343,176 B, saving 70,960 B. With the original archive profile the
+replay advanced from 5.0 to 6.7 seconds of gameplay. A 2,048-byte
+allocation failed with 4 KiB remaining during the weapon load.
+
+### Share identical brush texture-layer sets
+
+A Dreamcast polygon holds one reference to its three loaded texture
+layers. Shared records match bit for bit on mapping values and
+properties and use the same texture objects. A polygon that changes
+its material gets private storage. The host check covered sharing,
+bitwise properties, editing, copying and releasing 10,000 sets.
+
+The asset scan found 2,697 unique layer sets in Karnak's 7,229
+polygons. Its stock world-ready live heap fell from 12,343,176 B
+to 12,198,528 B, a savings of 144,648 B. Loading left 480 KiB of
+headroom. The replay again reached 6.7 seconds, where a 2,048-byte
+allocation failed with 4 KiB remaining. GLdc capacity was
+32/8/32 KiB at both peaks.
+
+### Reduce the texture ZIP read window
+
+With streamed texture frames enabled, the texture read buffer is 8 KiB
+for large archive entries. This removes 24 KiB of read-ahead per open
+deflated texture and 8 KiB per large stored texture. The existing 4 KiB
+NETRICSA override takes precedence. Karnak left 504 KiB of loading
+headroom, 24 KiB more than the prior replay. It reached 6.7 seconds and
+again exhausted its heap on a 2,048-byte request.
+
+### Store cold model coordinates in sound RAM
+
+The optional coldmodelspu setting lets the compressed editor positions
+use up to 192 KiB of sound RAM, with a 1 MiB free-space check before
+allocation and allowance for the pending shadow-mask arena. Model
+drawing uses the same main-memory data as before. Asset writing reads
+back the exact coordinate blocks when needed.
+
+Karnak's world-ready live heap fell from 12,198,744 B to 12,105,064 B,
+saving 93,680 B. Loading left 604 KiB of headroom. The stock replay
+reached 6.7 seconds and exhausted the heap on an 8,224-byte GLdc
+block. GLdc capacities were 32/8/32 KiB at the loading peak and
+104/8/32 KiB at the gameplay peak. The lowest sampled free sound
+RAM was 933 KiB, with zero reported stolen or dropped voices.
+
+The host position-storage check passed byte-for-byte readback,
+padding, release, and fallback when the sound reserve was reached.
+
+### Submit completed opaque batches during the scene
+
+The optional streamopaque setting submits complete opaque batches
+to PowerVR before the scene ends and reuses their system-memory blocks.
+It flushes between draws and leaves translucent and punch-through
+submission order intact. Store queues are released between batches
+so texture uploads can continue.
+
+Hatshepsut passed its 60-second 16 MiB regression with 5,084 KiB
+of loading headroom and 5,008 KiB during gameplay. GLdc capacities
+were 32/8/184 KiB and 32/8/192 KiB. Karnak's original-archive 16 MiB
+replay reached 6.8 seconds. At its gameplay peak, GLdc held 32/8/96 KiB
+instead of the prior 104/8/32 KiB. It exhausted the heap while growing
+the translucent list. Loading headroom was 612 KiB and gameplay
+headroom was 4 KiB at the failure. Sound RAM stayed at or above
+933 KiB free at the sampled points.
+
+### Share identical entity rotation matrices
+
+Entities loaded with identical rotation matrices share the same
+nine floats. A moving entity allocates its own matrix when its
+rotation first changes. World and save streams retain the full
+matrix fields. The host check covered sharing, movement, resetting
+the rotation and releasing 4,680 entities.
+
+With the stored opening weapons and opaque submission enabled,
+Karnak's world-ready live heap dropped from 12,104,912 B to
+11,979,208 B, saving 125,704 B. The previous 13.1-second replay
+stopped on an 8,224-byte polygon block. The new run reached 13.2
+seconds, with a higher translucent capacity of 144 KiB and the
+same opaque and punch-through capacities of 32 and 8 KiB.
+The next 32 KiB break increase failed with 4 KiB of stock headroom.
+
+### Keep precise absolute brush projections local to BSP construction
+
+Dreamcast brush vertices and planes no longer carry pointers to
+temporary projection arrays. A sector builds the precise arrays only
+when it needs a new BSP tree and passes them explicitly to the builder.
+Collisions and serialized geometry use the same coordinates.
+
+Karnak saved 69,608 B of live heap at world ready, from 11,979,208 B
+to 11,909,600 B. It ran for 27.4 seconds after the first gameplay
+marker and 5.7 seconds after the second marker, which is where the
+runner starts the first-minute count. A 12,288-byte allocation during
+portal traversal stopped the replay with 12 KiB below the stock
+heap boundary. GLdc capacities were 32/8/152 KiB at the loading peak
+and 32/8/168 KiB at the gameplay peak.
+
+The same disc passed Valley of the Kings on 16 MiB, with 1,248 KiB
+of loading headroom and 1,228 KiB at the gameplay peak. GLdc held
+32/8/232 KiB at both peaks.
+
+### Expanded opaque-streaming control
+
+The 32 MiB Karnak build with opaque streaming and the original archive
+profile completed 60 seconds. Loading exceeded the stock ceiling by
+136 KiB and gameplay exceeded it by 316 KiB, with GLdc capacities of
+32/8/152 KiB and 32/8/168 KiB. Compared with the expanded paged-frame
+control, the cumulative changes lowered the peaks by 428 KiB and
+480 KiB, respectively. Sound RAM stayed at or above 824 KiB free
+at the sampled points, with no reported stolen or dropped voices.
+
+### Keep shadow cache pointers in allocated draw state
+
+Each Dreamcast shadow map stores its cached and dynamic pixel pointers
+and cached byte count in its optional draw state. Unused maps carry
+none of those fields. Maps that start caching receive the same buffers,
+and uncache releases them before releasing the draw state.
+
+Karnak's stock world-ready live heap fell from 11,909,600 B to
+11,822,440 B, saving 87,160 B. The replay passed the portal
+allocation and ran for 20.6 seconds after the second gameplay marker.
+The next failure requested a 20 KiB break increase with 12 KiB
+below the stock heap ceiling. Loading headroom was 124 KiB.
+GLdc capacities were 32/8/152 KiB at the loading peak and
+32/8/168 KiB during gameplay. Sampled sound RAM stayed at or above
+860 KiB free with zero reported stolen or dropped voices.
+
+### Allocate model color names only when present
+
+All 359 archived campaign models examined had zero named colors.
+The Dreamcast build allocates the name table only for a model with
+a named color. Reading, writing and setting color names still use
+the original slot indices.
+
+The stock Karnak test combined this change with a 48 KiB game thread
+stack in place of the 64 KiB stack used for the baseline. World-ready
+live heap fell from 11,822,440 B to 11,792,544 B, saving 29,896 B.
+The stack configuration accounts for 16,384 B and the remaining
+13,512 B is the measured difference at that checkpoint.
+
+The replay ran 38.7 seconds after the second gameplay marker.
+Loading left 156 KiB below the stock heap limit. At the gameplay
+peak, GLdc held 32/8/168 KiB. The heap exhausted with 4 KiB
+remaining when CClientInterface::Send attempted to allocate a
+1,456-byte packet. The minimum sampled available sound RAM was
+824 KiB, with zero reported stolen or dropped voices.

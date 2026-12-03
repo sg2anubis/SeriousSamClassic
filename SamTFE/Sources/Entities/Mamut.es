@@ -348,7 +348,7 @@ procedures:
     autowait(0.3f);
     if (CalcDist(m_penEnemy) < HIT_DISTANCE) {
       FLOAT3D vSource = GetPlacement().pl_PositionVector +
-        FLOAT3D(en_mRotation(1, 2), en_mRotation(2, 2), en_mRotation(3, 2));
+        FLOAT3D(GetRotationMatrix()(1, 2), GetRotationMatrix()(2, 2), GetRotationMatrix()(3, 2));
       PlaySound(m_soSound, SOUND_KICK, SOF_3D);
       // damage
       InflictRangeDamage(this, DMT_CLOSERANGE, 20.0f, vSource, 1.0f, 15.0f);
@@ -356,7 +356,7 @@ procedures:
     autowait(0.5f);
     if (CalcDist(m_penEnemy) < HIT_DISTANCE) {
       FLOAT3D vSource = GetPlacement().pl_PositionVector +
-        FLOAT3D(en_mRotation(1, 2), en_mRotation(2, 2), en_mRotation(3, 2));
+        FLOAT3D(GetRotationMatrix()(1, 2), GetRotationMatrix()(2, 2), GetRotationMatrix()(3, 2));
       PlaySound(m_soSound, SOUND_KICK, SOF_3D);
       // damage
       InflictRangeDamage(this, DMT_CLOSERANGE, 20.0f, vSource, 1.0f, 15.0f);
