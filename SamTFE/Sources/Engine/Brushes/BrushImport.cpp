@@ -148,19 +148,25 @@ void CBrushSector::FromObjectSector_t(CObjectSector &osc) // throw char *
   INDEX ctEdges = osc.osc_aoedEdges.Count();
   // create that much edges in brush
   bsc_abedEdges.New(ctEdges);
+#ifndef PLATFORM_DREAMCAST
   bsc_awedEdges.New(ctEdges);
+#endif
   // for all edges in object
   for(INDEX iEdge=0; iEdge<ctEdges; iEdge++) {
     CObjectEdge &oed = osc.osc_aoedEdges[iEdge];  // object edge alias
     CBrushEdge &bed = bsc_abedEdges[iEdge];      // brush edge alias
+#ifndef PLATFORM_DREAMCAST
     CWorkingEdge &wed = bsc_awedEdges[iEdge];
+#endif
     // set the brush edge
     bed.bed_pbvxVertex0 = &bsc_abvxVertices[oed.oed_Vertex0->ovx_Index];
     bed.bed_pbvxVertex1 = &bsc_abvxVertices[oed.oed_Vertex1->ovx_Index];
+#ifndef PLATFORM_DREAMCAST
     // set the working edge
     bed.bed_pwedWorking = &wed;
     wed.wed_iwvx0 = oed.oed_Vertex0->ovx_Index;
     wed.wed_iwvx1 = oed.oed_Vertex1->ovx_Index;
+#endif
     // set object edge index
     oed.oed_Index = iEdge;
   }

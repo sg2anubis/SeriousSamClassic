@@ -562,7 +562,9 @@ static void StockInfo(void)
           // add each edge and working edge in sector
           ctEdges += itbsc->bsc_abedEdges.Count();
           FOREACHINSTATICARRAY( itbsc->bsc_abedEdges, CBrushEdge,   itbed) slEdgBytes += itbed->GetUsedMemory();
+#ifndef PLATFORM_DREAMCAST
           FOREACHINSTATICARRAY( itbsc->bsc_awedEdges, CWorkingEdge, itwed) slEdgBytes += sizeof(CWorkingEdge);
+#endif
 
           // for each polygon in sector
           ctPolys += itbsc->bsc_abpoPolygons.Count();

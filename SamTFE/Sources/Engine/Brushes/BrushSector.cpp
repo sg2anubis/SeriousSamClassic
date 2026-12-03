@@ -273,7 +273,9 @@ void CBrushSector::Clear(void)
   bsc_awvxVertices.Clear();
 #endif
   bsc_abedEdges.Clear();
+#ifndef PLATFORM_DREAMCAST
   bsc_awedEdges.Clear();
+#endif
   bsc_abplPlanes.Clear();
   bsc_awplPlanes.Clear();
   bsc_abpoPolygons.Clear();
@@ -692,6 +694,7 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
   bsc_abedEdges.MoveArray( abedEdgesNew);
   bsc_abpoPolygons.MoveArray( abpoPolygonsNew);
 
+#ifndef PLATFORM_DREAMCAST
   // create array of working edges
   INDEX cted = bsc_abedEdges.Count();
   bsc_awedEdges.Clear();
@@ -705,6 +708,7 @@ void CBrushSector::TriangularizeMarkedPolygons( void)
     wed.wed_iwvx0 = bsc_abvxVertices.Index(bed.bed_pbvxVertex0);
     wed.wed_iwvx1 = bsc_abvxVertices.Index(bed.bed_pbvxVertex1);
   }
+#endif
 
   // recalculate planes for polygons from their vertices
   MakePlanesFromVertices();
@@ -1032,6 +1036,7 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
   bsc_abedEdges.MoveArray( abedEdgesNew);
   bsc_abpoPolygons.MoveArray( abpoPolygonsNew);
 
+#ifndef PLATFORM_DREAMCAST
   // create array of working edges
   INDEX cted = bsc_abedEdges.Count();
   bsc_awedEdges.Clear();
@@ -1046,6 +1051,7 @@ void CBrushSector::SubdivideTriangles( CBrushPolygonSelection &selPolygon)
     wed.wed_iwvx0 = bsc_abvxVertices.Index(bed.bed_pbvxVertex0);
     wed.wed_iwvx1 = bsc_abvxVertices.Index(bed.bed_pbvxVertex1);
   }
+#endif
 
   // recalculate planes for polygons from their vertices
   MakePlanesFromVertices();
@@ -1396,6 +1402,7 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
   bsc_abedEdges.MoveArray( abedEdgesNew);
   bsc_abpoPolygons.MoveArray( abpoPolygonsNew);
 
+#ifndef PLATFORM_DREAMCAST
   // create array of working edges
   INDEX cted = bsc_abedEdges.Count();
   bsc_awedEdges.Clear();
@@ -1410,6 +1417,7 @@ void CBrushSector::ReTriple( CBrushPolygonSelection &selPolygon)
     wed.wed_iwvx0 = bsc_abvxVertices.Index(bed.bed_pbvxVertex0);
     wed.wed_iwvx1 = bsc_abvxVertices.Index(bed.bed_pbvxVertex1);
   }
+#endif
 
   // recalculate planes for polygons from their vertices
   MakePlanesFromVertices();

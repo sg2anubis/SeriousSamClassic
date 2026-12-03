@@ -499,11 +499,15 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
   (*pistrm)>>ctEdges;
   // create that much edges
   bsc_abedEdges.New(ctEdges);
+#ifndef PLATFORM_DREAMCAST
   bsc_awedEdges.New(ctEdges);
+#endif
   // for all edges in object
   {for(INDEX iEdge=0; iEdge<ctEdges; iEdge++) {
     CBrushEdge &bed = bsc_abedEdges[iEdge];
+#ifndef PLATFORM_DREAMCAST
     CWorkingEdge &wed = bsc_awedEdges[iEdge];
+#endif
     // read indices of edge vertices
     INDEX iVertex0;
     (*pistrm)>>iVertex0;
@@ -512,10 +516,12 @@ void CBrushSector::Read_t( CTStream *pistrm) // throw char *
     // set vertex pointers
     bed.bed_pbvxVertex0 = &bsc_abvxVertices[iVertex0];
     bed.bed_pbvxVertex1 = &bsc_abvxVertices[iVertex1];
+#ifndef PLATFORM_DREAMCAST
     // set the working edge
     bed.bed_pwedWorking = &wed;
     wed.wed_iwvx0 = iVertex0;
     wed.wed_iwvx1 = iVertex1;
+#endif
   }}
 
   INDEX iBPOVersion;

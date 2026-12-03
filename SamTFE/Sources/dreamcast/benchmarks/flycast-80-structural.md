@@ -632,3 +632,24 @@ and after precaching, Karnak had seven models (12,791 B) and 16 textures
 (156,322 B) held solely by those tables. Those payload estimates are much
 smaller than the remaining stock RAM gap. The diagnostic replay completed
 60 seconds on 32 MiB.
+
+### Reuse brush edge endpoints for clipping
+
+The Dreamcast renderer derives clipping indices from the existing
+sector vertex pointers. The SH4 edge record loses its four-byte
+working pointer and each edge loses its eight-byte working record.
+An asset scan found 15,319 edges in Valley of the Kings and 18,145 in
+Karnak. The same serialized endpoints and edge order feed clipping.
+
+| 16 MiB level | Prior live heap before dictionary preload | With shared endpoints | Saved |
+| --- | ---: | ---: | ---: |
+| Valley of the Kings | 6,822,712 B | 6,628,536 B | 194,176 B |
+| Karnak | 7,342,224 B | 7,115,664 B | 226,560 B |
+
+Valley of the Kings cleared the portal vertex allocation and stopped
+on an 8,224-byte GLdc block at 10.6 seconds. It had 1,032 KiB of
+loading headroom and 4 KiB during gameplay. GLdc capacity was
+32/8/32 KiB at the loading peak and 56/8/48 KiB at the gameplay peak.
+Karnak finished entity loading and reached 60% of world preparation.
+It stopped on a 2,560-byte request in `CEntity::FindCollisionInfo`,
+with 4 KiB of heap headroom and 32/8/32 KiB of GLdc capacity.

@@ -198,13 +198,23 @@ class ENGINE_API CBrushEdge {
 public:
   CBrushVertex *bed_pbvxVertex0;   // start vertex
   CBrushVertex *bed_pbvxVertex1;   // end vertex
+#ifndef PLATFORM_DREAMCAST
   CWorkingEdge *bed_pwedWorking;   // pointer to screen edge if active in rendering
+#endif
 
   /* Default constructor. */
+#ifdef PLATFORM_DREAMCAST
+  CBrushEdge() = default;
+#else
   inline CBrushEdge(void) : bed_pwedWorking(NULL) {};
+#endif
   /* Constructor with two vertices. */
   inline CBrushEdge(CBrushVertex *pbvx0, CBrushVertex *pbvx1)
-    : bed_pbvxVertex0(pbvx0), bed_pbvxVertex1(pbvx1), bed_pwedWorking(NULL) {};
+    : bed_pbvxVertex0(pbvx0), bed_pbvxVertex1(pbvx1)
+#ifndef PLATFORM_DREAMCAST
+    , bed_pwedWorking(NULL)
+#endif
+  {};
   /* Clear the object. */
   inline void Clear(void) {};
   /* Test if this edge touches another one. */
@@ -887,7 +897,9 @@ public:
   CStaticArray<CWorkingVertex> bsc_awvxVertices;  // working vertices
 #endif
   CStaticArray<CWorkingPlane> bsc_awplPlanes;     // working planes
+#ifndef PLATFORM_DREAMCAST
   CStaticArray<CWorkingEdge> bsc_awedEdges;       // working edges
+#endif
 
   class CBrushMip *bsc_pbmBrushMip;                   // pointer to brush mip of this sector
   COLOR bsc_colColor;                                 // color of this sector

@@ -1322,6 +1322,7 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
 
   pbsc->bsc_pbmBrushMip->bm_pbrBrush->CalculateBoundingBoxes();
 
+#ifndef PLATFORM_DREAMCAST
   // create array of working edges
   INDEX cted = pbsc->bsc_abedEdges.Count();
   pbsc->bsc_awedEdges.Clear();
@@ -1336,6 +1337,7 @@ void CWorld::CreatePolygon(CBrushVertexSelection &selVtx)
     wed.wed_iwvx0 = pbsc->bsc_abvxVertices.Index(bed.bed_pbvxVertex0);
     wed.wed_iwvx1 = pbsc->bsc_abvxVertices.Index(bed.bed_pbvxVertex1);
   }
+#endif
   pbsc->UpdateSector();
 }
 
