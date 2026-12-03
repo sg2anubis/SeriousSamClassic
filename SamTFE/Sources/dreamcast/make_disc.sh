@@ -89,7 +89,7 @@ done
 for opt in DCOPTS.TXT dcopts.txt DCOPTS.txt; do
   if [ -f "$GRO_DIR/$opt" ]; then
     cp "$GRO_DIR/$opt" "$ROOT/DCOPTS.TXT"
-    echo "== Test switches from $opt: $(tr '\n' ' ' < "$GRO_DIR/$opt")"
+    echo "== Test switches from $opt: $(tr -d '\r' < "$GRO_DIR/$opt" | tr '\n' ' ')"
     break
   fi
 done

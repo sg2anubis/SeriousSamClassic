@@ -1,0 +1,227 @@
+/* Copyright (c) 2026 the Serious Sam Dreamcast port. GPL v2, as the engine.
+
+Crash report on the TV screen.
+
+Without a serial cable a real console shows nothing when the game stops: the
+picture freezes, or the console drops back to its boot menu. This file keeps
+the last lines of the log in memory and, when the game stops for good, turns
+the PowerVR off and writes a report into the frame buffer with the BIOS font:
+- out of memory, abort(), an assert or an uncaught exception (DCHalt in
+  DCPosix.cpp),
+- a CPU exception, such as reading from a bad or misaligned address (the
+  handler below; KallistiOS would otherwise print to serial and reboot),
+- no new frame for two minutes (the watchdog in SeriousSam.cpp).
+
+The report lists code addresses found on the stack; turn them into function
+names with
+    sh-elf-addr2line -f -C -e build/serioussam.elf <addresses>
+
+The report is drawn with interrupts off and the function never returns, so
+nothing else can draw over it or change the video registers afterwards. */
+
+#include <kos/dbgio.h>
+#include <kos/thread.h>
+#include <arch/irq.h>
+#include <arch/types.h>
+#include <dc/video.h>
+#include <dc/biosfont.h>
+#include <dc/pvr.h>
+#include <dc/spu.h>
+#include <stdio.h>
+#include <string.h>
+
+/* The screen: 640x480, 12x24-pixel characters, kept inside the area a CRT
+   television shows (they cut off a few percent at each edge). */
+#define SCREEN_W     640
+#define MARGIN_X     32
+#define MARGIN_Y     24
+#define ROW_H        BFONT_HEIGHT
+#define COLS         ((SCREEN_W - 2 * MARGIN_X) / BFONT_THIN_WIDTH)   /* 48 */
+
+#define HIST_LINES   11
+#define HIST_COLS    COLS
+
+#define RGB565(r, g, b) ((uint32)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
+
+/* ---------------------------------------------------------------------------
+   The last lines of the log */
+
+static char _aachHist[HIST_LINES][HIST_COLS + 1];
+static int  _iHistNext = 0;          /* slot the next finished line goes in */
+static int  _ctHist = 0;             /* lines kept so far (up to HIST_LINES) */
+static char _achLine[HIST_COLS + 1]; /* the line being written */
+static int  _ctLine = 0;
+
+static void CommitLine(void)
+{
+  if (_ctLine == 0) return;
+  _achLine[_ctLine] = '\0';
+  /* every line of the port starts with "SSDC: " - not worth the room */
+  const char *str = _achLine;
+  if (strncmp(str, "SSDC: ", 6) == 0) str += 6;
+  strncpy(_aachHist[_iHistNext], str, HIST_COLS);
+  _aachHist[_iHistNext][HIST_COLS] = '\0';
+  _iHistNext = (_iHistNext + 1) % HIST_LINES;
+  if (_ctHist < HIST_LINES) _ctHist++;
+  _ctLine = 0;
+}
+
+/* called by the serial log (DCLog.c) with everything written to it */
+void DCCrash_Remember(const uint8 *data, int len)
+{
+  irq_mask_t old = irq_disable();
+  for (int i = 0; i < len; i++) {
+    char c = (char)data[i];
+    if (c == '\r') continue;
+    if (c == '\n') { CommitLine(); continue; }
+    if (c == '\t') c = ' ';
+    if ((unsigned char)c < 32 || (unsigned char)c > 126) c = '?';
+    if (_ctLine < HIST_COLS) _achLine[_ctLine++] = c;
+  }
+  irq_restore(old);
+}
+
+/* ---------------------------------------------------------------------------
+   Code addresses on the stack. Without frame pointers there is no proper
+   stack trace; words on the stack that point into the program's code are
+   mostly return addresses, which is what addr2line needs. */
+
+extern char _executable_start;   /* __executable_start in the KOS linker script */
+extern char _etext;              /* __etext: end of the code */
+
+static int ScanStack(uint32 ulSP, uint32 *aulOut, int ctMax)
+{
+  /* a stack pointer outside main RAM (16 or 32 MB) or misaligned is garbage */
+  if ((ulSP & 3) != 0 || ulSP < 0x8c000000u || ulSP >= 0x8e000000u) return 0;
+  uint32 ulCodeLo = (uint32)&_executable_start;
+  uint32 ulCodeHi = (uint32)&_etext;
+  uint32 ulEnd = ulSP + 16 * 1024;
+  if (ulEnd > 0x8e000000u) ulEnd = 0x8e000000u;
+  int ct = 0;
+  for (const uint32 *p = (const uint32 *)ulSP; (uint32)p < ulEnd && ct < ctMax; p++) {
+    uint32 ul = *p;
+    if (ul < ulCodeLo || ul >= ulCodeHi || (ul & 1) != 0) continue;
+    if (ct > 0 && aulOut[ct - 1] == ul) continue;
+    aulOut[ct++] = ul;
+  }
+  return ct;
+}
+
+/* ---------------------------------------------------------------------------
+   The report */
+
+static void Text(int iRow, uint32 ulColour, const char *str)
+{
+  char ach[COLS + 1];
+  strncpy(ach, str, COLS);
+  ach[COLS] = '\0';
+  uint16 *pDst = vram_s + (MARGIN_Y + iRow * ROW_H) * SCREEN_W + MARGIN_X;
+  bfont_draw_str_ex(pDst, SCREEN_W, ulColour, 0, 16, false, ach);
+}
+
+static volatile int _bShowing = 0;
+
+void DCCrash_Show(const char *strWhat, const char *strDetail, uint32 ulSP)
+{
+  /* a second crash while the first is being reported: leave the screen to
+     the first one */
+  if (_bShowing) {
+    if (irq_inside_int()) for (;;) {}
+    for (;;) thd_sleep(1000);
+  }
+  _bShowing = 1;
+
+  uint32 aulAddr[10];
+  int ctAddr = ScanStack(ulSP, aulAddr, 10);
+
+  /* the same report on the serial port, for emulators and serial cables.
+     Written before interrupts go off: the serial log may have to wait for
+     its lock, which needs the other threads to run. */
+  dbgio_printf("*** SSDC: crash screen: %s\n", strWhat);
+  if (strDetail != NULL) dbgio_printf("*** SSDC: %s\n", strDetail);
+  dbgio_printf("*** SSDC: code addresses on the stack:");
+  for (int i = 0; i < ctAddr; i++) dbgio_printf(" %08lx", (unsigned long)aulAddr[i]);
+  dbgio_printf("\n");
+
+  irq_disable();          /* for good: no thread or interrupt runs again */
+
+  /* stop drawing and sound (as KallistiOS's own arch_abort does), then show
+     a plain frame buffer */
+  PVR_SET(PVR_RESET, PVR_RESET_ALL);
+  PVR_SET(PVR_RESET, PVR_RESET_NONE);
+  spu_disable();
+  vid_set_mode(DM_640x480, PM_RGB565);
+  vid_clear(0, 0, 72);
+  bfont_set_encoding(BFONT_CODE_ISO8859_1);
+
+  const uint32 ulYellow = RGB565(255, 230, 64);
+  const uint32 ulWhite  = RGB565(255, 255, 255);
+  const uint32 ulCyan   = RGB565(120, 230, 255);
+  const uint32 ulGrey   = RGB565(170, 170, 190);
+
+  char ach[COLS + 1];
+  Text(0, ulYellow, "SERIOUS SAM STOPPED - photo this screen");
+  Text(1, ulWhite, strWhat);
+  if (strDetail != NULL) Text(2, ulWhite, strDetail);
+
+  /* five addresses a row: "8c0123ab " is 9 characters */
+  for (int iRow = 0; iRow < 2; iRow++) {
+    int i0 = iRow * 5;
+    if (i0 >= ctAddr) break;
+    int ct = 0;
+    for (int i = i0; i < ctAddr && i < i0 + 5; i++) {
+      ct += snprintf(ach + ct, sizeof(ach) - ct, "%08lx ", (unsigned long)aulAddr[i]);
+    }
+    Text(3 + iRow, ulCyan, ach);
+  }
+
+  Text(5, ulGrey, "Last lines of the log:");
+  /* the line still being written (no newline yet) counts as the newest */
+  if (_ctLine > 0) CommitLine();
+  int iFirst = (_iHistNext - _ctHist + HIST_LINES) % HIST_LINES;
+  for (int i = 0; i < _ctHist; i++) {
+    Text(6 + i, ulWhite, _aachHist[(iFirst + i) % HIST_LINES]);
+  }
+
+  Text(17, ulGrey, "Turn the console off to restart.");
+  for (;;) {}
+}
+
+/* ---------------------------------------------------------------------------
+   CPU exceptions nobody handles (KallistiOS would print the registers on the
+   serial port and reboot) */
+
+static const char *ExceptionName(irq_t code)
+{
+  switch (code) {
+    case EXC_DATA_ADDRESS_READ:  return "bad address (read)";
+    case EXC_DATA_ADDRESS_WRITE: return "bad address (write)";
+    case EXC_DTLB_MISS_READ:     return "TLB miss (read)";
+    case EXC_DTLB_MISS_WRITE:    return "TLB miss (write)";
+    case EXC_ILLEGAL_INSTR:      return "illegal instruction";
+    case EXC_SLOT_ILLEGAL_INSTR: return "illegal slot instruction";
+    case EXC_GENERAL_FPU:        return "FPU disabled";
+    case EXC_FPU:                return "FPU exception";
+    default:                     return "CPU exception";
+  }
+}
+
+static void OnUnhandledException(irq_t code, irq_context_t *pctx, void *pData)
+{
+  (void)pData;
+  uint32 ulTEA = *(volatile uint32 *)0xff00000c;   /* address that faulted */
+  char achWhat[COLS + 1], achDetail[COLS + 1];
+  snprintf(achWhat, sizeof(achWhat), "%s, code %03lx", ExceptionName(code), (unsigned long)code);
+  snprintf(achDetail, sizeof(achDetail), "pc %08lx pr %08lx addr %08lx",
+           (unsigned long)pctx->pc, (unsigned long)pctx->pr, (unsigned long)ulTEA);
+  dbgio_printf("*** SSDC: unhandled %s: pc=%08lx pr=%08lx address=%08lx r15=%08lx\n",
+               achWhat, (unsigned long)pctx->pc, (unsigned long)pctx->pr,
+               (unsigned long)ulTEA, (unsigned long)pctx->r[15]);
+  DCCrash_Show(achWhat, achDetail, pctx->r[15]);
+}
+
+/* called once at start-up */
+void DCCrash_Install(void)
+{
+  irq_set_handler(EXC_UNHANDLED_EXC, OnUnhandledException, NULL);
+}

@@ -1884,16 +1884,40 @@ static kthread_t *_dc_pthdGame = NULL;
 
 extern "C" void *mm_sbrk(unsigned long increment);
 
+extern "C" void DCCrash_Show(const char *strWhat, const char *strDetail, unsigned long ulSP);  // DCCrashScreen.c
+extern "C" void DCCrash_Install(void);
+extern "C" volatile unsigned int DC_ctFileReads;   // DCPosix.cpp
+#define DC_HANG_SECONDS 120
+extern "C" int dc_iOptCrashTest;   // DCPosix.cpp: "crashtest" in DCOPTS.TXT
+
 static void *DCWatchdogThread(void *pParam)
 {
   unsigned int ctLastFrames = DCGL_ctFrames;
   unsigned int ctFramesAtReport = ctLastFrames;
   int ctStillSeconds = 0;
+  int ctStuckSeconds = 0;   // no frame and no file read
+  unsigned int ctLastReads = DC_ctFileReads;
   int ctSeconds = 0;
   for (;;) {
     thd_sleep(1000);
     unsigned int ctFrames = DCGL_ctFrames;
     if (ctFrames == 0) continue;  // still starting up: loading draws no frames
+    // "crashtest": show the crash report on purpose, to check it on a TV
+    if (dc_iOptCrashTest != 0 && ctSeconds == 5) {
+      dbgio_printf("SSDC: crashtest: crashing on purpose\n");
+      if (dc_iOptCrashTest == 2) abort();
+      // misaligned 32-bit read: a CPU address error on real hardware. The
+      // address goes through a volatile so the compiler can't see it is
+      // misaligned and split the read into bytes.
+      static volatile unsigned long ulBadAddress = 0x8c000001;
+      unsigned long ul = *(volatile unsigned long *)ulBadAddress;
+      // emulators may not raise address errors: try an undefined opcode,
+      // then fall back to abort() so the report shows either way
+      dbgio_printf("SSDC: crashtest: read %08lx without an exception - trying an undefined instruction\n", ul);
+      __asm__ volatile(".word 0xfffd");
+      dbgio_printf("SSDC: crashtest: no exception either - calling abort()\n");
+      abort();
+    }
     // every 10 s while frames are coming: RAM against a stock 16 MB console
     // (negative = over, e.g. on a 32 MB console) and the frame rate
     if (++ctSeconds % 10 == 0) {
@@ -1911,12 +1935,31 @@ static void *DCWatchdogThread(void *pParam)
                    (double)(ctFrames - ctFramesAtReport) / 10.0, dGameSpeed);
       ctFramesAtReport = ctFrames;
     }
+    unsigned int ctReads = DC_ctFileReads;
     if (ctFrames != ctLastFrames) {
       ctLastFrames = ctFrames;
+      ctLastReads = ctReads;
       ctStillSeconds = 0;
+      ctStuckSeconds = 0;
       continue;
     }
     ctStillSeconds++;
+    if (ctReads != ctLastReads) {
+      ctLastReads = ctReads;
+      ctStuckSeconds = 0;   // loading: still reading the disc
+    } else {
+      ctStuckSeconds++;
+    }
+    // two minutes with no frame and no file read: the game is stuck (a load
+    // that takes minutes on a CD-R keeps reading). Put the report on the TV;
+    // never returns.
+    if (ctStuckSeconds >= DC_HANG_SECONDS && _dc_pthdGame != NULL) {
+      irq_context_t *pctx = &_dc_pthdGame->context;
+      char achDetail[64];
+      snprintf(achDetail, sizeof(achDetail), "game pc %08lx pr %08lx",
+               (unsigned long)pctx->pc, (unsigned long)pctx->pr);
+      DCCrash_Show("stuck: no frame or disc read for 2 min", achDetail, pctx->r[15]);
+    }
     if (ctStillSeconds % 4 == 3 && _dc_pthdGame != NULL) {
       irq_context_t *pctx = &_dc_pthdGame->context;
       dbgio_printf("SSDC: watchdog: no new frame for %d s - game thread pc=%08lx pr=%08lx, stack never used: %d KB\n",
@@ -1932,6 +1975,7 @@ extern "C" void DCLog_Start(void);
 int main(int argc, char **argv)
 {
   DCLog_Start();   // serial log written in the background (DCLog.c)
+  DCCrash_Install();   // CPU exceptions -> report on the TV (DCCrashScreen.c)
   DC_TRACE("main: starting game thread");
   _dc_argc = argc;
   _dc_argv = argv;
