@@ -952,6 +952,7 @@ extern "C" int dbgio_printf(const char *fmt, ...);
 #define DC_STORED_ZIP_WINDOW (16*1024)
 extern "C" int dc_bOptCompactNetricsa;
 extern "C" int dc_bOptNoModelPreload;
+extern "C" int dc_bOptStreamTexFrames;
 #ifdef DC_HW_SOUND
 extern "C" int dc_bOptStreamAica;
 #endif
@@ -1018,6 +1019,11 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       if (dc_bOptNoModelPreload && ext && stricmp(ext, ".mdl") == 0) {
         // Model chunk reads reuse the ZIP decoder and large reads bypass
         // read-ahead. Keep the deferred model window small during world setup.
+        fstrm_slWindowCapacity = 8*1024;
+      }
+      if (dc_bOptStreamTexFrames && ext && stricmp(ext, ".tex") == 0) {
+        // Keep sector-aligned read-ahead for headers and scanlines. Large
+        // frame reads still go directly to their destination.
         fstrm_slWindowCapacity = 8*1024;
       }
       if (dc_bOptCompactNetricsa && DCIsComputerPicture((const char *)fnFileName)) {
