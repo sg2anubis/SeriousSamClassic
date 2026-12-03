@@ -175,6 +175,23 @@ frame 6,300, about 6 minutes 29 seconds after the final gameplay marker.
 The attempt ended in combat with zero reported heap failures. The run
 ID is `full-tourist-12-combat-shared-cache-16`.
 
+The 32 MiB allocation trace used the same optimizations. It added an
+allocation ring and disabled identical-code folding for attribution. At
+the combat peak its heap was still 52 KiB below the stock ceiling, with
+32/16/184 KiB of GLdc lists. The five largest aggregate live allocations
+were brush polygons (1,390,168 B), shadow-layer pages (1,142,784 B),
+brush vertices (522,060 B), eight-bit model animation vertices (517,952 B)
+and light entities (426,880 B). The ring had zero lost events, unmatched
+frees or duplicate live addresses through that peak. This expanded run
+also ended in combat. Its run ID is `full-tourist-12-combat-trace-32`.
+
+A second 16 MiB attempt with a dedicated Minigun binding and lower stick
+sensitivity died at the earlier doorway at X 685.25, about 67 seconds
+after the gameplay marker. It had 368 KiB of gameplay heap headroom and
+zero reported heap failures. The test-only controller preset left the
+executable and world data unchanged. Its run ID is
+`full-tourist-12-endurance-16`.
+
 ## Other route attempts
 
 The other four maps started and accepted movement on 16 MiB. Each was
