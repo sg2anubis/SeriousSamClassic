@@ -980,6 +980,9 @@ NETRICSA on a 15,360 B allocation in `RSRenderGroupInternal`. The stock
 diagnostic stops at 5.0 seconds on an 8,224 B GLdc polygon block. The
 expanded replay completes the minute with its peak 212 KiB above the
 stock ceiling, down 8 KiB from the deflated heat-map control.
+The confirmation pair uses the same disc and executable. It reproduces
+the 5.2-second stock failure and captures the player's position changing
+after the first forward input.
 
 The [collision-grid block experiment](benchmarks/flycast-collision-grid-blocks.md)
 lowered the 32 MiB gameplay peak by up to 36 KiB on Sand Canyon. Both

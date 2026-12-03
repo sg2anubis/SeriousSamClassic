@@ -2442,3 +2442,17 @@ opaque / punch-through / translucent in KiB.
 - Stock archive-window diagnostic `campaign-03-mips30-fire02-window-diagnostic-16`. Failed 5.0 s into gameplay.
   `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfef000, diff 8192`.
   `GLdc: cannot allocate 8224 B for a polygon block`.
+
+A second Flycast launch in each RAM mode uses the same stored
+disc and executable images. Their SHA-256 digests are
+`6c099be803ee303a28140108d09a79774231694a1dd41ec2e03bacf5cdb80441`
+for the CDI and
+`adae461715c54364cb6e70cc5bc7fa912a6d5ebeb20f8049bd0c0f8b18f6b9f7`
+for the ELF.
+
+- `campaign-03-mips30-fire02-stored-confirm-16`. Failed 5.2 s into gameplay. 41 frames during the gameplay window. Loading / gameplay peaks -76 KiB / -12 KiB.
+  `Out of memory. Requested sbrk_base 0x8cff1000, was 0x8cfed000, diff 16384`.
+  `SSDC: OUT OF MEMORY: new of 15 KB (15360 bytes) by 8c0b2b00`.
+  Caller `8c0b2b00` is `RSRenderGroupInternal(ScenePolygon*, unsigned long)`.
+  The first forward input was followed by movement from `(-11.50000 -16.99875 129.00000)` at render frame 487 to `(-11.49578 -16.99867 120.80769)` at render frame 499.
+- `campaign-03-mips30-fire02-stored-confirm-32`. 60 s completed. 1090 frames during the gameplay window. Loading / gameplay peaks -76 KiB / +216 KiB.
