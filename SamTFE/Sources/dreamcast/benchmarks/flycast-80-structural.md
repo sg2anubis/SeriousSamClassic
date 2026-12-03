@@ -950,3 +950,32 @@ stopped on an 8,224-byte polygon block. The new run reached 13.2
 seconds, with a higher translucent capacity of 144 KiB and the
 same opaque and punch-through capacities of 32 and 8 KiB.
 The next 32 KiB break increase failed with 4 KiB of stock headroom.
+
+### Keep precise absolute brush projections local to BSP construction
+
+Dreamcast brush vertices and planes no longer carry pointers to
+temporary projection arrays. A sector builds the precise arrays only
+when it needs a new BSP tree and passes them explicitly to the builder.
+Collisions and serialized geometry use the same coordinates.
+
+Karnak saved 69,608 B of live heap at world ready, from 11,979,208 B
+to 11,909,600 B. It ran for 27.4 seconds after the first gameplay
+marker and 5.7 seconds after the second marker, which is where the
+runner starts the first-minute count. A 12,288-byte allocation during
+portal traversal stopped the replay with 12 KiB below the stock
+heap boundary. GLdc capacities were 32/8/152 KiB at the loading peak
+and 32/8/168 KiB at the gameplay peak.
+
+The same disc passed Valley of the Kings on 16 MiB, with 1,248 KiB
+of loading headroom and 1,228 KiB at the gameplay peak. GLdc held
+32/8/232 KiB at both peaks.
+
+### Expanded opaque-streaming control
+
+The 32 MiB Karnak build with opaque streaming and the original archive
+profile completed 60 seconds. Loading exceeded the stock ceiling by
+136 KiB and gameplay exceeded it by 316 KiB, with GLdc capacities of
+32/8/152 KiB and 32/8/168 KiB. Compared with the expanded paged-frame
+control, the cumulative changes lowered the peaks by 428 KiB and
+480 KiB, respectively. Sound RAM stayed at or above 824 KiB free
+at the sampled points, with no reported stolen or dropped voices.

@@ -403,14 +403,25 @@ void CBrushPolygon::CalculateBoundingBox(void)
 
 
 /* Create a BSP polygon from this polygon. */
+#ifdef PLATFORM_DREAMCAST
+void CBrushPolygon::CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo,
+                                     const CStaticArray<DOUBLE3D> &absoluteVertices,
+                                     const CStaticArray<DOUBLEplane3D> &absolutePlanes)
+#else
 void CBrushPolygon::CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo)
+#endif
 {
   ASSERT(GetFPUPrecision()==FPT_53BIT);
   CBrushPolygon &brpo = *this;
 
   // set the plane of the bsp polygon
+  const INDEX planeIndex = brpo.bpo_pbscSector->bsc_abplPlanes.Index(brpo.bpo_pbplPlane);
+#ifdef PLATFORM_DREAMCAST
+  ((DOUBLEplane3D &)bspo) = absolutePlanes[planeIndex];
+#else
   ((DOUBLEplane3D &)bspo) = *brpo.bpo_pbplPlane->bpl_ppldPreciseAbsolute;
-  bspo.bpo_ulPlaneTag = (size_t)brpo.bpo_pbscSector->bsc_abplPlanes.Index(brpo.bpo_pbplPlane);
+#endif
+  bspo.bpo_ulPlaneTag = (size_t)planeIndex;
 
   // create the array of edges in the bsp polygon
   INDEX ctEdges = brpo.bpo_abpePolygonEdges.Count();
@@ -422,11 +433,20 @@ void CBrushPolygon::CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo)
     CBrushPolygonEdge &brped = brpo.bpo_abpePolygonEdges[iEdge];
     BSPEdge<DOUBLE, 3>  &bed = bspo.bpo_abedPolygonEdges[iEdge];
     // create the bsp edge in the bsp polygon
+#ifdef PLATFORM_DREAMCAST
+    CBrushVertex *first, *second;
+    brped.GetVertices(first, second);
+    const auto &vertices = brpo.bpo_pbscSector->bsc_abvxVertices;
+    bed.bed_vVertex0 = absoluteVertices[first - vertices.sa_Array];
+    bed.bed_vVertex1 = absoluteVertices[second - vertices.sa_Array];
+#else
     brped.GetVertexCoordinatesPreciseAbsolute(bed.bed_vVertex0, bed.bed_vVertex1);
+#endif
   }}
   bspo.bpo_abedPolygonEdges.Unlock();
 }
 
+#ifndef PLATFORM_DREAMCAST
 void CBrushPolygon::CreateBSPPolygon(BSPPolygon<FLOAT, 3> &bspo)
 {
   ASSERT(GetFPUPrecision()==FPT_53BIT);
@@ -453,6 +473,7 @@ void CBrushPolygon::CreateBSPPolygon(BSPPolygon<FLOAT, 3> &bspo)
   }}
   bspo.bpo_abedPolygonEdges.Unlock();
 }
+#endif
 
 void CBrushPolygon::CreateBSPPolygonNonPrecise(BSPPolygon<DOUBLE, 3> &bspo)
 {

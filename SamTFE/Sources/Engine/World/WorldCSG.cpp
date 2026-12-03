@@ -1025,9 +1025,9 @@ void CheckOnePolygon(CBrushSector &bsc, CBrushPolygon &bpo)
     FLOAT3D vAbs=vtx.bvx_vAbsolute;
     FLOAT3D vRel=vtx.bvx_vRelative;
     DOUBLE3D vdRel=vtx.GetPreciseRelative();
-    DOUBLE3D *pvdPreciseAbsolute=vtx.bvx_pvdPreciseAbsolute;
+
     CBrushSector &bsc=*vtx.bvx_pbscSector;
-    (void)vAbs; (void)vRel; (void)vdRel; (void)pvdPreciseAbsolute; (void)bsc; // shut up, compiler
+    (void)vAbs; (void)vRel; (void)vdRel; (void)bsc; // shut up, compiler
   }
   for(INDEX ite=0;ite<bpo.bpo_aiTriangleElements.Count();ite++)
   {

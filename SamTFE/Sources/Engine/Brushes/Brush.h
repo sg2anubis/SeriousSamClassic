@@ -129,7 +129,9 @@ public:
 #else
   DOUBLE3D bvx_vdPreciseRelative;       // precise relative coordinates used for editing
 #endif
+#ifndef PLATFORM_DREAMCAST
   DOUBLE3D *bvx_pvdPreciseAbsolute;     // precise vertex coordinates in absolute space
+#endif
   ULONG    bvx_ulFlags;                 // flags
   CBrushSector *bvx_pbscSector;         // back-pointer to sector
 
@@ -165,7 +167,9 @@ public:
   class CWorkingPlane *bpl_pwplWorking;  // use for rendering and ray casting
   FLOATplane3D bpl_plAbsolute;
   FLOATplane3D bpl_plRelative;    // relative coordinates used for collision
+#ifndef PLATFORM_DREAMCAST
   DOUBLEplane3D *bpl_ppldPreciseAbsolute; // precise relative plane coordinates in absolute space
+#endif
 #ifdef PLATFORM_DREAMCAST
 private:
   CBrushCoordinateResiduals<4> bpl_preciseRelative;
@@ -296,12 +300,14 @@ public:
     v0 = first->GetPreciseRelative();
     v1 = second->GetPreciseRelative();
   };
+#ifndef PLATFORM_DREAMCAST
   inline void GetVertexCoordinatesPreciseAbsolute(DOUBLE3D &v0, DOUBLE3D &v1) {
     CBrushVertex *first, *second;
     GetVertices(first, second);
     v0 = *first->bvx_pvdPreciseAbsolute;
     v1 = *second->bvx_pvdPreciseAbsolute;
   };
+#endif
 };
 
 
@@ -763,9 +769,15 @@ public:
   /* Calculate bounding box of this polygon. */
   void CalculateBoundingBox(void);
   /* Create a BSP polygon from this polygon. */
+#ifdef PLATFORM_DREAMCAST
+  void CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo,
+                        const CStaticArray<DOUBLE3D> &absoluteVertices,
+                        const CStaticArray<DOUBLEplane3D> &absolutePlanes);
+#else
   void CreateBSPPolygon(BSPPolygon<DOUBLE, 3> &bspo);
-  void CreateBSPPolygonNonPrecise(BSPPolygon<DOUBLE, 3> &bspo);
   void CreateBSPPolygon(BSPPolygon<FLOAT, 3> &bspo);
+#endif
+  void CreateBSPPolygonNonPrecise(BSPPolygon<DOUBLE, 3> &bspo);
   void CreateBSPPolygonNonPrecise(BSPPolygon<FLOAT, 3> &bspo);
   /* Create shadow map for the polygon. */
   void MakeShadowMap(CWorld *pwoWorld, BOOL bDoDirectionalLights);

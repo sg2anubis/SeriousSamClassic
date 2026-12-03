@@ -80,19 +80,31 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
     bsc_rdOtherSidePortals.Clear();
   }
 
-  // create an array of precise vertices in absolute space
+  // Precise projection arrays are needed only when constructing a BSP.
+#ifdef PLATFORM_DREAMCAST
+  const CEntity *brushEntity = (bsc_ulTempFlags&BSCTF_PRELOADEDBSP)
+    ? nullptr : bsc_pbmBrushMip->bm_pbrBrush->br_penEntity;
+  const bool buildBSP = brushEntity &&
+    ((brushEntity->en_ulFlags&ENF_ZONING) || brushEntity->en_RenderType==CEntity::RT_FIELDBRUSH);
+#endif
   CStaticArray<DOUBLE3D> avdAbsoluteVertices;
+#ifdef PLATFORM_DREAMCAST
+  if (buildBSP)
+#endif
   avdAbsoluteVertices.New(bsc_abvxVertices.Count());
   bsc_boxRelative = FLOATaabbox3D();
 
   // for each vertex in sector
   for(INDEX ivx=0; ivx<bsc_abvxVertices.Count(); ivx++) {
-    // make the original vertex point to absolute vertex
-    bsc_abvxVertices[ivx].bvx_pvdPreciseAbsolute = &avdAbsoluteVertices[ivx];
-    // transform original there
-    prRelativeToAbsolute.ProjectCoordinate(bsc_abvxVertices[ivx].GetPreciseRelative(), avdAbsoluteVertices[ivx]);
-    // remember the absolute and relative coordinates in lower precision
-    bsc_abvxVertices[ivx].bvx_vAbsolute = DOUBLEtoFLOAT(avdAbsoluteVertices[ivx]);
+#ifdef PLATFORM_DREAMCAST
+    DOUBLE3D scratch;
+    DOUBLE3D &absolute = buildBSP ? avdAbsoluteVertices[ivx] : scratch;
+#else
+    DOUBLE3D &absolute = avdAbsoluteVertices[ivx];
+    bsc_abvxVertices[ivx].bvx_pvdPreciseAbsolute = &absolute;
+#endif
+    prRelativeToAbsolute.ProjectCoordinate(bsc_abvxVertices[ivx].GetPreciseRelative(), absolute);
+    bsc_abvxVertices[ivx].bvx_vAbsolute = DOUBLEtoFLOAT(absolute);
 #ifndef PLATFORM_DREAMCAST
     bsc_abvxVertices[ivx].bvx_vRelative = DOUBLEtoFLOAT(bsc_abvxVertices[ivx].GetPreciseRelative());
     bsc_abvxVertices[ivx].bvx_pwvxWorking = &bsc_awvxVertices[ivx];
@@ -104,23 +116,28 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
 
   // create an array of precise planes in absolute space
   CStaticArray<DOUBLEplane3D> apldAbsolutePlanes;
+#ifdef PLATFORM_DREAMCAST
+  if (buildBSP)
+#endif
   apldAbsolutePlanes.New(bsc_abplPlanes.Count());
 
   // for each plane in sector
   for(INDEX ipl=0; ipl<bsc_abplPlanes.Count(); ipl++){
     CBrushPlane &plane = bsc_abplPlanes[ipl];
-    // make the original plane point to absolute plane
-    plane.bpl_ppldPreciseAbsolute = &apldAbsolutePlanes[ipl];
 #ifdef PLATFORM_DREAMCAST
+    DOUBLEplane3D scratch;
+    DOUBLEplane3D &absolute = buildBSP ? apldAbsolutePlanes[ipl] : scratch;
     CWorkingPlane *working = bsc_awplPlanes.Count() ? &bsc_awplPlanes[ipl] : nullptr;
 #else
+    DOUBLEplane3D &absolute = apldAbsolutePlanes[ipl];
+    plane.bpl_ppldPreciseAbsolute = &absolute;
     CWorkingPlane *working = &bsc_awplPlanes[ipl];
 #endif
     plane.bpl_pwplWorking = working;
     // transform original there
-    prRelativeToAbsolute.Project(plane.GetPreciseRelative(), apldAbsolutePlanes[ipl]);
+    prRelativeToAbsolute.Project(plane.GetPreciseRelative(), absolute);
     // remember the absolute and relative coordinates in lower precision
-    plane.bpl_plAbsolute = DOUBLEtoFLOAT(apldAbsolutePlanes[ipl]);
+    plane.bpl_plAbsolute = DOUBLEtoFLOAT(absolute);
 #ifndef PLATFORM_DREAMCAST
     plane.bpl_plRelative = DOUBLEtoFLOAT(plane.GetPreciseRelative());
     working->wpl_plRelative = plane.bpl_plRelative;
@@ -160,7 +177,11 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
         // create a BSP polygon from the brush polygon
         CBrushPolygon         &brpo = bsc_abpoPolygons[iPolygon];
         BSPPolygon<DOUBLE, 3> &bspo = arbpoPolygons[iPolygon];
+#ifdef PLATFORM_DREAMCAST
+        brpo.CreateBSPPolygon(bspo, avdAbsoluteVertices, apldAbsolutePlanes);
+#else
         brpo.CreateBSPPolygon(bspo);
+#endif
       }}
       arbpoPolygons.Unlock();
 
@@ -173,7 +194,7 @@ void CBrushSector::CalculateBoundingBoxes(CSimpleProjection3D_DOUBLE &prRelative
   bsc_ulTempFlags&=~BSCTF_PRELOADEDLINKS;
 
 // if in debug version
-#ifndef NDEBUG
+#if !defined(NDEBUG) && !defined(PLATFORM_DREAMCAST)
   // for each vertex in sector
   {for(INDEX ivx=0; ivx<bsc_abvxVertices.Count(); ivx++){
     // discard absolute vertex pointer
