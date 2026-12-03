@@ -468,13 +468,27 @@ void CRenderer::ClipOnePolygon(CScreenPolygon &spo)
 /*
  * Compare two vertices for quick-sort.
  */
+#ifdef PLATFORM_DREAMCAST
+static const CViewVertexPages *clipSortVertices;
+static INDEX clipSortAxis;
+
+static FLOAT ClipSortCoordinate(INDEX index)
+{
+  return (*clipSortVertices)[index].vvx_vView(clipSortAxis);
+}
+#else
 static UBYTE *_aVertices=NULL;
+static FLOAT ClipSortCoordinate(INDEX index)
+{
+  return *(FLOAT*)(_aVertices + index * sizeof(CViewVertex));
+}
+#endif
 static int qsort_CompareVertices_plus( const void *ppvVertex0, const void *ppvVertex1)
 {
   INDEX ivx0 = *(const INDEX*)ppvVertex0;
   INDEX ivx1 = *(const INDEX*)ppvVertex1;
-  FLOAT f0 = *(FLOAT*)(_aVertices+ivx0*sizeof(CViewVertex));
-  FLOAT f1 = *(FLOAT*)(_aVertices+ivx1*sizeof(CViewVertex));
+  FLOAT f0 = ClipSortCoordinate(ivx0);
+  FLOAT f1 = ClipSortCoordinate(ivx1);
        if (f0<f1) return -1;
   else if (f0>f1) return +1;
   else            return  0;
@@ -483,8 +497,8 @@ static int qsort_CompareVertices_minus( const void *ppvVertex0, const void *ppvV
 {
   INDEX ivx0 = *(const INDEX*)ppvVertex0;
   INDEX ivx1 = *(const INDEX*)ppvVertex1;
-  FLOAT f0 = *(FLOAT*)(_aVertices+ivx0*sizeof(CViewVertex));
-  FLOAT f1 = *(FLOAT*)(_aVertices+ivx1*sizeof(CViewVertex));
+  FLOAT f0 = ClipSortCoordinate(ivx0);
+  FLOAT f1 = ClipSortCoordinate(ivx1);
        if (f0<f1) return +1;
   else if (f0>f1) return -1;
   else            return  0;
@@ -512,7 +526,12 @@ void CRenderer::GenerateClipEdges(CScreenPolygon &spo)
     fMaxAbs = Abs(vClipDir(3));
   }
 
+#ifdef PLATFORM_DREAMCAST
+  clipSortVertices = &re_avvxViewVertices;
+  clipSortAxis = iMaxAxis;
+#else
   _aVertices = (UBYTE*) &re_avvxViewVertices[0].vvx_vView(iMaxAxis);
+#endif
 
   INDEX *aIndices = &re_aiClipBuffer[0];
   INDEX ctIndices = re_aiClipBuffer.Count();

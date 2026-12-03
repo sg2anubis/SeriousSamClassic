@@ -1015,3 +1015,20 @@ peak, GLdc held 32/8/168 KiB. The heap exhausted with 4 KiB
 remaining when CClientInterface::Send attempted to allocate a
 1,456-byte packet. The minimum sampled available sound RAM was
 824 KiB, with zero reported stolen or dropped voices.
+
+### Page transformed portal vertices
+
+Transformed view vertices now grow in 64-vertex pages. Each payload
+allocation is 1,536 bytes, and a new sector keeps the pages already
+used by the clipper. Both paths preserve the original logical order.
+A host check wrote and read 8,257 vertices across page boundaries and
+verified that the same pages were reused on the next frame.
+
+The stock Karnak replay with the 64 KiB game stack ran for 28.3 seconds
+of gameplay and stopped on a 10,244-byte delayed-event allocation.
+The same executable with six Scorpman sounds and the weapon flare
+model and texture stored without compression ran for 29.2 seconds.
+World-ready live heap fell by 296 B in the matched archive test. Both
+runs had 136 KiB of loading headroom, and gameplay stopped at 4 KiB.
+GLdc capacities were 32/8/152 KiB at the loading peak and 32/8/168 KiB
+during gameplay.

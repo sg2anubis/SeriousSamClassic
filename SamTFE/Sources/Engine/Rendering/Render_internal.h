@@ -119,6 +119,34 @@ public:
   }
 };
 
+#ifdef PLATFORM_DREAMCAST
+// Portal traversal keeps the vertex indices across all active sectors.
+class CViewVertexPages {
+  static constexpr INDEX PageSize = 64;
+  CStaticStackArray<CViewVertex *> pages;
+  INDEX count = 0;
+
+public:
+  CViewVertexPages() { pages.SetAllocationStep(8); }
+  CViewVertexPages(const CViewVertexPages &) = delete;
+  CViewVertexPages &operator=(const CViewVertexPages &) = delete;
+  ~CViewVertexPages();
+  void Push(INDEX vertices);
+  CViewVertex &Push()
+  {
+    const INDEX at = count;
+    Push(1);
+    return (*this)[at];
+  }
+  void Clear();
+  void PopAll() { count = 0; }
+  INDEX Count() const { return count; }
+  SLONG GetUsedMemory() const;
+  CViewVertex &operator[](INDEX index) { return pages[index / PageSize][index % PageSize]; }
+  const CViewVertex &operator[](INDEX index) const { return pages[index / PageSize][index % PageSize]; }
+};
+#endif
+
 /*
  * An edge projected to screen, clipped and used in rendering.
  */
@@ -347,7 +375,11 @@ public:
   CDynamicContainer<CEntity> re_cenDrawn; // all drawn entities (for drawing target lines etc.)
   CStaticStackArray<CLensFlareInfo> re_alfiLensFlares;  // active lens flares
   CDynamicStackArray<CMirror> re_amiMirrors;    // mirrors/portals for recursion
+#ifdef PLATFORM_DREAMCAST
+  CViewVertexPages re_avvxViewVertices;
+#else
   CStaticStackArray<CViewVertex> re_avvxViewVertices;   // transformed vertices
+#endif
   CStaticStackArray<INDEX> re_aiEdgeVxMain;
 
   // vertices clipped to current clip plane
