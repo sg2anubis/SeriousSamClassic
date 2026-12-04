@@ -15,6 +15,7 @@
 # Spare RAM on a stock 16 MB console with the disc-wide campaign settings,
 # from Codex's Flycast runs (benchmarks/): first gameplay minute / lowest seen.
 
+03_TombOfRamses     weaponcachepressure  # reclaim inactive weapons before the exit camera
 04_ValleyOfTheKings  flatshadows          # reclaim baked shadow layers after the Tomb transition
 12_Karnak            flatshadows weaponcachepressure
 
@@ -26,4 +27,4 @@
 #07_Dunes            precache=1 modelpreload lowrammodelmips=120   # ~7.2 MB
 #08_Suburbs          precache=1 modelpreload lowrammodelmips=120   # ~7.6 MB
 #09_Sewers           precache=1 modelpreload lowrammodelmips=120   # ~8.0 MB
-# Tight - keep the disc-wide cuts: 03_TombOfRamses (lowest 1.5 MB), 13_Luxor (~2.7 MB)
+# Tight - keep the disc-wide cuts: 13_Luxor (~2.7 MB)

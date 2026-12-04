@@ -1,0 +1,40 @@
+# Stock 16 MiB campaign and Tomb exit stress
+
+The continuous run started a fresh Normal game on `2df13e6` and uses one
+Flycast process and the README campaign recipe. The merged tree matches the
+previously built `f4a1744` disc. Its CDI SHA-256 is
+`66e39ed43089e8edc53aeaa1bc0622fe0f3ad77fdf2001c8553105de0d6844ff`.
+The run uses `please god` and controller inputs. It records real world links,
+keeps player inventory between maps, and measures heap ceiling margin against
+the stock KallistiOS boundary at `0x8cff0000`.
+
+| Map | Result | Lowest sampled gameplay headroom |
+| --- | --- | ---: |
+| Hatshepsut | Real exit into Sand Canyon at VBlank 62,164 | 4,576 KiB at the final door, near `x=-0.5, z=-446.2` |
+
+The Hatshepsut transition reclaimed 560,208 B of engine renderer scratch,
+279,352 B of GLdc scratch and 449,352 B of unused weapon assets. It held 42
+models immediately after the ordinary departing-world stock sweep.
+
+## Tommy Gun and minigun stress before the Tomb exit
+
+Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
+and ghost flight to approach the exit ramp, and restored normal collision
+before the finish trigger. At the ramp, `please giveall` and controller weapon
+switches equipped the Tommy Gun and then the minigun. The discs used the same
+ELF and game assets. The candidate added `03_TombOfRamses weaponcachepressure`
+to `DCLEVELS.TXT`. The ghost setup and encounter timing differed between runs.
+
+| Tomb exit stress | Existing settings | Tomb cache sweep |
+| --- | ---: | ---: |
+| Lowest sampled margin in controllable Tomb gameplay | 324 KiB | 628 KiB |
+| Margin at stats or before the world link | 140 KiB | 688 KiB |
+| Real Tomb → Valley world link | Failed before the link | Reached |
+
+The control requested a break of `0x8cff7000` from `0x8cfdd000`, exceeding
+the stock ceiling by 28 KiB. The candidate's four in-level sweeps separately
+reclaimed 427,968 B, 245,736 B, 178,624 B and 2,920 B of live heap. It reached
+the real Valley link at VBlank 62,080. The existing transition cleanup freed a
+further 115,992 B of inactive weapon stock, 1,152,936 B of GLdc scratch and
+1,841,416 B of renderer scratch. The candidate's CDI SHA-256 is
+`eab067a65e95e96c71fa006cf95c4e8efbacc5762ba2f446836440ce501c7f58`.

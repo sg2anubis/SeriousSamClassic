@@ -136,9 +136,10 @@ Settings: `lowrammodelmips=N` (0 = full models), `nomodelpreload` /
 a line leaves out, and every level without a line, uses the disc-wide value.
 The settings are applied each time a level loads, and the log shows them
 (`SSDC: level settings`). The repository's file turns on flat shadows for
-Valley of the Kings and Karnak. Valley flattens its static shadows to make room
-for the Tomb of Ramses transition. Karnak also reclaims inactive weapon assets
-under heap pressure. The other lines are commented-out suggestions to test first.
+Valley of the Kings and Karnak. Tomb of Ramses and Karnak reclaim inactive
+weapon assets under heap pressure. Tomb can need that space before its exit
+camera when the Tommy Gun and minigun have both been equipped. The other
+lines are commented-out suggestions to test first.
 
 ### Quit
 
@@ -1232,6 +1233,8 @@ earlier weapon switches and reached the first yard.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
+The [campaign and Tomb exit stress report](benchmarks/flycast-campaign-2df13e6.md)
+records the stock campaign progress and the Tommy Gun and minigun comparison.
 
 ### Reading the log
 
