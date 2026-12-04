@@ -127,6 +127,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Gizmo follow-up step 3 - ordered clip-grid reuse
+
+Pushed default-off `reusegridqueries`. The per-grid 32-pointer slot is keyed by the exact cell range, invalidates on membership changes, and preserves candidate order and the downstream collision tests. All 3,776 shadow checks matched the original ordered list. Actual reuse hit 1,279 of 2,848 complete-window queries. Profiled grid time fell from 0.066 to 0.049 ms/frame. The clean stock 16 MiB off/on pair held 18.551 FPS and 236 KiB headroom in both arms, with game time 5.977 to 5.940 ms/frame and matching player state and living health at 232/232 common samples. The added slot is 152 bytes per grid. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/6d0469dfc3aa7f2cc038103fda8dba72856b46db/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-grid-query-reuse.md)
+
+
+
 ### Gizmo follow-up step 2 - cap A/B completed
 
 The default-off cap suppressed 211 later attempts in the complete busy enabled interval, with zero corresponding child clips. Unprofiled FPS went from 18.707 to 18.548 and game time from 5.618 to 5.949 ms/frame. Both A/B pairs measured 943 to 1,640 Hopper contacts and 14 to 12 impact calls; only two impacts matched at the same simulation tick, Hopper and target. The third arrived one tick later. God mode means these are attempted hits. All arms retained 180 KiB. The slower prototype was removed. [A/B benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/7f7cda3cf33109456d39df48f01c49fd7be1a083/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-gizmo-slide-cap.md)
