@@ -127,6 +127,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Gizmo follow-up step 2 - cap A/B completed
+
+The default-off cap suppressed 211 later attempts in the complete busy enabled interval, with zero corresponding child clips. Unprofiled FPS went from 18.707 to 18.548 and game time from 5.618 to 5.949 ms/frame. Both A/B pairs measured 943 to 1,640 Hopper contacts and 14 to 12 impact calls; only two impacts matched at the same simulation tick, Hopper and target. The third arrived one tick later. God mode means these are attempted hits. All arms retained 180 KiB. The slower prototype was removed. [A/B benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/7f7cda3cf33109456d39df48f01c49fd7be1a083/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-gizmo-slide-cap.md)
+
+
+
 ### Gizmo follow-up step 1 - later slide clip cost
 
 The stock 16 MiB measurement left movement unchanged. In the complete warm intervals, 313 of 701 Marsh Hopper model slides were second or later (44.7%). Their child clips consumed 76.185 ms across 519 frames. The whole cutoff subtree consumed 91.990 ms (8.1% of world clip time), or 0.419 ms/frame in the busiest complete window. The dense partial interval reached 1.203 ms/frame. This warrants a default-off comparison of speed and combat timing. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/214e5b370f73d3f8d03e435c1173184a13ce0d75/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-gizmo-slide-ordinals.md)
