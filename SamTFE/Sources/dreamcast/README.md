@@ -118,9 +118,11 @@ Every VMU plugged into a controller shows something:
 The setting is saved on the VMU with the other settings. The screens only
 update when something changes, at most four times a second, and the game
 doesn't wait for the VMU to answer (`vmu_draw_lcd()` would wait up to a
-maple frame per VMU). An update that is never answered (a VMU pulled out
-mid-send) is given up on after 500 ms, as `vmu_draw_lcd()` does, so saves
-keep working. The code is in `Engine/Base/Dreamcast/DCVmu.cpp`; the
+maple frame per VMU). A sent update is always answered by
+KallistiOS's maple DMA handler (even from a VMU pulled out), so it is never
+touched; VMU file access waits for it. Only an update never sent (maple
+vblank handling stopped) is taken back after 500 ms. Late updates are
+logged with the maple vblank/DMA counters. The code is in `Engine/Base/Dreamcast/DCVmu.cpp`; the
 menu entry is `dreamcast/disc/Scripts/CustomOptions/VMU-Options.cfg`, which
 `make_disc.sh` copies onto the disc.
 

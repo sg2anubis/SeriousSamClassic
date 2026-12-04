@@ -180,9 +180,15 @@ static maple_device_t *FindVmu(void)
 }
 
 static uint64_t NowMs(void) { return timer_us_gettime64() / 1000; }
+// milliseconds from 'tm' to 'tmNow'; 0 if 'tm' is later (the "| 1" used to
+// mark a time as set can put it 1 ms ahead of the clock)
+static uint64_t MsSince(uint64_t tm, uint64_t tmNow) { return tmNow > tm ? tmNow - tm : 0; }
 
-// vmufs fails while a screen update is still on its way to the VMU
-static void WaitLcdIdle(void);
+// vmufs fails while a screen update is still on its way to the VMU: file
+// access waits for them first, and no screen update starts during it
+static int WaitLcdIdle(void);
+static int LcdAllIdle(void);
+static int _bVmuFileBusy = 0;
 
 static int VmuWriteFile(const char *name, const char *descLong, const unsigned char *data, int size)
 {
@@ -191,7 +197,6 @@ static int VmuWriteFile(const char *name, const char *descLong, const unsigned c
     dbgio_printf("SSDC: VMU: no memory card found - %s not saved\n", name);
     return 0;
   }
-  WaitLcdIdle();
   const int total = VMS_HEADER + VMS_ICON + size;
   unsigned char *buf = (unsigned char *)calloc(1, total);
   if (buf == NULL) {
@@ -210,8 +215,14 @@ static int VmuWriteFile(const char *name, const char *descLong, const unsigned c
   memcpy(buf + VMS_HEADER + VMS_ICON, data, size);
   PutLE16(buf + 0x46, VmsCrc(buf, total));
 
+  if (!WaitLcdIdle()) {
+    free(buf);
+    return 0;
+  }
   const uint64_t tmStart = NowMs();
+  _bVmuFileBusy = 1;
   const int iResult = vmufs_write(dev, name, buf, total, VMUFS_OVERWRITE);
+  _bVmuFileBusy = 0;
   free(buf);
   if (iResult < 0) {
     dbgio_printf("SSDC: VMU: writing %s (%d blocks) failed; %d blocks free on %c%d\n",
@@ -219,7 +230,7 @@ static int VmuWriteFile(const char *name, const char *descLong, const unsigned c
     return 0;
   }
   dbgio_printf("SSDC: VMU: saved %s (%d blocks) on %c%d in %u ms\n", name, (total + 511) / 512,
-               'A' + dev->port, dev->unit, (unsigned)(NowMs() - tmStart));
+               'A' + dev->port, dev->unit, (unsigned)MsSince(tmStart, NowMs()));
   return 1;
 }
 
@@ -236,8 +247,11 @@ static int VmuReadFile(const char *name, unsigned char **ppData, int *pSize)
   }
   void *pvFile = NULL;
   int ctFile = 0;
-  WaitLcdIdle();
-  if (vmufs_read(dev, name, &pvFile, &ctFile) < 0 || pvFile == NULL) {
+  if (!WaitLcdIdle()) return 0;
+  _bVmuFileBusy = 1;
+  const int iRead = vmufs_read(dev, name, &pvFile, &ctFile);
+  _bVmuFileBusy = 0;
+  if (iRead < 0 || pvFile == NULL) {
     dbgio_printf("SSDC: VMU: no %s on %c%d\n", name, 'A' + dev->port, dev->unit);
     return 0;
   }
@@ -688,10 +702,15 @@ static void DrawFpsScreen(unsigned char *pub, int iFPS)
 // copies it when it builds the next DMA list, so it must stay put until then.
 enum { LCD_SLOTS = 4 * 2, LCD_FRAME_WORDS = 2 + LCD_BYTES / 4, LCD_FRAME_STRIDE = 64 };
 static uint32_t _aulLcdFrames[LCD_SLOTS][LCD_FRAME_STRIDE] __attribute__((aligned(32)));
-// when each slot's screen update was queued (0: none in flight)
-static uint64_t _atmLcdQueued[LCD_SLOTS];
-// vmu_draw_lcd() gives up after this long without an answer
-enum { LCD_ANSWER_TIMEOUT_MS = 500 };
+// The screen update in flight on each slot: when it was queued, and the maple
+// vblank / DMA counters then (for the log if it goes unanswered).
+typedef struct LcdInFlight {
+  uint64_t tmQueued;   // 0: none in flight
+  int iVbl, iDma;
+  int bLogged;         // reported as late
+} LcdInFlight;
+static LcdInFlight _aifLcd[LCD_SLOTS];
+enum { LCD_LATE_MS = 500 };
 
 static int LcdSlot(const maple_device_t *dev)
 {
@@ -705,55 +724,96 @@ static void LcdSentCallback(maple_state_t *st, maple_frame_t *frm)
   maple_frame_unlock(frm);
 }
 
-// A VMU pulled out in the middle of a screen update may never answer, and its
-// frame would stay locked: screen updates and vmufs (saves) would fail until
-// a reboot. Like vmu_draw_lcd(), give up on it after 500 ms. Setting the
-// state alone isn't enough when the frame is still in the maple queue
-// (maple_frame_lock() also checks 'queued', and the DMA skips a vacant frame,
-// so it would stay there), so it is also taken out of the queue.
-static void LcdUnstick(maple_device_t *dev, uint64_t tmNow)
+static int IsOurLcdFrame(const maple_frame_t *pfrm, int iSlot)
 {
-  const int iSlot = LcdSlot(dev);
-  if (iSlot < 0 || _atmLcdQueued[iSlot] == 0) return;
-  maple_frame_t *pfrm = &dev->frame;
-  if (pfrm->state == MAPLE_FRAME_VACANT) {
-    _atmLcdQueued[iSlot] = 0;   // answered
-    return;
-  }
-  if (tmNow - _atmLcdQueued[iSlot] < LCD_ANSWER_TIMEOUT_MS) return;
-  _atmLcdQueued[iSlot] = 0;
-  // only our own screen update: the frame may have been answered and taken
-  // by someone else since
-  if (pfrm->callback != LcdSentCallback || pfrm->send_buf != _aulLcdFrames[iSlot]) return;
-  int bFreed = 0;
-  const irq_mask_t mask = irq_disable();   // the maple interrupt can't touch it now
-  if (pfrm->state != MAPLE_FRAME_VACANT) {
-    if (pfrm->queued) maple_queue_remove(pfrm);
-    pfrm->state = MAPLE_FRAME_VACANT;
-    bFreed = 1;
-  }
-  irq_restore(mask);
-  if (bFreed) {
-    dbgio_printf("SSDC: VMU: screen update to %c%d not answered in %d ms - frame freed\n",
-                 'A' + dev->port, dev->unit, (int)LCD_ANSWER_TIMEOUT_MS);
-  }
+  return pfrm->callback == LcdSentCallback && pfrm->send_buf == _aulLcdFrames[iSlot];
 }
 
-// Before vmufs: wait for screen updates in flight (normally one maple frame,
-// ~16 ms), freeing any that will never be answered.
-static void WaitLcdIdle(void)
+// Keeps track of the slot's screen update. Returns 1 if the VMU's frame is
+// free.
+//
+// KallistiOS's maple DMA handler always answers a frame it has sent (calls
+// its callback), even when the VMU has been pulled out (the answer is then
+// "no response"), so a sent frame is never stuck for good and must not be
+// touched: freeing it while the DMA has it is what vmu_draw_lcd()'s timeout
+// does, and it lets the late answer unlock a frame queued again since. The
+// only update that can wait forever is one never sent (UNSENT, still in the
+// queue) if the maple vblank handler stops sending; that one is taken out of
+// the queue after 500 ms (with interrupts off, so the handler can't be
+// building a DMA list with it).
+//
+// Late updates are logged once each, with how many maple vblanks and DMAs
+// ran meanwhile, to see why the VMU didn't answer.
+static int LcdCheckSlot(maple_device_t *dev, uint64_t tmNow)
 {
-  const uint64_t tmStart = NowMs();
+  maple_frame_t *pfrm = &dev->frame;
+  const int iSlot = LcdSlot(dev);
+  if (iSlot < 0) return pfrm->state == MAPLE_FRAME_VACANT;
+  LcdInFlight &ifl = _aifLcd[iSlot];
+  if (ifl.tmQueued == 0) return pfrm->state == MAPLE_FRAME_VACANT;
+  const char chPort = (char)('A' + dev->port);
+  if (pfrm->state == MAPLE_FRAME_VACANT || !IsOurLcdFrame(pfrm, iSlot)) {
+    // answered (and maybe taken by someone else since)
+    if (ifl.bLogged) {
+      dbgio_printf("SSDC: VMU: screen update to %c%d answered after %u ms\n", chPort, dev->unit,
+                   (unsigned)MsSince(ifl.tmQueued, tmNow));
+    }
+    ifl.tmQueued = 0;
+    return pfrm->state == MAPLE_FRAME_VACANT;
+  }
+  if (MsSince(ifl.tmQueued, tmNow) < LCD_LATE_MS) return 0;
+
+  int bTakenBack = 0;
+  int iState, bQueued;
+  const irq_mask_t mask = irq_disable();   // the maple interrupts can't touch it now
+  iState = pfrm->state;
+  bQueued = pfrm->queued;
+  if (iState == MAPLE_FRAME_UNSENT && bQueued) {
+    maple_queue_remove(pfrm);
+    pfrm->state = MAPLE_FRAME_VACANT;
+    bTakenBack = 1;
+  }
+  irq_restore(mask);
+
+  if (!ifl.bLogged || bTakenBack) {
+    dbgio_printf("SSDC: VMU: screen update to %c%d unanswered for %u ms: frame state %d%s; "
+                 "since queued %d vblanks, %d maple DMAs, DMA %s%s\n",
+                 chPort, dev->unit, (unsigned)MsSince(ifl.tmQueued, tmNow), iState, bQueued ? " (queued)" : "",
+                 maple_state.vbl_cntr - ifl.iVbl, maple_state.dma_cntr - ifl.iDma,
+                 maple_state.dma_in_progress ? "in progress" : "idle",
+                 bTakenBack ? " - never sent, taken back" : " - waiting for the answer");
+    ifl.bLogged = 1;
+  }
+  if (bTakenBack) ifl.tmQueued = 0;
+  return bTakenBack;
+}
+
+// 1 if no screen update is in flight on any VMU. Doesn't wait.
+static int LcdAllIdle(void)
+{
+  const uint64_t tmNow = NowMs();
+  int bIdle = 1;
   for (int iDev = 0; ; iDev++) {
     maple_device_t *dev = maple_enum_type(iDev, MAPLE_FUNC_LCD);
     if (dev == NULL) break;
-    for (;;) {
-      const uint64_t tmNow = NowMs();
-      LcdUnstick(dev, tmNow);
-      if (dev->frame.state == MAPLE_FRAME_VACANT || tmNow - tmStart > LCD_ANSWER_TIMEOUT_MS + 100) break;
-      thd_pass();
-    }
+    if (!LcdCheckSlot(dev, tmNow)) bIdle = 0;
   }
+  return bIdle;
+}
+
+// Before vmufs: wait for screen updates in flight (normally answered within
+// a maple frame, ~16 ms). 0 if one is still in flight after 600 ms.
+static int WaitLcdIdle(void)
+{
+  const uint64_t tmStart = NowMs();
+  while (!LcdAllIdle()) {
+    if (MsSince(tmStart, NowMs()) > LCD_LATE_MS + 100) {
+      dbgio_printf("SSDC: VMU: a screen update is still on its way - VMU file access skipped\n");
+      return 0;
+    }
+    thd_pass();
+  }
+  return 1;
 }
 
 // vmu_draw_lcd() without waiting for the answer. 0 if the VMU is busy.
@@ -761,8 +821,9 @@ static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
 {
   const int iSlot = LcdSlot(dev);
   if (iSlot < 0) return 1;
+  if (_bVmuFileBusy) return 0;
   const uint64_t tmNow = NowMs();
-  LcdUnstick(dev, tmNow);
+  if (!LcdCheckSlot(dev, tmNow)) return 0;
   if (maple_frame_lock(&dev->frame) < 0) return 0;
   uint32_t *pulFrame = _aulLcdFrames[iSlot];
   pulFrame[0] = MAPLE_FUNC_LCD;
@@ -775,7 +836,11 @@ static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
   dev->frame.length = LCD_FRAME_WORDS;
   dev->frame.callback = LcdSentCallback;
   dev->frame.send_buf = pulFrame;
-  _atmLcdQueued[iSlot] = tmNow | 1;
+  LcdInFlight &ifl = _aifLcd[iSlot];
+  ifl.tmQueued = tmNow | 1;
+  ifl.iVbl = maple_state.vbl_cntr;
+  ifl.iDma = maple_state.dma_cntr;
+  ifl.bLogged = 0;
   maple_queue_frame(&dev->frame);
   return 1;
 }
@@ -789,7 +854,7 @@ static void ShowPicture(const unsigned char *pubImage)
   // the same picture is sent again every two seconds, for a VMU plugged in
   // since (it costs nothing: nothing waits for the answer)
   const uint64_t tmNow = NowMs();
-  if (_bShownValid && tmNow - _tmShown < 2000 && memcmp(pubImage, _aubShown, LCD_BYTES) == 0) return;
+  if (_bShownValid && MsSince(_tmShown, tmNow) < 2000 && memcmp(pubImage, _aubShown, LCD_BYTES) == 0) return;
 
   // the VMU takes the picture rotated 180 degrees (its first byte is the
   // bottom-right corner): reverse the bytes and the bits in each byte
@@ -828,7 +893,7 @@ extern "C" void DCVmu_Loading(float fCompleted)
   if (dc_iVmuScreen == DC_VMU_SCREEN_OFF) return;
   // four times a second is plenty, but the start and the end always show
   const uint64_t tmNow = NowMs();
-  if (fCompleted > 0.0f && fCompleted < 1.0f && tmNow - _tmLoading < 250) return;
+  if (fCompleted > 0.0f && fCompleted < 1.0f && MsSince(_tmLoading, tmNow) < 250) return;
   _tmLoading = tmNow | 1;
   unsigned char aubImage[LCD_BYTES];
   memset(aubImage, 0, sizeof(aubImage));
@@ -848,7 +913,7 @@ static void CountFrame(uint64_t tmNow)
     return;
   }
   _ctFpsFrames++;
-  const uint64_t tmElapsed = tmNow - _tmFpsStart;
+  const uint64_t tmElapsed = MsSince(_tmFpsStart, tmNow);
   if (tmElapsed < 500) return;
   _iFps = (int)((_ctFpsFrames * 1000ULL + tmElapsed / 2) / tmElapsed);
   _ctFpsFrames = 0;
@@ -860,9 +925,9 @@ static void UpdateScreens(void)
   const uint64_t tmNow = NowMs();
   CountFrame(tmNow);
   // the loading bar stays up until the game has drawn a second of frames
-  if (_tmLoading != 0 && tmNow - _tmLoading < 1000) return;
+  if (_tmLoading != 0 && MsSince(_tmLoading, tmNow) < 1000) return;
   // the play screens change at most four times a second
-  if (tmNow - _tmScreenDrawn < 250) return;
+  if (MsSince(_tmScreenDrawn, tmNow) < 250) return;
   _tmScreenDrawn = tmNow;
 
   unsigned char aubImage[LCD_BYTES];
@@ -875,7 +940,7 @@ static void UpdateScreens(void)
     DrawFpsScreen(aubImage, _iFps);
     break;
   default:
-    if (_tmStatus != 0 && tmNow - _tmStatus < 700) {
+    if (_tmStatus != 0 && MsSince(_tmStatus, tmNow) < 700) {
       // the heart blinks when health is low
       const int bLow = _stStatus.health > 0 && _stStatus.health <= 25;
       DrawStatusScreen(aubImage, &_stStatus, bLow && ((tmNow / 400) & 1));
@@ -889,7 +954,9 @@ static void UpdateScreens(void)
 
 extern "C" void DCVmu_Poll(void)
 {
-  if (_bCheckpointDirty) {
+  // the checkpoint goes to the VMU once no screen update is in flight
+  // (normally the next frame): no waiting in the game loop
+  if (_bCheckpointDirty && LcdAllIdle()) {
     _bCheckpointDirty = 0;
     DCCheckpoint cp = _cpToWrite;
     WriteCheckpoint(&cp);
