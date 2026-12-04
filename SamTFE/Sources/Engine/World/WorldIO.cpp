@@ -82,6 +82,8 @@ extern "C" int dc_bOptKarnakFlatShadows;
 extern "C" void DCGL_ReleaseFrameScratch(void);
 extern BOOL _bMultiPlayer;
 extern void FreeUnusedStock(void);
+extern void DCReleaseUnusedWeaponStock(void);
+extern void ClearRenderer(void);
 #include <Engine/Base/Dreamcast/DCLevels.h>
 extern "C" int dc_iOptWorldModelPolygons;
 #include <Engine/Entities/Precaching.h>
@@ -266,10 +268,25 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
     DCReportWorldModelMemory("after clearing the previous world");
     FreeUnusedStock();
     DCReportWorldModelMemory("after releasing the previous world's unused stock");
+    if (!_bMultiPlayer) {
+      // The crossing player keeps the active weapon objects. Drop assets
+      // owned only by the weapon class tables before the new world loads.
+      const long before = mallinfo().uordblks;
+      DCReleaseUnusedWeaponStock();
+      const long released = before - mallinfo().uordblks;
+      if (released > 0) dbgio_printf("SSDC: transition weapon stock release: %ld B\n", released);
+    }
     const long before = mallinfo().uordblks;
     DCGL_ReleaseFrameScratch();
     const long released = before - mallinfo().uordblks;
     if (released > 0) dbgio_printf("SSDC: transition GLdc scratch release: %ld B\n", released);
+    // The next level rebuilds these arrays using its own visible scene.
+    const long beforeRenderer = mallinfo().uordblks;
+    ClearRenderer();
+    const long releasedRenderer = beforeRenderer - mallinfo().uordblks;
+    if (releasedRenderer > 0) {
+      dbgio_printf("SSDC: transition renderer scratch release: %ld B\n", releasedRenderer);
+    }
   }
   if (this == &_pNetwork->ga_World) DCApplyLevelSettings(wo_fnmFileName);
 #endif

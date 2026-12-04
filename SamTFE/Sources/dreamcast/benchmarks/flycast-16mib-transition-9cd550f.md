@@ -37,6 +37,40 @@ more sampled gameplay headroom. The incoming inventory and final encounter
 timing varied, so the shadow-layer counter is the direct measurement of bytes
 reclaimed.
 
+A separate synthetic carry test used `please ghost` to reach the Tomb exit
+ramp, restored collision before the exit, and used `please giveall` and two
+weapon switches. It held 37 models and 6,049,028 B of live heap after normal
+world cleanup. The old world had rendered much larger views on this route.
+At the actual level change, the weapon-stock sweep freed 431,896 B and GLdc's
+existing scratch release freed 1,128,176 B. Valley finished world preparation
+but exhausted the heap when its first player frame loaded the minigun and
+grew GLdc's list. The allocation needed the break to reach `0x8cff1000`, 4 KiB
+beyond the stock ceiling. This loadout exceeds the ordinary route's live heap
+even though it retained fewer models.
+
+The next synthetic replay used the same exit and finish sequence with 41
+retained models and 6,267,116 B live after regular world cleanup. On this
+replay, the new transition weapon sweep freed 793,168 B, GLdc's existing
+scratch release freed 1,137,288 B, and clearing the engine renderer's
+temporary arrays freed another 1,841,368 B. The renderer rebuilds those arrays
+for the incoming map. The heap break can hold its high-water address while
+the freed blocks are available for reuse.
+
+The replay with the renderer cleanup completed Valley's world preparation
+with 560 KiB of heap ceiling margin. After entity state and dictionary
+release, the allocator reported 2,331,312 B free inside the heap. Valley
+loaded the minigun, saved its checkpoint to VMU A1 and reached the end of
+the opening combat route. Its lowest sampled gameplay headroom was 500 KiB
+at spawn. The final disc used the compressed campaign archive and the
+repository's `DCLEVELS.TXT`. The CDI SHA-256 was
+`66e39ed43089e8edc53aeaa1bc0622fe0f3ad77fdf2001c8553105de0d6844ff`.
+
+A separate stress run loaded the Tommy Gun and minigun in Tomb before the
+ending camera and stopped in that camera before the world link. Its reported
+request would have raised the break to `0x8d001000`. These focused replays
+cover the real Tomb exit and Valley opening with different incoming stock.
+The original 53-model continuous campaign state still needs a matching replay.
+
 ## Karnak weapon-cache pressure
 
 Both tests booted Karnak directly on Normal with `please god`, `please giveall`
