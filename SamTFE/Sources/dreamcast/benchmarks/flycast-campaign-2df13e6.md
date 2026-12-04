@@ -86,6 +86,28 @@ background tile. The existing renderer cleanup at this link reclaimed
 369,216 B of engine scratch. The original continuous failure had only
 32 KiB of heap-growth margin when the statistics opened.
 
+| Standalone river replay | Icons obtained on statistics | Peak statistics break | Stock headroom | Actual world link |
+| --- | ---: | --- | ---: | --- |
+| `2df13e6` control | 15 | `0x8ce7b000` | 1,492 KiB | Oasis |
+| Visible icons only | 1 | `0x8ce7d000` | 1,484 KiB | Oasis |
+| Visible icons and renderer cleanup | 1 | `0x8ce79000` | 1,500 KiB | Oasis |
+
+The renderer cleanup returns transient world-rendering buffers when
+single-player end-of-level statistics open with 2 MiB or less of
+heap-growth headroom. It released 369,208 B of live heap before the
+statistics render in the focused run. Cleanup improved the sampled peak
+headroom by 16 KiB compared with the icon-filtering build. The background
+still used a contiguous 349,524 B frame buffer. The focused runs have
+different renderer activity and allocation layouts from the continuous
+campaign, so these results do not establish a pass at the original
+32 KiB checkpoint.
+
+A new continuous 16 MiB Normal run was started on `8609e6c` with the
+same campaign asset recipe. Its CDI SHA-256 is
+`eb7df7d79d2e963e72ae9b0b13b7f60e9b163221f94c94e9fa1647fa9031473b`.
+It is replaying the recorded controller inputs from the earlier run
+with `please god`.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
