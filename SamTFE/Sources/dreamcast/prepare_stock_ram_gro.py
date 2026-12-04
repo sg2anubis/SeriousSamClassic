@@ -135,6 +135,10 @@ KARNAK_TEXTURE_PATH = re.compile(
 )
 STOCK_TEXTURE_AREA = 64 * 64
 PVR_TEXTURE_FLAGS = 0xFE000000
+NON_MATERIAL_TEXTURE_DIRS = (
+    'textures/background/', 'textures/computer/', 'textures/detail/',
+    'textures/effects/', 'textures/interface/', 'textures/stains/',
+)
 
 
 def read_native_texture_source(data):
@@ -252,10 +256,33 @@ def encode_native_texture(data, source_info, mode, pvrtex):
     return data[:36] + data[end:] + header + payload + data[36:end], size, width, height
 
 
-def prepare_karnak_textures(original, world, pvrtex):
-    if world.name.lower() != '12_karnak.wld':
-        raise ValueError('Pass the stock 12_Karnak.wld for the Karnak texture trial')
-    referenced = {normalized(path.decode('ascii')) for path in KARNAK_TEXTURE_PATH.findall(world.read_bytes())}
+def world_material_references(world):
+    # CTFileName writes DFNM, then a length-prefixed filename. A world
+    # dictionary uses the same representation when it writes its members.
+    data = world.read_bytes()
+    if world.suffix.lower() != '.wld' or data[:4] != b'BUIV' or data[8:12] != b'WRLD':
+        raise ValueError(f'Expected a Serious Engine world file: {world}')
+    names = set()
+    for match in re.finditer(rb'DFNM', data):
+        offset = match.end()
+        if offset + 4 > len(data):
+            continue
+        size, = unpack_from('<I', data, offset)
+        start = offset + 4
+        if size < 14 or size > len(data) - start:
+            continue
+        if data[start:start + 9].lower() not in (b'textures/', b'textures\\'):
+            continue
+        raw = data[start:start + size]
+        if b'\0' in raw:
+            continue
+        name = normalized(raw.decode('latin-1'))
+        if name.endswith('.tex') and not name.startswith(NON_MATERIAL_TEXTURE_DIRS):
+            names.add(name)
+    return names
+
+
+def select_native_textures(original, referenced):
     large, small = [], []
     for entry in original.infolist():
         name = normalized(entry.filename)
@@ -271,21 +298,42 @@ def prepare_karnak_textures(original, world, pvrtex):
             large.append(item)
         elif max(width, height) <= 64:
             small.append(item)
-    if len(large) < 20 or not 1 <= len(small) <= 4:
-        raise ValueError(f'Expected 20 large opaque textures and 1–4 palette textures, got {len(large)} and {len(small)}')
-    selected = {}
-    for mode, items in [('vq', sorted(large, key=lambda t: (-t[0], t[1]))[:20]),
-                        ('palette', sorted(small))]:
-        for _, name, entry, source in items:
-            data, size, width, height = encode_native_texture(original.read(entry), source, mode, pvrtex)
-            selected[entry] = data
-            print(f'Karnak {mode} {width}x{height}, {size} B native payload: {name}')
-    return selected
+    return sorted(large, key=lambda item: (-item[0], item[1])), sorted(small)
+
+
+def prepare_native_textures(original, worlds, pvrtex, legacy_karnak=False):
+    encoded = {}
+    for world in worlds:
+        if legacy_karnak:
+            if world.name.lower() != '12_karnak.wld':
+                raise ValueError('Pass the stock 12_Karnak.wld for the Karnak texture trial')
+            referenced = {normalized(path.decode('ascii')) for path in
+                          KARNAK_TEXTURE_PATH.findall(world.read_bytes())}
+        else:
+            referenced = world_material_references(world)
+        large, small = select_native_textures(original, referenced)
+        if legacy_karnak and (len(large) < 20 or not 1 <= len(small) <= 4):
+            raise ValueError(f'Expected 20 large opaque textures and 1–4 palette textures, '
+                             f'got {len(large)} and {len(small)}')
+        count = stock_bytes = native_bytes = palettes = 0
+        for mode, items in [('vq', large[:20]), ('palette', small[:4])]:
+            for _, name, entry, source in items:
+                if entry not in encoded:
+                    encoded[entry] = encode_native_texture(original.read(entry), source, mode, pvrtex)
+                _, size, width, height = encoded[entry]
+                print(f'{world.stem} {mode} {width}x{height}, {size} B native payload: {name}')
+                count += 1
+                stock_bytes += width * height * 2
+                native_bytes += size
+                palettes += mode == 'palette'
+        print(f'{world.stem}: {count} textures, {stock_bytes - native_bytes} B base-level VRAM saved '
+              f'({stock_bytes} B RGB565 -> {native_bytes} B native, {palettes} PAL8 palettes)')
+    return {entry: result[0] for entry, result in encoded.items()}
 
 
 def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False,
             karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False,
-            karnak_world=None, pvrtex=None, adpcm_sounds=False):
+            karnak_world=None, pvrtex=None, adpcm_sounds=False, native_worlds=()):
     normals = None
     converted_models = {}
     if model_frames_8bit:
@@ -314,7 +362,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
             fire02 = fire02_matches[0]
         changed = matches[0] if matches else None
         pixels = current_projectile(original.read(changed)) if changed else None
-        textures = prepare_karnak_textures(original, karnak_world, pvrtex) if karnak_world else {}
+        worlds = (karnak_world,) if karnak_world else native_worlds
+        textures = prepare_native_textures(original, worlds, pvrtex, bool(karnak_world))
         stored = 0
         adpcm_count = 0
         created = False
@@ -399,18 +448,21 @@ def main():
                         help='Store the grenade launcher and rocket blast assets used in Karnak without ZIP compression')
     parser.add_argument('--model-frames-8bit', action='store_true',
                         help='Convert current-format non-weapon model frames to Dreamcast 8-bit data on disc')
-    parser.add_argument('--karnak-textures', type=Path, metavar='12_KARNAK.WLD',
-                        help='Bake an experimental PowerVR payload into selected Karnak world textures')
+    native_group = parser.add_mutually_exclusive_group()
+    native_group.add_argument('--karnak-textures', type=Path, metavar='12_KARNAK.WLD',
+                              help='Bake an experimental PowerVR payload into selected Karnak world textures')
+    native_group.add_argument('--native-textures', type=Path, nargs='+', metavar='LEVEL.WLD',
+                              help='Bake native PowerVR payloads for one or more worlds')
     parser.add_argument('--adpcm-sounds', action='store_true',
                         help='Store WAV sounds already encoded to the AICA ADPCM the console would make')
     parser.add_argument('--pvrtex', type=Path, help='Path to the KallistiOS pvrtex executable')
     args = parser.parse_args()
-    if bool(args.karnak_textures) != bool(args.pvrtex):
-        parser.error('--karnak-textures and --pvrtex must be used together')
+    if bool(args.karnak_textures or args.native_textures) != bool(args.pvrtex):
+        parser.error('--pvrtex requires --karnak-textures or --native-textures, and vice versa')
     count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02,
                     args.karnak_assets, args.karnak_combat_assets, args.model_frames_8bit,
                     args.karnak_textures, args.pvrtex.resolve() if args.pvrtex else None,
-                    args.adpcm_sounds)
+                    args.adpcm_sounds, args.native_textures or ())
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 

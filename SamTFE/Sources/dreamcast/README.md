@@ -1228,6 +1228,22 @@ converter (`adpcm_sounds.py`) makes exactly the bytes the console would, and
 `test_adpcm_sounds.sh` checks that against the console's own encoder.
 Sounds above 44,100 Hz or not plain PCM stay as WAV and load as before.
 
+To prepare native PowerVR textures for several levels, pass their world
+files to the same archive tool:
+
+```sh
+python3 prepare_stock_ram_gro.py stock/1_00c.gro prepared/1_00c.gro \
+  --native-textures stock/Levels/01_Hatshepsut.wld stock/Levels/02_SandCanyon.wld \
+  --pvrtex /path/to/pvrtex
+```
+
+The tool reads each world's serialized texture dependencies and selects
+up to 20 large opaque single-frame textures for VQ and up to four small
+ones for PAL8. It encodes shared selections once. The VRAM estimate
+covers the selected base-level payloads at stock Dreamcast dimensions.
+The original RGB data remains available for the loader's fallback.
+The `--karnak-textures` option retains the original Karnak selection.
+
 The optional `weaponcachepressure` disc switch also frees inactive
 weapon models and textures when stock RAM is nearly full. Karnak reclaimed
 228,688 bytes across three measured sweeps and loaded both launchers.
