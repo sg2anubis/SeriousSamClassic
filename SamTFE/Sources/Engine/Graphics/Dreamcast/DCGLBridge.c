@@ -505,15 +505,16 @@ static void APIENTRY dc_glDrawElements_timed(GLenum mode, GLsizei count, GLenum 
 #if defined(DC_GLDC_BRUSH_TRIAL)
 extern int dc_bOptProfile;
 extern int dc_bOptBrushStrips;
-void glKosSetBrushBatch(GLboolean active);
+extern int dc_bOptDirectBrushes;
+void glKosSetBrushBatch(GLboolean active, GLboolean direct);
 void glKosReportBrushBatches(unsigned frames);
 
-void DCGL_DrawBrushElements(GLsizei count, GLenum type, const GLvoid *indices)
+void DCGL_DrawBrushElements(GLsizei count, GLenum type, const GLvoid *indices, GLboolean direct)
 {
-  if (dc_bOptProfile || dc_bOptBrushStrips) {
-    glKosSetBrushBatch(GL_TRUE);
+  if (dc_bOptProfile || dc_bOptBrushStrips || dc_bOptDirectBrushes) {
+    glKosSetBrushBatch(GL_TRUE, direct && dc_bOptDirectBrushes && !_bScissorOn);
     dc_glDrawElements_timed(GL_TRIANGLES, count, type, indices);
-    glKosSetBrushBatch(GL_FALSE);
+    glKosSetBrushBatch(GL_FALSE, GL_FALSE);
   } else {
     dc_glDrawElements_timed(GL_TRIANGLES, count, type, indices);
   }
@@ -728,7 +729,7 @@ static void DCGL_TimingReport(uint64_t usNow)
                  (unsigned long)(_ulUploadBytes / 1024 / _ctTimedFrames));
   }
 #if defined(DC_GLDC_BRUSH_TRIAL)
-  if (_ctTimedFrames && (dc_bOptProfile || dc_bOptBrushStrips)) {
+  if (_ctTimedFrames && (dc_bOptProfile || dc_bOptBrushStrips || dc_bOptDirectBrushes)) {
     glKosReportBrushBatches(_ctTimedFrames);
   }
 #endif

@@ -142,6 +142,7 @@ extern "C" int dc_bOptShowAllLevels = 0;
 extern "C" int dc_bOptProfile = 0;
 #if defined(DC_GLDC_BRUSH_TRIAL)
 extern "C" int dc_bOptBrushStrips = 0;
+extern "C" int dc_bOptDirectBrushes = 0;
 #endif
 extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
@@ -209,6 +210,7 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "profile") == 0) dc_bOptProfile = 1;
 #if defined(DC_GLDC_BRUSH_TRIAL)
     else if (strcmp(acLine, "brushstrips") == 0) dc_bOptBrushStrips = 1;
+    else if (strcmp(acLine, "directbrushes") == 0) dc_bOptDirectBrushes = 1;
 #endif
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     else if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;

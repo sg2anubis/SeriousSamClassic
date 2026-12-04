@@ -1107,13 +1107,26 @@ void _glStreamOpaqueIfReady(PolyList* list);
 extern int dc_bOptBrushStrips;
 int dbgio_printf(const char *fmt, ...);
 
-static GLboolean BRUSH_BATCH;
+static GLboolean BRUSH_BATCH, DIRECT_BRUSH_BATCH;
+static struct {
+    unsigned draws, records, clipped_blocks;
+} DIRECT_BRUSH_COUNTS;
+
+enum { DIRECT_BRUSH_VERTICES = 32 };
+typedef struct {
+    PolyListBlock block;
+    ListVertex records[DIRECT_BRUSH_VERTICES + 1];
+} DirectBrushBuffer;
+_Static_assert(offsetof(DirectBrushBuffer, records) == offsetof(PolyListBlock, vertices),
+               "Direct brush vertex alignment differs from the list block");
+
 static struct {
     unsigned input, records, pairs, near_pairs, scissored;
 } BRUSH_COUNTS;
 
-void glKosSetBrushBatch(GLboolean active) {
+void glKosSetBrushBatch(GLboolean active, GLboolean direct) {
     BRUSH_BATCH = active;
+    DIRECT_BRUSH_BATCH = direct;
 }
 
 void glKosReportBrushBatches(unsigned frames) {
@@ -1122,6 +1135,12 @@ void glKosReportBrushBatches(unsigned frames) {
                  frames, BRUSH_COUNTS.input, BRUSH_COUNTS.records, BRUSH_COUNTS.pairs,
                  BRUSH_COUNTS.near_pairs, BRUSH_COUNTS.scissored);
     memset(&BRUSH_COUNTS, 0, sizeof(BRUSH_COUNTS));
+    if(DIRECT_BRUSH_COUNTS.draws) {
+        dbgio_printf("SSDC: direct brush: %u draws, %u records, %u clipper blocks, %u B vertex scratch\n",
+                     DIRECT_BRUSH_COUNTS.draws, DIRECT_BRUSH_COUNTS.records,
+                     DIRECT_BRUSH_COUNTS.clipped_blocks, (unsigned)sizeof(DirectBrushBuffer));
+        memset(&DIRECT_BRUSH_COUNTS, 0, sizeof(DIRECT_BRUSH_COUNTS));
+    }
 }
 
 static GLboolean brushPairIndices(const GLuint *tris, GLuint *strip) {
@@ -1139,6 +1158,84 @@ static GLboolean brushPairIndices(const GLuint *tris, GLuint *strip) {
         }
     }
     return GL_FALSE;
+}
+
+static bool directBrushVertices(ListVertex* vertices, const GLuint* indices, unsigned count) {
+    bool in_front = true;
+    for(unsigned i = 0; i < count; ++i) {
+        const GLuint index = indices[i];
+        const float* pos = (const float*)(ATTRIB_LIST.vertex.ptr + index * ATTRIB_LIST.vertex.stride);
+        const float* uv = (const float*)(ATTRIB_LIST.uv.ptr + index * ATTRIB_LIST.uv.stride);
+        const GLubyte* rgba = ATTRIB_LIST.colour.ptr + index * ATTRIB_LIST.colour.stride;
+        ListVertex* vertex = &vertices[i];
+
+        TransformVertex(pos[0], pos[1], pos[2], 1.0f, vertex->xyz, &vertex->w);
+        in_front &= vertex->xyz[2] >= -vertex->w;
+        vertex->uv[0] = uv[0];
+        vertex->uv[1] = uv[1];
+        vertex->argb = (uint32_t)rgba[3] << 24 | (uint32_t)rgba[0] << 16 |
+                       (uint32_t)rgba[1] << 8 | rgba[2];
+        vertex->flags = i + 1 == count ? GPU_CMD_VERTEX_EOL : GPU_CMD_VERTEX;
+    }
+    return in_front;
+}
+
+static void submitDirectBrushBlock(DirectBrushBuffer* buffer, bool header, bool clip) {
+    BRUSH_COUNTS.records += buffer->block.size;
+    DIRECT_BRUSH_COUNTS.records += buffer->block.size;
+    DIRECT_BRUSH_COUNTS.clipped_blocks += clip;
+    SceneListSubmitDirectBrush(&buffer->block, header, clip);
+}
+
+static bool submitDirectBrush(PolyList* list, const GLuint* indices, GLuint count) {
+    bool header;
+    if(!_glBeginDirectOpaque(&header)) return false;
+
+    DirectBrushBuffer buffer;
+    buffer.block.next = NULL;
+    header |= _glGPUStateIsDirty();
+    buffer.block.size = header;
+    if(header) {
+        PolyHeader poly;
+        apply_poly_header(&poly, GL_FALSE, list, 0);
+        memcpy(buffer.records, &poly, sizeof(ListVertex));
+        _glGPUStateMarkClean();
+    }
+
+    _glTnlLoadMatrix();
+    bool clip = false;
+    for(GLuint i = 0; i < count;) {
+        // Leave space for two ordinary triangles if their strip crosses Z.
+        if(buffer.block.size + 6 > DIRECT_BRUSH_VERTICES) {
+            submitDirectBrushBlock(&buffer, header, clip);
+            buffer.block.size = 0;
+            clip = header = false;
+        }
+
+        ListVertex* out = buffer.records + buffer.block.size;
+        GLuint strip[4];
+        if(i + 6 <= count && brushPairIndices(indices + i, strip)) {
+            if(directBrushVertices(out, strip, 4)) {
+                buffer.block.size += 4;
+                BRUSH_COUNTS.pairs++;
+            } else {
+                directBrushVertices(out, indices + i, 3);
+                directBrushVertices(out + 3, indices + i + 3, 3);
+                buffer.block.size += 6;
+                BRUSH_COUNTS.near_pairs++;
+                clip = true;
+            }
+            i += 6;
+        } else {
+            clip |= !directBrushVertices(out, indices + i, 3);
+            buffer.block.size += 3;
+            i += 3;
+        }
+    }
+    submitDirectBrushBlock(&buffer, header, clip);
+    DIRECT_BRUSH_COUNTS.draws++;
+    _glEndDirectOpaque();
+    return true;
 }
 
 static GLboolean brushPairInFront(const GLuint *strip) {
@@ -1283,6 +1380,22 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
 #endif
 
     _glApplyScissor(false);
+
+#ifdef GLDC_BRUSH_TRIAL
+    if(DIRECT_BRUSH_BATCH && mode == GL_TRIANGLES && type == GL_UNSIGNED_INT && indices &&
+       target->output == _glOpaquePolyList() && ATTRIB_LIST.fast_path &&
+       (ATTRIB_LIST.enabled & (COLOR_ENABLED_FLAG | UV_ENABLED_FLAG)) ==
+           (COLOR_ENABLED_FLAG | UV_ENABLED_FLAG) &&
+       ATTRIB_LIST.colour.type == GL_UNSIGNED_BYTE && _glGetActiveTexture() == 0 &&
+       _glGetPolygonMode() == GL_FILL && _glGetShadeModel() == GL_SMOOTH &&
+       !_glIsAlphaTestEnabled() && !_glIsBlendingEnabled() && !_glIsLightingEnabled() &&
+       !_glIsFogEnabled() && !_glIsScissorTestEnabled() &&
+       _glIsIdentity(_glGetTextureMatrix()) && _glIsIdentity(_glGetColorMatrix())) {
+        const TextureObject* texture = _glGetTexture0();
+        if((!texture || (!texture->isStrided && !texture->isRTT)) &&
+           submitDirectBrush(target->output, indices, count)) return;
+    }
+#endif
 
 #ifdef GLDC_SEGMENTED_LISTS
     const uint32_t list_size = polylist_size(target->output);

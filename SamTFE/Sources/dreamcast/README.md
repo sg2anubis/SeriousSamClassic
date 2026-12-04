@@ -135,6 +135,7 @@ read at startup. Put one word per line:
 | `showalllevels` | List every level in Custom Level, not only ones you've reached (test discs; not saved to the VMU) |
 | `profile` | Every 30 s, log where the game spends its time (see "Profiling" below) |
 | `brushstrips` | Trial paired triangles in opaque brush batches with vendored compact GLdc |
+| `directbrushes` | Trial direct PowerVR submission for eligible opaque brush strips with vendored compact GLdc |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |

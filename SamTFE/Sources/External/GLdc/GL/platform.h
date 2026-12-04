@@ -294,6 +294,11 @@ void SceneListBegin(GPUList list);
 #ifdef GLDC_SEGMENTED_LISTS
 struct PolyListBlock;
 void SceneListSubmitBlocks(struct PolyListBlock* block, int n);
+#ifdef GLDC_BRUSH_TRIAL
+void SceneListSubmitDirectBrush(struct PolyListBlock* block, bool header, bool clip);
+bool _glBeginDirectOpaque(bool *header);
+void _glEndDirectOpaque(void);
+#endif
 #else
 void SceneListSubmit(Vertex* v2, int n);
 #endif

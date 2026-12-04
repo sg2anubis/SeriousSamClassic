@@ -220,14 +220,18 @@ static inline ListVertex* next_list_vertex(PolyListBlock** block, ListVertex* ve
     return next->vertices;
 }
 
-void SceneListSubmitBlocks(PolyListBlock* block, int n) {
+static void submitListBlocks(PolyListBlock* block, int n, int minimum) {
 #else
 void SceneListSubmit(ListVertex* vertices, int n) {
 #endif
     TRACE();
 
     /* You need at least a header, and 3 vertices to render anything */
+#ifdef GLDC_SEGMENTED_LISTS
+    if(n < minimum) {
+#else
     if(n < 4) {
+#endif
         return;
     }
 
@@ -516,6 +520,40 @@ void SceneListSubmit(ListVertex* vertices, int n) {
 
     sq_wait();
 }
+
+#ifdef GLDC_SEGMENTED_LISTS
+void SceneListSubmitBlocks(PolyListBlock* block, int n) {
+    submitListBlocks(block, n, 4);
+}
+#endif
+
+#ifdef GLDC_BRUSH_TRIAL
+void SceneListSubmitDirectBrush(PolyListBlock* block, bool header, bool clip) {
+    ListVertex* vertices = block->vertices;
+    int count = block->size;
+    if(clip) {
+        // The ordinary clipper expects the stride metadata in words 6 and 7.
+        if(header) {
+            uint32_t* words = (uint32_t*)vertices;
+            words[6] = words[7] = 0;
+        }
+        submitListBlocks(block, count, 3);
+        return;
+    }
+
+    sq_dest_addr = (uintptr_t)SQ_MASK_DEST(PVR_TA_INPUT);
+    if(header) {
+        PVR_SET(SPAN_SORT_CFG, 0x0);
+        *PVR_LMMODE0 = 0;
+        *PVR_LMMODE1 = 0;
+        _glPushHeader(vertices++, 1);
+        --count;
+    }
+    _glPerspectiveDivideVertex(vertices, count);
+    _glPushVertex(vertices, count);
+    sq_wait();
+}
+#endif
 
 void SceneBegin() {
     CURRENT_TEXTURE_STRIDE = 0;

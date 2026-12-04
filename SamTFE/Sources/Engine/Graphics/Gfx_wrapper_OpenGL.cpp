@@ -1124,9 +1124,9 @@ static void ogl_SetConstantColor( COLOR col)
 
 // draw prepared arrays
 #if defined(DC_GLDC_BRUSH_TRIAL)
-extern "C" void DCGL_DrawBrushElements(GLsizei count, GLenum type, const GLvoid *indices);
+extern "C" void DCGL_DrawBrushElements(GLsizei count, GLenum type, const GLvoid *indices, GLboolean direct);
 #endif
-static void ogl_DrawElementsImpl(INDEX ctElem, INDEX_T *pidx, BOOL bBrush)
+static void ogl_DrawElementsImpl(INDEX ctElem, INDEX_T *pidx, BOOL bBrush, BOOL bDirect)
 {
   ASSERT( _pGfx->gl_eCurrentAPI==GAT_OGL);
 #ifndef NDEBUG
@@ -1140,7 +1140,7 @@ static void ogl_DrawElementsImpl(INDEX ctElem, INDEX_T *pidx, BOOL bBrush)
   // arrays or elements
   if( pidx==NULL) pglDrawArrays( GL_QUADS, 0, ctElem);
 #if defined(DC_GLDC_BRUSH_TRIAL)
-  else if (bBrush) DCGL_DrawBrushElements(ctElem, INDEX_GL, pidx);
+  else if (bBrush) DCGL_DrawBrushElements(ctElem, INDEX_GL, pidx, bDirect != FALSE);
 #endif
   else pglDrawElements( GL_TRIANGLES, ctElem, INDEX_GL, pidx);
   OGL_CHECKERROR;
@@ -1151,14 +1151,14 @@ static void ogl_DrawElementsImpl(INDEX ctElem, INDEX_T *pidx, BOOL bBrush)
 
 static void ogl_DrawElements(INDEX ctElem, INDEX_T *pidx)
 {
-  ogl_DrawElementsImpl(ctElem, pidx, FALSE);
+  ogl_DrawElementsImpl(ctElem, pidx, FALSE, FALSE);
 }
 
 #if defined(DC_GLDC_BRUSH_TRIAL)
-void gfxDrawBrushElements(INDEX ctElem, INDEX_T *pidx)
+void gfxDrawBrushElements(INDEX ctElem, INDEX_T *pidx, BOOL bDirect)
 {
   if (_pGfx->gl_eCurrentAPI == GAT_OGL) {
-    ogl_DrawElementsImpl(ctElem, pidx, TRUE);
+    ogl_DrawElementsImpl(ctElem, pidx, TRUE, bDirect);
   } else {
     gfxDrawElements(ctElem, pidx);
   }
