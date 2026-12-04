@@ -12,6 +12,7 @@ the Free Software Foundation. */
 #include <stdlib.h>
 #include <stdint.h>
 #include <dc/maple.h>
+#include <dc/maple/vmu.h>
 #include <dc/vmufs.h>
 #include <arch/timer.h>
 #include <kos/dbgio.h>
@@ -491,8 +492,111 @@ static void WriteCheckpoint(const DCCheckpoint *pcp)
   }
 }
 
+// ---------------------------------------------------------------------------
+// Frame rate on the VMU screens: big digits with "FPS" under them, refreshed
+// twice a second and only sent when the number changes.
+
+enum { LCD_W = 48, LCD_H = 32, LCD_BYTES = LCD_W * LCD_H / 8 };
+
+// 5x7 digits, one row per byte (low 5 bits, leftmost pixel in bit 4)
+static const unsigned char _aubDigits[10][7] = {
+  {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},  // 0
+  {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},  // 1
+  {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F},  // 2
+  {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E},  // 3
+  {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02},  // 4
+  {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},  // 5
+  {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E},  // 6
+  {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},  // 7
+  {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},  // 8
+  {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},  // 9
+};
+// 3x5 letters F, P, S (leftmost pixel in bit 2)
+static const unsigned char _aubFPS[3][5] = {
+  {0x7, 0x4, 0x6, 0x4, 0x4},  // F
+  {0x6, 0x5, 0x6, 0x4, 0x4},  // P
+  {0x3, 0x4, 0x2, 0x1, 0x6},  // S
+};
+
+// pixel (x, y) from the top-left, row-major with the leftmost pixel in the
+// high bit of each byte
+static void LcdSet(unsigned char *pub, int x, int y)
+{
+  if (x < 0 || x >= LCD_W || y < 0 || y >= LCD_H) return;
+  pub[y * (LCD_W / 8) + x / 8] |= 0x80 >> (x % 8);
+}
+
+// one glyph of 'w' x 'h' pixels, each drawn as a 'scale' x 'scale' block
+static void LcdGlyph(unsigned char *pub, const unsigned char *rows, int w, int h, int x0, int y0, int scale)
+{
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      if (!((rows[y] >> (w - 1 - x)) & 1)) continue;
+      for (int sy = 0; sy < scale; sy++) {
+        for (int sx = 0; sx < scale; sx++) LcdSet(pub, x0 + x * scale + sx, y0 + y * scale + sy);
+      }
+    }
+  }
+}
+
+static void DrawFpsOnVmus(int iFPS)
+{
+  if (iFPS > 99) iFPS = 99;
+  if (iFPS < 0) iFPS = 0;
+  unsigned char aubImage[LCD_BYTES];
+  memset(aubImage, 0, sizeof(aubImage));
+  // the number: 5x7 digits at double size (10x14), centred, rows 2..15
+  const int ctDigits = iFPS >= 10 ? 2 : 1;
+  const int pixNumber = ctDigits * 10 + (ctDigits - 1) * 2;
+  int x = (LCD_W - pixNumber) / 2;
+  if (ctDigits == 2) {
+    LcdGlyph(aubImage, _aubDigits[iFPS / 10], 5, 7, x, 2, 2);
+    x += 12;
+  }
+  LcdGlyph(aubImage, _aubDigits[iFPS % 10], 5, 7, x, 2, 2);
+  // "FPS": 3x5 letters at double size (6x10), centred, rows 20..29
+  for (int i = 0; i < 3; i++) LcdGlyph(aubImage, _aubFPS[i], 3, 5, 10 + i * 10, 20, 2);
+
+  // vmu_draw_lcd() takes the picture rotated 180 degrees (its first byte is
+  // the bottom-right corner): reverse the bytes and the bits in each byte
+  unsigned char aubLcd[LCD_BYTES] __attribute__((aligned(4)));
+  for (int i = 0; i < LCD_BYTES; i++) {
+    unsigned char b = aubImage[i], r = 0;
+    for (int bit = 0; bit < 8; bit++) r |= ((b >> bit) & 1) << (7 - bit);
+    aubLcd[LCD_BYTES - 1 - i] = r;
+  }
+  for (int iDev = 0; ; iDev++) {
+    maple_device_t *dev = maple_enum_type(iDev, MAPLE_FUNC_LCD);
+    if (dev == NULL) break;
+    vmu_draw_lcd(dev, aubLcd);   // MAPLE_EAGAIN just means "next time"
+  }
+}
+
+static uint64_t _tmFpsStart = 0;
+static int _ctFpsFrames = 0;
+static int _iFpsShown = -1;
+
+static void UpdateVmuFps(void)
+{
+  const uint64_t tmNow = NowMs();
+  if (_tmFpsStart == 0) {
+    _tmFpsStart = tmNow;
+    return;
+  }
+  _ctFpsFrames++;
+  const uint64_t tmElapsed = tmNow - _tmFpsStart;
+  if (tmElapsed < 500) return;
+  const int iFPS = (int)((_ctFpsFrames * 1000ULL + tmElapsed / 2) / tmElapsed);
+  _ctFpsFrames = 0;
+  _tmFpsStart = tmNow;
+  if (iFPS == _iFpsShown) return;
+  _iFpsShown = iFPS;
+  DrawFpsOnVmus(iFPS);
+}
+
 extern "C" void DCVmu_Poll(void)
 {
+  UpdateVmuFps();
   if (!_bCheckpointDirty) return;
   _bCheckpointDirty = 0;
   DCCheckpoint cp = _cpToWrite;

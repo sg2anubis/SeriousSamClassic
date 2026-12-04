@@ -69,7 +69,8 @@ int  DCCheckpoint_TakePending(const char *level, DCCheckpoint *pcp);
 void DCVmu_RestoreSettings(void);
 void DCVmu_SaveSettings(void);
 
-// Once per frame on the game thread: writes a stored checkpoint to the VMU.
+// Once per frame on the game thread: writes a stored checkpoint to the VMU
+// and shows the frame rate on every VMU screen.
 void DCVmu_Poll(void);
 
 #ifdef __cplusplus
