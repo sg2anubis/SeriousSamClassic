@@ -18,6 +18,13 @@ adds the addresses up per function: by default over all windows together,
 with --each also per window. Only the busiest addresses of each window are
 in the log, so the "listed" column says how much of the running time the
 table covers.
+
+Builds from 2026-12-04 on also log "inclusive" time: how often each function
+was anywhere on the game thread's stack while it ran, i.e. the time spent in
+it and everything it called. The report then starts with a breakdown by area
+(entity thinking/AI, movement and collision, rendering, GLdc, sound, ...),
+and a list of functions by inclusive time (--inclusive N sets how many). Areas overlap (the
+game tick contains thinking and movement), so they don't add up to 100%.
 """
 import argparse
 import collections
@@ -36,6 +43,7 @@ WAIT_PLUMBING = {"_irq_scoped_cleanup", "genwait_wait", "thd_block_now", "thd_bl
 RE_HEAD = re.compile(r"SSDC: profile: ([\d.]+) s, (\d+) samples .*?, (\d+)% running, (\d+)% waiting")
 RE_WAIT = re.compile(r"SSDC: profile: wait (\d+) \(([\d.]+)%\) (.*)$")
 RE_CHAIN = re.compile(r"SSDC: profile: waitstack (\d+) \(([\d.]+)%\) (.*?):((?: [0-9a-fA-F]{8})*)\s*$")
+RE_INCL = re.compile(r"SSDC: profile: incl ([0-9a-fA-F]{8}) (\d+) \(")
 RE_PC = re.compile(r"SSDC: profile: pc ([0-9a-fA-F]{8}) (\d+) \(([\d.]+)%\)\s+pr ([0-9a-fA-F]{8})")
 
 
@@ -48,7 +56,7 @@ def read_windows(path):
             if m:
                 cur = {"seconds": float(m.group(1)), "samples": int(m.group(2)),
                        "running": int(m.group(3)), "waiting": int(m.group(4)),
-                       "waits": collections.Counter(), "pcs": [], "chains": []}
+                       "waits": collections.Counter(), "pcs": [], "chains": [], "incl": []}
                 windows.append(cur)
                 continue
             if cur is None:
@@ -61,6 +69,10 @@ def read_windows(path):
             if m:
                 addrs = tuple(int(a, 16) for a in m.group(4).split())
                 cur["chains"].append((m.group(3).strip(), addrs, int(m.group(1))))
+                continue
+            m = RE_INCL.search(line)
+            if m:
+                cur["incl"].append((int(m.group(1), 16), int(m.group(2))))
                 continue
             m = RE_PC.search(line)
             if m:
@@ -91,7 +103,53 @@ def name_addresses(addresses, elf, addr2line):
     return names
 
 
-def print_table(title, windows, names, top):
+# Areas of the engine, by function name. An area's time is that of its
+# biggest matching function (they nest, so adding them would count twice).
+AREAS = [
+    ("Game tick (all game logic)", [r"^CSessionState::ProcessGameTick"]),
+    ("  Entity thinking / AI (timers)", [r"^CSessionState::HandleTimers"]),
+    ("  Entity events", [r"^CEntity::HandleSentEvents"]),
+    ("  Movement and physics", [r"^CSessionState::HandleMovers", r"^CMovableEntity::(Pre|Do|Post)Moving"]),
+    ("    Collision", [r"^CWorld::ClipMove", r"^CClipMove::"]),
+    ("Rendering the view", [r"^RenderView", r"^CRenderer::Render\b"]),
+    ("  Models", [r"^CModelObject::Render", r"^RM_RenderModel", r"^CRenderer::RenderModels"]),
+    ("  Particles", [r"^CRenderer::RenderParticles", r"^Particle"]),
+    ("  Lighting and shadows", [r"^CLayerMixer", r"^CBrushShadowMap::", r"^CShadowMap::"]),
+    ("GLdc (OpenGL to PowerVR)", [r"^gl[A-Z]", r"^generateElements", r"^_gl"]),
+    ("Sound", [r"^CSoundLibrary::", r"^CSoundObject::", r"^DCVoices"]),
+    ("Disc and files", [r"^CTStream::", r"^CTFileStream::", r"^UNZ", r"^inflate", r"^fs_read", r"^iso_read"]),
+]
+
+
+def print_inclusive(windows, names, top):
+    samples = sum(w["samples"] for w in windows)
+    running = sum(w["samples"] * w["running"] / 100.0 for w in windows)
+    if not running or not any(w["incl"] for w in windows):
+        return
+    funcs = collections.Counter()
+    where = {}
+    for w in windows:
+        for addr, ct in w["incl"]:
+            func, loc = names.get(addr, ("??", "??:?"))
+            if func == "??":
+                continue
+            funcs[func] += ct
+            where.setdefault(func, loc.rsplit(":", 1)[0])
+    for func in funcs:
+        funcs[func] = min(funcs[func], running)
+    print("   where the running time went (inclusive: the function and what it calls):")
+    for label, patterns in AREAS:
+        best = max((ct for f, ct in funcs.items() if any(re.search(p, f) for p in patterns)), default=0)
+        print("   %5.1f%% of running  %s" % (100.0 * best / running, label))
+    if top:
+        print("   inclusive  function                                          file")
+        for func, ct in funcs.most_common(top):
+            if func in WAIT_PLUMBING:
+                continue
+            print("   %6.1f%%  %-48s  %s" % (100.0 * ct / running, func[:48], where.get(func, "")))
+
+
+def print_table(title, windows, names, top, inclusive=0):
     samples = sum(w["samples"] for w in windows)
     if samples == 0:
         return
@@ -133,6 +191,7 @@ def print_table(title, windows, names, top):
         print("   who waits (nearest caller first):")
         for (msg, chain), ct in chains.most_common(8):
             print("   %5.1f%%  %s: %s" % (100.0 * ct / samples, msg, chain))
+    print_inclusive(windows, names, inclusive)
     print("   (the functions below cover %.0f%% of the running time)" % (100.0 * listed / running if running else 0))
     print("   %time  function                                          file / most common caller")
     for func, ct in funcs.most_common(top):
@@ -149,6 +208,8 @@ def main():
     ap.add_argument("log")
     ap.add_argument("elf")
     ap.add_argument("--top", type=int, default=25, help="functions to list (default 25)")
+    ap.add_argument("--inclusive", type=int, default=25, metavar="N",
+                    help="functions to list by inclusive time (default 25, 0 for none)")
     ap.add_argument("--each", action="store_true", help="also a table for every 30 s window")
     ap.add_argument("--addr2line", default=shutil.which("sh-elf-addr2line") or "sh-elf-addr2line")
     args = ap.parse_args()
@@ -159,11 +220,12 @@ def main():
     addresses = [pc for w in windows for pc, _, _ in w["pcs"]]
     addresses += [pr for w in windows for _, _, pr in w["pcs"] if pr]
     addresses += [a for w in windows for _, chain, _ in w["chains"] for a in chain]
+    addresses += [a for w in windows for a, _ in w["incl"]]
     names = name_addresses(addresses, args.elf, args.addr2line)
     if args.each:
         for i, w in enumerate(windows):
-            print_table("window %d" % (i + 1), [w], names, args.top)
-    print_table("all %d windows" % len(windows), windows, names, args.top)
+            print_table("window %d" % (i + 1), [w], names, args.top, args.inclusive)
+    print_table("all %d windows" % len(windows), windows, names, args.top, args.inclusive)
 
 
 if __name__ == "__main__":

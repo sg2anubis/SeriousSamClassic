@@ -103,7 +103,10 @@ python SamTFE\Sources\dreamcast\profile_report.py SeriousSam.log D:\DCprojects\d
 It prints the busiest functions with their share of the time, what the game
 waited on and which part of the game called the wait (for slow loads), and `--each`
 adds a table per 30-second window (one for loading, one for a fight...).
-The switch costs about 24 KB of RAM and a percent or two of speed, so leave it
+It also splits the running time by area of the engine: game logic (entity
+thinking/AI, movement, collision), rendering (models, particles, shadows),
+GLdc, sound and file reading. Those are "inclusive" times, a function plus
+everything it calls, so they overlap. The switch costs about 32 KB of RAM and a percent or two of speed, so leave it
 off on discs that aren't for measuring.
 
 ### Build numbers
