@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Network/Network.h>
 #include <Engine/Network/CommunicationInterface.h>
 #ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCVmu.h>
 extern "C" int dc_bVerboseLog;  // DCPosix.cpp: "verbose" in DCOPTS.TXT
 #endif
 
@@ -94,6 +95,7 @@ void CallProgressHook_t(FLOAT fCompleted)
     if (bTrace) dbgio_printf("SSDC: progress hook drawn\n");
     DCHeapCheck("progress hook, after drawing", ctCalls);
     DCLogProgress(fCompleted);
+    DCVmu_Loading(fCompleted);   // progress bar on the VMU screens
 #endif
 
  

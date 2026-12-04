@@ -1024,6 +1024,37 @@ static void DCPlayerCheckpointApply(CPlayer *ppl)
 #endif
 }
 
+// Dreamcast: health, armor and ammo for the VMU screens (DCVmu.cpp), every
+// frame the player's view is rendered
+static void DCPlayerVmuStatus(CPlayer *ppl)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (!_pNetwork->IsPlayerLocal(ppl)) {
+    return;
+  }
+  // the predictor is what the HUD shows
+  CPlayer *pplShown = ppl;
+  if (ppl->IsPredicted() && ppl->GetPredictor()!=NULL) {
+    pplShown = (CPlayer *)ppl->GetPredictor();
+  }
+  if (pplShown->m_penWeapons==NULL) {
+    return;
+  }
+  CPlayerWeapons &pw = (CPlayerWeapons&)*pplShown->m_penWeapons;
+  DCVmuStatus st;
+  st.health = (int)ceil(ClampDn(pplShown->GetHealth(), 0.0f));
+  st.armor  = (int)ceil(ClampDn(pplShown->m_fArmor, 0.0f));
+  st.weapon = pw.m_iCurrentWeapon;
+  // the knife and the colts need no ammo (the HUD shows none for them either)
+  st.ammo = -1;
+  if (!GetSP()->sp_bInfiniteAmmo && st.weapon!=WEAPON_KNIFE &&
+      st.weapon!=WEAPON_COLT && st.weapon!=WEAPON_DOUBLECOLT) {
+    st.ammo = pw.GetAmmo();
+  }
+  DCVmu_SetStatus(&st);
+#endif
+}
+
 %}
 
 class export CPlayer : CPlayerEntity {
@@ -2393,6 +2424,11 @@ functions:
         dpView.Unlock();
       }
       return; 
+    }
+
+    // Dreamcast: the VMU screens show this player's health, armor and ammo
+    if (pvUserData!=0) {
+      DCPlayerVmuStatus(this);
     }
 
     // if rendering real game view (not thumbnail, or similar)

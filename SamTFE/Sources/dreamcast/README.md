@@ -141,6 +141,25 @@ the Dreamcast port saves two small files on the first VMU it finds:
 Progress inside a level isn't kept after power-off. Details are in
 [`PORT_NOTES.md`](PORT_NOTES.md).
 
+### VMU screen
+
+Every VMU plugged into a controller shows something:
+
+- **In menus and cutscenes:** the title.
+- **While a level loads:** a progress bar and percentage.
+- **During play** (Options → Advanced Options → VMU options → VMU Screen):
+  - *Health, armor, ammo* (default): health in big digits, armor and the
+    current weapon's ammo under it. The heart blinks at 25 health or less.
+  - *Frame rate.*
+  - *Off.*
+
+The setting is saved on the VMU with the other settings. The screens only
+update when something changes, at most four times a second, and the game
+doesn't wait for the VMU to answer (`vmu_draw_lcd()` would wait up to a
+maple frame per VMU). The code is in `Engine/Base/Dreamcast/DCVmu.cpp`; the
+menu entry is `dreamcast/disc/Scripts/CustomOptions/VMU-Options.cfg`, which
+`make_disc.sh` copies onto the disc.
+
 ### Crash screen
 
 A console without a serial cable shows nothing when the game stops. So when

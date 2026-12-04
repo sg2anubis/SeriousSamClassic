@@ -21,6 +21,8 @@ the Free Software Foundation. */
 #ifndef SE_INCL_DCVMU_H
 #define SE_INCL_DCVMU_H
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -70,8 +72,28 @@ void DCVmu_RestoreSettings(void);
 void DCVmu_SaveSettings(void);
 
 // Once per frame on the game thread: writes a stored checkpoint to the VMU
-// and shows the frame rate on every VMU screen.
+// and updates the VMU screens.
 void DCVmu_Poll(void);
+
+// VMU screens. dc_iVmuScreen (a persistent shell variable, Options >
+// Advanced Options > VMU Screen) picks what they show during play; level
+// loads always get a progress bar unless the screens are off.
+#define DC_VMU_SCREEN_OFF     0
+#define DC_VMU_SCREEN_STATUS  1   // health, armor, ammo (default)
+#define DC_VMU_SCREEN_FPS     2   // frame rate
+extern int32_t dc_iVmuScreen;
+
+typedef struct DCVmuStatus {
+  int health;                // rounded up, never negative
+  int armor;
+  int ammo;                  // current weapon's ammo, -1 if it needs none
+  int weapon;                // WeaponType (PlayerWeapons.es)
+} DCVmuStatus;
+// The player entity's state, every frame it is rendered. When it stops
+// coming (menus, loading) the screens show the title.
+void DCVmu_SetStatus(const DCVmuStatus *pst);
+// From the engine's loading progress hook (0..1).
+void DCVmu_Loading(float fCompleted);
 
 #ifdef __cplusplus
 }
