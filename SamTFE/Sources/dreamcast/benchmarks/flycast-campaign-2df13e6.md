@@ -11,10 +11,16 @@ the stock KallistiOS boundary at `0x8cff0000`.
 | Map | Result | Lowest sampled gameplay headroom |
 | --- | --- | ---: |
 | Hatshepsut | Real exit into Sand Canyon at VBlank 62,164 | 4,576 KiB at the final door, near `x=-0.5, z=-446.2` |
+| Sand Canyon | Real exit into Tomb of Ramses at VBlank 125,288 | 3,868 KiB in the exit canyon, near `x=-81.7, z=71.6` |
 
 The Hatshepsut transition reclaimed 560,208 B of engine renderer scratch,
 279,352 B of GLdc scratch and 449,352 B of unused weapon assets. It held 42
 models immediately after the ordinary departing-world stock sweep.
+
+The Sand Canyon transition carried 44 models after its ordinary stock sweep,
+with 3,506,508 B live at that checkpoint. It then reclaimed 437,976 B of engine
+renderer scratch, 222,128 B of GLdc scratch and 304,104 B of inactive weapon
+stock. Both exits used the same campaign process and disc.
 
 ## Tommy Gun and minigun stress before the Tomb exit
 
