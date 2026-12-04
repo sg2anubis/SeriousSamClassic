@@ -146,6 +146,8 @@ extern "C" int dc_bOptProfile = 0;
 extern "C" int dc_bOptBrushStrips = 0;
 extern "C" int dc_bOptDirectBrushes = 0;
 extern "C" int dc_bOptInlineBrushBounds = 0;
+extern "C" int dc_bOptLogReads = 0;
+extern "C" int dc_bOptDiscSectors = 1;
 #endif
 extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
@@ -215,6 +217,8 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "brushstrips") == 0) dc_bOptBrushStrips = 1;
     else if (strcmp(acLine, "directbrushes") == 0) dc_bOptDirectBrushes = 1;
     else if (strcmp(acLine, "inlinebrushbounds") == 0) dc_bOptInlineBrushBounds = 1;
+    else if (strcmp(acLine, "logreads") == 0) dc_bOptLogReads = 1;
+    else if (strcmp(acLine, "nodiscsectors") == 0) dc_bOptDiscSectors = 0;
 #endif
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     else if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
@@ -472,12 +476,13 @@ static ssize_t ReadDiscSectors(file_t hnd, unsigned char *pub, size_t cnt)
   return (ssize_t)ctDone;
 }
 
-extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
+ssize_t DCReadFile(file_t hnd, void *buffer, size_t cnt)
 {
   DC_ctFileReads++;
   if (!dc_bOptNoCDDMA) {
     // only worth it for reads that span whole sectors
-    if (cnt < 4096 || !IsDiscFile(hnd)) return __real_fs_read(hnd, buffer, cnt);
+    if (!dc_bOptDiscSectors || cnt < 4096 || !IsDiscFile(hnd))
+      return __real_fs_read(hnd, buffer, cnt);
     if (_pubCDBounce == NULL) {
       _pubCDBounce = (unsigned char *)memalign(32, DC_CD_BOUNCE);
       if (_pubCDBounce == NULL) return __real_fs_read(hnd, buffer, cnt);

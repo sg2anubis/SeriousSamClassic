@@ -17,6 +17,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //
 
 #include "Engine/StdH.h"
+
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptDiscSectors;
+extern "C" int dc_bOptLogReads;
+extern "C" void DCReadTrace_ArchiveMember(int fd, const char *member);
+#endif
 #include <Engine/Base/Stream.h>
 #include <Engine/Base/FileName.h>
 #include <Engine/Base/Translation.h>
@@ -672,7 +678,10 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
 #ifdef PLATFORM_DREAMCAST
   // no stdio buffer: newlib would split every read into 1 KB fs_read calls,
   // i.e. one drive command per sector; reads go straight to fs_read instead
-  if (zh.zh_fFile != NULL) setvbuf(zh.zh_fFile, NULL, _IONBF, 0);
+  if (zh.zh_fFile != NULL) {
+    if (dc_bOptDiscSectors) setvbuf(zh.zh_fFile, NULL, _IONBF, 0);
+    if (dc_bOptLogReads) DCReadTrace_ArchiveMember(fileno(zh.zh_fFile), (const char *)pze->ze_fnm);
+  }
 #endif
   // if failed to open it
   if (zh.zh_fFile==NULL) {
@@ -725,7 +734,9 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
 #ifdef PLATFORM_DREAMCAST
   // whole sectors, no more than the entry needs (+1 sector for a start
   // that isn't on a sector boundary), at most 16 KB
-  zh.zh_slBufSize = Min(SLONG(16*1024), SLONG((zh.zh_zeEntry.ze_slCompressedSize + 2*2048 - 1) & ~2047));
+  zh.zh_slBufSize = dc_bOptDiscSectors
+    ? Min(SLONG(16*1024), SLONG((zh.zh_zeEntry.ze_slCompressedSize + 2*2048 - 1) & ~2047))
+    : 1024;
   zh.zh_pubBufIn  = (UBYTE*)AllocMemoryAligned(zh.zh_slBufSize, 32);
 #else
   zh.zh_pubBufIn  = (UBYTE*)AllocMemory(BUF_SIZE);
@@ -810,6 +821,8 @@ ULONG UNZIPGetCRC(INDEX iHandle)
 static SLONG ZipFillInput(CZipHandle &zh)
 {
 #ifdef PLATFORM_DREAMCAST
+  if (!dc_bOptDiscSectors)
+    return (SLONG)fread(zh.zh_pubBufIn, 1, Min(SLONG(1024), zh.zh_slBufSize), zh.zh_fFile);
   // Stop the first read at a sector boundary; after that every read starts
   // on one and fills the aligned buffer with whole sectors, which the CD
   // reads with one command instead of one per sector.

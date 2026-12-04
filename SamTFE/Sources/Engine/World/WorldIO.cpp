@@ -80,6 +80,7 @@ extern "C" void *mm_sbrk(unsigned long increment);
 extern "C" int dc_bOptNoModelPreload;
 extern "C" int dc_bOptKarnakFlatShadows;
 extern "C" void DCGL_ReleaseFrameScratch(void);
+extern "C" void DCReadTrace_LevelLoading(void);
 extern BOOL _bMultiPlayer;
 extern void FreeUnusedStock(void);
 extern void DCReleaseUnusedWeaponStock(void);
@@ -185,6 +186,9 @@ extern "C" void DCHeapCheck(const char *strWhere, uint32_t ulCaller);
  */
 void CWorld::Load_t(const CTFileName &fnmWorld) // throw char *
 {
+#ifdef PLATFORM_DREAMCAST
+  DCReadTrace_LevelLoading();
+#endif
   // remember the file
   wo_fnmFileName = fnmWorld;
   // open the file

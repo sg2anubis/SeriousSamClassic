@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptDiscSectors;
+#endif
+
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <string.h>
@@ -1076,7 +1080,8 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       // newlib's default 1 KB refills cost one drive command per sector.
       // DCPosix.cpp's fs_read wrapper turns each refill into one read of
       // whole sectors.
-      if (fstrm_pFile != NULL && strncmp((const char *)fnmFullFileName, "/cd/", 4) == 0) {
+      if (dc_bOptDiscSectors && fstrm_pFile != NULL
+          && strncmp((const char *)fnmFullFileName, "/cd/", 4) == 0) {
         setvbuf(fstrm_pFile, NULL, _IOFBF, 16*1024);
       }
 #endif

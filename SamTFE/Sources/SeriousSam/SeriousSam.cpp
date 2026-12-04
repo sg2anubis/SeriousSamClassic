@@ -22,6 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <arch/timer.h>
 #include <malloc.h>
 extern "C" uint64_t DCGL_usGame;   // DCGLBridge.c timing line: game logic time
+extern "C" void DCReadTrace_GameplayFrame(void);
 extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.TXT
 extern "C" int dc_bOptNoSound;
 extern "C" int dc_bOptWeaponCachePressure;
@@ -1165,6 +1166,10 @@ void DoGame(void)
     }
     // show
     pvpViewPort->SwapBuffers();
+#ifdef PLATFORM_DREAMCAST
+    if (!bMenuActive && (_gmRunningGameMode == GM_SINGLE_PLAYER || _gmRunningGameMode == GM_NETWORK))
+      DCReadTrace_GameplayFrame();
+#endif
   }
 }
 

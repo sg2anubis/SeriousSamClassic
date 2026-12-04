@@ -196,6 +196,7 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Base/Dreamcast/DCInput.cpp          # controllers as joysticks for gameplay
   ${SRC}/Engine/Base/Dreamcast/DCTimer.cpp
   ${SRC}/Engine/Base/Dreamcast/DCLog.c            # serial log written by a background thread
+  ${SRC}/Engine/Base/Dreamcast/DCReadTrace.cpp    # opt-in post-load file and sector timings
   ${SRC}/Engine/Base/Dreamcast/DCCrashScreen.c    # crash report on the TV (no serial cable needed)
   ${SRC}/Engine/Base/Dreamcast/DCProfile.c        # sampling profiler ("profile" in DCOPTS.TXT)
   ${SRC}/Engine/Sound/Dreamcast/DCAicaSound.c     # sounds in sound RAM as ADPCM, AICA channels
@@ -415,8 +416,9 @@ endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives
 # reference each other, so let the linker rescan them as a group.
-# fs_read is wrapped for the "nocddma" test switch (DCPosix.cpp)
-target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read)
+# File IO switches and post-load timing (DCPosix.cpp and DCReadTrace.cpp).
+target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read -Wl,--wrap=fs_open
+    -Wl,--wrap=fs_close -Wl,--wrap=cdrom_read_sectors_ex)
 # 64 KB: the watchdog shows the game thread never uses more than ~20 KB of
 # its stack, and Codex's 16 MB runs used 64. Old build folders cached 128;
 # that old default is moved to 64 (set another value to keep your own).
