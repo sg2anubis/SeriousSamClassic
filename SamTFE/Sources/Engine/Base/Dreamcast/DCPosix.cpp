@@ -130,6 +130,8 @@ static void DCInstallCrashHandlers(void)
 #include <stdio.h>
 #include <string.h>
 #include <kos/fs.h>
+#include <stdint.h>
+#include <malloc.h>
 
 extern "C" int dc_bOptNoSound = 0;
 // loading details in the serial log (every file and allocation over 64 KB,
@@ -411,10 +413,86 @@ extern "C" ssize_t __real_fs_read(file_t hnd, void *buffer, size_t cnt);
 // keeps reading files, a stuck game doesn't
 extern "C" volatile unsigned int DC_ctFileReads = 0;
 
+// KallistiOS's ISO9660 reader (fs_iso9660.c, iso_read) reads a run of whole
+// sectors with one drive command only when the file position is on a 2 KB
+// sector boundary and the buffer is 32-byte aligned. Anything else goes
+// through its 16-sector cache one sector, one command, at a time, and each
+// command waits for the drive (cdrom_poll was 60% of a Karnak load in the
+// profile). So a big read from the disc is split here: the part up to the
+// next sector boundary through the cache, the whole sectors in one command
+// (straight into the caller's buffer if it is aligned, else through an
+// aligned bounce buffer), and the last part sector through the cache again.
+#define DC_CD_BOUNCE (16*1024)   // allocated once, at the first big read
+static unsigned char *_pubCDBounce = NULL;
+static volatile int _bCDBounceBusy = 0;
+
+static int IsDiscFile(file_t hnd)
+{
+  vfs_handler_t *pvfs = fs_get_handler(hnd);
+  return pvfs != NULL && strcmp(pvfs->nmmgr.pathname, "/cd") == 0;
+}
+
+static ssize_t ReadDiscSectors(file_t hnd, unsigned char *pub, size_t cnt)
+{
+  size_t ctDone = 0;
+  // up to the next sector boundary (one cached sector)
+  off_t slPos = fs_tell(hnd);
+  if (slPos < 0) return __real_fs_read(hnd, pub, cnt);
+  if (slPos % 2048) {
+    const size_t ctHead = 2048 - (size_t)(slPos % 2048);
+    const ssize_t ct = __real_fs_read(hnd, pub, ctHead < cnt ? ctHead : cnt);
+    if (ct <= 0) return ct;
+    ctDone += (size_t)ct;
+    if ((size_t)ct < ctHead) return (ssize_t)ctDone;   // end of file
+  }
+  // whole sectors, as few commands as possible
+  while (cnt - ctDone >= 2048) {
+    unsigned char *pubDst = pub + ctDone;
+    const size_t ctWhole = (cnt - ctDone) & ~(size_t)2047;
+    ssize_t ct;
+    if (((uintptr_t)pubDst & 31) == 0) {
+      ct = __real_fs_read(hnd, pubDst, ctWhole);
+      if (ct <= 0) return ctDone > 0 ? (ssize_t)ctDone : ct;
+      ctDone += (size_t)ct;
+      if ((size_t)ct < ctWhole) return (ssize_t)ctDone;
+    } else {
+      const size_t ctPart = ctWhole < DC_CD_BOUNCE ? ctWhole : DC_CD_BOUNCE;
+      ct = __real_fs_read(hnd, _pubCDBounce, ctPart);
+      if (ct <= 0) return ctDone > 0 ? (ssize_t)ctDone : ct;
+      memcpy(pubDst, _pubCDBounce, (size_t)ct);
+      ctDone += (size_t)ct;
+      if ((size_t)ct < ctPart) return (ssize_t)ctDone;
+    }
+  }
+  // the last part sector (cached)
+  if (ctDone < cnt) {
+    const ssize_t ct = __real_fs_read(hnd, pub + ctDone, cnt - ctDone);
+    if (ct > 0) ctDone += (size_t)ct;
+  }
+  return (ssize_t)ctDone;
+}
+
 extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
 {
   DC_ctFileReads++;
-  if (!dc_bOptNoCDDMA || cnt < 2048) {
+  if (!dc_bOptNoCDDMA) {
+    // only worth it for reads that span whole sectors
+    if (cnt < 4096 || !IsDiscFile(hnd)) return __real_fs_read(hnd, buffer, cnt);
+    if (_pubCDBounce == NULL) {
+      _pubCDBounce = (unsigned char *)memalign(32, DC_CD_BOUNCE);
+      if (_pubCDBounce == NULL) return __real_fs_read(hnd, buffer, cnt);
+    }
+    // one reader at a time (the bounce buffer is shared)
+    const irq_mask_t iOld = irq_disable();
+    const int bBusy = _bCDBounceBusy;
+    _bCDBounceBusy = 1;
+    irq_restore(iOld);
+    if (bBusy) return __real_fs_read(hnd, buffer, cnt);
+    const ssize_t ct = ReadDiscSectors(hnd, (unsigned char *)buffer, cnt);
+    _bCDBounceBusy = 0;
+    return ct;
+  }
+  if (cnt < 2048) {
     return __real_fs_read(hnd, buffer, cnt);
   }
   size_t ctDone = 0;
