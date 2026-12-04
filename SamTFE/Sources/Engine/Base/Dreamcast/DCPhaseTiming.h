@@ -11,6 +11,9 @@ enum DCFramePhase {
   DC_PHASE_MODEL_SORT, DC_PHASE_CLIP_CACHE, DC_PHASE_CLIP_BRUSHES,
   DC_PHASE_CLIP_NONZONING, DC_PHASE_CLIP_MODELS,
   DC_PHASE_RAY_CAST, DC_PHASE_RAY_MODEL_BOX, DC_PHASE_TARGETING,
+  DC_PHASE_CLIP_ZONING, DC_PHASE_CLIP_PROJECT, DC_PHASE_CLIP_MODEL_TEST,
+  DC_PHASE_CLIP_NARROW_MODEL, DC_PHASE_GRID_FIND, DC_PHASE_GRID_MOVE,
+  DC_PHASE_TRY_MOVE,
   DC_PHASE_SCAN_EDGES, DC_PHASE_SCAN_LINE,
   DC_PHASE_SURFACE_STACK, DC_PHASE_EDGE_STEP, DC_PHASE_EDGE_ADD,
   DC_PHASE_EDGE_REMOVE, DC_PHASE_PASS_PORTAL,
@@ -18,6 +21,11 @@ enum DCFramePhase {
   DC_PHASE_MODEL_TEXTURE, DC_PHASE_MODEL_EFFECT_UPDATE, DC_PHASE_MODEL_EFFECT_MIPS,
   DC_PHASE_MODEL_SHADOW, DC_PHASE_MODEL_ATTACHMENT, DC_PHASE_MODEL_WEAPON,
   DC_PHASE_MODEL_FOG_HAZE, DC_PHASE_COUNT
+};
+
+enum DCMoverCounter {
+  DC_MOVE_PASSES, DC_MOVE_ENTITIES, DC_MOVE_ATTEMPTS, DC_MOVE_RETRIES,
+  DC_MOVE_WORLD_CLIPS, DC_MOVE_COUNTER_COUNT
 };
 
 #ifdef __cplusplus
@@ -31,6 +39,7 @@ extern "C" uint64_t DCPhase_us[DC_PHASE_COUNT], DCPhase_glUs[DC_PHASE_COUNT];
 // These scopes run on the game thread, including during nested view rendering.
 // Only the outermost scope for a phase contributes to its accumulated time.
 extern "C" unsigned DCPhase_depth[DC_PHASE_COUNT];
+extern "C" unsigned DCMove_counts[DC_MOVE_COUNTER_COUNT];
 static inline bool DCPhaseEnabled(DCFramePhase id)
 {
   const int modelMode = dc_iModelBudgetMode;
@@ -46,6 +55,13 @@ static inline bool DCPhaseEnabled(DCFramePhase id)
   return modelMode == 2 && DCPhase_depth[DC_PHASE_MODELS] != 0
     && (id == DC_PHASE_MODEL_PACK || id == DC_PHASE_MODEL_UNPACK
         || (id >= DC_PHASE_MODEL_SETUP && id <= DC_PHASE_MODEL_SORT));
+}
+
+static inline void DCCountMove(DCMoverCounter counter)
+{
+  if (dc_bOptProfilePhases && dc_iModelBudgetMode == 0) {
+    ++DCMove_counts[counter];
+  }
 }
 
 class DCPhaseScope {

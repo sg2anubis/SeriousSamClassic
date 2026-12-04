@@ -585,6 +585,7 @@ void CSessionState::HandleMovers(void)
 {
 #ifdef PLATFORM_DREAMCAST
   DCPhaseScope dcPhase(DC_PHASE_MOVERS);
+  DCCountMove(DC_MOVE_PASSES);
 #endif
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_HANDLEMOVERS);
 
@@ -651,6 +652,9 @@ void CSessionState::HandleMovers(void)
 */
 
     // let it do its own physics
+#ifdef PLATFORM_DREAMCAST
+    DCCountMove(DC_MOVE_ENTITIES);
+#endif
     penMoving->DoMoving();
 //    CPrintF("\n");
 

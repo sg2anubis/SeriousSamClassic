@@ -493,6 +493,7 @@ uint64_t DCPhase_us[DC_PHASE_COUNT], DCPhase_glUs[DC_PHASE_COUNT];
 unsigned DCPhase_depth[DC_PHASE_COUNT];
 extern int dc_bOptProfilePhases;
 extern int dc_iModelBudgetMode;
+unsigned DCMove_counts[DC_MOVE_COUNTER_COUNT];
 static uint64_t _usGLDrawStart = 0, _usGLUpload = 0;
 static unsigned long _ulUploadBytes = 0;
 
@@ -740,7 +741,8 @@ static void DCGL_TimingReport(uint64_t usNow)
         "model_setup", "model_transform", "model_lights", "model_mip",
         "model_bounds", "model_sort", "clip_cache", "clip_brushes",
         "clip_nonzoning", "clip_models", "ray_cast", "ray_model_box", "targeting",
-        "scan_edges", "scan_line",
+        "clip_zoning", "clip_project", "clip_model_test", "clip_narrow_model",
+        "grid_find", "grid_move", "try_move", "scan_edges", "scan_line",
         "surface_stack", "edge_step", "edge_add", "edge_remove", "pass_portal",
         "model_entity", "model_view", "model_surfaces", "model_texture",
         "model_effect_update", "model_effect_mips", "model_shadow",
@@ -759,6 +761,13 @@ static void DCGL_TimingReport(uint64_t usNow)
     glKosReportBrushBatches(_ctTimedFrames);
   }
 #endif
+  if (dc_bOptProfilePhases && !dc_iModelBudgetMode) {
+    dbgio_printf("SSDC: collision counters: passes=%u movers=%u attempts=%u retries=%u clips=%u\n",
+      DCMove_counts[DC_MOVE_PASSES], DCMove_counts[DC_MOVE_ENTITIES],
+      DCMove_counts[DC_MOVE_ATTEMPTS], DCMove_counts[DC_MOVE_RETRIES],
+      DCMove_counts[DC_MOVE_WORLD_CLIPS]);
+  }
+  memset(DCMove_counts, 0, sizeof(DCMove_counts));
   memset(DCPhase_us, 0, sizeof(DCPhase_us));
   memset(DCPhase_glUs, 0, sizeof(DCPhase_glUs));
   _usGLDrawStart = DCGL_usIndexedDraw;

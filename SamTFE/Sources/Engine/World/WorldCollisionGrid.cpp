@@ -14,6 +14,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <Engine/StdH.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
 //#pragma GCC optimize 0
 #include <Engine/World/World.h>
 #include <Engine/World/PhysicsProfile.h>
@@ -415,6 +418,9 @@ void CWorld::MoveEntityInCollisionGrid(CEntity *pen,
   const FLOATaabbox3D &boxOld, const FLOATaabbox3D &boxNew)
 {
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_MOVEENTITYINGRID);
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcGrid(DC_PHASE_GRID_MOVE);
+#endif
 
   // find grid coordinates
   INDEX iOldMinX, iOldMaxX, iOldMinZ, iOldMaxZ;
@@ -474,6 +480,9 @@ void CWorld::FindEntitiesNearBox(const FLOATaabbox3D &boxNear,
 #endif
 
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_FINDENTITIESNEARBOX);
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcGrid(DC_PHASE_GRID_FIND);
+#endif
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_FINDINGNEARENTITIES);
 
   // find grid coordinates

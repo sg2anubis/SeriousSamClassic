@@ -635,6 +635,9 @@ void CClipMove::FindAbsoluteMovementBoxForA(void)
  */
 void CClipMove::ClipModelMoveToModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcNarrow(DC_PHASE_CLIP_NARROW_MODEL);
+#endif
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPMODELMOVETOMODEL);
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_MODELMODELTESTS);
 
@@ -678,6 +681,9 @@ void CClipMove::ClipModelMoveToModel(void)
  */
 void CClipMove::ClipBrushMoveToModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcNarrow(DC_PHASE_CLIP_NARROW_MODEL);
+#endif
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPBRUSHMOVETOMODEL);
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_MODELBRUSHTESTS);
   // get first mip of the brush
@@ -709,6 +715,9 @@ void CClipMove::ClipBrushMoveToModel(void)
  */
 void CClipMove::PrepareProjectionsAndSpheres(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcProject(DC_PHASE_CLIP_PROJECT);
+#endif
  // Formula: C=AxB --> Cij=Sum(s=1..k)(Ais*Bsj)
 
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_PREPAREPROJECTIONSANDSPHERES);
@@ -732,6 +741,9 @@ void CClipMove::PrepareProjectionsAndSpheres(void)
  */
 void CClipMove::ClipMoveToModel(CEntity *penModel)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcModels(DC_PHASE_CLIP_MODEL_TEST);
+#endif
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPMOVETOMODEL);
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_MODELXTESTS);
 
@@ -903,6 +915,7 @@ void CClipMove::CacheNearPolygons(void)
 #ifdef PLATFORM_DREAMCAST
 extern "C" int dc_bOptInlineBrushBounds;
 extern "C" int dc_bOptSnapshotBrushBounds;
+extern "C" int dc_bOptInlineZoningBounds;
 
 // Spell out the three axes so SH-4 can keep the movement bounds in registers.
 // Use HasContactWith's strict comparisons and axis order, including for touching boxes.
@@ -1034,6 +1047,9 @@ void CClipMove::ClipToTerrain(CEntity *pen)
 
 void CClipMove::ClipToZoningSector(CBrushSector *pbsc)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcZoning(DC_PHASE_CLIP_ZONING);
+#endif
 
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPTOZONINGSECTOR);
   CStaticStackArray<CBrushPolygon *> &apbpo = cm_penMoving->en_apbpoNearPolygons;
@@ -1042,11 +1058,18 @@ void CClipMove::ClipToZoningSector(CBrushSector *pbsc)
     CPhysicsProfile::PTI_CLIPTOZONINGSECTOR, apbpo.Count());
 
   // for each cached polygon
+#ifdef PLATFORM_DREAMCAST
+  const auto scanSector = [&](const auto &hasContact) __attribute__((always_inline)) {
+#endif
   for(INDEX iPolygon=0; iPolygon<apbpo.Count(); iPolygon++) {
     CBrushPolygon *pbpo = apbpo[iPolygon];
     // if it doesn't belong to the sector or its bbox has no contact with bbox of movement path
     if (pbpo->bpo_pbscSector != pbsc ||
+#ifdef PLATFORM_DREAMCAST
+      !hasContact(pbpo->bpo_boxBoundingBox)) {
+#else
       !pbpo->bpo_boxBoundingBox.HasContactWith(cm_boxMovementPath)) {
+#endif
       // skip it
       continue;
     }
@@ -1068,6 +1091,19 @@ void CClipMove::ClipToZoningSector(CBrushSector *pbsc)
     }
   }
 
+#ifdef PLATFORM_DREAMCAST
+  };
+  if (dc_bOptInlineZoningBounds) {
+    const FLOATaabbox3D bounds = cm_boxMovementPath;
+    scanSector([&](const FLOATaabbox3D &polygon) {
+      return BrushBoundsHaveContact(polygon, bounds);
+    });
+  } else {
+    scanSector([&](const FLOATaabbox3D &polygon) {
+      return polygon.HasContactWith(cm_boxMovementPath);
+    });
+  }
+#endif
   _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_CLIPTOZONINGSECTOR);
 }
 
@@ -1289,6 +1325,7 @@ void CWorld::ClipMove(CClipMove &cmMove)
 {
 #ifdef PLATFORM_DREAMCAST
   DCPhaseScope dcPhase(DC_PHASE_CLIP);
+  DCCountMove(DC_MOVE_WORLD_CLIPS);
 #endif
   cmMove.ClipMoveToWorld(this);
 }

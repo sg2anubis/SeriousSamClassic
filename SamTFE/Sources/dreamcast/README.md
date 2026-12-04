@@ -150,6 +150,7 @@ read at startup. Put one word per line:
 | `batchscancounters` | Trial updating visibility edge-transition statistics once per scanline attempt |
 | `inlinebrushbounds` | Trial inlined movement bounds checks for non-zoning brush polygons |
 | `snapshotbrushbounds` | Trial keeping an independent copy of the movement bounds during the non-zoning brush scan |
+| `inlinezoningbounds` | Trial inline contact checks with fixed movement bounds in zoning-sector scans |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |

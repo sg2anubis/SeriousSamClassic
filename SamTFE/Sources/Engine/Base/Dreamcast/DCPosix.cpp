@@ -147,6 +147,7 @@ extern "C" int dc_iModelBudgetMode = 0;
 extern "C" int dc_bOptPackedBitmapBlur = 0;
 extern "C" int dc_bOptInlineBrushBounds = 0;
 extern "C" int dc_bOptSnapshotBrushBounds = 0;
+extern "C" int dc_bOptInlineZoningBounds = 0;
 extern "C" int dc_bOptLogReads = 0;
 extern "C" int dc_bOptDiscSectors = 1;
 #if defined(DC_GLDC_BRUSH_TRIAL)
@@ -233,6 +234,7 @@ static void DCReadSwitches(void)
 #endif
     else if (strcmp(acLine, "inlinebrushbounds") == 0) dc_bOptInlineBrushBounds = 1;
     else if (strcmp(acLine, "snapshotbrushbounds") == 0) dc_bOptSnapshotBrushBounds = 1;
+    else if (strcmp(acLine, "inlinezoningbounds") == 0) dc_bOptInlineZoningBounds = 1;
     else if (strcmp(acLine, "logreads") == 0) dc_bOptLogReads = 1;
     else if (strcmp(acLine, "nodiscsectors") == 0) dc_bOptDiscSectors = 0;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
