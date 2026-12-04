@@ -155,7 +155,7 @@ the Dreamcast port saves two small files on the first VMU it finds:
 
 - `SSAMTFE.CFG` (about 12 blocks): settings, player profile and controls.
   They come back at startup and are saved when you leave Options.
-- `SSAMTFE.SAV` (2 blocks): the start of the last campaign level you reached,
+- `SSAMTFE.SAV` (4 blocks): the start of the last campaign level you reached,
   with your difficulty, health, armor, weapons, ammo and score.
   **Single Player → Continue** restarts that level with them.
 
