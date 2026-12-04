@@ -246,6 +246,16 @@ Oasis reached the real Dunes link at VBlank 626,544. All 2,288 sampled
 gameplay readings, from the initial pool through the last arena, were
 at the same heap break of `0x8cfb1000` (252 KiB below the stock ceiling).
 
+Dunes reached gameplay at VBlank 641,977, 257.2 emulated seconds after
+the link. The campaign is paused in Dunes' final courtyard at
+`x=57.3, y=0.0, z=-248.8`, facing the raised Beast on the east wall.
+The first courtyard gate and its preceding fight were cleared. At the
+pause, the second gate was still locked. The lowest sampled headroom
+through this checkpoint was 252 KiB. The Flycast process is suspended
+in place on the same disc so the route can resume. Moon Mountains was
+attempted separately from a staged stock 16 MiB Valley session and its
+physical exit was not reached.
+
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting
 markers. The player fell into the river. With the stock allocator ceiling,
