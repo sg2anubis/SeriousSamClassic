@@ -87,4 +87,9 @@ is blocked or risky, write why in its report and skip to the next.
 
 ## Reports (newest first)
 
-(none yet)
+### 2026-12-04 · Warm Karnak profile and indexed attribute reuse
+
+- Code and benchmark pushed to `dreamcast-memory-16mb` at `8d08bdc`. The build used the `d0974ca` profiler with `logreads` off. `profilephases` and `reuseindexeddefaults` are both opt-in.
+- In the complete control profile window, the two full frame reports averaged 14.24 FPS, 9.00 ms game, 47.54 ms draw, and 14.85 ms GLdc. The recreated fight had less game work than the earlier 57.8 ms run. Of 32.69 ms outside GLdc, models took 16.47 ms and world visibility 10.22 ms. The report has the other scoped timings and the inclusive and exclusive rankings. The emitted PC table yielded 21 distinct exclusive functions in that window.
+- The trial packs current secondary texture coordinates and normals once per indexed submission when their arrays are disabled. With scoped timers off, draw fell from 47.28 to 43.85 ms, GLdc from 14.83 to 11.40 ms, and FPS rose from 14.56 to 15.66. The host vertex comparison was byte-identical, and both replays ended with the same living-entity health and pose signatures.
+- [Detailed benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/8d08bdce039d7bd8e17711bb6e938bab79e9f04d/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-steady-profile.md)
