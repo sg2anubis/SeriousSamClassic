@@ -214,6 +214,9 @@ Its CDI SHA-256 is
 Hatshepsut reached its real Sand Canyon link at VBlank 96,604. Its lowest
 sampled gameplay headroom was 4,592 KiB in front of the exit door near
 `x=0.1, y=34.0, z=-446.2`.
+Sand Canyon reached the Tomb of Ramses link at VBlank 145,560. Its lowest
+sampled gameplay headroom was 4,068 KiB at the upper gallery door near
+`x=-38.1, y=-9.8, z=-70.0`.
 
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting
