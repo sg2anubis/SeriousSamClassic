@@ -107,6 +107,14 @@ its report and push, then start the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? Mover classes and retry reasons
+
+- Pushed `0ab4e5a`. The audited 52.3 ms game window counted 1,982 mover visits, 6,765 attempts, 2,255 actual recursive entries and 3,651 entries with a consumed retry budget. Gizmo (Marsh Hopper) accounted for **4,792 attempts, 1,910 actual recursions and 1,579 model-slide recursions**. Model slides outnumbered brush slides 1,790 to 465. Only one of 186 step attempts succeeded.
+- There were 241 zero-motion entries and zero entries that also satisfied the strict no-force/no-support rest test. Projectile is a single engine class including launcher grenades. The release behavior stays unchanged.
+- [Mover audit benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/0ab4e5a9cb029083f16812c018317c2eb878597e/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-mover-class-audit.md)
+
+
+
 ### 2026-12-04 ? World collision, retries and zoning scans
 
 - Pushed `a759d87`. The controlled replay averaged **27.44 ms/frame** in world collision. Zoning took **8.81 ms**, projection and sphere setup **5.30 ms**, clip-to-models **5.68 ms** including **0.85 ms** in the model narrow phase, cache rebuilding **0.11 ms**, grid queries **1.35 ms**, and grid moves **0.28 ms**. The reported scopes overlap. The busiest matched window had 130 mover passes, 4,048 mover visits, 14,451 attempts, 8,361 retries and 16,338 world clips in both arms.
