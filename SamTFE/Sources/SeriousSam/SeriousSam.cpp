@@ -27,6 +27,7 @@ extern "C" int dc_bOptNoSound;
 extern "C" int dc_bOptWeaponCachePressure;
 #include <Engine/Base/Dreamcast/DCVmu.h>
 #include <Engine/Base/Dreamcast/DCLevels.h>
+#include "DCBuildInfo.h"   // generated in the build folder (BuildInfo.cmake)
 extern "C" void *mm_sbrk(unsigned long increment);
 #endif
 #include "SeriousSam/StdH.h"
@@ -880,6 +881,10 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
   LoadAndForceTexture(_toLogoEAX,  _ptoLogoEAX,  CTFILENAME("Textures\\Logo\\LogoEAX.tex"));
 
   LoadStringVar(CTString("Data\\Var\\Sam_Version.var"), sam_strVersion);
+#ifdef PLATFORM_DREAMCAST
+  // main menu corner: "1.10 DC b231 (2df13e6)" (DCBuildInfo.h, BuildInfo.cmake)
+  sam_strVersion += " DC " DC_BUILD_SHORT " (" DC_BUILD_COMMIT ")";
+#endif
   LoadStringVar(CTString("Data\\Var\\ModName.var"), sam_strModName);
   CPrintF(TRANSV("Serious Sam version: %s\n"), (const char *) sam_strVersion);
   CPrintF(TRANSV("Active mod: %s\n"), (const char *) sam_strModName);

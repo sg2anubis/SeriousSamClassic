@@ -156,6 +156,8 @@ extern "C" int dc_bOptStreamTexFrames = 0;
 extern "C" int dc_bOptWeaponCachePressure = 0;
 extern "C" int dc_bOptKarnakFlatShadows = 0;
 
+#include "DCBuildInfo.h"   // generated in the build folder (BuildInfo.cmake)
+
 extern "C" char _executable_start, end;
 
 static void DCReadLevelProfiles(void);
@@ -164,6 +166,7 @@ static void DCReadSwitches(void)
 {
   // memory budget: everything below 'end' is the program itself (code, data,
   // uninitialized globals); the heap grows from there to the 16 MB mark
+  dbgio_printf("SSDC: Serious Sam Dreamcast %s\n", DC_BUILD_STRING);
   dbgio_printf("SSDC: program image %lu KB (code+data+globals), heap starts at %lu KB\n",
                (unsigned long)((uintptr_t)&end - (uintptr_t)&_executable_start) / 1024,
                (unsigned long)((uintptr_t)&end - 0x8c000000u) / 1024);

@@ -80,11 +80,26 @@ the same script in DreamSDK's shell for you:
 ```text
 .\SamTFE\Sources\dreamcast\make_disc.cmd                 # data from D:\DCprojects\SSData-campaign
 .\SamTFE\Sources\dreamcast\make_disc.cmd -Name test3     # also copies test3.cdi/.elf to D:\DCprojects\disk\test3
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Nightly          # copies to D:\DCprojects\disk\SSTFEDC_nightly_b<number>
 .\SamTFE\Sources\dreamcast\make_disc.cmd -Data D:\DCprojects\SSData
 ```
 
 `-Name` keeps each disc with its `.elf` and a note of the commit, which is
 what a crash screen needs. `-DreamSDK` and `-DiskDir` change the other folders.
+
+### Build numbers
+
+Every build gets a number: the count of commits on the checked-out branch, so
+it only goes up as work is merged. `BuildInfo.cmake` works it out on each
+`cmake --build` (git must be on the PATH) and the game shows it:
+
+- on the main menu, bottom corner: `1.10 DC b231 (2df13e6)`
+- as the first line of the serial log: `SSDC: Serious Sam Dreamcast build 231 (2df13e6, dreamcast-merged, 2026-12-04)`
+
+A `+` after the number (`b231+`) means the build had changes that weren't
+committed, so it isn't exactly that commit. `-Nightly` names the disc folder
+after the number and `-commit.txt` records it, so a crash photo with the
+number on it can be matched to its `.elf`.
 
 ### Test switches (DCOPTS.TXT)
 
@@ -121,9 +136,10 @@ Settings: `lowrammodelmips=N` (0 = full models), `nomodelpreload` /
 a line leaves out, and every level without a line, uses the disc-wide value.
 The settings are applied each time a level loads, and the log shows them
 (`SSDC: level settings`). The repository's file turns on flat shadows for
-Valley of the Kings and Karnak. Valley flattens its static shadows to make room
-for the Tomb of Ramses transition. Karnak also reclaims inactive weapon assets
-under heap pressure. The other lines are commented-out suggestions to test first.
+Valley of the Kings and Karnak. Tomb of Ramses and Karnak reclaim inactive
+weapon assets under heap pressure. Tomb can need that space before its exit
+camera when the Tommy Gun and minigun have both been equipped. The other
+lines are commented-out suggestions to test first.
 
 ### Quit
 
@@ -1230,6 +1246,13 @@ earlier weapon switches and reached the first yard.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
+The [campaign and Tomb exit stress report](benchmarks/flycast-campaign-2df13e6.md)
+records the stock campaign progress and the Tommy Gun and minigun comparison.
+When available heap growth falls below 2 MiB, Dreamcast decodes the campaign
+map background tiles at 128×128 to save 256 KiB of decoded frame storage per
+tile. A focused Valley river replay passed the statistics screen and reached
+the Oasis link with a temporary 112 KiB heap budget. The continuous campaign
+still needs to verify that exit.
 
 ### Reading the log
 
