@@ -105,6 +105,14 @@ and skip to the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? World visibility and scanline counters
+
+- Pushed `52a6981` with `profilephases` probes for `ScanEdges`, `ScanOneLine`, `AddPolygonToSurfaceStack`, edge-list changes and portals. The warm instrumented control spent 17.22 ms/frame in visibility, including 12.12 ms in scanline traversal and 4.46 ms in surface-stack insertion nested inside traversal.
+- Default-off `batchscancounters` updates the same counters once per attempt, including the visited prefix when a portal interrupts a scan. Scanline time fell by **0.65 ms/frame** with probes on. With the probes off, draw time went **45.926 ? 45.296 ms** and FPS was **6.006 ? 6.083**. All four stock 16 MiB arms kept 220 KiB heap headroom. The three matched 640?480 captures were pixel-identical.
+- All three current queue items are complete. [Visibility benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/52a69813a6ec7502215f19c0e2dbac8277c61d2e/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-visibility-counters.md)
+
+
+
 ### 2026-12-04 ? Model draw phases and fused diffuse packing
 
 - Code, benchmark and matched crops pushed as `3b4eea7`. The warm 16 MiB control spent 19.73 ms/frame in models, with 16.65 ms outside GLdc. Vertex gathering and diffuse packing accounted for 1.08 ms/frame, unpack and interpolation for 0.73 ms, and model setup for 0.99 ms inclusive. The report records the transform, lighting, bounds, mip and sort probes.
