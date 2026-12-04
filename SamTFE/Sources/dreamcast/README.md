@@ -118,7 +118,9 @@ Every VMU plugged into a controller shows something:
 The setting is saved on the VMU with the other settings. The screens only
 update when something changes, at most four times a second, and the game
 doesn't wait for the VMU to answer (`vmu_draw_lcd()` would wait up to a
-maple frame per VMU). The code is in `Engine/Base/Dreamcast/DCVmu.cpp`; the
+maple frame per VMU). An update that is never answered (a VMU pulled out
+mid-send) is given up on after 500 ms, as `vmu_draw_lcd()` does, so saves
+keep working. The code is in `Engine/Base/Dreamcast/DCVmu.cpp`; the
 menu entry is `dreamcast/disc/Scripts/CustomOptions/VMU-Options.cfg`, which
 `make_disc.sh` copies onto the disc.
 

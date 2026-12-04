@@ -15,6 +15,7 @@ the Free Software Foundation. */
 #include <dc/maple/vmu.h>
 #include <dc/vmufs.h>
 #include <arch/timer.h>
+#include <arch/irq.h>
 #include <kos/dbgio.h>
 #include <kos/thread.h>
 
@@ -683,20 +684,20 @@ static void DrawFpsScreen(unsigned char *pub, int iFPS)
 
 // --- sending
 
-static void WaitLcdIdle(void)
-{
-  const uint64_t tmStart = NowMs();
-  for (int iDev = 0; ; iDev++) {
-    maple_device_t *dev = maple_enum_type(iDev, MAPLE_FUNC_LCD);
-    if (dev == NULL) break;
-    while (dev->frame.state != MAPLE_FRAME_VACANT && NowMs() - tmStart < 100) thd_pass();
-  }
-}
-
 // One frame buffer per VMU slot (ports A-D, slots 1-2). The maple driver
 // copies it when it builds the next DMA list, so it must stay put until then.
 enum { LCD_SLOTS = 4 * 2, LCD_FRAME_WORDS = 2 + LCD_BYTES / 4, LCD_FRAME_STRIDE = 64 };
 static uint32_t _aulLcdFrames[LCD_SLOTS][LCD_FRAME_STRIDE] __attribute__((aligned(32)));
+// when each slot's screen update was queued (0: none in flight)
+static uint64_t _atmLcdQueued[LCD_SLOTS];
+// vmu_draw_lcd() gives up after this long without an answer
+enum { LCD_ANSWER_TIMEOUT_MS = 500 };
+
+static int LcdSlot(const maple_device_t *dev)
+{
+  if (dev->port < 0 || dev->port > 3 || dev->unit < 1 || dev->unit > 2) return -1;
+  return dev->port * 2 + dev->unit - 1;
+}
 
 static void LcdSentCallback(maple_state_t *st, maple_frame_t *frm)
 {
@@ -704,12 +705,66 @@ static void LcdSentCallback(maple_state_t *st, maple_frame_t *frm)
   maple_frame_unlock(frm);
 }
 
+// A VMU pulled out in the middle of a screen update may never answer, and its
+// frame would stay locked: screen updates and vmufs (saves) would fail until
+// a reboot. Like vmu_draw_lcd(), give up on it after 500 ms. Setting the
+// state alone isn't enough when the frame is still in the maple queue
+// (maple_frame_lock() also checks 'queued', and the DMA skips a vacant frame,
+// so it would stay there), so it is also taken out of the queue.
+static void LcdUnstick(maple_device_t *dev, uint64_t tmNow)
+{
+  const int iSlot = LcdSlot(dev);
+  if (iSlot < 0 || _atmLcdQueued[iSlot] == 0) return;
+  maple_frame_t *pfrm = &dev->frame;
+  if (pfrm->state == MAPLE_FRAME_VACANT) {
+    _atmLcdQueued[iSlot] = 0;   // answered
+    return;
+  }
+  if (tmNow - _atmLcdQueued[iSlot] < LCD_ANSWER_TIMEOUT_MS) return;
+  _atmLcdQueued[iSlot] = 0;
+  // only our own screen update: the frame may have been answered and taken
+  // by someone else since
+  if (pfrm->callback != LcdSentCallback || pfrm->send_buf != _aulLcdFrames[iSlot]) return;
+  int bFreed = 0;
+  const irq_mask_t mask = irq_disable();   // the maple interrupt can't touch it now
+  if (pfrm->state != MAPLE_FRAME_VACANT) {
+    if (pfrm->queued) maple_queue_remove(pfrm);
+    pfrm->state = MAPLE_FRAME_VACANT;
+    bFreed = 1;
+  }
+  irq_restore(mask);
+  if (bFreed) {
+    dbgio_printf("SSDC: VMU: screen update to %c%d not answered in %d ms - frame freed\n",
+                 'A' + dev->port, dev->unit, (int)LCD_ANSWER_TIMEOUT_MS);
+  }
+}
+
+// Before vmufs: wait for screen updates in flight (normally one maple frame,
+// ~16 ms), freeing any that will never be answered.
+static void WaitLcdIdle(void)
+{
+  const uint64_t tmStart = NowMs();
+  for (int iDev = 0; ; iDev++) {
+    maple_device_t *dev = maple_enum_type(iDev, MAPLE_FUNC_LCD);
+    if (dev == NULL) break;
+    for (;;) {
+      const uint64_t tmNow = NowMs();
+      LcdUnstick(dev, tmNow);
+      if (dev->frame.state == MAPLE_FRAME_VACANT || tmNow - tmStart > LCD_ANSWER_TIMEOUT_MS + 100) break;
+      thd_pass();
+    }
+  }
+}
+
 // vmu_draw_lcd() without waiting for the answer. 0 if the VMU is busy.
 static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
 {
-  if (dev->port < 0 || dev->port > 3 || dev->unit < 1 || dev->unit > 2) return 1;
+  const int iSlot = LcdSlot(dev);
+  if (iSlot < 0) return 1;
+  const uint64_t tmNow = NowMs();
+  LcdUnstick(dev, tmNow);
   if (maple_frame_lock(&dev->frame) < 0) return 0;
-  uint32_t *pulFrame = _aulLcdFrames[dev->port * 2 + dev->unit - 1];
+  uint32_t *pulFrame = _aulLcdFrames[iSlot];
   pulFrame[0] = MAPLE_FUNC_LCD;
   pulFrame[1] = 0;   // block / phase / partition
   memcpy(pulFrame + 2, pubLcd, LCD_BYTES);
@@ -720,6 +775,7 @@ static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
   dev->frame.length = LCD_FRAME_WORDS;
   dev->frame.callback = LcdSentCallback;
   dev->frame.send_buf = pulFrame;
+  _atmLcdQueued[iSlot] = tmNow | 1;
   maple_queue_frame(&dev->frame);
   return 1;
 }
