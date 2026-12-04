@@ -96,6 +96,13 @@ and skip to the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? Campaign-wide native textures
+
+- Pushed `e709b97` to `dreamcast-memory-16mb`, including the `960cbdb` loose-world buffer fix. The single 15-world archive has 241 unique native textures and gained 663,594 compressed bytes over equivalent preparation without native chunks.
+- The report has selected textures, base-level VRAM estimates and individual skip reasons for every considered material dependency. ZIP CRCs, entry order and the original RGB and animation fallbacks passed.
+- Stock 16 MiB Dunes completed both loads. The campaign archive uploaded 21 native textures, used 64 KiB less texture-pool VRAM after world textures, and reached gameplay in 61.60 s versus 76.72 s on the Karnak-only preparation. The report notes the runtime and startup differences.
+- [Campaign benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/e709b97587bbaa182d52bdac987dae2e7e17f783/SamTFE/Sources/dreamcast/benchmarks/flycast-native-textures-campaign.md)
+
 ### 2026-12-04 · Queue 3, multi-world native textures
 
 - Pushed tool-only commit `f99f1f4`. `--native-textures LEVEL.WLD [LEVEL.WLD ...]` reads serialized texture dependencies and encodes shared selections once. The original `--karnak-textures` selection still produced all 22 byte-identical chunks.
