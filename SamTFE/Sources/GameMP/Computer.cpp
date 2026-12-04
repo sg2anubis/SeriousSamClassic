@@ -13,6 +13,13 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
+#ifdef PLATFORM_DREAMCAST
+#include <kos/dbgio.h>
+#include <malloc.h>
+extern "C" void *mm_sbrk(unsigned long increment);
+extern void ClearRenderer(void);
+#endif
+
 #include "StdAfx.h"
 #include "LCDDrawing.h"
 #include "CompMessage.h"
@@ -927,6 +934,22 @@ static void ComputerOn(void)
   if (_ppenPlayer==NULL) {
     return;
   }
+
+#ifdef PLATFORM_DREAMCAST
+  // The level statistics replace the world view. Under heap pressure, return
+  // its transient renderer buffers before the campaign map decodes its textures.
+  constexpr uintptr_t stockHeapLimit = 0x8cff0000u;
+  constexpr uintptr_t statisticsHeadroom = 2 * 1024 * 1024;
+  if (_ppenPlayer->m_bEndOfLevel && GetSP()->sp_bSinglePlayer &&
+      reinterpret_cast<uintptr_t>(mm_sbrk(0)) >= stockHeapLimit - statisticsHeadroom) {
+    const long before = mallinfo().uordblks;
+    ClearRenderer();
+    const long released = before - mallinfo().uordblks;
+    if (released > 0) {
+      dbgio_printf("SSDC: NETRICSA statistics renderer scratch release: %ld B\n", released);
+    }
+  }
+#endif
 
   // fill in player statistics
   _ppenPlayer->GetStats(_strStatsDetails, CST_DETAIL, _ctTextCharsPerRow);
