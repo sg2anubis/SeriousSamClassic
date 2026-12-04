@@ -84,6 +84,10 @@ is blocked or risky, write why in its report and skip to the next.
   of the read path gives Idle.wav 25 -> ~6.5 commands and Death.wav
   19 -> ~6. Merge it when convenient; it doesn't affect the current task
   (the warm checkpoint has no disc reads).
+- 2026-12-04: the double-precision `sqrt` hotspot is taken: `dreamcast-sqrt`
+  12cbdb0 makes `Vector<FLOAT,3>::Length()` and `Sqrt(FLOAT)` use `sqrtf`
+  (fsqrt), bit-identical for every float. Don't pick `_ieee754_sqrt` as your
+  hotspot; merge that branch before measuring if you want it in your numbers.
 
 ## Reports (newest first)
 
