@@ -124,6 +124,17 @@ Ramses link at VBlank 103,212. Its lowest sampled gameplay headroom was
 4,140 KiB in the exit canyon at `x=-63.2, y=-9.7, z=96.5`. The departing
 stock sweep left 39 models and 3,192,012 B live.
 
+Tomb of Ramses triggered the real Valley link at VBlank 182,628.
+Gameplay reached 1,908 KiB of sampled headroom at
+`x=147.4, y=62.0, z=-409.5`, by the final arena gate. The new cleanup
+released 411,800 B of live renderer scratch before the Tomb statistics.
+After the ordinary departing-world stock sweep, the session held 51
+models, with 1,454,065 B of model payload and 3,761,108 B live overall.
+That is 380,800 B less live heap than the corresponding checkpoint in
+the first continuous run, with controller and combat differences
+between the two runs. The historical 53-model checkpoint is still
+unreproduced.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
