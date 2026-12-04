@@ -1074,13 +1074,10 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       // open file in read only mode
       fstrm_pFile = fopen(fnmFullFileName, "rb");
 #ifdef PLATFORM_DREAMCAST
-      // A 16 KB stdio buffer for files on the disc (levels are loose files):
-      // newlib's default 1 KB refills cost one drive command per sector.
-      // DCPosix.cpp's fs_read wrapper turns each refill into one read of
-      // whole sectors.
-      if (fstrm_pFile != NULL && strncmp((const char *)fnmFullFileName, "/cd/", 4) == 0) {
-        setvbuf(fstrm_pFile, NULL, _IOFBF, 16*1024);
-      }
+      // (No bigger stdio buffer here: world files seek constantly, and a
+      // 16 KB buffer refilled after every seek made Karnak's brush loading
+      // several times slower - benchmarks/flycast-prepared-loads-3cc44a8.md.
+      // newlib's default buffer stays.)
 #endif
     }
     fstrm_bReadOnly = TRUE;
