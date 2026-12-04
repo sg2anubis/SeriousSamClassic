@@ -26,6 +26,7 @@ extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.
 extern "C" int dc_bOptNoSound;
 extern "C" int dc_bOptWeaponCachePressure;
 #include <Engine/Base/Dreamcast/DCVmu.h>
+#include <Engine/Base/Dreamcast/DCLevels.h>
 extern "C" void *mm_sbrk(unsigned long increment);
 #endif
 #include "SeriousSam/StdH.h"
@@ -1664,7 +1665,16 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
 
   _pInput->DisableInput();
   _pGame->StopGame();
-  
+
+#ifdef PLATFORM_DREAMCAST
+  // Quit goes back to the Dreamcast menu. The PC shutdown below has nothing
+  // to give back on a console, and KallistiOS's own shutdown after it crashed
+  // on the first console run. Keep what the VMU should have first.
+  _pGame->SavePlayersAndControls();   // settings, if they changed
+  DCVmu_Poll();                       // a level-start checkpoint not yet written
+  DCQuitToMenu();
+#endif
+
   // invoke quit screen if needed
   if( _bQuitScreen && _fnmModToLoad=="") QuitScreenLoop();
 

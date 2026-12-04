@@ -89,6 +89,32 @@ read at startup. Put one word per line:
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
 
+### Per-level settings (`DCLEVELS.TXT`)
+
+`DCOPTS.TXT` sets the memory cuts for the whole disc. `DCLEVELS.TXT` changes
+them for single levels, so tight levels can cut more and roomy ones less.
+`make_disc.sh` copies it from your data folder, or uses the repository's
+[`DCLEVELS.TXT`](DCLEVELS.TXT) if your data folder has none. One line per level:
+
+```text
+12_Karnak         flatshadows
+05_MoonMountains  precache=1 modelpreload lowrammodelmips=120
+```
+
+Settings: `lowrammodelmips=N` (0 = full models), `nomodelpreload` /
+`modelpreload`, `precache=N` (0 none, 1 smart, 2 all) and `flatshadows`. Anything
+a line leaves out, and every level without a line, uses the disc-wide value.
+The settings are applied each time a level loads, and the log shows them
+(`SSDC: level settings`). The repository's file turns on flat shadows for
+Karnak only; its other lines are commented-out suggestions to test first.
+
+### Quit
+
+On the Dreamcast, **Quit** saves any changed settings and a pending checkpoint
+to the VMU, then goes back to the Dreamcast's system menu. It doesn't run the
+PC shutdown, which crashed on the first console run. In Flycast this needs a
+real BIOS; with Flycast's built-in BIOS it may just stop.
+
 ### Saving (VMU)
 
 A Serious Engine save holds the whole level and is far bigger than a VMU, so
