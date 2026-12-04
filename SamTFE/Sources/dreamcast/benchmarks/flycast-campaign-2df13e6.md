@@ -31,6 +31,14 @@ and 422,032 B of engine renderer scratch. The earlier failing campaign at
 the same checkpoint. All three exits used the same campaign process and
 disc.
 
+Valley reached the first gameplay frame 384.6 seconds after the Tomb link
+and passed the previous collision-grid failure point. Minimum sampled
+headroom during the transition and load was 1,600 KiB. Valley's preparation
+flattened 15,884 shadow layers, releasing 876,504 B before building the
+collision grid. The opening minute of controllable gameplay reached
+1,280 KiB of sampled headroom near `x=-46.9, z=254.0`. Valley's exit is
+still pending in this run.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
