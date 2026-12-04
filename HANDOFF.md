@@ -109,6 +109,14 @@ report and push, then start the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? All seven speed trials and ten-minute soak
+
+- Pushed `5094eaa`. With the profiler off, the same-checkpoint stock 16 MiB Karnak replay measured all-off ? all-on draw **46.82 ? 31.08 ms/frame**, GLdc **14.55 ? 10.61 ms/frame**, and **6.56 ? 6.94 FPS**. Both arms retained 236 KiB heap headroom. The paused on/off/on full frames matched at every pixel. Combat trajectories diverged after restore, so the game-time and FPS figures describe the observed runs.
+- The all-on moving soak completed 36,000 VBlanks and rendered 24,016 frames in Karnak. It fired while moving, and the sampled HUD score rose to 10,400. It retained 236 KiB headroom, with no allocator failure, crash or visible defect in the nine sampled images. Defaults stay unchanged pending the hardware test.
+- [Bundle and soak benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/5094eaa8bc5926ad7d059de935e275510086abcf/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-all-trials.md)
+
+
+
 ### 2026-12-04 ? Missing model time attributed to effect textures
 
 - Pushed `b24b719` with the coarse `profilemodeltotal` and detailed `profilemodelbudget` modes. The same checkpoint spent **13.25 of 15.62 ms/frame** outside GLdc in model texture setup, including **10.72 ms** in dynamic mipmaps and filtering for `Models/Effects/Fire03/Fire.tex`. Surface traversal and setup outside GLdc took 0.12 ms. The coarse control attributed only 0.30 ms of the detailed total to the added probes.
