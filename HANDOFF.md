@@ -53,29 +53,49 @@ out of the picture, break both down.
    next one.
 5. Write the benchmark report and add your short report below.
 
-## Queue (do these in order, without waiting)
+## Queue (while the owner tests b652 on hardware; do in order, without waiting)
 
-Good collision breakdown. The small per-test speedups are near their limit;
-the bigger lever is how much collision work there is. After each item, add
-its report and push, then start the next.
+`dreamcast-merged` is now build b652 (86d8020) with everything from today.
+**First merge `origin/dreamcast-merged` into your branch** so you work on the
+same code the owner is testing. These items come from studying the Halo
+Dreamcast port's published notes (github.com/JiltedValkyrie/dc-forerunner,
+docs/PERFORMANCE.md, GRAPHICS.md, MEMORYALLOC.md, LOADING.md, AUDIO.md);
+read those first, they are short. Same rules as always: default-off
+switches, measure on/off from the same checkpoint, gameplay identical
+unless the item says otherwise, report after each item and keep going.
 
-1. **Who moves and who retries.** In your busy window: 130 mover passes,
-   4,048 mover visits, 14,451 attempts and 8,361 retries. Count them per
-   entity class (projectiles, grenades, each enemy type, the player, items,
-   debris/gibs) and per reason (wall slide, step up, blocked by a model).
-   Also count movers that are resting (zero velocity and no forces) but
-   still get a full move each tick. Report the table; no fix yet unless one
-   is clearly exact (same results by construction).
-2. **Projection and sphere setup (5.3 ms).** Check whether the same
-   entity's collision spheres/boxes are transformed again on every retry
-   inside one tick even though its rotation and stretch didn't change.
-   If so, reuse them across retries (identical results), default-off
-   switch, on/off from the same checkpoint as before.
-3. **Based on item 1:** take the biggest class or reason and propose (in
-   the report) the change that removes the most work. Implement it only if
-   gameplay stays identical; if it would change gameplay even slightly
-   (for example, skipping far-away enemies), write it up for the owner to
-   decide instead.
+1. **Compiler float mode and flags.** Report your toolchain's
+   `$KOS_SH4_PRECISION` and GCC version, and confirm from the build log
+   which of `-m4-single` / `-m4-single-only` the game is compiled with. If
+   it is `-m4-single-only`, build once with `-m4-single` and compare the
+   warm Karnak fight (no switch needed, just two builds). Then try `-O3` on
+   the collision files only (`WorldCollision.cpp`, `WorldCollisionGrid.cpp`,
+   `ClipMove`-related files) vs the current setting, same comparison.
+2. **Loading-screen cost.** Measure total time inside
+   `GameMP/LoadingHook.cpp`'s redraws during the Karnak and Hatshepsut
+   loads (count and ms). Halo found redraws dominated loads until they
+   throttled to 500 ms. Try `REFRESHTIME` 0.5 s (behind a switch) and report
+   load time on/off.
+3. **VMU checkpoint write stall.** Find when `SSAMTFE.SAV` (now 4 blocks) is
+   written relative to the first gameplay frame, and how long the write
+   blocks the game thread (Halo measured 1.3-1.7 s per VMU write on
+   hardware; Flycast may be faster, say so). If it lands after gameplay
+   starts, propose moving it into the load (report only; the VMU chat owns
+   that code).
+4. **SH4ZAM trial (rendering only).** Build SH4ZAM (github.com/gyrovorbis/sh4zam,
+   MIT) and use it in one hot rendering path, for example the model vertex
+   transform or model lighting, behind a switch. Rendering differences of an
+   ulp or two are acceptable there; collision and game logic must stay
+   bit-identical, so do not touch them in this item. Report ms/frame and
+   matched crops.
+5. **Detail cap for swarms (measure only).** Count, in a busy Karnak fight,
+   how many enemies draw at each model mip and what model time each mip
+   level costs. Estimate the saving of a cap like "at most N enemies at the
+   top mip" for N = 2, 4, 8. No change; the owner decides.
+6. **Looping ADPCM clicks.** List looping sounds in the campaign and, using
+   `dreamcast/adpcm_sounds.py`'s encoder, report how far each loop's ADPCM
+   decoder state at the loop end is from the start state (Halo: loops must
+   end in silence or they click). Report the worst ten; no change.
 
 ## Tonight's overnight task (start ONLY when the owner says so)
 
