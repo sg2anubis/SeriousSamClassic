@@ -118,6 +118,14 @@ report and push, then start the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? World collision, retries and zoning scans
+
+- Pushed `a759d87`. The controlled replay averaged **27.44 ms/frame** in world collision. Zoning took **8.81 ms**, projection and sphere setup **5.30 ms**, clip-to-models **5.68 ms** including **0.85 ms** in the model narrow phase, cache rebuilding **0.11 ms**, grid queries **1.35 ms**, and grid moves **0.28 ms**. The reported scopes overlap. The busiest matched window had 130 mover passes, 4,048 mover visits, 14,451 attempts, 8,361 retries and 16,338 world clips in both arms.
+- Default-off `inlinezoningbounds` reduced the zoning scope **8.813 ? 8.629 ms/frame** and sampler-off game time **37.902 ? 37.574 ms/frame**. All 262,144 host contact decisions matched. The sampler-off player matched at 107/107 common samples and living health at 104/107. All four arms retained 224 KiB on stock RAM.
+- [World-collision benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/a759d87e7ce571233205592df91734d6be55657a/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-world-collision.md)
+
+
+
 ### 2026-12-04 ? Fire03 mip and filter cadence
 
 - Pushed `c512300`. In the active window, 4,768 Fire03 binds generated 944 fresh images and 944 mip/filter passes. During a fixed paused tick, 3,264 binds across 652 rendered frames generated zero images and zero mip/filter passes. On resume, each of 480 fresh images had one mip/filter pass.
