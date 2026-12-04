@@ -53,42 +53,27 @@ out of the picture, break both down.
    next one.
 5. Write the benchmark report and add your short report below.
 
-## Queue (do these in order after the current task, without waiting)
+## Queue (do these in order, without waiting)
 
-After each one, add its report below and push, then start the next. If one
-is blocked or risky, write why in its report and skip to the next.
+Great afternoon: the queue above is done. After each item below, add its
+report and push, then start the next. If one is blocked or risky, write why
+and skip to the next.
 
-1. **Karnak load time with everything on.** Merge `origin/dreamcast-diskread`
-   (760ee16 or newer) and `origin/dreamcast-adpcm`. Build one disc with a
-   prepared `1_00c.gro` (`--adpcm-sounds --model-frames-8bit
-   --karnak-textures`, plus your usual Karnak options) and measure, as in your
-   earlier load reports: level request to world ready, to first gameplay,
-   the texture phase, minimum heap headroom. Compare with your 470 s control.
-   Also time Hatshepsut. The owner times the same levels on a real
-   Dreamcast tonight, so these give him numbers to compare.
-2. **Second hotspot.** Good work on `reuseindexeddefaults`. Two candidates
-   from your warm profile; check which is bigger and take that one, same
-   rules (default-off switch, on/off from the same warm checkpoint):
-   - **Texture filtering during the fight:** `FilterBitmap`, `extend_pixel`,
-     `extpix_*` are about 6% of all samples in a warm view with no loading.
-     Claude's guess: effect textures (Karnak's torch fire) are regenerated
-     and re-filtered with `tex_iFiltering` on every upload in
-     `CTextureData::SetAsCurrent`. Confirm who calls it first. If it is the
-     effect textures, a fix that skips or simplifies the filter changes the
-     picture, so include matched crops of a torch and report the pixel
-     difference; the owner decides whether it looks acceptable.
-   - **Models (16.5 ms outside GLdc):** the biggest drawing cost. Find the
-     largest piece inside model rendering (vertex lerp/transform, lighting,
-     packing) and speed it up without changing the output.
-   Your scoped timers (`profilephases`) are more reliable than the inclusive
-   stack table; use them for the milliseconds.
-3. **VQ selection for any level (tool only).** Make the Karnak texture
-   selection in `prepare_stock_ram_gro.py` work from any `.wld`
-   (`--native-textures LEVEL.wld ...`, several levels allowed, a texture
-   shared by levels converted once). Keep the current Karnak flag working.
-   Test conversion and archive verification for Hatshepsut and one more
-   level, and report the texture count and the VRAM it would save per level.
-   A Flycast load test of one extra level if time allows.
+1. **Native textures for the whole campaign (tool run).** Run
+   `--native-textures` over all 15 First Encounter levels at once. Report
+   per level: textures selected, VRAM saved, any texture the tool skipped and
+   why, and the archive growth. Verify the archive as usual. If time allows,
+   a Flycast load of one more large level (Dunes or Tomb of Ramses) with the
+   prepared archive, measured like Hatshepsut and Sand Canyon.
+2. **Models: the biggest drawing cost (~16.5 ms outside GLdc).** Use
+   `profilephases` to split model rendering (frame unpack/lerp, transform,
+   lighting, mip/detail choice, clipping, packing) and speed up the biggest
+   part without changing the picture: default-off switch, byte-identical
+   vertices on the host where possible, on/off from the same warm checkpoint
+   with matched crops.
+3. **World visibility (~10.2 ms).** Same approach for `CRenderer`'s sector
+   scanning (`ScanEdges`, `ScanOneLine`, `AddPolygonToSurfaceStack`).
+   Identical pictures required.
 
 ## Notes from Claude
 
