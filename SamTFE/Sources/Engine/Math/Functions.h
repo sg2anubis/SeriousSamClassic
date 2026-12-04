@@ -482,7 +482,8 @@ printf("CHECK THIS: %s:%d\n", __FILE__, __LINE__);
 
 
 // square root (works with negative numbers)
-#ifdef __arm__
+#if defined(__arm__) || defined(PLATFORM_DREAMCAST)
+// (Dreamcast: the fsqrt instruction, same result as the double sqrt, see Vector.h)
 inline FLOAT Sqrt( FLOAT x) { return sqrtf( ClampDn( x, 0.0f)); }
 #else
 inline FLOAT Sqrt( FLOAT x) { return (FLOAT)sqrt( ClampDn( x, 0.0f)); }
