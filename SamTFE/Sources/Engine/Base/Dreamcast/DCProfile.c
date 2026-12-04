@@ -17,9 +17,17 @@ the Free Software Foundation. */
 //   SSDC: profile: wait 4120 (27.7%) pvr_wait_ready
 //   SSDC: profile: waitstack 3900 (26.2%) sem_wait: 8c1e9440 8c0213aa 8c0a5512 ...
 //   SSDC: profile: pc 8c0a1234 812 (5.5%)  pr 8c0a0f10
+//   SSDC: profile: incl 8c0b2210 6120 (41.1%)
+//
+// "incl" lines are for "inclusive" time: while the game thread runs, the code
+// addresses on its stack (return addresses: who called whom to get here) are
+// counted too, once per sample. An address in CSessionState::HandleTimers
+// counted in 30% of samples means 30% of the time went to entity timers and
+// everything they called. The stack is searched for anything that looks like
+// a code address, so the odd stale value adds a little noise.
 //
 // dreamcast/profile_report.py turns the addresses into function names with
-// sh-elf-addr2line and adds them up per function. Costs ~24 KB of RAM and a
+// sh-elf-addr2line and adds them up per function. Costs ~32 KB of RAM and a
 // percent or two of CPU, only while the switch is on.
 
 #include <stdio.h>
@@ -41,9 +49,15 @@ int dbgio_printf(const char *fmt, ...);
 #define PROF_CHAINS   32           // distinct "who is waiting" call chains
 #define PROF_DEPTH    5            // code addresses kept per chain
 #define PROF_SCAN     128          // stack words searched for them
+#define PROF_INCL_BITS 10
+#define PROF_INCL     (1 << PROF_INCL_BITS)  // distinct "on the stack" addresses kept
+#define PROF_INCL_TOP 80           // of them printed per window
+#define PROF_DEEP     1536         // stack words searched while running (6 KB)
+#define PROF_DEEP_MAX 48           // distinct code addresses kept per sample
 
 typedef struct { uint32_t pc, pr, ct; } ProfPC;
 typedef struct { const char *msg; uint32_t ct; } ProfWait;
+typedef struct { uint32_t addr, ct; } ProfIncl;
 
 typedef struct { const char *msg; uint32_t aAddr[PROF_DEPTH]; uint32_t ct; } ProfChain;
 
@@ -53,6 +67,7 @@ extern char etext __attribute__((weak));
 
 static ProfChain _achain[PROF_CHAINS];
 static ProfPC *_apc;
+static ProfIncl *_aincl;
 static ProfWait _await[PROF_WAITS];
 static uint32_t _ctSamples, _ctRunning, _ctWaiting, _ctOverflow;
 static kthread_t *_pthdTarget;
@@ -76,6 +91,51 @@ static void CountPC(uint32_t pc, uint32_t pr)
   pMin->pc = pc;
   pMin->pr = pr;
   pMin->ct++;
+}
+
+// one more sample with this address on the stack (space saving, as CountPC)
+static void CountIncl(uint32_t addr)
+{
+  const uint32_t i = ((addr >> 1) * 2654435761u) >> (32 - PROF_INCL_BITS);
+  ProfIncl *pMin = NULL;
+  for (int n = 0; n < 16; n++) {
+    ProfIncl *p = &_aincl[(i + n) & (PROF_INCL - 1)];
+    if (p->addr == addr && p->ct != 0) { p->ct++; return; }
+    if (p->ct == 0) { p->addr = addr; p->ct = 1; return; }
+    if (pMin == NULL || p->ct < pMin->ct) pMin = p;
+  }
+  pMin->addr = addr;
+  pMin->ct++;
+}
+
+// Every code address on a running thread's stack, each once. Called with the
+// game thread switched out: this thread has the higher priority and there is
+// one CPU, so its stack can't change under us (interrupts don't use it).
+static void CountStack(const kthread_t *pthd, uint32_t sp, uint32_t pc, uint32_t pr)
+{
+  const uint32_t ulLo = (uint32_t)(uintptr_t)&_executable_start;
+  const uint32_t ulHi = (uint32_t)(uintptr_t)(&etext != NULL ? &etext : &end);
+  const uint32_t ulStackLo = (uint32_t)(uintptr_t)pthd->stack;
+  const uint32_t ulStackHi = ulStackLo + (uint32_t)pthd->stack_size;
+  // the function it's in, and (for a leaf function) its caller, which may
+  // only be in pr
+  uint32_t aSeen[PROF_DEEP_MAX];
+  int ctSeen = 0;
+  aSeen[ctSeen++] = pc;
+  CountIncl(pc);
+  if (pr >= ulLo && pr < ulHi && pr != pc) { aSeen[ctSeen++] = pr; CountIncl(pr); }
+  if (sp < ulStackLo || sp >= ulStackHi || (sp & 3) != 0) return;
+  const uint32_t *pul = (const uint32_t *)(uintptr_t)sp;
+  for (int i = 0; i < PROF_DEEP && ctSeen < PROF_DEEP_MAX; i++, pul++) {
+    if ((uint32_t)(uintptr_t)pul >= ulStackHi) break;
+    const uint32_t ul = *pul;
+    if (ul < ulLo || ul >= ulHi || (ul & 1) != 0) continue;
+    int n = 0;
+    while (n < ctSeen && aSeen[n] != ul) n++;
+    if (n < ctSeen) continue;
+    aSeen[ctSeen++] = ul;
+    CountIncl(ul);
+  }
 }
 
 static void CountWait(const char *msg)
@@ -162,6 +222,18 @@ static void Report(uint64_t msWindow)
                  (unsigned long)pBest->pr);
     pBest->ct = 0;
   }
+  // the addresses most often on the stack while running
+  for (int n = 0; n < PROF_INCL_TOP; n++) {
+    ProfIncl *pBest = NULL;
+    for (int i = 0; i < PROF_INCL; i++) {
+      if (_aincl[i].ct != 0 && (pBest == NULL || _aincl[i].ct > pBest->ct)) pBest = &_aincl[i];
+    }
+    if (pBest == NULL) break;
+    dbgio_printf("SSDC: profile: incl %08lx %lu (%.1f%%)\n",
+                 (unsigned long)pBest->addr, (unsigned long)pBest->ct, Pct(pBest->ct));
+    pBest->ct = 0;
+  }
+  memset(_aincl, 0, PROF_INCL * sizeof(ProfIncl));
   memset(_apc, 0, PROF_PCS * sizeof(ProfPC));
   memset(_await, 0, sizeof(_await));
   memset(_achain, 0, sizeof(_achain));
@@ -181,6 +253,7 @@ static void *ProfileThread(void *pParam)
     const uint32_t pc = _pthdTarget->context.pc;
     const uint32_t pr = _pthdTarget->context.pr;
     const char *msg = _pthdTarget->wait_msg;
+    const uint32_t sp = _pthdTarget->context.r[15];
     uint32_t aChain[PROF_DEPTH];
     if (state == STATE_WAIT) ReadChain(_pthdTarget, _pthdTarget->context.r[15], aChain);
     irq_restore(iOld);
@@ -193,6 +266,7 @@ static void *ProfileThread(void *pParam)
     } else {
       _ctRunning++;
       CountPC(pc, pr);
+      CountStack(_pthdTarget, sp, pc, pr);
     }
     const uint64_t msNow = timer_ms_gettime64();
     if (msNow - msStart >= PROF_WINDOW_MS) {
@@ -208,7 +282,8 @@ void DCProfile_Start(kthread_t *pthd)
 {
   if (pthd == NULL || _apc != NULL) return;
   _apc = (ProfPC *)calloc(PROF_PCS, sizeof(ProfPC));
-  if (_apc == NULL) {
+  _aincl = (ProfIncl *)calloc(PROF_INCL, sizeof(ProfIncl));
+  if (_apc == NULL || _aincl == NULL) {
     dbgio_printf("SSDC: profile: no RAM for the sample table\n");
     return;
   }
