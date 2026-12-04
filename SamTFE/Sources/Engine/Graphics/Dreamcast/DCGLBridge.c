@@ -737,7 +737,8 @@ static void DCGL_TimingReport(uint64_t usNow)
         "timers", "events", "movers", "clip", "visibility", "models", "particles",
         "shadows", "hud", "model_unpack", "model_pack", "effect_mips", "filter_bitmap",
         "model_setup", "model_transform", "model_lights", "model_mip",
-        "model_bounds", "model_sort"
+        "model_bounds", "model_sort", "scan_edges", "scan_line",
+        "surface_stack", "edge_step", "edge_add", "edge_remove", "pass_portal"
       };
       for (int i = 0; i < DC_PHASE_COUNT; ++i) {
         dbgio_printf("SSDC: phase %s frames=%u total_us=%llu gldc_us=%llu\n",

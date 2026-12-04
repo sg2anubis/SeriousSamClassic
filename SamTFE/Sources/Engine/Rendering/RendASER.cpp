@@ -26,6 +26,9 @@ void CRenderer::AddAddListToActiveList(INDEX iScanLine)
   }
 
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_ADDADDLIST);
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcAdd(DC_PHASE_EDGE_ADD);
+#endif
   CListHead &lhAdd = re_alhAddLists[iScanLine];
   ASSERT(ctAddEdges==lhAdd.Count());
   // mark that scan-line coherence is lost
@@ -141,6 +144,9 @@ void CRenderer::RemRemoveListFromActiveList(CScreenEdge *psedFirst)
     return;
   }
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_REMREMLIST);
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcRemove(DC_PHASE_EDGE_REMOVE);
+#endif
   // mark that scan-line coherence is lost
   re_bCoherentScanLine = 0;
 
@@ -187,6 +193,9 @@ void CRenderer::RemRemoveListFromActiveList(CScreenEdge *psedFirst)
  */
 void CRenderer::StepAndResortActiveList(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcStep(DC_PHASE_EDGE_STEP);
+#endif
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_STEPANDRESORT);
 
   // start after the left sentinel
@@ -282,6 +291,9 @@ void CRenderer::RemovePortal(CScreenPolygon &spo)
  */
 void CRenderer::PassPortal(CScreenPolygon &spo)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPortal(DC_PHASE_PASS_PORTAL);
+#endif
   ChangeStatsMode(CStatForm::STI_WORLDTRANSFORM);
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_PASSPORTAL);
   // remove the portal from rendering
@@ -479,6 +491,9 @@ void CRenderer::EndScanEdges(void)
  */
 BOOL CRenderer::AddPolygonToSurfaceStack(CScreenPolygon &spo)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcStack(DC_PHASE_SURFACE_STACK);
+#endif
   // increment in-stack counter
   spo.spo_iInStack++;
 
@@ -641,8 +656,31 @@ void CRenderer::FlushSurfaceStack(void)
 /*
  * Scan list of active edges into spans.
  */
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptBatchScanCounters;
+
 CScreenPolygon *CRenderer::ScanOneLine(void)
 {
+  if (dc_bOptBatchScanCounters) {
+    const INDEX maxTransitions = re_aaceActiveEdges.Count() - 2;
+    const FLOAT count = _sfStats.sf_ascCounters[CStatForm::SCI_EDGETRANSITIONS].sc_fCount;
+    // Stay in the range where the original Float += 1 can represent every count.
+    if (count <= 16777216.0f - maxTransitions) {
+      return ScanOneLineImpl<true>();
+    }
+  }
+  return ScanOneLineImpl<false>();
+}
+
+template<bool batchCounters>
+CScreenPolygon *CRenderer::ScanOneLineImpl(void)
+#else
+CScreenPolygon *CRenderer::ScanOneLine(void)
+#endif
+{
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcScan(DC_PHASE_SCAN_LINE);
+#endif
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_SCANONELINE);
   IFDEBUG(FIX16_16 xCurrentI = FIX16_16(-10));
 
@@ -664,6 +702,16 @@ CScreenPolygon *CRenderer::ScanOneLine(void)
   // for all edges in the line
   CActiveEdge *pace = &re_aaceActiveEdges[1];
   CActiveEdge *paceEnd = &re_aaceActiveEdges[re_aaceActiveEdges.Count()-1];
+#ifdef PLATFORM_DREAMCAST
+  const CActiveEdge *const paceStart = pace;
+  const auto countTransitions = [paceStart](const CActiveEdge *end) {
+    if (batchCounters) {
+      const INDEX count = end - paceStart;
+      _pfRenderProfile.IncrementCounter(CRenderProfile::PCI_EDGETRANSITIONS, count);
+      _sfStats.IncrementCounter(CStatForm::SCI_EDGETRANSITIONS, count);
+    }
+  };
+#endif
   while (pace<paceEnd) {
     CScreenEdge &sed = *pace->ace_psedEdge;
     ASSERT(&sed!=&re_sedLeftSentinel);
@@ -676,8 +724,13 @@ CScreenPolygon *CRenderer::ScanOneLine(void)
     ASSERT(xCurrentI <= sed.sed_xI);
 
     // count edge transitions
-    _pfRenderProfile.IncrementCounter(CRenderProfile::PCI_EDGETRANSITIONS);
-    _sfStats.IncrementCounter(CStatForm::SCI_EDGETRANSITIONS);
+#ifdef PLATFORM_DREAMCAST
+    if (!batchCounters)
+#endif
+    {
+      _pfRenderProfile.IncrementCounter(CRenderProfile::PCI_EDGETRANSITIONS);
+      _sfStats.IncrementCounter(CStatForm::SCI_EDGETRANSITIONS);
+    }
 
     // if this edge has active polygon
     if (sed.sed_pspo!= NULL && sed.sed_pspo->spo_bActive) {
@@ -694,6 +747,9 @@ CScreenPolygon *CRenderer::ScanOneLine(void)
           if (spo.IsPortal() && 
              (re_ubLightIllumination==0||re_ubLightIllumination!=spo.spo_ubIllumination)) {
             // fail scanning and add that portal
+#ifdef PLATFORM_DREAMCAST
+            countTransitions(pace + 1);
+#endif
             _pfRenderProfile.StopTimer(CRenderProfile::PTI_SCANONELINE);
             return &spo;
           }
@@ -723,6 +779,9 @@ CScreenPolygon *CRenderer::ScanOneLine(void)
             // if its span has at least one pixel in length
             if ( PIXCoord(re_xCurrentScanI)-PIXCoord(spoOldTop.spo_psedSpanStart->sed_xI)>0) {
               // fail scanning and add that portal
+#ifdef PLATFORM_DREAMCAST
+              countTransitions(pace + 1);
+#endif
               _pfRenderProfile.StopTimer(CRenderProfile::PTI_SCANONELINE);
               return &spoOldTop;
             }
@@ -773,6 +832,9 @@ CScreenPolygon *CRenderer::ScanOneLine(void)
   MakeSpan(re_spoFarSentinel, re_spoFarSentinel.spo_psedSpanStart, &re_sedRightSentinel);
 
   // return that no portal was encountered
+#ifdef PLATFORM_DREAMCAST
+  countTransitions(pace);
+#endif
   _pfRenderProfile.StopTimer(CRenderProfile::PTI_SCANONELINE);
   return NULL;
 }
@@ -782,6 +844,9 @@ CScreenPolygon *CRenderer::ScanOneLine(void)
  */
 void CRenderer::ScanEdges(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcEdges(DC_PHASE_SCAN_EDGES);
+#endif
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_SCANEDGES);
   // set up the list of active edges, surface stack and the sentinels
   InitScanEdges();

@@ -150,6 +150,7 @@ extern "C" int dc_bOptDiscSectors = 1;
 #if defined(DC_GLDC_BRUSH_TRIAL)
 extern "C" int dc_bOptReuseIndexedDefaults = 0;
 extern "C" int dc_bOptFuseModelPack = 0;
+extern "C" int dc_bOptBatchScanCounters = 0;
 extern "C" int dc_bOptBrushStrips = 0;
 extern "C" int dc_bOptDirectBrushes = 0;
 #endif
@@ -222,6 +223,7 @@ static void DCReadSwitches(void)
 #if defined(DC_GLDC_BRUSH_TRIAL)
     else if (strcmp(acLine, "reuseindexeddefaults") == 0) dc_bOptReuseIndexedDefaults = 1;
     else if (strcmp(acLine, "fusemodelpack") == 0) dc_bOptFuseModelPack = 1;
+    else if (strcmp(acLine, "batchscancounters") == 0) dc_bOptBatchScanCounters = 1;
     else if (strcmp(acLine, "brushstrips") == 0) dc_bOptBrushStrips = 1;
     else if (strcmp(acLine, "directbrushes") == 0) dc_bOptDirectBrushes = 1;
 #endif

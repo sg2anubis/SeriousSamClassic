@@ -528,6 +528,9 @@ public:
   void EndScanEdges(void);
   /* Scan list of active edges into spans. */
   inline CScreenPolygon *ScanOneLine(void);
+#ifdef PLATFORM_DREAMCAST
+  template<bool batchCounters> CScreenPolygon *ScanOneLineImpl(void);
+#endif
   /* Rasterize edges into spans. */
   void ScanEdges(void);
 
