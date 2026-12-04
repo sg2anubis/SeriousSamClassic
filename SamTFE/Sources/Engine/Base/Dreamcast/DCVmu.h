@@ -95,6 +95,14 @@ void DCVmu_SetStatus(const DCVmuStatus *pst);
 // From the engine's loading progress hook (0..1).
 void DCVmu_Loading(float fCompleted);
 
+// Kamikaze warning: a screaming Beheaded Kamikaze is charging a local player
+// 'fDistance' metres away. From Headman.es each time it steers. Within 50 m
+// the screens flash "AAAH!" and the distance, and the VMUs beep faster as it
+// gets closer.
+void DCVmu_KamikazeNear(float fDistance);
+// VMU beeps on/off (persistent, Advanced Options > VMU options)
+extern int32_t dc_bVmuBeep;
+
 #ifdef __cplusplus
 }
 #endif

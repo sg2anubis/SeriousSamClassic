@@ -548,7 +548,7 @@ static const unsigned char _aubDigits[11][7] = {
 enum { BIG_DASH = 10 };
 
 // 3x5 letters and digits (leftmost pixel in bit 2); anything else is a space
-static const char _strSmallChars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ%-";
+static const char _strSmallChars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ%-!";
 static const unsigned char _aubSmall[][5] = {
   {7,5,5,5,7}, {2,6,2,2,7}, {7,1,7,4,7}, {7,1,3,1,7}, {5,5,7,1,1},   // 0-4
   {7,4,7,1,7}, {7,4,7,5,7}, {7,1,2,2,2}, {7,5,7,5,7}, {7,5,7,1,7},   // 5-9
@@ -557,7 +557,7 @@ static const unsigned char _aubSmall[][5] = {
   {5,5,6,5,5}, {4,4,4,4,7}, {5,7,7,5,5}, {6,5,5,5,5}, {2,5,5,5,2},   // K-O
   {6,5,6,4,4}, {2,5,5,6,3}, {6,5,6,5,5}, {3,4,2,1,6}, {7,2,2,2,2},   // P-T
   {5,5,5,5,7}, {5,5,5,5,2}, {5,5,7,7,5}, {5,5,2,5,5}, {5,5,2,2,2},   // U-Y
-  {7,1,2,4,7}, {5,1,2,4,5}, {0,0,7,0,0},                             // Z % -
+  {7,1,2,4,7}, {5,1,2,4,5}, {0,0,7,0,0}, {2,2,2,0,2},               // Z % - !
 };
 
 // icons, leftmost pixel in the highest of the 'w' bits
@@ -700,7 +700,7 @@ static void DrawFpsScreen(unsigned char *pub, int iFPS)
 
 // One frame buffer per VMU slot (ports A-D, slots 1-2). The maple driver
 // copies it when it builds the next DMA list, so it must stay put until then.
-enum { LCD_SLOTS = 4 * 2, LCD_FRAME_WORDS = 2 + LCD_BYTES / 4, LCD_FRAME_STRIDE = 64 };
+enum { LCD_SLOTS = 4 * 2, LCD_FRAME_STRIDE = 64 };   // a frame is 2 + 48 words at most
 static uint32_t _aulLcdFrames[LCD_SLOTS][LCD_FRAME_STRIDE] __attribute__((aligned(32)));
 // The screen update in flight on each slot: when it was queued, and the maple
 // vblank / DMA counters then (for the log if it goes unanswered).
@@ -816,8 +816,10 @@ static int WaitLcdIdle(void)
   return 1;
 }
 
-// vmu_draw_lcd() without waiting for the answer. 0 if the VMU is busy.
-static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
+// One maple command to a VMU without waiting for the answer: the function
+// code, one argument word, then 'ctData' bytes. 0 if the VMU is busy.
+static int VmuSend(maple_device_t *dev, int iCommand, uint32_t ulFunc, uint32_t ulArg,
+                   const unsigned char *pubData, int ctData)
 {
   const int iSlot = LcdSlot(dev);
   if (iSlot < 0) return 1;
@@ -826,14 +828,14 @@ static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
   if (!LcdCheckSlot(dev, tmNow)) return 0;
   if (maple_frame_lock(&dev->frame) < 0) return 0;
   uint32_t *pulFrame = _aulLcdFrames[iSlot];
-  pulFrame[0] = MAPLE_FUNC_LCD;
-  pulFrame[1] = 0;   // block / phase / partition
-  memcpy(pulFrame + 2, pubLcd, LCD_BYTES);
+  pulFrame[0] = ulFunc;
+  pulFrame[1] = ulArg;
+  if (ctData > 0) memcpy(pulFrame + 2, pubData, ctData);
   maple_frame_init(&dev->frame);
-  dev->frame.cmd = MAPLE_COMMAND_BWRITE;
+  dev->frame.cmd = iCommand;
   dev->frame.dst_port = dev->port;
   dev->frame.dst_unit = dev->unit;
-  dev->frame.length = LCD_FRAME_WORDS;
+  dev->frame.length = 2 + ctData / 4;
   dev->frame.callback = LcdSentCallback;
   dev->frame.send_buf = pulFrame;
   LcdInFlight &ifl = _aifLcd[iSlot];
@@ -843,6 +845,20 @@ static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
   ifl.bLogged = 0;
   maple_queue_frame(&dev->frame);
   return 1;
+}
+
+// vmu_draw_lcd() without waiting for the answer
+static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
+{
+  return VmuSend(dev, MAPLE_COMMAND_BWRITE, MAPLE_FUNC_LCD, 0 /* block / phase / partition */,
+                 pubLcd, LCD_BYTES);
+}
+
+// vmu_beep_raw() without waiting for the answer. The tone plays until the
+// next one; 0 stops it.
+static int BeepQueue(maple_device_t *dev, uint32_t ulBeep)
+{
+  return VmuSend(dev, MAPLE_COMMAND_SETCOND, MAPLE_FUNC_CLOCK, ulBeep, NULL, 0);
 }
 
 static unsigned char _aubShown[LCD_BYTES];   // the picture on the screens
@@ -888,8 +904,93 @@ extern "C" void DCVmu_SetStatus(const DCVmuStatus *pst)
   _tmStatus = NowMs() | 1;
 }
 
+// --- the Kamikaze warning
+//
+// A screaming Beheaded Kamikaze charging a local player reports its distance
+// each time it steers (Headman.es; every 0.5 s, every 0.1 s within 10 m).
+// Within 50 m the VMU screens flash "AAAH!" and the distance, and the VMUs
+// beep like a parking sensor: faster as it gets closer, nonstop within 6 m,
+// alternating two pitches. The warning ends 800 ms after the last report
+// (it blew up, died, or stopped charging).
+
+int32_t dc_bVmuBeep = 1;
+
+enum { KAMIKAZE_WARN_M = 50, KAMIKAZE_TIMEOUT_MS = 800 };
+static float _fKamikazeDist = 0.0f;
+static uint64_t _tmKamikaze = 0;        // last report (0: none)
+static uint64_t _tmKamikazeStart = 0;   // when this warning started
+
+extern "C" void DCVmu_KamikazeNear(float fDistance)
+{
+  if (!(fDistance >= 0.0f) || fDistance > KAMIKAZE_WARN_M) return;
+  const uint64_t tmNow = NowMs();
+  const int bActive = _tmKamikaze != 0 && MsSince(_tmKamikaze, tmNow) < KAMIKAZE_TIMEOUT_MS;
+  if (!bActive) _tmKamikazeStart = tmNow;
+  // with several of them the nearest counts: a farther one only replaces it
+  // once the nearest has gone quiet for a moment
+  if (!bActive || fDistance < _fKamikazeDist || MsSince(_tmKamikaze, tmNow) > 300) {
+    _fKamikazeDist = fDistance;
+  }
+  _tmKamikaze = tmNow | 1;
+}
+
+static int KamikazeWarning(uint64_t tmNow)
+{
+  return _tmKamikaze != 0 && MsSince(_tmKamikaze, tmNow) < KAMIKAZE_TIMEOUT_MS;
+}
+
+// the beeper's tone: period in VMU timer ticks, 50% duty
+static uint32_t BeepTone(int iPeriod)
+{
+  return (uint32_t)(((iPeriod - iPeriod / 2) << 8) | iPeriod);
+}
+
+// what the beepers should play now
+static uint32_t KamikazeBeep(uint64_t tmNow)
+{
+  if (!dc_bVmuBeep || !KamikazeWarning(tmNow)) return 0;
+  const uint64_t tmIn = MsSince(_tmKamikazeStart, tmNow);
+  // 50 m: a beep every 800 ms ... 6 m and closer: nonstop, the pitch
+  // wobbling every 120 ms
+  const int msCycle = (int)(_fKamikazeDist * 16.0f);
+  if (msCycle < 100) return BeepTone(((tmNow / 120) & 1) ? 0xD0 : 0xF0);
+  const uint64_t iCycle = tmIn / (uint64_t)msCycle;
+  if (tmIn % (uint64_t)msCycle >= (uint64_t)msCycle / 2) return 0;   // the quiet half
+  return BeepTone((iCycle & 1) ? 0xD0 : 0xF0);
+}
+
+static uint32_t _aulBeepSent[LCD_SLOTS];   // what each VMU's beeper plays
+
+static void UpdateBeepers(uint32_t ulBeep)
+{
+  for (int iDev = 0; ; iDev++) {
+    maple_device_t *dev = maple_enum_type(iDev, MAPLE_FUNC_CLOCK);
+    if (dev == NULL) break;
+    const int iSlot = LcdSlot(dev);
+    if (iSlot < 0 || _aulBeepSent[iSlot] == ulBeep) continue;
+    if (BeepQueue(dev, ulBeep)) _aulBeepSent[iSlot] = ulBeep;   // busy: next frame
+  }
+}
+
+static void DrawKamikazeScreen(unsigned char *pub, float fDistance, int bInverted)
+{
+  LcdTextCentred(pub, "AAAH!", 1, 2);
+  // the distance in metres, under it
+  const int iMetres = (int)(fDistance + 0.5f);
+  const int pixNumber = LcdNumberWidth(iMetres, 2);
+  const int x0 = (LCD_W - (pixNumber + 2 + 5)) / 2;
+  LcdNumber(pub, iMetres, x0 + pixNumber - 1, 15, 2);
+  LcdText(pub, "M", x0 + pixNumber + 2, 24, 1);
+  if (bInverted) {
+    for (int i = 0; i < LCD_BYTES; i++) pub[i] = (unsigned char)~pub[i];
+  }
+}
+
 extern "C" void DCVmu_Loading(float fCompleted)
 {
+  // no beeping through a level load
+  _tmKamikaze = 0;
+  UpdateBeepers(0);
   if (dc_iVmuScreen == DC_VMU_SCREEN_OFF) return;
   // four times a second is plenty, but the start and the end always show
   const uint64_t tmNow = NowMs();
@@ -926,8 +1027,9 @@ static void UpdateScreens(void)
   CountFrame(tmNow);
   // the loading bar stays up until the game has drawn a second of frames
   if (_tmLoading != 0 && MsSince(_tmLoading, tmNow) < 1000) return;
-  // the play screens change at most four times a second
-  if (MsSince(_tmScreenDrawn, tmNow) < 250) return;
+  // the play screens change at most four times a second (a picture that
+  // didn't get through, a VMU busy with a beep, goes again next frame)
+  if (_bShownValid && MsSince(_tmScreenDrawn, tmNow) < 250) return;
   _tmScreenDrawn = tmNow;
 
   unsigned char aubImage[LCD_BYTES];
@@ -936,11 +1038,17 @@ static void UpdateScreens(void)
   case DC_VMU_SCREEN_OFF:
     break;   // blank
   case DC_VMU_SCREEN_FPS:
+    if (KamikazeWarning(tmNow)) {
+      DrawKamikazeScreen(aubImage, _fKamikazeDist, (tmNow / 250) & 1);
+      break;
+    }
     if (_iFps < 0) return;
     DrawFpsScreen(aubImage, _iFps);
     break;
   default:
-    if (_tmStatus != 0 && MsSince(_tmStatus, tmNow) < 700) {
+    if (KamikazeWarning(tmNow)) {
+      DrawKamikazeScreen(aubImage, _fKamikazeDist, (tmNow / 250) & 1);
+    } else if (_tmStatus != 0 && MsSince(_tmStatus, tmNow) < 700) {
       // the heart blinks when health is low
       const int bLow = _stStatus.health > 0 && _stStatus.health <= 25;
       DrawStatusScreen(aubImage, &_stStatus, bLow && ((tmNow / 400) & 1));
@@ -961,6 +1069,8 @@ extern "C" void DCVmu_Poll(void)
     DCCheckpoint cp = _cpToWrite;
     WriteCheckpoint(&cp);
   }
+  // the beepers first: their timing matters more than the screens'
+  UpdateBeepers(KamikazeBeep(NowMs()));
   UpdateScreens();
 }
 

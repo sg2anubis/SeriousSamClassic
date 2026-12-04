@@ -158,7 +158,16 @@ Every VMU plugged into a controller shows something:
   - *Frame rate.*
   - *Off.*
 
-The setting is saved on the VMU with the other settings. The screens only
+**Kamikaze warning:** when a screaming Beheaded Kamikaze is charging at you
+from 50 m or closer, the screens flash "AAAH!" with its distance, and the
+VMUs beep like a parking sensor: a beep every 0.8 s at 50 m, faster as it
+closes in, nonstop within 6 m, switching between two pitches. It stops when
+the Kamikaze is gone, and during level loads. Beeps can be turned off under
+VMU options → VMU Beeps (the screen still warns). The Kamikaze reports its
+distance each time it steers (`Entities/Headman.es`), so nothing scans the
+level for it.
+
+The settings are saved on the VMU with the other settings. The screens only
 update when something changes, at most four times a second, and the game
 doesn't wait for the VMU to answer (`vmu_draw_lcd()` would wait up to a
 maple frame per VMU). A sent update is always answered by

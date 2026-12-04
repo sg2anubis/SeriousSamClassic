@@ -17,6 +17,25 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 %{
 #include "Entities/StdH/StdH.h"
 #include "Models/Enemies/Headman/headman.h"
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCVmu.h>
+#endif
+
+// Dreamcast: a screaming Kamikaze tells the VMUs how far it is from the local
+// player it is charging (the Kamikaze warning, DCVmu.cpp)
+static void DCKamikazeWarning(CEntity *penKamikaze, CEntity *penEnemy, BOOL bScreaming)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (!bScreaming || penEnemy==NULL || !IsOfClass(penEnemy, "Player")) {
+    return;
+  }
+  if (penKamikaze->IsPredictor() || !_pNetwork->IsPlayerLocal(penEnemy)) {
+    return;
+  }
+  DCVmu_KamikazeNear((penEnemy->GetPlacement().pl_PositionVector -
+                      penKamikaze->GetPlacement().pl_PositionVector).Length());
+#endif
+}
 %}
 
 uses "Entities/EnemyBase";
@@ -404,6 +423,9 @@ functions:
   // set speeds for movement towards desired position
   void SetSpeedsToDesiredPosition(const FLOAT3D &vPosDelta, FLOAT fPosDistance, BOOL bGoingToPlayer)
   {
+    if (m_hdtType==HDT_KAMIKAZE) {
+      DCKamikazeWarning(this, m_penEnemy, m_bAttackSound);
+    }
     // if very close to player
     if (m_hdtType==HDT_KAMIKAZE && CalcDist(m_penEnemy) < EXPLODE_KAMIKAZE) {
       // explode
