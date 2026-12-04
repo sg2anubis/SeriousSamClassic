@@ -135,6 +135,12 @@ the first continuous run, with controller and combat differences
 between the two runs. The historical 53-model checkpoint is still
 unreproduced.
 
+The replay crossed Valley's collision-grid preparation and reached the
+first gameplay frame at VBlank 205,085, 374.3 emulated seconds after the
+Tomb world link. The load kept 1,600 KiB of minimum heap-growth
+headroom. The first minute after NETRICSA closed kept 1,432 KiB.
+Valley's exit and the later campaign maps are pending on this disc.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
