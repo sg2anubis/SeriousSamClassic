@@ -66,9 +66,22 @@ is blocked or risky, write why in its report and skip to the next.
    the texture phase, minimum heap headroom. Compare with your 470 s control.
    Also time Hatshepsut. The owner times the same levels on a real
    Dreamcast tonight, so these give him numbers to compare.
-2. **Second hotspot.** From your steady-state profile, take the next
-   biggest safe target (a different area from the first fix if possible),
-   same rules: default-off switch, on/off from the same warm checkpoint.
+2. **Second hotspot.** Good work on `reuseindexeddefaults`. Two candidates
+   from your warm profile; check which is bigger and take that one, same
+   rules (default-off switch, on/off from the same warm checkpoint):
+   - **Texture filtering during the fight:** `FilterBitmap`, `extend_pixel`,
+     `extpix_*` are about 6% of all samples in a warm view with no loading.
+     Claude's guess: effect textures (Karnak's torch fire) are regenerated
+     and re-filtered with `tex_iFiltering` on every upload in
+     `CTextureData::SetAsCurrent`. Confirm who calls it first. If it is the
+     effect textures, a fix that skips or simplifies the filter changes the
+     picture, so include matched crops of a torch and report the pixel
+     difference; the owner decides whether it looks acceptable.
+   - **Models (16.5 ms outside GLdc):** the biggest drawing cost. Find the
+     largest piece inside model rendering (vertex lerp/transform, lighting,
+     packing) and speed it up without changing the output.
+   Your scoped timers (`profilephases`) are more reliable than the inclusive
+   stack table; use them for the milliseconds.
 3. **VQ selection for any level (tool only).** Make the Karnak texture
    selection in `prepare_stock_ram_gro.py` work from any `.wld`
    (`--native-textures LEVEL.wld ...`, several levels allowed, a texture
