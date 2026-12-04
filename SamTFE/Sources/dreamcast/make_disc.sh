@@ -63,6 +63,10 @@ for item in Controls Data Demos Help Levels Players Scripts SE1_10b.gro ModEXT.t
   [ -e "$GAME_DIR/$item" ] && cp -r "$GAME_DIR/$item" "$ROOT/"
 done
 
+# 2b. Dreamcast-only menu and script files (dreamcast/disc/), e.g. the VMU
+#     screen option, kept out of the PC game's Scripts/
+cp -r "$HERE/disc/." "$ROOT/"
+
 # 3. your game data
 echo "== Copying .gro files from $GRO_DIR"
 for gro in "$GRO_DIR"/*.gro; do

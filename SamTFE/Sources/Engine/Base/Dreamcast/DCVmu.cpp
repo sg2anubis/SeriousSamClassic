@@ -16,6 +16,7 @@ the Free Software Foundation. */
 #include <dc/vmufs.h>
 #include <arch/timer.h>
 #include <kos/dbgio.h>
+#include <kos/thread.h>
 
 #include <Engine/zlib/zlib.h>
 #include <Engine/Base/Dreamcast/DCVmu.h>
@@ -23,9 +24,11 @@ the Free Software Foundation. */
 #ifdef FIRST_ENCOUNTER
 #define DC_VMU_GAME  "SSAMTFE"
 #define DC_VMU_TITLE "SERIOUS SAM TFE"
+#define DC_VMU_SHORT "TFE"
 #else
 #define DC_VMU_GAME  "SSAMTSE"
 #define DC_VMU_TITLE "SERIOUS SAM TSE"
+#define DC_VMU_SHORT "TSE"
 #endif
 // VMU file names: at most 12 characters
 static const char *_strVmuSettings   = DC_VMU_GAME ".CFG";
@@ -177,6 +180,9 @@ static maple_device_t *FindVmu(void)
 
 static uint64_t NowMs(void) { return timer_us_gettime64() / 1000; }
 
+// vmufs fails while a screen update is still on its way to the VMU
+static void WaitLcdIdle(void);
+
 static int VmuWriteFile(const char *name, const char *descLong, const unsigned char *data, int size)
 {
   maple_device_t *dev = FindVmu();
@@ -184,6 +190,7 @@ static int VmuWriteFile(const char *name, const char *descLong, const unsigned c
     dbgio_printf("SSDC: VMU: no memory card found - %s not saved\n", name);
     return 0;
   }
+  WaitLcdIdle();
   const int total = VMS_HEADER + VMS_ICON + size;
   unsigned char *buf = (unsigned char *)calloc(1, total);
   if (buf == NULL) {
@@ -228,6 +235,7 @@ static int VmuReadFile(const char *name, unsigned char **ppData, int *pSize)
   }
   void *pvFile = NULL;
   int ctFile = 0;
+  WaitLcdIdle();
   if (vmufs_read(dev, name, &pvFile, &ctFile) < 0 || pvFile == NULL) {
     dbgio_printf("SSDC: VMU: no %s on %c%d\n", name, 'A' + dev->port, dev->unit);
     return 0;
@@ -493,13 +501,23 @@ static void WriteCheckpoint(const DCCheckpoint *pcp)
 }
 
 // ---------------------------------------------------------------------------
-// Frame rate on the VMU screens: big digits with "FPS" under them, refreshed
-// twice a second and only sent when the number changes.
+// VMU screens. Each screen is drawn into a 48x32 picture (top-left first,
+// leftmost pixel in the high bit of each byte) and sent to every VMU screen
+// only when it changes.
+//
+// The sends don't wait for the VMU: KallistiOS's vmu_draw_lcd() blocks until
+// the VMU answers, up to a maple frame (~16 ms) per VMU, which the game would
+// lose every time a number changes. LcdQueue() does the same send and lets the
+// maple interrupt unlock the frame when the answer comes. vmufs calls fail
+// (no retry) while a frame is in flight, so the file code waits for the
+// screens first (WaitLcdIdle).
+
+int32_t dc_iVmuScreen = DC_VMU_SCREEN_STATUS;
 
 enum { LCD_W = 48, LCD_H = 32, LCD_BYTES = LCD_W * LCD_H / 8 };
 
-// 5x7 digits, one row per byte (low 5 bits, leftmost pixel in bit 4)
-static const unsigned char _aubDigits[10][7] = {
+// 5x7 digits, one row per byte (low 5 bits, leftmost pixel in bit 4); 10 is '-'
+static const unsigned char _aubDigits[11][7] = {
   {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},  // 0
   {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},  // 1
   {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F},  // 2
@@ -510,16 +528,28 @@ static const unsigned char _aubDigits[10][7] = {
   {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},  // 7
   {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},  // 8
   {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},  // 9
+  {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00},  // -
 };
-// 3x5 letters F, P, S (leftmost pixel in bit 2)
-static const unsigned char _aubFPS[3][5] = {
-  {0x7, 0x4, 0x6, 0x4, 0x4},  // F
-  {0x6, 0x5, 0x6, 0x4, 0x4},  // P
-  {0x3, 0x4, 0x2, 0x1, 0x6},  // S
+enum { BIG_DASH = 10 };
+
+// 3x5 letters and digits (leftmost pixel in bit 2); anything else is a space
+static const char _strSmallChars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ%-";
+static const unsigned char _aubSmall[][5] = {
+  {7,5,5,5,7}, {2,6,2,2,7}, {7,1,7,4,7}, {7,1,3,1,7}, {5,5,7,1,1},   // 0-4
+  {7,4,7,1,7}, {7,4,7,5,7}, {7,1,2,2,2}, {7,5,7,5,7}, {7,5,7,1,7},   // 5-9
+  {2,5,7,5,5}, {6,5,6,5,6}, {3,4,4,4,3}, {6,5,5,5,6}, {7,4,6,4,7},   // A-E
+  {7,4,6,4,4}, {3,4,5,5,3}, {5,5,7,5,5}, {7,2,2,2,7}, {1,1,1,5,2},   // F-J
+  {5,5,6,5,5}, {4,4,4,4,7}, {5,7,7,5,5}, {6,5,5,5,5}, {2,5,5,5,2},   // K-O
+  {6,5,6,4,4}, {2,5,5,6,3}, {6,5,6,5,5}, {3,4,2,1,6}, {7,2,2,2,2},   // P-T
+  {5,5,5,5,7}, {5,5,5,5,2}, {5,5,7,7,5}, {5,5,2,5,5}, {5,5,2,2,2},   // U-Y
+  {7,1,2,4,7}, {5,1,2,4,5}, {0,0,7,0,0},                             // Z % -
 };
 
-// pixel (x, y) from the top-left, row-major with the leftmost pixel in the
-// high bit of each byte
+// icons, leftmost pixel in the highest of the 'w' bits
+static const unsigned char _aubHeart[6]  = {0x36, 0x7F, 0x7F, 0x3E, 0x1C, 0x08};   // 7x6
+static const unsigned char _aubShield[6] = {0x1F, 0x11, 0x11, 0x11, 0x0A, 0x04};   // 5x6, hollow
+static const unsigned char _aubBullet[7] = {0x2, 0x7, 0x7, 0x7, 0x7, 0x0, 0x7};    // 3x7
+
 static void LcdSet(unsigned char *pub, int x, int y)
 {
   if (x < 0 || x >= LCD_W || y < 0 || y >= LCD_H) return;
@@ -539,46 +569,224 @@ static void LcdGlyph(unsigned char *pub, const unsigned char *rows, int w, int h
   }
 }
 
-static void DrawFpsOnVmus(int iFPS)
+static void LcdRect(unsigned char *pub, int x0, int y0, int x1, int y1)
+{
+  for (int y = y0; y <= y1; y++) {
+    for (int x = x0; x <= x1; x++) LcdSet(pub, x, y);
+  }
+}
+
+static int LcdTextWidth(const char *str, int scale)
+{
+  const int ct = (int)strlen(str);
+  return ct > 0 ? ct * 4 * scale - scale : 0;
+}
+
+static void LcdText(unsigned char *pub, const char *str, int x, int y, int scale)
+{
+  for (; *str != '\0'; str++, x += 4 * scale) {
+    char ch = *str;
+    if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
+    const char *pch = strchr(_strSmallChars, ch);
+    if (pch == NULL) continue;
+    LcdGlyph(pub, _aubSmall[pch - _strSmallChars], 3, 5, x, y, scale);
+  }
+}
+
+static void LcdTextCentred(unsigned char *pub, const char *str, int y, int scale)
+{
+  LcdText(pub, str, (LCD_W - LcdTextWidth(str, scale)) / 2, y, scale);
+}
+
+// digits of a number for the 5x7 font, last digit first; negative is "--"
+static int NumberDigits(int value, int *aiDigits)
+{
+  int ct = 0;
+  if (value < 0) {
+    aiDigits[ct++] = BIG_DASH;
+    aiDigits[ct++] = BIG_DASH;
+    return ct;
+  }
+  if (value > 999) value = 999;
+  do {
+    aiDigits[ct++] = value % 10;
+    value /= 10;
+  } while (value > 0);
+  return ct;
+}
+
+static int LcdNumberWidth(int value, int scale)
+{
+  int aiDigits[4];
+  return NumberDigits(value, aiDigits) * 6 * scale - scale;
+}
+
+// a number in the 5x7 digits, its right edge at 'xRight'
+static void LcdNumber(unsigned char *pub, int value, int xRight, int y, int scale)
+{
+  int aiDigits[4];
+  const int ct = NumberDigits(value, aiDigits);
+  int x = xRight + 1 - 5 * scale;
+  for (int i = 0; i < ct; i++, x -= 6 * scale) LcdGlyph(pub, _aubDigits[aiDigits[i]], 5, 7, x, y, scale);
+}
+
+// --- the screens
+
+static void DrawStatusScreen(unsigned char *pub, const DCVmuStatus *pst, int bBlinkOff)
+{
+  // health: heart and three big digits (blinking heart when low)
+  if (!bBlinkOff) LcdGlyph(pub, _aubHeart, 7, 6, 1, 6, 1);
+  LcdNumber(pub, pst->health, 47, 1, 2);
+  // a dotted line
+  for (int x = 0; x < LCD_W; x += 2) LcdSet(pub, x, 18);
+  // armor after its shield on the left; the current weapon's ammo on the
+  // right with a bullet just before it
+  LcdGlyph(pub, _aubShield, 5, 6, 0, 23, 1);
+  LcdNumber(pub, pst->armor, 7 + LcdNumberWidth(pst->armor, 1) - 1, 22, 1);
+  LcdGlyph(pub, _aubBullet, 3, 7, LCD_W - LcdNumberWidth(pst->ammo, 1) - 5, 22, 1);
+  LcdNumber(pub, pst->ammo, LCD_W - 1, 22, 1);
+}
+
+static void DrawLoadingScreen(unsigned char *pub, float fCompleted)
+{
+  if (!(fCompleted >= 0.0f)) fCompleted = 0.0f;   // also NaN
+  if (fCompleted > 1.0f) fCompleted = 1.0f;
+  LcdTextCentred(pub, "LOADING", 1, 1);
+  // bar: outline, then the done part inside a 1-pixel gap
+  LcdRect(pub, 2, 9, 45, 9);
+  LcdRect(pub, 2, 16, 45, 16);
+  LcdRect(pub, 2, 9, 2, 16);
+  LcdRect(pub, 45, 9, 45, 16);
+  const int pixDone = (int)(fCompleted * 40.0f + 0.5f);
+  if (pixDone > 0) LcdRect(pub, 4, 11, 4 + pixDone - 1, 14);
+  char strPercent[8];
+  snprintf(strPercent, sizeof(strPercent), "%d%%", (int)(fCompleted * 100.0f + 0.5f));
+  LcdTextCentred(pub, strPercent, 20, 2);
+}
+
+static void DrawTitleScreen(unsigned char *pub)
+{
+  LcdTextCentred(pub, "SERIOUS", 2, 1);
+  LcdTextCentred(pub, "SAM", 10, 3);
+  LcdTextCentred(pub, DC_VMU_SHORT, 27, 1);
+}
+
+static void DrawFpsScreen(unsigned char *pub, int iFPS)
 {
   if (iFPS > 99) iFPS = 99;
   if (iFPS < 0) iFPS = 0;
-  unsigned char aubImage[LCD_BYTES];
-  memset(aubImage, 0, sizeof(aubImage));
-  // the number: 5x7 digits at double size (10x14), centred, rows 2..15
-  const int ctDigits = iFPS >= 10 ? 2 : 1;
-  const int pixNumber = ctDigits * 10 + (ctDigits - 1) * 2;
-  int x = (LCD_W - pixNumber) / 2;
-  if (ctDigits == 2) {
-    LcdGlyph(aubImage, _aubDigits[iFPS / 10], 5, 7, x, 2, 2);
-    x += 12;
-  }
-  LcdGlyph(aubImage, _aubDigits[iFPS % 10], 5, 7, x, 2, 2);
-  // "FPS": 3x5 letters at double size (6x10), centred, rows 20..29
-  for (int i = 0; i < 3; i++) LcdGlyph(aubImage, _aubFPS[i], 3, 5, 10 + i * 10, 20, 2);
+  // the number centred at double size, "FPS" under it
+  const int pixNumber = iFPS >= 10 ? 22 : 10;
+  LcdNumber(pub, iFPS, (LCD_W - pixNumber) / 2 + pixNumber - 1, 2, 2);
+  LcdTextCentred(pub, "FPS", 20, 2);
+}
 
-  // vmu_draw_lcd() takes the picture rotated 180 degrees (its first byte is
-  // the bottom-right corner): reverse the bytes and the bits in each byte
-  unsigned char aubLcd[LCD_BYTES] __attribute__((aligned(4)));
-  for (int i = 0; i < LCD_BYTES; i++) {
-    unsigned char b = aubImage[i], r = 0;
-    for (int bit = 0; bit < 8; bit++) r |= ((b >> bit) & 1) << (7 - bit);
-    aubLcd[LCD_BYTES - 1 - i] = r;
-  }
+// --- sending
+
+static void WaitLcdIdle(void)
+{
+  const uint64_t tmStart = NowMs();
   for (int iDev = 0; ; iDev++) {
     maple_device_t *dev = maple_enum_type(iDev, MAPLE_FUNC_LCD);
     if (dev == NULL) break;
-    vmu_draw_lcd(dev, aubLcd);   // MAPLE_EAGAIN just means "next time"
+    while (dev->frame.state != MAPLE_FRAME_VACANT && NowMs() - tmStart < 100) thd_pass();
   }
+}
+
+// One frame buffer per VMU slot (ports A-D, slots 1-2). The maple driver
+// copies it when it builds the next DMA list, so it must stay put until then.
+enum { LCD_SLOTS = 4 * 2, LCD_FRAME_WORDS = 2 + LCD_BYTES / 4, LCD_FRAME_STRIDE = 64 };
+static uint32_t _aulLcdFrames[LCD_SLOTS][LCD_FRAME_STRIDE] __attribute__((aligned(32)));
+
+static void LcdSentCallback(maple_state_t *st, maple_frame_t *frm)
+{
+  (void)st;
+  maple_frame_unlock(frm);
+}
+
+// vmu_draw_lcd() without waiting for the answer. 0 if the VMU is busy.
+static int LcdQueue(maple_device_t *dev, const unsigned char *pubLcd)
+{
+  if (dev->port < 0 || dev->port > 3 || dev->unit < 1 || dev->unit > 2) return 1;
+  if (maple_frame_lock(&dev->frame) < 0) return 0;
+  uint32_t *pulFrame = _aulLcdFrames[dev->port * 2 + dev->unit - 1];
+  pulFrame[0] = MAPLE_FUNC_LCD;
+  pulFrame[1] = 0;   // block / phase / partition
+  memcpy(pulFrame + 2, pubLcd, LCD_BYTES);
+  maple_frame_init(&dev->frame);
+  dev->frame.cmd = MAPLE_COMMAND_BWRITE;
+  dev->frame.dst_port = dev->port;
+  dev->frame.dst_unit = dev->unit;
+  dev->frame.length = LCD_FRAME_WORDS;
+  dev->frame.callback = LcdSentCallback;
+  dev->frame.send_buf = pulFrame;
+  maple_queue_frame(&dev->frame);
+  return 1;
+}
+
+static unsigned char _aubShown[LCD_BYTES];   // the picture on the screens
+static int _bShownValid = 0;
+static uint64_t _tmShown = 0;
+
+static void ShowPicture(const unsigned char *pubImage)
+{
+  // the same picture is sent again every two seconds, for a VMU plugged in
+  // since (it costs nothing: nothing waits for the answer)
+  const uint64_t tmNow = NowMs();
+  if (_bShownValid && tmNow - _tmShown < 2000 && memcmp(pubImage, _aubShown, LCD_BYTES) == 0) return;
+
+  // the VMU takes the picture rotated 180 degrees (its first byte is the
+  // bottom-right corner): reverse the bytes and the bits in each byte
+  unsigned char aubLcd[LCD_BYTES];
+  for (int i = 0; i < LCD_BYTES; i++) {
+    unsigned char b = pubImage[i], r = 0;
+    for (int bit = 0; bit < 8; bit++) r |= ((b >> bit) & 1) << (7 - bit);
+    aubLcd[LCD_BYTES - 1 - i] = r;
+  }
+  int bAllSent = 1;
+  for (int iDev = 0; ; iDev++) {
+    maple_device_t *dev = maple_enum_type(iDev, MAPLE_FUNC_LCD);
+    if (dev == NULL) break;
+    if (!LcdQueue(dev, aubLcd)) bAllSent = 0;   // busy: again next frame
+  }
+  memcpy(_aubShown, pubImage, LCD_BYTES);
+  _bShownValid = bAllSent;
+  _tmShown = tmNow;
+}
+
+// --- what to show
+
+static DCVmuStatus _stStatus;
+static uint64_t _tmStatus = 0;        // when the player last sent its state (0: never)
+static uint64_t _tmLoading = 0;       // when the loading bar was last drawn
+static uint64_t _tmScreenDrawn = 0;   // when the play screen was last drawn
+
+extern "C" void DCVmu_SetStatus(const DCVmuStatus *pst)
+{
+  _stStatus = *pst;
+  _tmStatus = NowMs() | 1;
+}
+
+extern "C" void DCVmu_Loading(float fCompleted)
+{
+  if (dc_iVmuScreen == DC_VMU_SCREEN_OFF) return;
+  // four times a second is plenty, but the start and the end always show
+  const uint64_t tmNow = NowMs();
+  if (fCompleted > 0.0f && fCompleted < 1.0f && tmNow - _tmLoading < 250) return;
+  _tmLoading = tmNow | 1;
+  unsigned char aubImage[LCD_BYTES];
+  memset(aubImage, 0, sizeof(aubImage));
+  DrawLoadingScreen(aubImage, fCompleted);
+  ShowPicture(aubImage);
 }
 
 static uint64_t _tmFpsStart = 0;
 static int _ctFpsFrames = 0;
-static int _iFpsShown = -1;
+static int _iFps = -1;
 
-static void UpdateVmuFps(void)
+// counts frames; the frame rate is worked out twice a second
+static void CountFrame(uint64_t tmNow)
 {
-  const uint64_t tmNow = NowMs();
   if (_tmFpsStart == 0) {
     _tmFpsStart = tmNow;
     return;
@@ -586,21 +794,51 @@ static void UpdateVmuFps(void)
   _ctFpsFrames++;
   const uint64_t tmElapsed = tmNow - _tmFpsStart;
   if (tmElapsed < 500) return;
-  const int iFPS = (int)((_ctFpsFrames * 1000ULL + tmElapsed / 2) / tmElapsed);
+  _iFps = (int)((_ctFpsFrames * 1000ULL + tmElapsed / 2) / tmElapsed);
   _ctFpsFrames = 0;
   _tmFpsStart = tmNow;
-  if (iFPS == _iFpsShown) return;
-  _iFpsShown = iFPS;
-  DrawFpsOnVmus(iFPS);
+}
+
+static void UpdateScreens(void)
+{
+  const uint64_t tmNow = NowMs();
+  CountFrame(tmNow);
+  // the loading bar stays up until the game has drawn a second of frames
+  if (_tmLoading != 0 && tmNow - _tmLoading < 1000) return;
+  // the play screens change at most four times a second
+  if (tmNow - _tmScreenDrawn < 250) return;
+  _tmScreenDrawn = tmNow;
+
+  unsigned char aubImage[LCD_BYTES];
+  memset(aubImage, 0, sizeof(aubImage));
+  switch (dc_iVmuScreen) {
+  case DC_VMU_SCREEN_OFF:
+    break;   // blank
+  case DC_VMU_SCREEN_FPS:
+    if (_iFps < 0) return;
+    DrawFpsScreen(aubImage, _iFps);
+    break;
+  default:
+    if (_tmStatus != 0 && tmNow - _tmStatus < 700) {
+      // the heart blinks when health is low
+      const int bLow = _stStatus.health > 0 && _stStatus.health <= 25;
+      DrawStatusScreen(aubImage, &_stStatus, bLow && ((tmNow / 400) & 1));
+    } else {
+      DrawTitleScreen(aubImage);
+    }
+    break;
+  }
+  ShowPicture(aubImage);
 }
 
 extern "C" void DCVmu_Poll(void)
 {
-  UpdateVmuFps();
-  if (!_bCheckpointDirty) return;
-  _bCheckpointDirty = 0;
-  DCCheckpoint cp = _cpToWrite;
-  WriteCheckpoint(&cp);
+  if (_bCheckpointDirty) {
+    _bCheckpointDirty = 0;
+    DCCheckpoint cp = _cpToWrite;
+    WriteCheckpoint(&cp);
+  }
+  UpdateScreens();
 }
 
 extern "C" int DCCheckpoint_Load(DCCheckpoint *pcp)
