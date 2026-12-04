@@ -136,6 +136,122 @@ projectile and bounce sound, the engine requested 32 KiB of heap growth
 with 24 KiB left below the ceiling. The run ID is
 `full-tourist-12-combat-cache-16`.
 
+Disabling engine profiling with `-DDC_PROFILE=OFF` on the same build
+removed 31,676 bytes of text and 6,496 bytes of BSS. The loading peak
+left 424 KiB under the stock ceiling, up from 380 KiB with profiling.
+The run reached X 681.41 with 196.65 health and entered the next enemy
+encounter. It stopped 2,333 VBlanks after its gameplay marker on a 32 KiB
+heap extension with 20 KiB remaining below the ceiling. The run ID is
+`full-tourist-12-combat-no-profile-16`.
+
+Hatshepsut passed its 60-second stock regression with compact model
+polygons, the weapon cache switch and `DC_PROFILE=OFF`. It rendered
+646 frames after the final gameplay marker. Loading and gameplay
+headroom were 5,368 KiB and 5,296 KiB, with GLdc capacities of 16/8/184
+KiB and 32/8/176 KiB. The run ID is
+`hatshepsut-model-cache-release-regression-16`.
+
+### Reclaim assets shared by both player weapon tables
+
+A live inspection found 11 models or textures with two references apiece,
+one in the first-person weapon table and one in the player animator table.
+The sweep now counts references from both tables and releases an asset only
+when that count matches its stock reference count.
+
+The first three sweeps freed 144,640 B, 336,360 B and 182,840 B. Their
+combined 663,840 B was 435,048 B more than the first three sweeps of the
+preceding `DC_PROFILE=OFF` run. That sum measures release events rather
+than an instantaneous reduction in peak heap commitment.
+
+| Stock 16 MiB phase | Headroom | GLdc list capacity |
+| --- | ---: | ---: |
+| Loading | 424 KiB | 16/8/144 KiB |
+| First gameplay minute | 364 KiB | 32/8/144 KiB |
+| Through the recorded death | 220 KiB | 32/24/160 KiB |
+
+The player fired both launchers, crossed the courtyard, navigated around
+the divider and reached X 657.50. The first negative-health sample was
+frame 6,300, about 6 minutes 29 seconds after the final gameplay marker.
+The attempt ended in combat with zero reported heap failures. The run
+ID is `full-tourist-12-combat-shared-cache-16`.
+
+The 32 MiB allocation trace used the same optimizations. It added an
+allocation ring and disabled identical-code folding for attribution. At
+the combat peak its heap was still 52 KiB below the stock ceiling, with
+32/16/184 KiB of GLdc lists. The five largest aggregate live allocations
+were brush polygons (1,390,168 B), shadow-layer pages (1,142,784 B),
+brush vertices (522,060 B), eight-bit model animation vertices (517,952 B)
+and light entities (426,880 B). The ring had zero lost events, unmatched
+frees or duplicate live addresses through that peak. This expanded run
+also ended in combat. Its run ID is `full-tourist-12-combat-trace-32`.
+
+A second 16 MiB attempt with a dedicated Minigun binding and lower stick
+sensitivity died at the earlier doorway at X 685.25, about 67 seconds
+after the gameplay marker. It had 368 KiB of gameplay heap headroom and
+zero reported heap failures. The test-only controller preset left the
+executable and world data unchanged. Its run ID is
+`full-tourist-12-endurance-16`.
+
+## Karnak static lighting
+
+The 32 MiB trace attributed 1,142,784 live bytes to shadow-layer pages at
+the combat peak. The port already used the smallest standard static
+shadow texture setting. The `karnakflatshadows` option targets the
+resident layer records and masks in single-player Karnak. It samples the
+existing mixer at a coarse mip and stores one RGB565 color per eligible
+polygon. Moving brushes and maps with targetable, animated or transient
+static lights retain their layers. Dynamic lights still blend over the
+baked color. Eligible surfaces lose fine static shadow detail, and their
+static contribution to model lighting becomes ambient.
+
+The stock 16 MiB build released 26,842 layers and 949,952 B (927.7 KiB)
+of live heap across the bake. At the world-ready checkpoint live heap
+was 10,737,924 B, down from 11,687,660 B in the earlier unbaked,
+non-profiled build. The option adds no bytes to the shadow-map object.
+Compared with the preceding shared-cache ELF, `sh-elf-size` reported
+1,592 B more text and identical data and BSS sizes.
+
+| Stock 16 MiB phase | Previous shared-cache run headroom | Flat-lighting headroom | Flat-lighting GLdc capacity |
+| --- | ---: | ---: | ---: |
+| Loading | 424 KiB | 872 KiB | 16/8/160 KiB |
+| First gameplay minute | 364 KiB | 680 KiB | 32/8/144 KiB |
+| Through recorded death | 220 KiB | 680 KiB | 32/8/144 KiB |
+
+The combat routes differ, so the world-load bake measures the direct
+savings. The unassisted flat-lighting run fired both launchers, reached
+X 701.26 and died in the opening courtyard fight about 84 guest seconds
+after the final gameplay marker. It recorded zero heap failures.
+The run ID is `full-tourist-12-flat-lighting-16`.
+
+The stock 16 MiB extended memory stress run used a test-only Flycast Lua
+hook to restore health during combat. The route used controller input for
+movement, weapons and switches. Enemy spawns, damage, pickups and door
+triggers remained active. The player crossed the divider, opened the
+statue courtyard's two side switches, used the shrine switch and
+returned through its cutscene into the statue courtyard. At X 617.21,
+Z 1873.54, the game exhausted RAM 13 minutes 24 seconds after the opening
+NETRICSA closed. This route did not reach the level exit.
+
+| Extended stock 16 MiB phase | Headroom | GLdc list capacity |
+| --- | ---: | ---: |
+| Initial loading | 872 KiB | 16/8/160 KiB |
+| First gameplay minute | 688 KiB | 24/8/152 KiB |
+| Through allocation failure | 52 KiB | 32/24/232 KiB |
+
+At the failure, a 198,144 B C++ allocation tried to grow the heap by
+188,416 B with 52 KiB left below the stock ceiling. The release linker
+folded the caller with other eight-byte array allocation instantiations.
+The Double Shotgun viewmodel was the only packed MDL with 198,144 bytes
+of full-precision animation vertices (192 vertices across 129 frames).
+That exact match is a candidate for the failed allocation. The run ID
+is `full-tourist-12-flat-assisted-16`.
+
+Hatshepsut completed a 60-second stock regression with the same binary
+and switch. It never entered the Karnak bake and rendered 645 frames after
+the final gameplay marker. Loading and gameplay retained 5,364 KiB
+and 5,296 KiB of headroom, with GLdc capacities of 16/8/184 KiB and
+32/8/176 KiB. The run ID is `hatshepsut-karnak-flat-scope-16`.
+
 ## Other route attempts
 
 The other four maps started and accepted movement on 16 MiB. Each was

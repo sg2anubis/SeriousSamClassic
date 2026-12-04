@@ -886,6 +886,7 @@ BOOL CBrushShadowMap::HasDynamicLayers(void)
 // returns TRUE if shadowmap is all flat along with colFlat variable set to that color
 BOOL CBrushShadowMap::IsShadowFlat( COLOR &colFlat)
 {
+  if (GetBakedColor(colFlat)) return TRUE;
   // fail if flat shadows are not allowed
   extern INDEX shd_bAllowFlats;
   extern INDEX shd_iForceFlats;

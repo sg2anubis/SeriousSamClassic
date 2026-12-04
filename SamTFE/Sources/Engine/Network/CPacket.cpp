@@ -136,13 +136,16 @@ BOOL CPacket::WriteToPacket(void* pv,SLONG slSize,UBYTE ubReliable,ULONG ulSeque
 	*pubData = pa_ubReliable;
 	pubData++;
 
-	*(ULONG*)pubData = pa_ulSequence;
+	// The header fields follow a one-byte flag, so they sit at odd addresses:
+	// copy them byte by byte (a real SH-4 faults on misaligned 2/4-byte
+	// access; Flycast doesn't).
+	memcpy(pubData, &pa_ulSequence, sizeof(pa_ulSequence));
 	pubData+=sizeof(pa_ulSequence);
 
-	*(UWORD*)pubData = pa_adrAddress.adr_uwID;
+	memcpy(pubData, &pa_adrAddress.adr_uwID, sizeof(pa_adrAddress.adr_uwID));
 	pubData+=sizeof(pa_adrAddress.adr_uwID);
-  
-  *(SLONG*)pubData = pa_slTransferSize;
+
+  memcpy(pubData, &pa_slTransferSize, sizeof(pa_slTransferSize));
 	pubData+=sizeof(pa_slTransferSize);
 
 	// copy the data the packet is to contain
@@ -170,11 +173,12 @@ BOOL CPacket::WriteToPacketRaw(void* pv,SLONG slSize)
 	pubData = (UBYTE*)pv;
 	pa_ubReliable = *pubData;
 	pubData++;
-	pa_ulSequence = *(ULONG*)pubData;
+	// misaligned header fields: see WriteToPacket()
+	memcpy(&pa_ulSequence, pubData, sizeof(pa_ulSequence));
 	pubData+=sizeof(pa_ulSequence);
-  pa_adrAddress.adr_uwID = *(UWORD*)pubData;
+  memcpy(&pa_adrAddress.adr_uwID, pubData, sizeof(pa_adrAddress.adr_uwID));
 	pubData+=sizeof(pa_adrAddress.adr_uwID);
-  pa_slTransferSize = *(SLONG*)pubData;
+  memcpy(&pa_slTransferSize, pubData, sizeof(pa_slTransferSize));
 	pubData+=sizeof(pa_slTransferSize);
 
 	pa_slSize = slSize;

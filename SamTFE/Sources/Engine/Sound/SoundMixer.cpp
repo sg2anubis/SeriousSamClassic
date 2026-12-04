@@ -897,7 +897,9 @@ void MixSound( CSoundObject *pso)
       }
     }
     // copy first sample to the last one (this is needed for linear interpolation)
-    (ULONG&)(((UBYTE*)pvDecodeBuffer)[slDecodedBytes]) = *(ULONG*)pvDecodeBuffer;
+    // (byte copy: slDecodedBytes can be 2 mod 4; misaligned 4-byte writes
+    // fault on a real SH-4)
+    memcpy(((UBYTE*)pvDecodeBuffer) + slDecodedBytes, pvDecodeBuffer, sizeof(ULONG));
     // fix some mixer variables to play temporary decode buffer instead of real sound
     pswSrcBuffer = (SWORD*)pvDecodeBuffer;
     slSoundBufferSize = slDecodedBytes>>2;  // convert to samples

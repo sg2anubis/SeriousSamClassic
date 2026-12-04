@@ -1102,6 +1102,13 @@ weapon models and textures when stock RAM is nearly full. Karnak reclaimed
 228,688 bytes across three measured sweeps and loaded both launchers.
 See the longer-route report for the remaining failure point.
 
+The optional `karnakflatshadows` switch frees about 928 KiB of live heap
+in single-player Karnak. Eligible static surfaces use one baked lighting
+color per polygon, so fine static shadow detail is lost on those surfaces.
+Dynamic and interactive lights retain their normal layers. See the
+[Karnak measurements](benchmarks/flycast-16mib-full-route-attempts.md#karnak-static-lighting)
+for the stock Flycast test.
+
 Use these `DCOPTS.TXT` settings with the prepared campaign data:
 
 ```text
@@ -1123,6 +1130,12 @@ streamopaque
 
 The [structural memory report](benchmarks/flycast-80-structural.md)
 records the matched checkpoints and memory measurements.
+
+The [continuous Normal campaign test](benchmarks/flycast-stock-normal-campaign.md)
+on one stock 16 MiB disc completed the first three levels through their real
+exits. The transition from Tomb of Ramses ran out of memory while preparing
+Valley of the Kings. A separate Karnak run with `please giveall` reached the
+opening corridor fight and exhausted the heap after switching to rockets.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.

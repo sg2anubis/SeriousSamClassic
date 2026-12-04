@@ -78,6 +78,9 @@ void CWorld::Save_t(const CTFileName &fnmWorld) // throw char *
 extern "C" int dbgio_printf(const char *fmt, ...);
 extern "C" void *mm_sbrk(unsigned long increment);
 extern "C" int dc_bOptNoModelPreload;
+extern "C" int dc_bOptKarnakFlatShadows;
+extern "C" void DCGL_ReleaseFrameScratch(void);
+extern BOOL _bMultiPlayer;
 extern void FreeUnusedStock(void);
 
 static void DCReportWorldModelMemory(const char *strPhase)
@@ -232,6 +235,10 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
     DCReportWorldModelMemory("after clearing the previous world");
     FreeUnusedStock();
     DCReportWorldModelMemory("after releasing the previous world's unused stock");
+    const long before = mallinfo().uordblks;
+    DCGL_ReleaseFrameScratch();
+    const long released = before - mallinfo().uordblks;
+    if (released > 0) dbgio_printf("SSDC: transition GLdc scratch release: %ld B\n", released);
   }
 #endif
 
@@ -808,6 +815,18 @@ void CWorld::ReadState_new_t( CTStream *istr) // throw char *
   // after all entities have been read and brushes are connected to entities,
   // calculate bounding boxes of all brushes
   wo_baBrushes.CalculateBoundingBoxes();
+#ifdef PLATFORM_DREAMCAST
+  const char *worldName = wo_fnmFileName;
+  for (const char *cursor = worldName; *cursor; ++cursor) {
+    if (*cursor == '/' || *cursor == '\\') worldName = cursor + 1;
+  }
+  if (dc_bOptKarnakFlatShadows && !_bMultiPlayer && stricmp(worldName, "12_Karnak.wld") == 0) {
+    const long used = mallinfo().uordblks;
+    const INDEX layers = wo_baBrushes.BakeStaticLighting();
+    dbgio_printf("SSDC: Karnak flat lighting released %ld layers and %ld B of heap\n",
+                 long(layers), used - mallinfo().uordblks);
+  }
+#endif
   CallProgressHook_t(0.3f);
   // after all bounding boxes and BSP trees are created,
   // create links between portals and sectors on their other side if needed

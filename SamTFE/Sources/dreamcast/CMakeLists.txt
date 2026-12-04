@@ -91,6 +91,10 @@ endif()
 add_compile_options(
   -fms-extensions
   -fno-strict-aliasing
+  # Warn wherever a pointer is cast to a type needing stricter alignment.
+  # A real SH-4 faults on misaligned 2/4-byte access (Flycast allows it):
+  # that crashed the first console run (chunk IDs, packet headers).
+  -Wcast-align=strict
   -Wno-format-security -Wno-switch -Wno-char-subscripts -Wno-unknown-pragmas
   -Wno-unused-variable -Wno-unused-value -Wno-missing-braces
   $<$<COMPILE_LANGUAGE:CXX>:-Wno-invalid-offsetof>

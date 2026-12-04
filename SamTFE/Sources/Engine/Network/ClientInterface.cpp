@@ -406,7 +406,7 @@ BOOL CClientInterface::UpdateInputBuffers(void)
 		
 			// if it's an acknowledge packet, remove the acknowledged packets from the wait acknowledge buffer
 			if (ppaPacket->pa_ubReliable & UDP_PACKET_ACKNOWLEDGE) {
-				ULONG *pulAck;
+				const UBYTE *pubAck;  // byte pointer: the data is misaligned
 				SLONG slSize;
 				ULONG ulSequence;
 
@@ -415,10 +415,12 @@ BOOL CClientInterface::UpdateInputBuffers(void)
 				ASSERT (slSize % sizeof(ULONG) == 0);
 
 				// get the pointer to the start of acknowledged sequences
-				pulAck = (ULONG*) (ppaPacket->pa_pubPacketData + MAX_HEADER_SIZE);
+				pubAck = ppaPacket->pa_pubPacketData + MAX_HEADER_SIZE;
 				// for each acknowledged sequence number
 				while (slSize>0) {
-					ulSequence = *pulAck;
+					// (the data follows the 11-byte header, so it is misaligned:
+					// a real SH-4 faults on a direct 4-byte read)
+					memcpy(&ulSequence, pubAck, sizeof(ulSequence));
 					
 					// report the packet info to the console
 					if (net_bReportPackets == TRUE) {
@@ -430,7 +432,7 @@ BOOL CClientInterface::UpdateInputBuffers(void)
 					ci_pbWaitAckBuffer.RemovePacket(ulSequence,TRUE);
 					// if the packet is waiting to be resent it's in the outgoing buffer, so remove it
 					ci_pbOutputBuffer.RemovePacket(ulSequence,TRUE);
-					pulAck++;
+					pubAck += sizeof(ULONG);
 					slSize -= sizeof(ULONG);
 				}
 
@@ -556,7 +558,7 @@ BOOL CClientInterface::UpdateInputBuffersBroadcast(void)
 
 			// if it's an acknowledge packet, remove the acknowledged packets from the wait acknowledge buffer
 			if (ppaPacket->pa_ubReliable & UDP_PACKET_ACKNOWLEDGE) {
-				ULONG *pulAck;
+				const UBYTE *pubAck;  // byte pointer: the data is misaligned
 				SLONG slSize;
 				ULONG ulSequence;
 
@@ -565,10 +567,12 @@ BOOL CClientInterface::UpdateInputBuffersBroadcast(void)
 				ASSERT (slSize % sizeof(ULONG) == 0);
 
 				// get the pointer to the start of acknowledged sequences
-				pulAck = (ULONG*) (ppaPacket->pa_pubPacketData + MAX_HEADER_SIZE);
+				pubAck = ppaPacket->pa_pubPacketData + MAX_HEADER_SIZE;
 				// for each acknowledged sequence number
 				while (slSize>0) {
-					ulSequence = *pulAck;
+					// (the data follows the 11-byte header, so it is misaligned:
+					// a real SH-4 faults on a direct 4-byte read)
+					memcpy(&ulSequence, pubAck, sizeof(ulSequence));
 
 					// report the packet info to the console
 					if (net_bReportPackets == TRUE) {
@@ -580,7 +584,7 @@ BOOL CClientInterface::UpdateInputBuffersBroadcast(void)
 					ci_pbWaitAckBuffer.RemovePacket(ulSequence,TRUE);
 					// if the packet is waiting to be resent it's in the outgoing buffer, so remove it
 					ci_pbOutputBuffer.RemovePacket(ulSequence,TRUE);
-					pulAck++;
+					pubAck += sizeof(ULONG);
 					slSize -= sizeof(ULONG);
 				}
 

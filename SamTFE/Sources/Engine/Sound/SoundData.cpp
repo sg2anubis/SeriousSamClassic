@@ -227,7 +227,9 @@ void CSoundData::Read_t(CTStream *inFile)  // throw char *
 #endif
         CpwiLoad.LoadData_t(inFile, sd_pswBuffer, sd_wfeFormat);
         // Append the first sample for the software mixer's interpolation.
-        (ULONG&)(((UBYTE*)sd_pswBuffer)[slBufferSize]) = *(ULONG*)sd_pswBuffer;
+        // (byte copy: slBufferSize can be 2 mod 4, and a real SH-4 faults on
+        // a misaligned 4-byte write)
+        memcpy(((UBYTE*)sd_pswBuffer) + slBufferSize, sd_pswBuffer, sizeof(ULONG));
 #if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
         iUpload = DCAica_Upload(&sd_dcSample, sd_pswBuffer, sd_slBufferSampleSize,
                                 sd_wfeFormat.nChannels, sd_wfeFormat.nSamplesPerSec);

@@ -454,6 +454,9 @@ public:
   void DiscardShadows(void);
   // remove shadow layers without valid light source
   void RemoveDummyLayers(void);
+#ifdef PLATFORM_DREAMCAST
+  INDEX BakeStaticLighting();
+#endif
 
   // get number of shadow layers
   INDEX GetShadowLayersCount(void) { return bsm_lhLayers.Count(); };

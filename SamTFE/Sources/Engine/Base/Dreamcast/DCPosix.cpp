@@ -100,6 +100,7 @@ static void DCInstallCrashHandlers(void)
 //   nocddma   - never let the CD drive DMA straight into game buffers
 //   nosky     - don't render the level's background (sky) world; the
 //               world's background colour shows instead (Render.cpp)
+//   showfps   - show the frame rate in the corner during play (hud_iStats)
 //   nomodelpreload - load world-state models on first reference
 //   fullmodelvertices - retain all animation vertices for comparison
 //   lowrammodelmips[=N] - use coarser existing mips for large world models (default 220 polygons)
@@ -116,6 +117,7 @@ static void DCInstallCrashHandlers(void)
 //   streamopaque - submit completed opaque draw batches during the scene
 //   streamtexframes - upload eligible animated textures one frame at a time
 //   weaponcachepressure - discard inactive weapon assets when stock RAM is nearly full
+//   karnakflatshadows - bake eligible Karnak static shadows to one color per polygon
 //   crashtest - 5 s after the first frame, read a misaligned address to try
 //               the on-screen crash report (DCCrashScreen.c)
 //   crashtest=halt - the same through abort() (the out-of-memory path)
@@ -131,6 +133,7 @@ extern "C" int dc_bOptNoSound = 0;
 extern "C" int dc_bVerboseLog = 0;
 extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
+extern "C" int dc_bOptShowFPS = 0;
 extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
@@ -148,6 +151,7 @@ extern "C" int dc_bOptColdModelSpu = 0;
 extern "C" int dc_bOptStreamOpaque = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
 extern "C" int dc_bOptWeaponCachePressure = 0;
+extern "C" int dc_bOptKarnakFlatShadows = 0;
 
 extern "C" char _executable_start, end;
 
@@ -186,6 +190,7 @@ extern "C" void DCReadOptions(void)
     else if (strcmp(acLine, "verbose") == 0) dc_bVerboseLog = 1;
     else if (strcmp(acLine, "nocddma") == 0) dc_bOptNoCDDMA = 1;
     else if (strcmp(acLine, "nosky") == 0) dc_bOptNoSky = 1;
+    else if (strcmp(acLine, "showfps") == 0) dc_bOptShowFPS = 1;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     else if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
     else if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;
@@ -208,6 +213,7 @@ extern "C" void DCReadOptions(void)
     else if (strcmp(acLine, "coldmodelspu") == 0) dc_bOptColdModelSpu = 1;
     else if (strcmp(acLine, "streamopaque") == 0) dc_bOptStreamOpaque = 1;
     else if (strcmp(acLine, "weaponcachepressure") == 0) dc_bOptWeaponCachePressure = 1;
+    else if (strcmp(acLine, "karnakflatshadows") == 0) dc_bOptKarnakFlatShadows = 1;
     else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
     else if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
     else bKnown = 0;

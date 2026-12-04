@@ -93,11 +93,14 @@ public:
 
   // constructor
   CLayerMixer( CBrushShadowMap *pbsm, INDEX iFirstMip, INDEX iLastMip, BOOL bDynamic);
+#ifdef PLATFORM_DREAMCAST
+  CLayerMixer(CBrushShadowMap *pbsm, INDEX iMipmap, ULONG *destination);
+#endif
 
   // remember general data
-  void CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap);
+  void CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap, ULONG *destination = NULL);
   // mix one mip-map
-  void MixOneMipmap( CBrushShadowMap *pbsm, INDEX iMipmap);
+  void MixOneMipmap( CBrushShadowMap *pbsm, INDEX iMipmap, ULONG *destination = NULL);
   // mix dynamic lights
   void MixOneMipmapDynamic(CBrushShadowMap *pbsm, INDEX iMipmap);
 
@@ -184,7 +187,7 @@ inline UBYTE SaturateSignedWordToUnsignedByte(SLONG sl)
 #endif
 
 // remember general data
-void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
+void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap, ULONG *destination)
 {
   _pfWorldEditingProfile.StartTimer(CWorldEditingProfile::PTI_CALCULATEDATA);
 
@@ -207,7 +210,10 @@ void CLayerMixer::CalculateData( CBrushShadowMap *pbsm, INDEX iMipmap)
                 - GetMipmapOffset( 15, lm_pixCanvasSizeU, lm_pixCanvasSizeV);
 
   // get right pointers to the shadow mipmap
-  if( lm_bDynamic) {
+  if (destination) {
+    lm_pulShadowMap = destination;
+    lm_pulStaticShadowMap = NULL;
+  } else if( lm_bDynamic) {
     lm_pulShadowMap       = pbsm->DynamicPixels() + pixOffset;
     lm_pulStaticShadowMap = pbsm->CachedPixels()  + pixOffset;
   } else {
@@ -2420,10 +2426,10 @@ static INDEX GetDither(void)
 
 
 // mix one mip-map
-void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap)
+void CLayerMixer::MixOneMipmap(CBrushShadowMap *pbsm, INDEX iMipmap, ULONG *destination)
 {
   // remember general data
-  CalculateData( pbsm, iMipmap);
+  CalculateData( pbsm, iMipmap, destination);
   const BOOL bDynamicOnly = lm_pbpoPolygon->bpo_ulFlags&BPOF_DYNAMICLIGHTSONLY;
 
   // fill with sector ambient
@@ -2697,6 +2703,62 @@ CLayerMixer::CLayerMixer( CBrushShadowMap *pbsm, INDEX iFirstMip, INDEX iLastMip
   }
 }
 
+
+#ifdef PLATFORM_DREAMCAST
+CLayerMixer::CLayerMixer(CBrushShadowMap *pbsm, INDEX iMipmap, ULONG *destination)
+  : lm_bDynamic(FALSE)
+{
+  MixOneMipmap(pbsm, iMipmap, destination);
+}
+
+INDEX CBrushShadowMap::BakeStaticLighting()
+{
+  COLOR cached;
+  const CBrushPolygon &polygon = *GetBrushPolygon();
+  if (GetBakedColor(cached) || polygon.bpo_ulFlags & (BPOF_FULLBRIGHT | BPOF_DYNAMICLIGHTSONLY) ||
+      polygon.bpo_bppProperties.bpp_ubShadowBlend != BPT_BLEND_SHADE) return 0;
+
+  INDEX layers = 0;
+  FOREACHINLIST(CBrushShadowLayer, bsl_lnInShadowMap, bsm_lhLayers, it) {
+    CLightSource &light = *it->bsl_plsLightSource;
+    if (light.ls_ulFlags & LSF_DYNAMIC) continue;
+    if (light.ls_ulFlags & LSF_NONPERSISTENT || light.ls_penEntity->IsTargetable() ||
+        (light.ls_paoLightAnimation && light.ls_paoLightAnimation->GetData()) ||
+        (light.ls_paoAmbientLightAnimation && light.ls_paoAmbientLightAnimation->GetData())) return 0;
+    ++layers;
+  }
+  if (!layers) return 0;
+
+  ULONG samples[64];
+  INDEX mip = Max(INDEX(1), INDEX(sm_iFirstMipLevel));
+  for (; mip <= sm_iLastMipLevel; ++mip) {
+    const int64_t pixels = int64_t(sm_mexWidth >> mip) * (sm_mexHeight >> mip);
+    if (pixels <= ARRAYCOUNT(samples)) break;
+  }
+  if (mip > sm_iLastMipLevel) return 0;
+
+  CLayerMixer mixer(this, mip, samples);
+  const INDEX count = mixer.lm_pixPolygonSizeU * mixer.lm_pixPolygonSizeV;
+  if (!count) return 0;
+  ULONG sumR = 0, sumG = 0, sumB = 0;
+  for (INDEX y = 0; y < mixer.lm_pixPolygonSizeV; ++y) {
+    for (INDEX x = 0; x < mixer.lm_pixPolygonSizeU; ++x) {
+      UBYTE red, green, blue;
+      ColorToRGB(ByteSwap(samples[y * mixer.lm_pixCanvasSizeU + x]), red, green, blue);
+      sumR += red;
+      sumG += green;
+      sumB += blue;
+    }
+  }
+  SetBakedColor(RGBToColor(sumR / count, sumG / count, sumB / count));
+
+  // Runtime lights still use their normal layer and blend over the baked base.
+  FORDELETELIST(CBrushShadowLayer, bsl_lnInShadowMap, bsm_lhLayers, it) {
+    if (!(it->bsl_plsLightSource->ls_ulFlags & LSF_DYNAMIC)) delete &*it;
+  }
+  return layers;
+}
+#endif
 
 // mix all layers into cached shadow map
 void CBrushShadowMap::MixLayers( INDEX iFirstMip, INDEX iLastMip, BOOL bDynamic/*=FALSE*/)

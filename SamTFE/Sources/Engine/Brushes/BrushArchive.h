@@ -53,6 +53,9 @@ public:
   void MakeIndices(void);
   // remove shadow layers without valid light source in all brushes
   void RemoveDummyLayers(void);
+#ifdef PLATFORM_DREAMCAST
+  INDEX BakeStaticLighting();
+#endif
   // cache all shadowmaps (upon loading of world)
   void CacheAllShadowmaps(void);
 };

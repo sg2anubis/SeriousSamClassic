@@ -67,10 +67,13 @@ inline CChunkID::CChunkID(const char *strString /*= "    "*/) {
 };
 /* Comparison operator. */
 inline int CChunkID::operator==(const CChunkID &cidOther) const {
-  return (*((ULONG *)&cid_ID[0]) == *((ULONG *)&cidOther.cid_ID[0]));
+  // byte compare: a CChunkID is a char array and can sit at any address.
+  // Reading it as a 32-bit number faults on a real SH-4 when it isn't
+  // 4-byte aligned (Flycast doesn't catch this).
+  return memcmp(cid_ID, cidOther.cid_ID, CID_LENGTH) == 0;
 };
 inline int CChunkID::operator!=(const CChunkID &cidOther) const {
-  return (*((ULONG *)&cid_ID[0]) != *((ULONG *)&cidOther.cid_ID[0]));
+  return memcmp(cid_ID, cidOther.cid_ID, CID_LENGTH) != 0;
 };
 
 /*
