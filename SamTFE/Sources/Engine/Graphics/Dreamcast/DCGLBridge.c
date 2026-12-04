@@ -734,7 +734,8 @@ static void DCGL_TimingReport(uint64_t usNow)
                  (unsigned long)(_ulUploadBytes / 1024 / _ctTimedFrames));
     if (dc_bOptProfilePhases) {
       static const char *const names[DC_PHASE_COUNT] = {
-        "timers", "events", "movers", "clip", "visibility", "models", "particles", "shadows", "hud"
+        "timers", "events", "movers", "clip", "visibility", "models", "particles",
+        "shadows", "hud", "model_unpack", "model_pack", "effect_mips", "filter_bitmap"
       };
       for (int i = 0; i < DC_PHASE_COUNT; ++i) {
         dbgio_printf("SSDC: phase %s frames=%u total_us=%llu gldc_us=%llu\n",

@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Base/Statistics_Internal.h>
 #include <Engine/Base/Console.h>
 #include <Engine/Models/ModelObject.h>
@@ -1126,6 +1130,9 @@ static void AttenuateColor( const UBYTE *pshdMip, const INDEX ctVertices)
 // unpack vertices (and eventually normals) of one frame
 static void UnpackFrame( CRenderModel &rm, BOOL bKeepNormals)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcUnpack(DC_PHASE_MODEL_UNPACK);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_UNPACK);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_UNPACK, _ctAllMipVx);
 
@@ -2029,6 +2036,9 @@ void CModelObject::RenderModel_View( CRenderModel &rm)
   // PREPARE SURFACE VERTICES ------------------------------------------------------------------------
   
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcVertices(DC_PHASE_MODEL_PACK);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_VERTICES);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_VERTICES, _ctAllSrfVx);
 
@@ -2104,6 +2114,9 @@ srfVtxLoop:
 
   // model surface vertices prepared
   _pfModelProfile.StopTimer( CModelProfile::PTI_VIEW_INIT_VERTICES);
+#ifdef PLATFORM_DREAMCAST
+  dcVertices.Stop();
+#endif
 
 
   // RENDER BUMP LAYER -----------------------------------------------------------------------------
@@ -2219,6 +2232,9 @@ srfVtxLoop:
 
   // RENDER DIFFUSE LAYER -------------------------------------------------------------------
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcDiffuse(DC_PHASE_MODEL_PACK);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_DIFF_SURF);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_DIFF_SURF, _ctAllSrfVx);
 
@@ -2400,6 +2416,9 @@ diffColLoop:
   }}
   // done with diffuse surfaces setup
   _pfModelProfile.StopTimer( CModelProfile::PTI_VIEW_INIT_DIFF_SURF);
+#ifdef PLATFORM_DREAMCAST
+  dcDiffuse.Stop();
+#endif
 
   // if no texture mode is active
   if( !bTexMode && _eAPI==GAT_OGL) { 

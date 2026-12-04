@@ -138,6 +138,7 @@ read at startup. Put one word per line:
 | `showalllevels` | List every level in Custom Level, not only ones you've reached (test discs; not saved to the VMU) |
 | `profile` | Every 30 s, log where the game spends its time (see "Profiling" below) |
 | `profilephases` | Report elapsed gameplay and drawing phase timers alongside the frame budget |
+| `packedbitmapblur` | Trial bit-identical packed-channel processing for the interior of the +4 bitmap filter |
 | `logreads` | Log file opens, reads, and GD-ROM sector timings after the first gameplay frame |
 | `nodiscsectors` | Use the original disc read sizes and buffering for comparison with whole-sector reads |
 | `brushstrips` | Trial paired triangles in opaque brush batches with vendored compact GLdc |

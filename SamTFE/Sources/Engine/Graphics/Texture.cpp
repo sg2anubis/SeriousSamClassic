@@ -19,6 +19,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Graphics/Texture.h>
 
 #include <Engine/Base/Stream.h>
@@ -1640,8 +1644,26 @@ void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE
 
   // effect texture might need dynamic mipmaps creation
   if( bNeedUpload && td_ptegEffect!=NULL) {
+#ifdef PLATFORM_DREAMCAST
+    DCPhaseScope dcEffect(DC_PHASE_EFFECT_MIPS);
+#endif
     _sfStats.StartTimer(CStatForm::STI_EFFECTRENDER);
     const INDEX iTexFilter = td_ptegEffect->IsWater() ? NONE : tex_iEffectFiltering;  // don't filter water textures
+#ifdef PLATFORM_DREAMCAST
+    if (dc_bOptProfilePhases && iTexFilter != NONE) {
+      static const CTextureData *reported[16];
+      for (const CTextureData *&texture : reported) {
+        if (texture == this) break;
+        if (texture == NULL) {
+          texture = this;
+          dbgio_printf("SSDC: effect filter %ld %ldx%ld mipmaps=%d %s\n", (long)iTexFilter,
+                       (long)pixWidth, (long)pixHeight, !td_tpLocal.tp_bSingleMipmap,
+                       (const char *)GetName());
+          break;
+        }
+      }
+    }
+#endif
     if( td_tpLocal.tp_bSingleMipmap) { // no mipmaps?
       if( iTexFilter!=NONE) FilterBitmap( iTexFilter, td_pulFrames, td_pulFrames, pixWidth, pixHeight);
     } else { // mipmaps!

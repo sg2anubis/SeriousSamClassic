@@ -143,6 +143,7 @@ extern "C" int dc_bOptShowFPS = 0;
 extern "C" int dc_bOptShowAllLevels = 0;
 extern "C" int dc_bOptProfile = 0;
 extern "C" int dc_bOptProfilePhases = 0;
+extern "C" int dc_bOptPackedBitmapBlur = 0;
 extern "C" int dc_bOptInlineBrushBounds = 0;
 extern "C" int dc_bOptLogReads = 0;
 extern "C" int dc_bOptDiscSectors = 1;
@@ -216,6 +217,7 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "showalllevels") == 0) dc_bOptShowAllLevels = 1;
     else if (strcmp(acLine, "profile") == 0) dc_bOptProfile = 1;
     else if (strcmp(acLine, "profilephases") == 0) dc_bOptProfilePhases = 1;
+    else if (strcmp(acLine, "packedbitmapblur") == 0) dc_bOptPackedBitmapBlur = 1;
 #if defined(DC_GLDC_BRUSH_TRIAL)
     else if (strcmp(acLine, "reuseindexeddefaults") == 0) dc_bOptReuseIndexedDefaults = 1;
     else if (strcmp(acLine, "brushstrips") == 0) dc_bOptBrushStrips = 1;

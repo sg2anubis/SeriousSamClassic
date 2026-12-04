@@ -5,7 +5,8 @@
 enum DCFramePhase {
   DC_PHASE_TIMERS, DC_PHASE_EVENTS, DC_PHASE_MOVERS, DC_PHASE_CLIP,
   DC_PHASE_VISIBILITY, DC_PHASE_MODELS, DC_PHASE_PARTICLES, DC_PHASE_SHADOWS,
-  DC_PHASE_HUD, DC_PHASE_COUNT
+  DC_PHASE_HUD, DC_PHASE_MODEL_UNPACK, DC_PHASE_MODEL_PACK, DC_PHASE_EFFECT_MIPS,
+  DC_PHASE_FILTER_BITMAP, DC_PHASE_COUNT
 };
 
 #ifdef __cplusplus
@@ -35,10 +36,16 @@ public:
 
   ~DCPhaseScope()
   {
+    Stop();
+  }
+
+  void Stop()
+  {
     if (active && --DCPhase_depth[phase] == 0) {
       DCPhase_us[phase] += timer_us_gettime64() - start;
       DCPhase_glUs[phase] += DCGL_usIndexedDraw - glStart;
     }
+    active = false;
   }
 };
 #endif

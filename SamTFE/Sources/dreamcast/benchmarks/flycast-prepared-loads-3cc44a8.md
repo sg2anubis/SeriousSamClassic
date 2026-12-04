@@ -42,6 +42,8 @@ prepared assets, sector reader and remaining disc options.
 | Earlier Karnak control (`82dccde`) | 431.5 s | 469.6 s | 71.8 s on equivalent control disc | 1,336 KiB |
 | Prepared Karnak, original world-file buffer | 165.25 s | 171.47 s | 8.00 s | 584 KiB |
 | Prepared Hatshepsut, original world-file buffer | 93.15 s | 107.15 s | 22.20 s | 5,036 KiB |
+| Prepared Karnak, 16 KiB world-file buffer | Timed out | Timed out | 8.07 s | — |
+| Prepared Hatshepsut, 16 KiB world-file buffer | 676.88 s | 691.08 s | 22.27 s | 5,036 KiB |
 
 The isolated Karnak configuration reached its first frame
 298.1 seconds sooner than the earlier control (63.5%). This
@@ -49,10 +51,8 @@ is a stack comparison covering the archive, sector changes and
 other build differences. Its first post-briefing gameplay marker
 was at 176.55 seconds from the request.
 
-With the 16 KiB loose-disc stdio buffer active, world textures took
-8.07 seconds in Karnak and 22.27 seconds in Hatshepsut. Karnak
-reached 25% of brush loading at 464.3 seconds after the level request
-and had no world-ready marker when the earlier 469.6 s control
-deadline passed. Hatshepsut spent 319.47 seconds in brush loading
-alone, then continued through entity loading. Those all-on timings
-should be treated separately from the passing isolation runs.
+With the 16 KiB loose-disc stdio buffer active, Karnak spent
+674.80 seconds in brush loading and reached 25% of entity loading
+before the 1,100-second harness timed out. The last guest sample
+was 1,057.7 seconds after the level request. Hatshepsut spent
+319.47 seconds in brush loading and completed the level entry.
