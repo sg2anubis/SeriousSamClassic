@@ -1199,6 +1199,11 @@ exits. The transition from Tomb of Ramses ran out of memory while preparing
 Valley of the Kings. A separate Karnak run with `please giveall` reached the
 opening corridor fight and exhausted the heap after switching to rockets.
 
+The [follow-up on stock 16 MiB](benchmarks/flycast-16mib-transition-9cd550f.md)
+crossed the Tomb exit into Valley and played the opening fight with 612 KiB
+of sampled headroom using Valley's per-level shadow setting. Karnak's per-level
+weapon cache sweep passed the earlier weapon switches and reached the first yard.
+
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 
