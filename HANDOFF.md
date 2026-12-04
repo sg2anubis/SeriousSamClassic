@@ -175,6 +175,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 queue item 1 - SH-4 ABI and collision O3
+
+DreamSDK GCC 13.2.0 already uses -m4-single, confirmed at cc1plus. The four-file O3 build completed stock Karnak, but the warm encounter differed across ELFs (20,847 vs 5,780 world clips), so the observed FPS delta cannot be attributed to optimization. O3 added 25,632 resident text bytes and the observed peak headroom fell from 636 to 592 KiB. Restored the prior flags. [Compiler benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/d143929baaf7443ac2ce5834c6d9b02f9a2f8e0a/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-b652-collision-compiler-flags.md)
+
+
+
 ### Gizmo follow-up step 3 - ordered clip-grid reuse
 
 Pushed default-off `reusegridqueries`. The per-grid 32-pointer slot is keyed by the exact cell range, invalidates on membership changes, and preserves candidate order and the downstream collision tests. All 3,776 shadow checks matched the original ordered list. Actual reuse hit 1,279 of 2,848 complete-window queries. Profiled grid time fell from 0.066 to 0.049 ms/frame. The clean stock 16 MiB off/on pair held 18.551 FPS and 236 KiB headroom in both arms, with game time 5.977 to 5.940 ms/frame and matching player state and living health at 232/232 common samples. The added slot is 152 bytes per grid. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/6d0469dfc3aa7f2cc038103fda8dba72856b46db/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-grid-query-reuse.md)
