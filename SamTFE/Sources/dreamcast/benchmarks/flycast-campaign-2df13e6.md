@@ -219,8 +219,17 @@ sampled gameplay headroom was 4,068 KiB at the upper gallery door near
 `x=-38.1, y=-9.8, z=-70.0`.
 Tomb of Ramses reached the real Valley of the Kings link at VBlank 374,216
 in the same session. Its lowest sampled gameplay headroom was 1,680 KiB
-at the exit near `x=146.0, y=80.0, z=-517.4`. This records the Tomb exit,
-with the Valley load and statistics screen measured separately.
+at the exit near `x=146.0, y=80.0, z=-517.4`.
+
+At the Tomb → Valley link, 51 model stock entries totaling 1,454,065 B
+remained after unused stock was released. The stock weapon cleanup then
+released 587,200 B. Valley reached its first gameplay frame at VBlank
+396,210, 366.6 emulated seconds after the link, with at least 1,680 KiB
+of sampled heap growth margin during the load. After the briefing,
+the first minute kept 1,388 KiB of sampled gameplay headroom, with the
+minimum near `x=-43.5, y=-88.0, z=232.5` in the opening. The earlier
+53-model carry state and the continuous Valley exit remain unverified
+in this run.
 
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting
