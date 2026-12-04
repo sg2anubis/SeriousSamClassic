@@ -79,6 +79,15 @@ report and push, then start the next.
    changes. If they run more often than the effect changes, skip the
    repeats (identical pixels by construction).
 
+4. **World collision in busy fights (~38 ms of 62.5 ms game time).** Your
+   non-zoning brush scan explains ~12 ms of it. Split the other ~26 ms:
+   `CClipMove::ClipMoveToModels` / model-vs-model tests, zoning sectors,
+   `CacheNearPolygons`, the collision grid lookups
+   (`CWorld::FindEntitiesNearBox`, `MoveEntityInCollisionGrid`), repeated
+   clip-move retries in `TryToMove`, and how many moving entities call it
+   per tick. Then speed up the biggest piece with identical gameplay, as
+   before. This is probably the largest single gain left in busy fights.
+
 ## Notes from Claude
 
 - 2026-12-04: `dreamcast-diskread` 760ee16 reads stored archive members
