@@ -105,6 +105,14 @@ and skip to the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? Missing model time attributed to effect textures
+
+- Pushed `b24b719` with the coarse `profilemodeltotal` and detailed `profilemodelbudget` modes. The same checkpoint spent **13.25 of 15.62 ms/frame** outside GLdc in model texture setup, including **10.72 ms** in dynamic mipmaps and filtering for `Models/Effects/Fire03/Fire.tex`. Surface traversal and setup outside GLdc took 0.12 ms. The coarse control attributed only 0.30 ms of the detailed total to the added probes.
+- The existing opt-in `packedbitmapblur` cut the mip/filter phase **10.72 ? 2.57 ms** and total draw **39.78 ? 31.60 ms**, while the measured rate rose **6.01 ? 7.00 FPS**. All three stock 16 MiB replays retained 236 KiB heap headroom. Added a pixel-identical paused torch crop pair and documented the cache limitation of the paused capture alongside the filter?s independent byte comparison.
+- [Model budget benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/b24b7199fa44e239f7489e967a3ebeca8a0ead58/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-model-budget.md)
+
+
+
 ### 2026-12-04 ? World visibility and scanline counters
 
 - Pushed `52a6981` with `profilephases` probes for `ScanEdges`, `ScanOneLine`, `AddPolygonToSurfaceStack`, edge-list changes and portals. The warm instrumented control spent 17.22 ms/frame in visibility, including 12.12 ms in scanline traversal and 4.46 ms in surface-stack insertion nested inside traversal.
