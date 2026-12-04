@@ -1054,7 +1054,8 @@ void DoGame(void)
   DCVmu_Poll();
   static uint64_t nextWeaponSweep = 0;
   constexpr uintptr_t stockHeapLimit = 0x8cff0000u;
-  if (dc_bOptWeaponCachePressure && _gmRunningGameMode == GM_SINGLE_PLAYER &&
+  if ((dc_bOptWeaponCachePressure || dc_bLevelWeaponCachePressure) &&
+      _gmRunningGameMode == GM_SINGLE_PLAYER &&
       usGameStart >= nextWeaponSweep &&
       reinterpret_cast<uintptr_t>(mm_sbrk(0)) >= stockHeapLimit - 768 * 1024) {
     nextWeaponSweep = usGameStart + 2 * 1000 * 1000;

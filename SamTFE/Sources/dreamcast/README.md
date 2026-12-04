@@ -111,16 +111,19 @@ them for single levels, so tight levels can cut more and roomy ones less.
 [`DCLEVELS.TXT`](DCLEVELS.TXT) if your data folder has none. One line per level:
 
 ```text
-12_Karnak         flatshadows
+12_Karnak         flatshadows weaponcachepressure
 05_MoonMountains  precache=1 modelpreload lowrammodelmips=120
 ```
 
 Settings: `lowrammodelmips=N` (0 = full models), `nomodelpreload` /
-`modelpreload`, `precache=N` (0 none, 1 smart, 2 all) and `flatshadows`. Anything
+`modelpreload`, `precache=N` (0 none, 1 smart, 2 all), `flatshadows`, and
+`weaponcachepressure` (reclaim inactive weapon assets near the heap limit). Anything
 a line leaves out, and every level without a line, uses the disc-wide value.
 The settings are applied each time a level loads, and the log shows them
 (`SSDC: level settings`). The repository's file turns on flat shadows for
-Karnak only; its other lines are commented-out suggestions to test first.
+Valley of the Kings and Karnak. Valley flattens its static shadows to make room
+for the Tomb of Ramses transition. Karnak also reclaims inactive weapon assets
+under heap pressure. The other lines are commented-out suggestions to test first.
 
 ### Quit
 
@@ -1156,6 +1159,14 @@ assets. Add it to the first command above. The rebuilt combat archive
 matched the replay disc byte for byte. The [longer-route report](benchmarks/flycast-16mib-full-route-attempts.md)
 records how far each combat replay reached on stock RAM.
 
+For an optional faster Dreamcast disc, add `--model-frames-8bit` to the
+first archive command. It moves the Dreamcast's 16-bit to 8-bit frame
+conversion for current-format non-weapon models to disc preparation.
+Per-level model limits and the selection of retained vertices still run
+when the level loads. The Karnak Flycast test loaded about 65 seconds
+earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
+[load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
+
 The optional `weaponcachepressure` disc switch also frees inactive
 weapon models and textures when stock RAM is nearly full. Karnak reclaimed
 228,688 bytes across three measured sweeps and loaded both launchers.
@@ -1195,6 +1206,14 @@ on one stock 16 MiB disc completed the first three levels through their real
 exits. The transition from Tomb of Ramses ran out of memory while preparing
 Valley of the Kings. A separate Karnak run with `please giveall` reached the
 opening corridor fight and exhausted the heap after switching to rockets.
+
+The [follow-up on stock 16 MiB](benchmarks/flycast-16mib-transition-9cd550f.md)
+crossed the Tomb exit into Valley and played the opening fight with 612 KiB
+of sampled headroom using Valley's per-level shadow setting. The engine also
+releases the departing level's renderer scratch and unused weapon assets at
+world changes. A heavier Tomb exit reclaimed 1.76 MiB of renderer scratch and
+passed the Valley opening. Karnak's per-level weapon cache sweep passed the
+earlier weapon switches and reached the first yard.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
