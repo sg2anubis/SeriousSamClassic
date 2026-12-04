@@ -175,6 +175,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 queue item 4 - SH4ZAM model lighting
+
+Built SH4ZAM for SH-4, verified four FIPR instructions in the trial lighting path, and replayed Karnak on stock 16 MiB from one checkpoint. Model unpack was 0.816 to 0.818 ms/frame and draw time held at 37.552 ms/frame. All 307,200 paused pixels matched across on/off/on, and both arms retained 624 KiB. Removed the prototype after the flat result. [SH4ZAM benchmark and crops](https://github.com/sg2anubis/SeriousSamClassic/blob/43fc4eb0cca166bfae89a045c93482358551a551/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-karnak-sh4zam-model-light.md)
+
+
+
 ### b652 queue item 3 - VMU checkpoint stall
 
 Flycast's four-block SSAMTFE.SAV took 741 to 770 ms on the game thread. It completed 216 to 217 VBlanks after the first rendered world frame in the Hatshepsut camera, and 378 to 383 VBlanks afterward in Karnak's opening NETRICSA. The separate settings/progress write then added about 1.42 s. The report proposes flushing the already captured checkpoint during level-start presentation after player initialization and before input is handed over. VMU code is unchanged. [VMU benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/eddd481f7548ab98d0a29a2dd2488c30eed4d27c/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-vmu-checkpoint-stall.md)
