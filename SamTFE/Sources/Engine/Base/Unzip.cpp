@@ -785,6 +785,12 @@ BOOL UNZIPIsStored(INDEX iHandle)
   ASSERT(iHandle >= 0 && iHandle < _azhHandles.Count() && _azhHandles[iHandle].zh_bOpen);
   return _azhHandles[iHandle].zh_zeEntry.ze_bStored;
 }
+
+SLONG UNZIPGetDataOffset(INDEX iHandle)
+{
+  ASSERT(iHandle >= 0 && iHandle < _azhHandles.Count() && _azhHandles[iHandle].zh_bOpen);
+  return _azhHandles[iHandle].zh_zeEntry.ze_slDataOffset;
+}
 #endif
 
 // get CRC of a file
