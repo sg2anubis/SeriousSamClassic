@@ -97,6 +97,8 @@ read at startup. Put one word per line:
 | `nocddma` | Never let the CD drive DMA straight into game buffers |
 | `verbose` | Much more detail in the serial log |
 | `nosky` | Don't draw the level's sky (for speed tests) |
+| `showfps` | Show the frame rate in the corner during play |
+| `showalllevels` | List every level in Custom Level, not only ones you've reached (test discs; not saved to the VMU) |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
