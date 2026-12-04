@@ -19,6 +19,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Build.h>
 #ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#define MEASURE_TARGETING_PHASE() DCPhaseScope dcTargeting(DC_PHASE_TARGETING)
+#else
+#define MEASURE_TARGETING_PHASE() ((void)0)
+#endif
+#ifdef PLATFORM_DREAMCAST
 #include <Engine/Entities/Precaching.h>
 #endif
 
@@ -1019,6 +1025,7 @@ functions:
   // cast a ray from weapon
   void UpdateTargetingInfo(void)
   {
+    MEASURE_TARGETING_PHASE();
     // crosshair start position from weapon
     CPlacement3D plCrosshair;
     FLOAT fFX = wpn_fFX[m_iCurrentWeapon];  // get weapon firing position
