@@ -126,7 +126,12 @@ static void FlushElements(void)
   _pfGfxProfile.IncrementCounter( CGfxProfile::PCI_RS_TRIANGLEPASSESOPT, ctTris);
   _sfStats.IncrementCounter( CStatForm::SCI_SCENE_TRIANGLEPASSES, ctTris);
   _pGfx->gl_ctWorldTriangles += ctTris; 
+#if defined(DC_GLDC_BRUSH_TRIAL)
+  extern void gfxDrawBrushElements(INDEX ctElem, INDEX_T *pidx);
+  gfxDrawBrushElements(ctElements, &_aiElements[0]);
+#else
   gfxDrawElements( ctElements, &_aiElements[0]);
+#endif
   _pfGfxProfile.StopTimer( CGfxProfile::PTI_RS_DRAWELEMENTS);
   // reset
   _aiElements.PopAll();

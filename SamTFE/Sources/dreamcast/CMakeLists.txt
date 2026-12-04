@@ -253,7 +253,7 @@ if(DC_OWN_GLDC)
     target_sources(GLdc PRIVATE ${GLDC_DIR}/GL/polygon_list.c)
     target_compile_definitions(GLdc PRIVATE GLDC_SEGMENTED_LISTS)
     if(DC_GLDC_COMPACT_VERTICES)
-      target_compile_definitions(GLdc PRIVATE GLDC_COMPACT_VERTICES)
+      target_compile_definitions(GLdc PRIVATE GLDC_COMPACT_VERTICES GLDC_BRUSH_TRIAL)
     endif()
   endif()
   # same as GLdc's own release build: -ffast-math, and -O2 (not the -Os the
@@ -308,6 +308,9 @@ if(DC_OWN_GLDC)
   # our GLdc's headers before kos-ports' copy (same revision, but keep them
   # matched to the library we link)
   target_include_directories(Engine BEFORE PRIVATE ${SRC}/External/GLdc/include)
+  if(DC_GLDC_SEGMENTED_LISTS AND DC_GLDC_COMPACT_VERTICES)
+    target_compile_definitions(Engine PRIVATE DC_GLDC_BRUSH_TRIAL)
+  endif()
 endif()
 # Code is most of the program image (sh-elf-size: 3.5 MB of text), and the
 # whole image sits in the 16 MB of RAM. Optimize the engine and game for size

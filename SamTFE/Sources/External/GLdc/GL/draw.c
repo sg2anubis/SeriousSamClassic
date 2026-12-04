@@ -464,9 +464,14 @@ static const Float3 F3Z = {0.0f, 0.0f, 1.0f};
 static const Float2 F2ZERO = {0.0f, 0.0f};
 static const Float4 F4ZERO = {0.0f, 0.0f, 0.0f, 0.0f};
 
-static void generateElementsFastPath(
+#ifdef GLDC_BRUSH_TRIAL
+#define BRUSH_END_INDEX (UINT32_C(1) << 31)
+#define INDEXED_TRIANGLE_CHUNK 510
+#endif
+
+GL_FORCE_INLINE void generateElementsFastPath(
         SubmissionTarget* target, const GLsizei first, const GLuint count,
-        const GLubyte* indices, const GLenum type) {
+        const GLubyte* indices, const GLenum type, GLboolean marked_ends) {
 
     Vertex* start = _glSubmissionTargetStart(target);
 
@@ -497,6 +502,12 @@ static void generateElementsFastPath(
         GLuint idx = IndexFunc(indices + (i * istride));
 
         it->flags = GPU_CMD_VERTEX;
+#ifdef GLDC_BRUSH_TRIAL
+        if(marked_ends && (idx & BRUSH_END_INDEX)) {
+            idx &= ~BRUSH_END_INDEX;
+            it->flags = GPU_CMD_VERTEX_EOL;
+        }
+#endif
 
         pos = (GLubyte*) ATTRIB_LIST.vertex.ptr + (idx * vstride);
         TransformVertex(((float*) pos)[0], ((float*) pos)[1], ((float*) pos)[2], 1.0f, it->xyz, &it->w);
@@ -604,7 +615,7 @@ static void generate(SubmissionTarget* target, const GLenum mode, const GLsizei 
 
     if(ATTRIB_LIST.fast_path) {
         if(indices) {
-            generateElementsFastPath(target, first, count, indices, type);
+            generateElementsFastPath(target, first, count, indices, type, GL_FALSE);
         } else {
             switch(mode) {
                 case GL_QUADS:
@@ -1092,7 +1103,107 @@ GL_FORCE_INLINE uint32_t packColour(const float* argb) {
 void _glStreamOpaqueIfReady(PolyList* list);
 #endif
 
+#ifdef GLDC_BRUSH_TRIAL
+extern int dc_bOptBrushStrips;
+int dbgio_printf(const char *fmt, ...);
+
+static GLboolean BRUSH_BATCH;
+static struct {
+    unsigned input, records, pairs, near_pairs, scissored;
+} BRUSH_COUNTS;
+
+void glKosSetBrushBatch(GLboolean active) {
+    BRUSH_BATCH = active;
+}
+
+void glKosReportBrushBatches(unsigned frames) {
+    dbgio_printf("SSDC: brush batches: %u frames, %u input indices, %u list records, "
+                 "%u strip pairs, %u near-plane pairs kept, %u scissored indices\n",
+                 frames, BRUSH_COUNTS.input, BRUSH_COUNTS.records, BRUSH_COUNTS.pairs,
+                 BRUSH_COUNTS.near_pairs, BRUSH_COUNTS.scissored);
+    memset(&BRUSH_COUNTS, 0, sizeof(BRUSH_COUNTS));
+}
+
+static GLboolean brushPairIndices(const GLuint *tris, GLuint *strip) {
+    for(unsigned i = 0; i < 3; ++i) {
+        const GLuint a = tris[i], b = tris[(i + 1) % 3], p = tris[(i + 2) % 3];
+        if(a == b || a == p || b == p) return GL_FALSE;
+        for(unsigned j = 0; j < 3; ++j) {
+            const GLuint d = tris[3 + (j + 2) % 3];
+            if(tris[3 + j] != b || tris[3 + (j + 1) % 3] != a ||
+               d == a || d == b || d == p) continue;
+            /* PVR strip triangles (p,a,b) and (b,a,d) preserve both
+               original windings and the order of the source triangles. */
+            strip[0] = p; strip[1] = a; strip[2] = b; strip[3] = d;
+            return GL_TRUE;
+        }
+    }
+    return GL_FALSE;
+}
+
+static GLboolean brushPairInFront(const GLuint *strip) {
+    for(unsigned i = 0; i < 4; ++i) {
+        const float* p = (const float*)(ATTRIB_LIST.vertex.ptr + strip[i] * ATTRIB_LIST.vertex.stride);
+        float xyz[3], w;
+        TransformVertex(p[0], p[1], p[2], 1.0f, xyz, &w);
+        if(xyz[2] < -w) return GL_FALSE;
+    }
+    return GL_TRUE;
+}
+
+static GLboolean generateBrushElements(SubmissionTarget* target, GLuint count,
+        const GLubyte* indices, GLenum type) {
+    GLuint elements[INDEXED_TRIANGLE_CHUNK];
+    const GLsizei stride = index_size(type);
+    const IndexParseFunc read_index = _calcParseIndexFunc(type);
+    GLuint input = 0, output = 0;
+
+    while(input + 6 <= count) {
+        GLuint tris[6], strip[4];
+        for(unsigned i = 0; i < 6; ++i) tris[i] = read_index(indices + (input + i) * stride);
+
+        if(brushPairIndices(tris, strip)) {
+            if(brushPairInFront(strip)) {
+                elements[output++] = strip[0];
+                elements[output++] = strip[1];
+                elements[output++] = strip[2];
+                elements[output++] = strip[3] | BRUSH_END_INDEX;
+                BRUSH_COUNTS.pairs++;
+                input += 6;
+                continue;
+            }
+            BRUSH_COUNTS.near_pairs++;
+            /* Keep both triangles in this pair on the ordinary clip path. */
+            elements[output++] = tris[0];
+            elements[output++] = tris[1];
+            elements[output++] = tris[2] | BRUSH_END_INDEX;
+            input += 3;
+        }
+
+        elements[output++] = read_index(indices + (input + 0) * stride);
+        elements[output++] = read_index(indices + (input + 1) * stride);
+        elements[output++] = read_index(indices + (input + 2) * stride) | BRUSH_END_INDEX;
+        input += 3;
+    }
+
+    if(output == input) return GL_FALSE;
+    while(input < count) {
+        elements[output++] = read_index(indices + (input + 0) * stride);
+        elements[output++] = read_index(indices + (input + 1) * stride);
+        elements[output++] = read_index(indices + (input + 2) * stride) | BRUSH_END_INDEX;
+        input += 3;
+    }
+
+    target->count = output;
+    generateElementsFastPath(target, 0, output, (const GLubyte*)elements, GL_UNSIGNED_INT, GL_TRUE);
+    return GL_TRUE;
+}
+#endif
+
 static void packSubmission(SubmissionTarget* target, GLboolean header_required) {
+#ifdef GLDC_BRUSH_TRIAL
+    if(BRUSH_BATCH) BRUSH_COUNTS.records += target->count + header_required;
+#endif
     if(header_required) {
         /* The PowerVR header is the first 32 bytes of PolyHeader. The rest
            (meta) is only read at submission for the texture stride, so the
@@ -1164,6 +1275,13 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
     target->output = _glActivePolyList();
     gl_assert(target->output);
 
+#ifdef GLDC_BRUSH_TRIAL
+    if(BRUSH_BATCH) {
+        BRUSH_COUNTS.input += count;
+        if(_glIsScissorTestEnabled()) BRUSH_COUNTS.scissored += count;
+    }
+#endif
+
     _glApplyScissor(false);
 
 #ifdef GLDC_SEGMENTED_LISTS
@@ -1211,7 +1329,15 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
 
     _glTnlLoadMatrix();
 
-    generate(target, mode, first, count, (GLubyte*) indices, type);
+#ifdef GLDC_BRUSH_TRIAL
+    const GLboolean pair_brush = BRUSH_BATCH && dc_bOptBrushStrips &&
+        count >= 6 && count <= INDEXED_TRIANGLE_CHUNK &&
+        mode == GL_TRIANGLES && indices && ATTRIB_LIST.fast_path &&
+        target->output == _glOpaquePolyList() && _glGetPolygonMode() == GL_FILL &&
+        _glGetShadeModel() == GL_SMOOTH && !_glIsLightingEnabled() && !_glIsScissorTestEnabled();
+    if(!pair_brush || !generateBrushElements(target, count, indices, type))
+#endif
+        generate(target, mode, first, count, (GLubyte*) indices, type);
 
     _glTnlApplyEffects(target);
 

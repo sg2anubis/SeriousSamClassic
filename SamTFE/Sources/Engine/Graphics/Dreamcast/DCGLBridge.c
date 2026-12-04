@@ -502,6 +502,24 @@ static void APIENTRY dc_glDrawElements_timed(GLenum mode, GLsizei count, GLenum 
   dc_glDrawElements(mode, count, type, indices);
   _usGLDraw += timer_us_gettime64() - us;
 }
+#if defined(DC_GLDC_BRUSH_TRIAL)
+extern int dc_bOptProfile;
+extern int dc_bOptBrushStrips;
+void glKosSetBrushBatch(GLboolean active);
+void glKosReportBrushBatches(unsigned frames);
+
+void DCGL_DrawBrushElements(GLsizei count, GLenum type, const GLvoid *indices)
+{
+  if (dc_bOptProfile || dc_bOptBrushStrips) {
+    glKosSetBrushBatch(GL_TRUE);
+    dc_glDrawElements_timed(GL_TRIANGLES, count, type, indices);
+    glKosSetBrushBatch(GL_FALSE);
+  } else {
+    dc_glDrawElements_timed(GL_TRIANGLES, count, type, indices);
+  }
+}
+#endif
+
 static void APIENTRY dc_glTexImage2D_timed(GLenum target, GLint level, GLint internalFormat,
     GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const GLvoid *data)
 {
@@ -709,6 +727,11 @@ static void DCGL_TimingReport(uint64_t usNow)
                  (double) _usGLDraw / 1000.0 / dFrames, (double) _usGLUpload / 1000.0 / dFrames,
                  (unsigned long)(_ulUploadBytes / 1024 / _ctTimedFrames));
   }
+#if defined(DC_GLDC_BRUSH_TRIAL)
+  if (_ctTimedFrames && (dc_bOptProfile || dc_bOptBrushStrips)) {
+    glKosReportBrushBatches(_ctTimedFrames);
+  }
+#endif
   _usGLDraw = _usGLUpload = 0;
   _ulUploadBytes = 0;
   _usFramesStart = usNow;
