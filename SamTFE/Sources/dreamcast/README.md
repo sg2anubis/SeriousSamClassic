@@ -183,6 +183,18 @@ VMU options → VMU Beeps (the screen still warns). The Kamikaze reports its
 distance each time it steers (`Entities/Headman.es`), so nothing scans the
 level for it.
 
+**Events** (on the health/armor/ammo setting):
+- *Secret found:* "SECRET" and the count (3/7) with a rising three-note chime.
+- *New NETRICSA message:* an envelope with two blips.
+- *Sam dies:* a tombstone with the level's kills and a falling tune; it stays
+  while he's dead.
+- *Boss fight:* the boss's health bar (or, in a counted wave fight, how many
+  enemies are left), as long as the game's own boss bar is up.
+
+The player sends its state each frame and the VMU code spots the changes, so
+nothing fires after a load or the menus. A Kamikaze warning beats all of
+them. Tunes follow the VMU Beeps setting.
+
 **VMU replacements (VMU Pro, VM2...):** each VMU is logged once when it is
 plugged in (`SSDC: VMU: A1 is "Visual Memory" ...`) with the name, function
 bits and per-function data it reports, which is how a newer device that

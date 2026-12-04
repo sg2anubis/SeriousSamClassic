@@ -548,7 +548,7 @@ static const unsigned char _aubDigits[11][7] = {
 enum { BIG_DASH = 10 };
 
 // 3x5 letters and digits (leftmost pixel in bit 2); anything else is a space
-static const char _strSmallChars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ%-!";
+static const char _strSmallChars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ%-!/";
 static const unsigned char _aubSmall[][5] = {
   {7,5,5,5,7}, {2,6,2,2,7}, {7,1,7,4,7}, {7,1,3,1,7}, {5,5,7,1,1},   // 0-4
   {7,4,7,1,7}, {7,4,7,5,7}, {7,1,2,2,2}, {7,5,7,5,7}, {7,5,7,1,7},   // 5-9
@@ -557,7 +557,7 @@ static const unsigned char _aubSmall[][5] = {
   {5,5,6,5,5}, {4,4,4,4,7}, {5,7,7,5,5}, {6,5,5,5,5}, {2,5,5,5,2},   // K-O
   {6,5,6,4,4}, {2,5,5,6,3}, {6,5,6,5,5}, {3,4,2,1,6}, {7,2,2,2,2},   // P-T
   {5,5,5,5,7}, {5,5,5,5,2}, {5,5,7,7,5}, {5,5,2,5,5}, {5,5,2,2,2},   // U-Y
-  {7,1,2,4,7}, {5,1,2,4,5}, {0,0,7,0,0}, {2,2,2,0,2},               // Z % - !
+  {7,1,2,4,7}, {5,1,2,4,5}, {0,0,7,0,0}, {2,2,2,0,2}, {1,1,2,4,4}, // Z % - ! /
 };
 
 // icons, leftmost pixel in the highest of the 'w' bits
@@ -583,6 +583,24 @@ static void LcdGlyph(unsigned char *pub, const unsigned char *rows, int w, int h
     }
   }
 }
+
+// a glyph up to 16 pixels wide
+static void LcdGlyph16(unsigned char *pub, const uint16_t *rows, int w, int h, int x0, int y0, int scale)
+{
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      if (!((rows[y] >> (w - 1 - x)) & 1)) continue;
+      for (int sy = 0; sy < scale; sy++) {
+        for (int sx = 0; sx < scale; sx++) LcdSet(pub, x0 + x * scale + sx, y0 + y * scale + sy);
+      }
+    }
+  }
+}
+
+// 11x8 envelope (NETRICSA message)
+static const uint16_t _auwEnvelope[8] = {
+  0x7FF, 0x603, 0x505, 0x489, 0x451, 0x421, 0x401, 0x7FF,
+};
 
 static void LcdRect(unsigned char *pub, int x0, int y0, int x1, int y1)
 {
@@ -677,6 +695,70 @@ static void DrawLoadingScreen(unsigned char *pub, float fCompleted)
   char strPercent[8];
   snprintf(strPercent, sizeof(strPercent), "%d%%", (int)(fCompleted * 100.0f + 0.5f));
   LcdTextCentred(pub, strPercent, 20, 2);
+}
+
+static void DrawSecretScreen(unsigned char *pub, int iFound, int iTotal)
+{
+  LcdTextCentred(pub, "SECRET", 3, 2);
+  char str[16];
+  if (iTotal > 0) {
+    snprintf(str, sizeof(str), "%d/%d", iFound, iTotal);
+  } else {
+    snprintf(str, sizeof(str), "%d", iFound);
+  }
+  LcdTextCentred(pub, str, 18, 2);
+}
+
+static void DrawMessageScreen(unsigned char *pub)
+{
+  LcdGlyph16(pub, _auwEnvelope, 11, 8, (LCD_W - 22) / 2, 2, 2);
+  LcdTextCentred(pub, "NETRICSA", 21, 1);
+  LcdTextCentred(pub, "MESSAGE", 27, 1);
+}
+
+// a tombstone with RIP on it, and the level's kills
+static void DrawDeathScreen(unsigned char *pub, int iKills)
+{
+  // stone: 18 wide, rounded top, on a base
+  const int x0 = 2, x1 = 19, y0 = 3, y1 = 27;
+  for (int x = x0 + 4; x <= x1 - 4; x++) LcdSet(pub, x, y0);
+  LcdSet(pub, x0 + 2, y0 + 1); LcdSet(pub, x0 + 3, y0 + 1);
+  LcdSet(pub, x1 - 2, y0 + 1); LcdSet(pub, x1 - 3, y0 + 1);
+  LcdSet(pub, x0 + 1, y0 + 2); LcdSet(pub, x1 - 1, y0 + 2);
+  LcdSet(pub, x0 + 1, y0 + 3); LcdSet(pub, x1 - 1, y0 + 3);
+  LcdRect(pub, x0, y0 + 4, x0, y1);
+  LcdRect(pub, x1, y0 + 4, x1, y1);
+  LcdRect(pub, x0 - 2, y1 + 1, x1 + 2, y1 + 2);
+  LcdText(pub, "RIP", x0 + 4, y0 + 7, 1);
+  // a little cross under it
+  LcdRect(pub, x0 + 9, y0 + 15, x0 + 9, y0 + 21);
+  LcdRect(pub, x0 + 7, y0 + 17, x0 + 11, y0 + 17);
+  // kills on the right
+  LcdText(pub, "KILLS", 26, 6, 1);
+  LcdNumber(pub, iKills, LCD_W - 1, 15, 1);
+}
+
+// boss fight: the boss's health, or how much of a counted wave is left
+static void DrawBossScreen(unsigned char *pub, int iPercent, int iCount)
+{
+  if (iCount >= 0) {
+    LcdTextCentred(pub, "LEFT", 2, 2);
+  } else {
+    LcdTextCentred(pub, "BOSS", 2, 2);
+  }
+  LcdRect(pub, 2, 15, 45, 15);
+  LcdRect(pub, 2, 24, 45, 24);
+  LcdRect(pub, 2, 15, 2, 24);
+  LcdRect(pub, 45, 15, 45, 24);
+  const int pixFill = (iPercent * 40 + 50) / 100;
+  if (pixFill > 0) LcdRect(pub, 4, 17, 4 + pixFill - 1, 22);
+  char str[16];
+  if (iCount >= 0) {
+    snprintf(str, sizeof(str), "%d", iCount);
+  } else {
+    snprintf(str, sizeof(str), "%d%%", iPercent);
+  }
+  LcdTextCentred(pub, str, 27, 1);
 }
 
 static void DrawTitleScreen(unsigned char *pub)
@@ -898,10 +980,73 @@ static uint64_t _tmStatus = 0;        // when the player last sent its state (0:
 static uint64_t _tmLoading = 0;       // when the loading bar was last drawn
 static uint64_t _tmScreenDrawn = 0;   // when the play screen was last drawn
 
+// --- tunes on the beeper: notes of a timer period (0: silence) and length
+
+typedef struct BeepNote {
+  unsigned char period;
+  unsigned short ms;
+} BeepNote;
+
+// secret found: three notes going up
+static const BeepNote _abnSecret[] = {{0xF0, 120}, {0xC0, 120}, {0x90, 300}};
+// new NETRICSA message: two quick blips
+static const BeepNote _abnMessage[] = {{0xA0, 120}, {0, 100}, {0xA0, 120}};
+// Sam died: four notes going down
+static const BeepNote _abnDeath[] = {{0x90, 220}, {0xB0, 220}, {0xD0, 220}, {0xFF, 600}};
+
+static const BeepNote *_pbnTune = NULL;
+static int _ctTuneNotes = 0;
+static uint64_t _tmTune = 0;
+
+static void PlayTune(const BeepNote *pbn, int ct, uint64_t tmNow)
+{
+  _pbnTune = pbn;
+  _ctTuneNotes = ct;
+  _tmTune = tmNow;
+}
+
+// the beeper's tone for the tune playing now (0 when none)
+static uint32_t BeepTone(int iPeriod);
+static uint32_t TuneBeep(uint64_t tmNow)
+{
+  if (_pbnTune == NULL) return 0;
+  uint64_t ms = MsSince(_tmTune, tmNow);
+  for (int i = 0; i < _ctTuneNotes; i++) {
+    if (ms < _pbnTune[i].ms) return _pbnTune[i].period ? BeepTone(_pbnTune[i].period) : 0;
+    ms -= _pbnTune[i].ms;
+  }
+  _pbnTune = NULL;   // finished
+  return 0;
+}
+
+// --- events from the player's state
+
+enum { VMU_EVENT_NONE, VMU_EVENT_SECRET, VMU_EVENT_MESSAGE };
+enum { VMU_EVENT_MS = 2500 };   // how long an event screen stays
+static int _iEvent = VMU_EVENT_NONE;
+static uint64_t _tmEvent = 0;
+
 extern "C" void DCVmu_SetStatus(const DCVmuStatus *pst)
 {
+  const uint64_t tmNow = NowMs();
+  // compare with the last frame only when it was just now: after a load or
+  // the menus the counts start over without any event
+  if (_tmStatus != 0 && MsSince(_tmStatus, tmNow) < 700) {
+    if (pst->dead && !_stStatus.dead) {
+      PlayTune(_abnDeath, sizeof(_abnDeath) / sizeof(_abnDeath[0]), tmNow);
+      _iEvent = VMU_EVENT_NONE;
+    } else if (!pst->dead && pst->secrets > _stStatus.secrets) {
+      _iEvent = VMU_EVENT_SECRET;
+      _tmEvent = tmNow;
+      PlayTune(_abnSecret, sizeof(_abnSecret) / sizeof(_abnSecret[0]), tmNow);
+    } else if (!pst->dead && pst->unreadMessages > _stStatus.unreadMessages) {
+      _iEvent = VMU_EVENT_MESSAGE;
+      _tmEvent = tmNow;
+      PlayTune(_abnMessage, sizeof(_abnMessage) / sizeof(_abnMessage[0]), tmNow);
+    }
+  }
   _stStatus = *pst;
-  _tmStatus = NowMs() | 1;
+  _tmStatus = tmNow | 1;
 }
 
 // --- the Kamikaze warning
@@ -990,6 +1135,8 @@ extern "C" void DCVmu_Loading(float fCompleted)
 {
   // no beeping through a level load
   _tmKamikaze = 0;
+  _pbnTune = NULL;
+  _iEvent = VMU_EVENT_NONE;
   UpdateBeepers(0);
   if (dc_iVmuScreen == DC_VMU_SCREEN_OFF) return;
   // four times a second is plenty, but the start and the end always show
@@ -1045,10 +1192,20 @@ static void UpdateScreens(void)
     if (_iFps < 0) return;
     DrawFpsScreen(aubImage, _iFps);
     break;
-  default:
+  default: {
+    const int bPlaying = _tmStatus != 0 && MsSince(_tmStatus, tmNow) < 700;
+    if (_iEvent != VMU_EVENT_NONE && MsSince(_tmEvent, tmNow) >= VMU_EVENT_MS) _iEvent = VMU_EVENT_NONE;
     if (KamikazeWarning(tmNow)) {
       DrawKamikazeScreen(aubImage, _fKamikazeDist, (tmNow / 250) & 1);
-    } else if (_tmStatus != 0 && MsSince(_tmStatus, tmNow) < 700) {
+    } else if (bPlaying && _stStatus.dead) {
+      DrawDeathScreen(aubImage, _stStatus.kills);
+    } else if (bPlaying && _iEvent == VMU_EVENT_SECRET) {
+      DrawSecretScreen(aubImage, _stStatus.secrets, _stStatus.secretsTotal);
+    } else if (bPlaying && _iEvent == VMU_EVENT_MESSAGE) {
+      DrawMessageScreen(aubImage);
+    } else if (bPlaying && _stStatus.bossPercent >= 0) {
+      DrawBossScreen(aubImage, _stStatus.bossPercent, _stStatus.bossCount);
+    } else if (bPlaying) {
       // the heart blinks when health is low
       const int bLow = _stStatus.health > 0 && _stStatus.health <= 25;
       DrawStatusScreen(aubImage, &_stStatus, bLow && ((tmNow / 400) & 1));
@@ -1056,6 +1213,7 @@ static void UpdateScreens(void)
       DrawTitleScreen(aubImage);
     }
     break;
+  }
   }
   ShowPicture(aubImage);
 }
@@ -1121,9 +1279,21 @@ extern "C" void DCVmu_Poll(void)
     DCCheckpoint cp = _cpToWrite;
     WriteCheckpoint(&cp);
   }
-  // the beepers first: their timing matters more than the screens'
-  UpdateBeepers(KamikazeBeep(NowMs()));
-  UpdateScreens();
+  // A VMU takes one command at a time, so a beep and a picture can't both go
+  // in the same frame. The beepers go first (their timing matters more),
+  // except when a picture is still waiting from last frame: then it goes
+  // first, so a tune changing note every frame can't hold the screen back.
+  const uint64_t tmNow = NowMs();
+  uint32_t ulBeep = KamikazeBeep(tmNow);
+  const uint32_t ulTune = TuneBeep(tmNow);   // keeps the tune's clock going
+  if (!KamikazeWarning(tmNow) && dc_bVmuBeep) ulBeep = ulTune;
+  if (!_bShownValid) {
+    UpdateScreens();
+    UpdateBeepers(ulBeep);
+  } else {
+    UpdateBeepers(ulBeep);
+    UpdateScreens();
+  }
 }
 
 extern "C" int DCCheckpoint_Load(DCCheckpoint *pcp)

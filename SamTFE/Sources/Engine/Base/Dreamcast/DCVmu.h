@@ -88,9 +88,17 @@ typedef struct DCVmuStatus {
   int armor;
   int ammo;                  // current weapon's ammo, -1 if it needs none
   int weapon;                // WeaponType (PlayerWeapons.es)
+  int dead;                  // 1 while Sam is dead
+  int kills;                 // this level
+  int secrets, secretsTotal; // this level
+  int unreadMessages;        // NETRICSA
+  int bossPercent;           // boss health (or wave left) 0-100, -1: no boss fight
+  int bossCount;             // enemies left in a counted wave fight, -1: a boss
 } DCVmuStatus;
 // The player entity's state, every frame it is rendered. When it stops
-// coming (menus, loading) the screens show the title.
+// coming (menus, loading) the screens show the title. Changes from one frame
+// to the next play the event screens and tunes: a secret found, a new
+// NETRICSA message, Sam dying.
 void DCVmu_SetStatus(const DCVmuStatus *pst);
 // From the engine's loading progress hook (0..1).
 void DCVmu_Loading(float fCompleted);
