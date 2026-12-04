@@ -156,6 +156,7 @@ Dreamcast build also defaults to no entity precaching (`gam_iPrecachePolicy`
 | `snapshotbrushbounds` | Trial keeping an independent copy of the movement bounds during the non-zoning brush scan |
 | `inlinezoningbounds` | Trial inline contact checks with fixed movement bounds in zoning-sector scans |
 | `reusegridqueries` | Trial reuse of ordered model collision candidates for repeated grid ranges with unchanged membership |
+| `loadrefresh500` | Trial 500 ms loading redraw interval with immediate first and final updates |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
