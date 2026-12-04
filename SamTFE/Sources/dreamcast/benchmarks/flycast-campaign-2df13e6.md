@@ -139,7 +139,28 @@ The replay crossed Valley's collision-grid preparation and reached the
 first gameplay frame at VBlank 205,085, 374.3 emulated seconds after the
 Tomb world link. The load kept 1,600 KiB of minimum heap-growth
 headroom. The first minute after NETRICSA closed kept 1,432 KiB.
-Valley's exit and the later campaign maps are pending on this disc.
+Valley completed the ankh objectives and the final arena. The player
+boarded the secret pendulum and fell into the river, triggering the same
+exit statistics as the first run. The lowest sampled gameplay headroom
+was 112 KiB, first observed on the east bank near
+`x=-256.8, y=-104.0, z=-610.4`.
+
+The camera started at VBlank 384,768. The controller skipped it at
+384,888 and NETRICSA entered state 2 at 384,902. Clearing renderer
+scratch reclaimed 580,928 B of live heap. Rendering stopped at frame
+76,809 near `x=-285.7, y=-117.9, z=-605.5`. The run dispatched no world
+link.
+
+```text
+SSDC: NETRICSA statistics renderer scratch release: 580928 B
+Out of memory. Requested sbrk_base 0x8cffb000, was 0x8cfd4000, diff 159744
+```
+
+The requested break exceeded the stock ceiling by 44 KiB. The allocator
+reported about 100 KiB free inside the heap just before the camera
+skip. The scratch release reduced live allocations without ensuring a
+contiguous block for the next request. Moon Mountains through The Great
+Pyramid still need continuous qualification.
 
 ## Tommy Gun and minigun stress before the Tomb exit
 
