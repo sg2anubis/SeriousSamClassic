@@ -24,6 +24,11 @@ CListHead _lhAutoDemos;
 CListHead _lhAllLevels;
 CListHead _lhFilteredLevels;
 extern INDEX sam_bShowAllLevels;
+#ifdef PLATFORM_DREAMCAST
+// "showalllevels" in DCOPTS.TXT (DCPosix.cpp); kept apart from the persistent
+// sam_bShowAllLevels so a test disc never turns it on in the VMU settings
+extern "C" int dc_bOptShowAllLevels;
+#endif
 
 
 CLevelInfo::CLevelInfo(void)
@@ -157,7 +162,11 @@ void FilterLevels(ULONG ulSpawnFlags)
     // initially, the level is not visible in list
     BOOL bVisible = FALSE;
     // if all levels are shown, it is visible
-    if (sam_bShowAllLevels) {
+    BOOL bShowAll = sam_bShowAllLevels;
+#ifdef PLATFORM_DREAMCAST
+    if (dc_bOptShowAllLevels) bShowAll = TRUE;
+#endif
+    if (bShowAll) {
       bVisible = TRUE;
     // if it satisfies the spawn flags
     } else if (li.li_ulSpawnFlags&ulSpawnFlags) {
