@@ -175,6 +175,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 queue item 5 - enemy mip census
+
+All 660 enemy draws in the complete stock Karnak windows used the only retained mip. The busiest complete interval showed up to 12 visible enemies and 4.028 ms/frame in enemy model draws. An existing-detail cap of 2, 4, or 8 could demote zero draws. Headman was visible early and drew at 30 polygons, so it is the first offline LOD candidate. Probe removed, no change to runtime detail selection. [Enemy mip census](https://github.com/sg2anubis/SeriousSamClassic/blob/26dc0cd05a1ee12d34ef4b43996b8d4ea9c6ef78/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-karnak-enemy-mip-census.md)
+
+
+
 ### b652 queue item 4 - SH4ZAM model lighting
 
 Built SH4ZAM for SH-4, verified four FIPR instructions in the trial lighting path, and replayed Karnak on stock 16 MiB from one checkpoint. Model unpack was 0.816 to 0.818 ms/frame and draw time held at 37.552 ms/frame. All 307,200 paused pixels matched across on/off/on, and both arms retained 624 KiB. Removed the prototype after the flat result. [SH4ZAM benchmark and crops](https://github.com/sg2anubis/SeriousSamClassic/blob/43fc4eb0cca166bfae89a045c93482358551a551/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-karnak-sh4zam-model-light.md)
