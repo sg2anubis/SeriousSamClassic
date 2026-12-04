@@ -31,6 +31,8 @@ INDEX UNZIPOpen_t(const CTFileName &fnm);
 SLONG UNZIPGetSize(INDEX iHandle);
 #ifdef PLATFORM_DREAMCAST
 BOOL UNZIPIsStored(INDEX iHandle);
+// where a stored entry's data starts in its archive (to read whole sectors)
+SLONG UNZIPGetDataOffset(INDEX iHandle);
 #endif
 // get CRC of a file
 ULONG UNZIPGetCRC(INDEX iHandle);
