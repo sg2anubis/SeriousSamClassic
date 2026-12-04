@@ -13,6 +13,10 @@ You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
+#ifdef PLATFORM_DREAMCAST
+#include <arch/arch.h>
+#endif
+
 #include "Engine/StdH.h"
 
 #include <Engine/Graphics/Texture.h>
@@ -48,6 +52,7 @@ extern FLOAT gfx_tmProbeDecay;
 // special mode flag when loading texture for exporting
 static BOOL _bExport = FALSE;
 #ifdef PLATFORM_DREAMCAST
+extern "C" void *mm_sbrk(unsigned long increment);
 extern "C" int dc_bOptLazyEffectFrames;
 extern "C" int dc_bOptCompactRainMaps;
 extern "C" int dc_bOptStreamTexFrames;
@@ -703,6 +708,22 @@ static BOOL IsGray( ULONG *pulMipmap, INDEX pixMipSize)
 
 
 #ifdef PLATFORM_DREAMCAST
+static bool DCUseSmallerMapBackground(CTStream &stream)
+{
+  const uintptr_t heapLimit = _arch_mem_top - THD_KERNEL_STACK_SIZE;
+  if (reinterpret_cast<uintptr_t>(mm_sbrk(0)) < heapLimit - 2 * 1024 * 1024) {
+    return false;
+  }
+
+  const char *path = stream.GetDescription();
+  const char *filename = path;
+  for (; *path; ++path) {
+    if (*path == '/' || *path == '\\') filename = path + 1;
+  }
+  return stricmp(filename, "MapBcgLD.tex") == 0 || stricmp(filename, "MapBcgLU.tex") == 0 ||
+         stricmp(filename, "MapBcgRD.tex") == 0 || stricmp(filename, "MapBcgRU.tex") == 0;
+}
+
 // Dreamcast: textures are clamped to small sizes (Scripts/GLSettings/Dreamcast.ini),
 // but the engine used to read the full 512x512 picture first (1.3 MB as 32-bit
 // with mipmaps) and only then throw the big mip levels away. That temporary
@@ -904,6 +925,15 @@ void CTextureData::Read_t( CTStream *inFile)
         const PIX pixW = GetPixWidth();
         const PIX pixH = GetPixHeight();
         INDEX ctSkip = ClampTextureSize( pixClampAreaSize, _pGfx->gl_pixMaxTextureDimension, pixW, pixH);
+        const bool bSmallerMapBackground = td_ctFrames == 1 && !bAlphaChannel &&
+            pixW == 256 && pixH == 256 && DCUseSmallerMapBackground(*inFile);
+        if (bSmallerMapBackground) {
+          // The map normally forces these tiles to full resolution. Keep
+          // that constant-texture behavior at 128 pixels under pressure.
+          td_ulFlags |= TEX_CONSTANT;
+          ctSkip = Max((INDEX)1, ClampTextureSize(128 * 128,
+                       _pGfx->gl_pixMaxTextureDimension, pixW, pixH));
+        }
         const INDEX ctMips = GetNoOfMipmaps( pixW, pixH);
         while( ctSkip>0 && ctMips<=ctSkip) ctSkip--;
         if( ctSkip>0) {
@@ -917,7 +947,12 @@ void CTextureData::Read_t( CTStream *inFile)
           }
           td_iFirstMipLevel += ctSkip;
           td_ctFineMipLevels = ClampDn( (INDEX)(td_ctFineMipLevels-ctSkip), (INDEX)1);
-          bDCShrunk = TRUE;
+          // Keep the selected map mip when Force() asks for a constant texture.
+          bDCShrunk = !bSmallerMapBackground;
+          if (bSmallerMapBackground && dc_bVerboseLog) {
+            dbgio_printf("SSDC: low-memory map tile %s uses %ld B for decoded texels\n",
+                         (const char *)inFile->GetDescription(), (long)td_slFrameSize);
+          }
           bFramesLoaded = TRUE;
           continue;
         }

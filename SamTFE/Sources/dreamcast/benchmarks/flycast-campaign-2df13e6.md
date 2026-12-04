@@ -162,6 +162,47 @@ skip. The scratch release reduced live allocations without ensuring a
 contiguous block for the next request. Moon Mountains through The Great
 Pyramid still need continuous qualification.
 
+## Map texture decoding under heap pressure
+
+The four campaign map background tiles already upload their decoded pixels
+individually. Sampling the stock loader during a focused Valley replay
+observed one background frame buffer at a time, reaching 349,524 B. Moving
+the uploads into the draw calls therefore did not remove that allocation.
+
+A first prototype retained the engine's ordinary smaller map mip during
+the river statistics. In the focused stock 16 MiB replay, the highest
+heap break between the river camera and the end of statistics dropped from
+`0x8ce79000` to `0x8ce17000`, adding 392 KiB of heap-growth margin.
+The prototype crossed the real Oasis link at VBlank 33,340 and reached
+Oasis gameplay at 50,575. Its first minute after the briefing kept
+1,892 KiB of sampled headroom. Both focused runs used a fresh Valley
+session and the same built-in starting marker for the river approach.
+
+The final candidate holds the background tiles at 128×128 when at most
+2 MiB of heap growth is available. The texture sampler confirmed
+87,380 B of decoded frame storage per tile, down from 349,524 B at
+256×256. Each tile also uses a 1,536 B source strip while downsampling.
+The campaign map uses the original screen coordinates.
+
+To reproduce allocation pressure in the focused replay, both Flycast
+instances booted with 16 MiB. The test harness temporarily limited the
+KallistiOS allocator to 112 KiB of additional heap growth immediately
+before entering the river. It held that ceiling through the statistics
+and restored the normal ceiling at the real Oasis world link.
+
+| Focused Valley river replay | Control | 128-pixel background tiles |
+| --- | ---: | ---: |
+| Heap break when the test applied its limit | `0x8cdf6000` | `0x8ce00000` |
+| Temporary heap ceiling | `0x8ce12000` | `0x8ce1c000` |
+| Peak heap break under the limit | `0x8ce0f000` | `0x8ce18000` |
+| Result | Out of memory during statistics at VBlank 33,264 | Real Oasis world link at VBlank 33,304, with 16 KiB of growth margin |
+
+The control tried to grow the heap by 262,144 B to `0x8ce4f000`.
+The candidate used 96 KiB of the 112 KiB test budget. Its test CDI
+SHA-256 is `47301e0c873d54c38187f8cbf5e2ed5a05cb9e5b6575d4cf31925624eaf9ae59`.
+The temporary ceiling controls total heap growth. The continuous campaign
+has a different allocation history and heap layout.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`

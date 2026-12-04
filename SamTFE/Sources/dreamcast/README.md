@@ -1235,6 +1235,11 @@ The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.
 The [campaign and Tomb exit stress report](benchmarks/flycast-campaign-2df13e6.md)
 records the stock campaign progress and the Tommy Gun and minigun comparison.
+When available heap growth falls below 2 MiB, Dreamcast decodes the campaign
+map background tiles at 128×128 to save 256 KiB of decoded frame storage per
+tile. A focused Valley river replay passed the statistics screen and reached
+the Oasis link with a temporary 112 KiB heap budget. The continuous campaign
+still needs to verify that exit.
 
 ### Reading the log
 
