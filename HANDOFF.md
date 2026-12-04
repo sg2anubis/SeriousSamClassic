@@ -118,6 +118,14 @@ report and push, then start the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? Fire03 mip and filter cadence
+
+- Pushed `c512300`. In the active window, 4,768 Fire03 binds generated 944 fresh images and 944 mip/filter passes. During a fixed paused tick, 3,264 binds across 652 rendered frames generated zero images and zero mip/filter passes. On resume, each of 480 fresh images had one mip/filter pass.
+- Across the full trace, all 1,651 byte comparisons between fresh 32?64 RGBA frames differed. There were zero same-tick mip calls. The existing tick guard already skips repeated draws, and a repeat cache has zero measured opportunities in this run. The temporary probe was removed from the release source tree.
+- [Fire cadence benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/c512300f750ad143f3a2f3efb5f8257017d62d64/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-fire-cadence.md)
+
+
+
 ### 2026-12-04 ? Busy-fight gameplay and brush collision
 
 - Pushed `e686206`. In the 62.5 ms game window, mover updates used 55.41 ms/frame, world collision 37.98 ms, the non-zoning brush scan 12.11 ms, and all ray casts 8.95 ms, including 3.12 ms in weapon targeting. The report includes the denser follow-up window and overlapping thinking, events, collision and ray scopes.
