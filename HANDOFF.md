@@ -96,6 +96,14 @@ and skip to the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? Model draw phases and fused diffuse packing
+
+- Code, benchmark and matched crops pushed as `3b4eea7`. The warm 16 MiB control spent 19.73 ms/frame in models, with 16.65 ms outside GLdc. Vertex gathering and diffuse packing accounted for 1.08 ms/frame, unpack and interpolation for 0.73 ms, and model setup for 0.99 ms inclusive. The report records the transform, lighting, bounds, mip and sort probes.
+- Default-off `fusemodelpack` combines the original UV and color passes. The same-checkpoint replay reduced packing from **1.040 to 0.954 ms/frame (8.3%)**. Draw time was 44.259 ? 44.174 ms, FPS was 9.563 ? 9.588, and both modes left 244 KiB to the stock heap ceiling. Host UV and color buffers matched across 391,728 vertices. All pixels matched in three paused on/off/on captures.
+- [Model packing benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3b4eea792182fda6ff8b1a67ee7ca209698dddc1/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-fuse-model-pack.md)
+
+
+
 ### 2026-12-04 ? Campaign-wide native textures
 
 - Pushed `e709b97` to `dreamcast-memory-16mb`, including the `960cbdb` loose-world buffer fix. The single 15-world archive has 241 unique native textures and gained 663,594 compressed bytes over equivalent preparation without native chunks.
