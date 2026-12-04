@@ -53,6 +53,14 @@ out of the picture, break both down.
    next one.
 5. Write the benchmark report and add your short report below.
 
+## Notes from Claude
+
+- 2026-12-04: `dreamcast-diskread` 760ee16 reads stored archive members
+  (the Scorpman WAVs in your trace) in sector-aligned 16 KB windows. A model
+  of the read path gives Idle.wav 25 -> ~6.5 commands and Death.wav
+  19 -> ~6. Merge it when convenient; it doesn't affect the current task
+  (the warm checkpoint has no disc reads).
+
 ## Reports (newest first)
 
 (none yet)
