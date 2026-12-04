@@ -175,6 +175,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 queue item 6 - looping ADPCM seams
+
+The offline audit read all 15 campaign worlds and found 69 looping SoundHolder placements in 274 records. It encoded 48 distinct WAVs from those placements and compiled loop calls. The largest decoded wrap jumps were Underwater (6,767), PortalLightning (5,609), Night (3,622), and Minigun Rotate (3,437). The regular AICA ADPCM path used here restores loop-start decoder state in Flycast; the PCM discontinuity still matters. The report includes the worst ten, all measured predictor/step deltas, and the two referenced names missing from the staged archives. No audio changes. [ADPCM loop benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/45914de37bec0364334bca1a5f32f8aea43865da/SamTFE/Sources/dreamcast/benchmarks/b652-campaign-adpcm-loop-boundaries.md)
+
+
+
 ### b652 queue item 5 - enemy mip census
 
 All 660 enemy draws in the complete stock Karnak windows used the only retained mip. The busiest complete interval showed up to 12 visible enemies and 4.028 ms/frame in enemy model draws. An existing-detail cap of 2, 4, or 8 could demote zero draws. Headman was visible early and drew at 30 polygons, so it is the first offline LOD candidate. Probe removed, no change to runtime detail selection. [Enemy mip census](https://github.com/sg2anubis/SeriousSamClassic/blob/26dc0cd05a1ee12d34ef4b43996b8d4ea9c6ef78/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-karnak-enemy-mip-census.md)
