@@ -183,6 +183,13 @@ VMU options → VMU Beeps (the screen still warns). The Kamikaze reports its
 distance each time it steers (`Entities/Headman.es`), so nothing scans the
 level for it.
 
+**VMU replacements (VMU Pro, VM2...):** each VMU is logged once when it is
+plugged in (`SSDC: VMU: A1 is "Visual Memory" ...`) with the name, function
+bits and per-function data it reports, which is how a newer device that
+offers more than a 48x32 mono screen would show up. The disc's product
+number is `T-SSAM1` (`make_disc.sh`), so devices that keep a memory card per
+game can tell the port apart from other homebrew.
+
 The settings are saved on the VMU with the other settings. The screens only
 update when something changes, at most four times a second, and the game
 doesn't wait for the VMU to answer (`vmu_draw_lcd()` would wait up to a

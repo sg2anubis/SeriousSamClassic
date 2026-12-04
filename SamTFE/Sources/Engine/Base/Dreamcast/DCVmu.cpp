@@ -1060,8 +1060,60 @@ static void UpdateScreens(void)
   ShowPicture(aubImage);
 }
 
+// --- which VMUs are plugged in
+//
+// Each VMU (or VMU replacement: VM2, VMU Pro...) that appears in a controller
+// is logged once with what it reports about itself: name, license text,
+// function bits and the per-function data (memory card size, screen format).
+// A newer device that identifies itself differently, or advertises more than
+// a 48x32 mono screen, shows up here.
+
+static int _abVmuSeen[LCD_SLOTS];
+static uint64_t _tmDevicesChecked = 0;
+
+// a fixed-size, space-padded device string, trimmed
+static void DevString(char *strOut, int ctOut, const char *strField, int ctField)
+{
+  int ct = ctField < ctOut - 1 ? ctField : ctOut - 1;
+  memcpy(strOut, strField, ct);
+  while (ct > 0 && (strOut[ct - 1] == ' ' || strOut[ct - 1] == '\0')) ct--;
+  strOut[ct] = '\0';
+  for (int i = 0; i < ct; i++) {
+    if (strOut[i] < 32 || strOut[i] > 126) strOut[i] = '?';
+  }
+}
+
+static void CheckDevices(uint64_t tmNow)
+{
+  if (_tmDevicesChecked != 0 && MsSince(_tmDevicesChecked, tmNow) < 1000) return;
+  _tmDevicesChecked = tmNow | 1;
+  for (int iPort = 0; iPort < 4; iPort++) {
+    for (int iUnit = 1; iUnit <= 2; iUnit++) {
+      const int iSlot = iPort * 2 + iUnit - 1;
+      maple_device_t *dev = maple_enum_dev(iPort, iUnit);
+      if (dev == NULL) {
+        _abVmuSeen[iSlot] = 0;
+        continue;
+      }
+      if (_abVmuSeen[iSlot]) continue;
+      _abVmuSeen[iSlot] = 1;
+      const maple_devinfo_t &di = dev->info;
+      char strName[32], strLicense[64];
+      DevString(strName, sizeof(strName), di.product_name, sizeof(di.product_name));
+      DevString(strLicense, sizeof(strLicense), di.product_license, sizeof(di.product_license));
+      dbgio_printf("SSDC: VMU: %c%d is \"%s\" (\"%s\"), functions 0x%08lx, data 0x%08lx 0x%08lx 0x%08lx, "
+                   "area 0x%02x, power %u/%u\n",
+                   'A' + iPort, iUnit, strName, strLicense, (unsigned long)di.functions,
+                   (unsigned long)di.function_data[0], (unsigned long)di.function_data[1],
+                   (unsigned long)di.function_data[2], (unsigned)di.area_code,
+                   (unsigned)di.standby_power, (unsigned)di.max_power);
+    }
+  }
+}
+
 extern "C" void DCVmu_Poll(void)
 {
+  CheckDevices(NowMs());
   // the checkpoint goes to the VMU once no screen update is in flight
   // (normally the next frame): no waiting in the game loop
   if (_bCheckpointDirty && LcdAllIdle()) {
