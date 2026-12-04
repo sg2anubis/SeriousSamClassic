@@ -106,3 +106,21 @@ screenshots of the same views.
   built, to go with a direct brush renderer.
 - **LZ4 instead of zlib**: not worth it now. `inflate_fast` was 0.1% of the
   Karnak load profile.
+
+## 4. Model detail (for the optimizing pass)
+
+Enemies look rough because `lowrammodelmips=80` in `DCOPTS.TXT` drops every
+model detail level over 80 polygons (weapons excepted, player capped at 200;
+`Engine/Models/Model.cpp`), so close-up enemies use their far-away versions:
+Walker 601 -> 52 vertices, Headman 467 -> 26, Beast 721 -> 51 (Karnak log).
+Options, cheapest first:
+
+1. Per level in `DCLEVELS.TXT`, e.g. `lowrammodelmips=300` for Hatshepsut and
+   Sand Canyon (3.8-4.5 MB headroom in the campaign run); keep 80 where
+   memory is tight.
+2. A separate, higher cap for `Models/Enemies/` (about 200) than for scenery.
+   Every kept vertex is stored once per animation frame, so measure per level.
+3. Simplify the detailed version when the disc is built (meshoptimizer) and
+   write it back as a model mip, using the SE1 `.mdl` spec from
+   Serious-Engine-Formats: better shape than the original far-away mips.
+4. Once VQ textures are in, raise the texture size limit for enemy skins.
