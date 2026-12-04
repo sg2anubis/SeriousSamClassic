@@ -1,0 +1,57 @@
+# Project status (for a fresh Claude chat) - 2026-12-04 evening
+
+Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
+
+## Repo and branches (github.com/sg2anubis/SeriousSamClassic)
+- `dreamcast-merged`: shared nightly. Now **b652 = 86d8020** (pushed 2026-12-04 16:30).
+  Owner trusts Claude to push here when a merge is agreed; tell him what went in.
+- `dreamcast-memory-16mb`: Codex's branch (he pushes only there).
+- `dreamcast-vmu`: the VMU chat's branch. `dreamcast-handoff`: this file + HANDOFF.md.
+- Claude's branches (all merged into b652): dreamcast-overnight, -defaults,
+  -diskread, -adpcm, -profiler, -sqrt. `dreamcast-nightly-staging` = b652.
+- Never commit `SamTFE/Scripts/Game_startup.ini` (`git checkout -- SamTFE\Scripts\Game_startup.ini`).
+- Owner builds in VS Code + DreamSDK (GCC 13.2), tests in Flycast and on a real Dreamcast.
+
+## Tonight (2026-12-04): hardware test of b652
+- Disc A: `.\SamTFE\Sources\dreamcast\make_disc.cmd -Nightly` (trials off).
+- Disc B: `... -Nightly -Prepared` (ADPCM sounds, 8-bit model frames, VQ/PAL8
+  textures on all levels via --native-textures + pvrtex, and 7 speed trials on:
+  brushstrips directbrushes inlinebrushbounds reuseindexeddefaults
+  packedbitmapblur fusemodelpack batchscancounters). -NoTrials turns them off.
+  The PowerShell part of -Prepared is untested.
+- Checks: stopwatch Hatshepsut/Karnak loads; first rocket/grenade launcher switch;
+  same Karnak fight A vs B; VMU (level change hang, secret/message/death screens,
+  pause screen, save icons); disc B sounds/walls; log lines
+  `saved SSAMTFE.SAV ... in N ms` (VMU write stall) and looping-sound clicks;
+  `echo $KOS_SH4_PRECISION` should be -m4-single.
+- After testing: owner tells Codex to do "Tonight's overnight task" in HANDOFF.md.
+
+## Flycast results so far (not hardware)
+- Karnak load 470 s -> 171 s (whole-sector disc reads + prepared archive);
+  Dunes 77 -> 62 s; first launcher switch freeze 3.6 s -> 0.3 s.
+- Drawing -34% with the 7 trials (pixel-identical); ~40 fps average moving
+  around Karnak; big fights still ~7 fps: collision (~27-38 ms/frame) spread
+  thin; Gizmo slide cap tried and dropped (slower, changed timing).
+- Fire texture filter was the hidden 10.7 ms of "model" time (fixed by packedbitmapblur).
+- Regression found and fixed: 16 KB stdio buffer on loose /cd files made .wld loads slow (removed, 960cbdb).
+
+## Decisions and rules
+- Speed work behind default-off DCOPTS switches until tested on hardware.
+- No gameplay or default-look changes without the owner's yes (e.g. Gizmo cap,
+  enemy detail cap, new LOD models). Code/handoff work: go ahead, report after.
+- Paused until after tonight's test: new Claude code changes (Codex continues his queue).
+- Alpha polish (later): NETRICSA on the pad + weapon wheel (controls plan on the
+  roadmap), VMU ideas section, hide-HUD option, rumble pack.
+- Goals: online play later (BBA, DreamPi, maybe PC crossplay). Owner is buying a
+  Broadband Adapter (HIT-0400, ~$150, arrives Tuesday) for dcload-ip testing.
+- Music is currently silent (no OGG decoder); CD audio tracks are the plan.
+- Release later: separate clean repo, GPL, never ship game data.
+
+## Roadmap whiteboard
+https://claude.ai/artifact/NwrQDpVwQuZUYVEgXqu7FK (slug b1b884fd-9bca-418e-bb8a-bb5754932836)
+
+## Research (2026-12-04)
+JiltedValkyrie's Halo Dreamcast port notes (github.com/JiltedValkyrie/dc-forerunner):
+loading-screen redraw throttle (ours is 200 ms + map), never -m4-single-only,
+SH4ZAM for maths, -O3 on hot files, VMU writes stall 1.3-1.7 s, ADPCM loops
+must end in silence, cap full-detail enemies, LOD tools. All in Codex's queue.
