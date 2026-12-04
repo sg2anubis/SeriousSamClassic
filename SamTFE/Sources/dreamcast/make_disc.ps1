@@ -100,9 +100,22 @@ if ($Prepared) {
   New-Item -ItemType Directory -Force -Path $prepDir | Out-Null
   $preparedGro = Join-Path $prepDir '1_00c.gro'
   Remove-Item -LiteralPath $preparedGro -Force -ErrorAction SilentlyContinue
+  # pvrtex.exe is built inside DreamSDK and needs its runtime DLLs (libstdc++,
+  # libgcc, msys-2.0 ...), which are only on PATH inside DreamSDK's shell.
+  # Without them Windows fails it with 0xC0000135 (exit code 3221225781).
+  $dllDirs = @('mingw64\bin', 'mingw32\bin', 'usr\bin', 'bin', 'opt\toolchains\dc\bin') |
+             ForEach-Object { Join-Path $DreamSDK $_ } | Where-Object { Test-Path -LiteralPath $_ }
+  if ($PvrTex) { $dllDirs = @(Split-Path -Parent $PvrTex) + $dllDirs }
+  $savedPath = $env:PATH
+  $env:PATH = (($dllDirs + @($env:PATH)) -join ';')
   Write-Host "== Preparing 1_00c.gro: $($options -join ' ')"
-  & $pyExe @($pyArgs + @((Join-Path $here 'prepare_stock_ram_gro.py'), (Join-Path $Data '1_00c.gro'), $preparedGro) + $options)
-  if ($LASTEXITCODE -ne 0) { throw "prepare_stock_ram_gro.py failed (exit code $LASTEXITCODE)" }
+  try {
+    & $pyExe @($pyArgs + @((Join-Path $here 'prepare_stock_ram_gro.py'), (Join-Path $Data '1_00c.gro'), $preparedGro) + $options)
+    $prepExit = $LASTEXITCODE
+  } finally {
+    $env:PATH = $savedPath
+  }
+  if ($prepExit -ne 0) { throw "prepare_stock_ram_gro.py failed (exit code $prepExit)" }
   $preparedEnv = "PREPARED_GRO='$(ConvertTo-MsysPath $preparedGro)' "
   $preparedNote = "`r`nPrepared 1_00c.gro: $($options -join ' ')"
   if (-not $NoTrials) {
