@@ -239,6 +239,9 @@ The statistics phase reached `0x8cfb1000`, with 252 KiB of heap growth
 remaining, and the real Oasis link fired at VBlank 557,392 on stock RAM.
 This clears the continuous campaign's river statistics checkpoint.
 The fall took the normal Oasis exit and bypassed Moon Mountains.
+Oasis reached gameplay at VBlank 574,909, 292.0 emulated seconds after
+the link. The first minute after its briefing kept 252 KiB of sampled
+heap growth margin while the player swam out and moved inland.
 
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting
