@@ -97,6 +97,23 @@ unless the item says otherwise, report after each item and keep going.
    decoder state at the loop end is from the start state (Halo: loops must
    end in silence or they click). Report the worst ten; no change.
 
+7. **Better low-detail enemy models (owner approved).**
+   A PC-side step in the disc prep (`--model-lod`, default off) that builds
+   a better low-detail mip for selected enemies, then strips the vertices
+   no mip uses from every animation frame. Start with ONE enemy that looks
+   rough up close (Headman, Kleer or Werebull; use item 5's numbers):
+   - First confirm the cause from matched screenshots against full detail:
+     shape, blurry texture, or lighting. Only shape needs this tool.
+   - Simplify by collapsing onto existing vertices only (meshoptimizer's
+     simplifier does), so every animation frame keeps working with the same
+     vertex data; lock texture seams and part borders. See
+     `dc-forerunner/tools/lod/` for how Halo did it, and its warning that an
+     automatic cut lost a character's shins.
+   - Collision and hitboxes unchanged.
+   - Report near/far screenshots and a short animation comparison, resident
+     model RAM, peak heap headroom and fps on stock 16 MiB. The owner signs
+     off on the look before anything becomes a default.
+
 ## Tonight's overnight task (start ONLY when the owner says so)
 
 The owner merges tonight's nightly into `dreamcast-merged` this evening and
