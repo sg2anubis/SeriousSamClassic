@@ -127,6 +127,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Karnak retry queue item 3 - Marsh Hopper slide decision
+
+Marsh Hopper model slides triggered 1,579 recursive calls in the busy window, 70.0% of all true recursive calls. The proposal preserves the first model slide per movement chain, but later slides can change the Hopper's final position, contacts, and attack timing. Publication is proposal only for owner review. The measured count bounds the target group, and the report describes which counters would size the removable subset. [Slide retry proposal](https://github.com/sg2anubis/SeriousSamClassic/blob/52d9be3cb076aab6f0eca06bacc33ae555dffc4a/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-gizmo-slide-proposal.md)
+
+
+
 ### Karnak retry queue item 2 ? exact projection and placement-box reuse
 
 Stock 16 MiB checkpoint A/B: broad endpoint hits were 250 / 115,802 (0.22%). Start boxes alone hit 1,563 / 4,270 (36.6%), but clip construction rose from 0.045 to 0.049 ms/frame, while unprofiled game time rose from 6.424 to 6.540 ms/frame. Broad unprofiled game time rose from 5.859 to 6.214 ms/frame. Both trial arms completed with unchanged headroom within each build. Both prototypes were removed. [Benchmark and replay details](https://github.com/sg2anubis/SeriousSamClassic/blob/388cd1266794842cde2312051737cd43e72d027f/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-clip-projection-reuse.md)
