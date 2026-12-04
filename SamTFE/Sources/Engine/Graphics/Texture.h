@@ -179,7 +179,7 @@ public:
   // obtain texture and set it for this object
   void SetData_t(const CTFileName &fnmTexture); // throw char *
   // get filename of texture or empty string if no texture
-  const CTFileName &GetName(void);
+  const CTFileName &GetName(void) const;
 };
 
 ENGINE_API extern void CreateTexture_t( const CTFileName &inFileName,

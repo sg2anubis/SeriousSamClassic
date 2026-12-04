@@ -1941,7 +1941,7 @@ void CTextureObject::SetData_t(const CTFileName &fnmTexture) // throw char *
 
 
 // get filename of texture or empty string if no texture
-const CTFileName &CTextureObject::GetName(void)
+const CTFileName &CTextureObject::GetName(void) const
 {
   static const CTFileName strDummy(CTString(""));
   // if there is some texture
