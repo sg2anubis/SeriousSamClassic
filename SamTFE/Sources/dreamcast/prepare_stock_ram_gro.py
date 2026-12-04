@@ -12,6 +12,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, ZipFile
 from zlib import crc32
 
+from adpcm_sounds import convert as adpcm_convert
+
 
 PROJECTILE = 'models/enemies/headman/projectile/texture.tex'
 TOMB_FIRE02 = 'models/effects/heatmaps/fire02.tex'
@@ -283,7 +285,7 @@ def prepare_karnak_textures(original, world, pvrtex):
 
 def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False,
             karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False,
-            karnak_world=None, pvrtex=None):
+            karnak_world=None, pvrtex=None, adpcm_sounds=False):
     normals = None
     converted_models = {}
     if model_frames_8bit:
@@ -314,6 +316,7 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
         pixels = current_projectile(original.read(changed)) if changed else None
         textures = prepare_karnak_textures(original, karnak_world, pvrtex) if karnak_world else {}
         stored = 0
+        adpcm_count = 0
         created = False
         try:
             with ZipFile(output, 'x') as result:
@@ -334,6 +337,13 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                     if entry in textures:
                         result.writestr(info, textures[entry])
                         continue
+                    if adpcm_sounds and name.endswith('.wav'):
+                        converted = adpcm_convert(original.read(entry))
+                        if converted is not None:
+                            result.writestr(info, converted)
+                            converted_models[entry] = (len(converted), crc32(converted))
+                            adpcm_count += 1
+                            continue
                     if normals is not None and name.endswith('.mdl') and 'weapons' not in name:
                         converted = preconvert_model_frames(original.read(entry), normals, name)
                         if converted is not None:
@@ -367,6 +377,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
             if created:
                 output.unlink(missing_ok=True)
             raise
+        if adpcm_sounds:
+            print(f'Pre-encoded {adpcm_count} sounds to ADPCM in {output}')
         if model_frames_8bit:
             print(f'Preconverted {len(converted_models)} model frame arrays in {output}')
         return stored
@@ -389,13 +401,16 @@ def main():
                         help='Convert current-format non-weapon model frames to Dreamcast 8-bit data on disc')
     parser.add_argument('--karnak-textures', type=Path, metavar='12_KARNAK.WLD',
                         help='Bake an experimental PowerVR payload into selected Karnak world textures')
+    parser.add_argument('--adpcm-sounds', action='store_true',
+                        help='Store WAV sounds already encoded to the AICA ADPCM the console would make')
     parser.add_argument('--pvrtex', type=Path, help='Path to the KallistiOS pvrtex executable')
     args = parser.parse_args()
     if bool(args.karnak_textures) != bool(args.pvrtex):
         parser.error('--karnak-textures and --pvrtex must be used together')
     count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02,
                     args.karnak_assets, args.karnak_combat_assets, args.model_frames_8bit,
-                    args.karnak_textures, args.pvrtex.resolve() if args.pvrtex else None)
+                    args.karnak_textures, args.pvrtex.resolve() if args.pvrtex else None,
+                    args.adpcm_sounds)
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 
