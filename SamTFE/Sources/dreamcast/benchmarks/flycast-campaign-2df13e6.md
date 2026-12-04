@@ -242,6 +242,9 @@ The fall took the normal Oasis exit and bypassed Moon Mountains.
 Oasis reached gameplay at VBlank 574,909, 292.0 emulated seconds after
 the link. The first minute after its briefing kept 252 KiB of sampled
 heap growth margin while the player swam out and moved inland.
+Oasis reached the real Dunes link at VBlank 626,544. All 2,288 sampled
+gameplay readings, from the initial pool through the last arena, were
+at the same heap break of `0x8cfb1000` (252 KiB below the stock ceiling).
 
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting
