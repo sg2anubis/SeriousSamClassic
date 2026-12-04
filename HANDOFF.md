@@ -104,6 +104,14 @@ is blocked or risky, write why in its report and skip to the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 · Queue 2, exact fire-texture blur
+
+- Pushed `4143b37` to `dreamcast-memory-16mb`. Scoped timing traced filter +4 to dynamic mips for `Models/Effects/Fire03/Fire.tex`. Filtering cost 10.45 ms/frame, compared with 0.66 ms for model-frame unpack and lighting and 0.90 ms for the timed model preparation loops.
+- The default-off `packedbitmapblur` trial uses the same integer convolution with paired channels. All 16,800 whole-bitmap host comparisons were byte-identical.
+- The same Flycast checkpoint went from **6.34 to 7.48 FPS**, **40.69 to 32.53 ms draw**, and **10.45 to 2.37 ms in the filter**. GLdc stayed at about 10.39 ms. The changed drawing speed shifted some simulation sampling, so these are rendering gains.
+- Queue 1 follow-up. The all-on Hatshepsut run reached gameplay at 691.08 s. All-on Karnak spent 674.80 s in brush loading and timed out during entity loading at 1,057.7 guest seconds after the request.
+- [Filter benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/4143b37bf60aaaa972cc3da324455d033f482aa3/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-packed-bitmap-blur.md) · [Completed load report](https://github.com/sg2anubis/SeriousSamClassic/blob/4143b37bf60aaaa972cc3da324455d033f482aa3/SamTFE/Sources/dreamcast/benchmarks/flycast-prepared-loads-3cc44a8.md)
+
 ### 2026-12-04 · Queue 1, prepared-disc loads
 
 - Pushed the disc-read and ADPCM merges plus the benchmark at `7328171`. The verified archive contains 330 AICA ADPCM sounds, 155 preconverted models, and 22 native Karnak textures.
