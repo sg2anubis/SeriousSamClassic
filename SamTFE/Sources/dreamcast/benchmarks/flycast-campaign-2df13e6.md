@@ -92,6 +92,10 @@ background tile. The existing renderer cleanup at this link reclaimed
 | Visible icons only | 1 | `0x8ce7d000` | 1,484 KiB | Oasis |
 | Visible icons and renderer cleanup | 1 | `0x8ce79000` | 1,500 KiB | Oasis |
 
+All three runs then loaded Oasis and ran for at least a minute after its
+opening briefing closed. The renderer-cleanup run kept 1,972 KiB of sampled
+heap-growth headroom in that minute.
+
 The renderer cleanup returns transient world-rendering buffers when
 single-player end-of-level statistics open with 2 MiB or less of
 heap-growth headroom. It released 369,208 B of live heap before the
@@ -105,8 +109,9 @@ campaign, so these results do not establish a pass at the original
 A new continuous 16 MiB Normal run was started on `8609e6c` with the
 same campaign asset recipe. Its CDI SHA-256 is
 `eb7df7d79d2e963e72ae9b0b13b7f60e9b163221f94c94e9fa1647fa9031473b`.
-It is replaying the recorded controller inputs from the earlier run
-with `please god`.
+The first timed controller replay diverged in Hatshepsut. A fresh Normal
+game on the same disc uses the recorded opening approach followed by
+position-guided controller input, with `please god`.
 
 ## Tommy Gun and minigun stress before the Tomb exit
 
