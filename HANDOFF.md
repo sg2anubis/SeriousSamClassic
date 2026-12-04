@@ -104,6 +104,13 @@ is blocked or risky, write why in its report and skip to the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 · Queue 1, prepared-disc loads
+
+- Pushed the disc-read and ADPCM merges plus the benchmark at `7328171`. The verified archive contains 330 AICA ADPCM sounds, 155 preconverted models, and 22 native Karnak textures.
+- With the original loose-world buffer and sector reads enabled for the rest of loading, stock Flycast reached world-ready / first gameplay at **165.25 / 171.47 s** in Karnak and **93.15 / 107.15 s** in Hatshepsut. Texture phases were 8.00 / 22.20 s and minimum heap headroom was 584 / 5,036 KiB.
+- The all-on disc regresses in loose-world seeks. Karnak was still in brushes at the old 469.6 s first-frame deadline, and Hatshepsut spent 319.47 s on brushes with the 16 KiB stdio buffer. The passing timings above come from a same-disc isolation replay. The wait stacks go through `fseeko_r` and the refill before GD-ROM polling.
+- [Detailed benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/7328171fff118c4019496cc9f82b48ac28813b19/SamTFE/Sources/dreamcast/benchmarks/flycast-prepared-loads-3cc44a8.md)
+
 ### 2026-12-04 · Warm Karnak profile and indexed attribute reuse
 
 - Code and benchmark pushed to `dreamcast-memory-16mb` at `8d08bdc`. The build used the `d0974ca` profiler with `logreads` off. `profilephases` and `reuseindexeddefaults` are both opt-in.
