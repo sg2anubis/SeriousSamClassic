@@ -30,6 +30,7 @@ to `DCLEVELS.TXT`. The ghost setup and encounter timing differed between runs.
 | Lowest sampled margin in controllable Tomb gameplay | 324 KiB | 628 KiB |
 | Margin at stats or before the world link | 140 KiB | 688 KiB |
 | Real Tomb → Valley world link | Failed before the link | Reached |
+| Valley opening fight on stock 16 MiB | — | Passed with 628 KiB minimum sampled headroom |
 
 The control requested a break of `0x8cff7000` from `0x8cfdd000`, exceeding
 the stock ceiling by 28 KiB. The candidate's four in-level sweeps separately
@@ -38,3 +39,10 @@ the real Valley link at VBlank 62,080. The existing transition cleanup freed a
 further 115,992 B of inactive weapon stock, 1,152,936 B of GLdc scratch and
 1,841,416 B of renderer scratch. The candidate's CDI SHA-256 is
 `eab067a65e95e96c71fa006cf95c4e8efbacc5762ba2f446836440ce501c7f58`.
+
+Valley completed its world preparation, reloaded the minigun, and saved to
+VMU A1. The candidate then followed the opening controller route to
+approximately `x=-36, z=90` and ran for more than a minute in gameplay. The
+synthetic replay held 37 models after ordinary old-world stock cleanup. It
+tests the heavy weapons and exit camera failure separately from the 53-model
+state carried by the earlier continuous Normal campaign.
