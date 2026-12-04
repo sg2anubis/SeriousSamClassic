@@ -113,6 +113,12 @@ The first timed controller replay diverged in Hatshepsut. A fresh Normal
 game on the same disc uses the recorded opening approach followed by
 position-guided controller input, with `please god`.
 
+The position-guided replay completed Hatshepsut and triggered the real
+Sand Canyon link at VBlank 47,968. Its lowest sampled gameplay
+heap-growth headroom was 4,568 KiB by the exit door at
+`x=-0.7, y=34.0, z=-446.2`. The usual departing-world stock sweep left
+42 models, matching the original run at this checkpoint.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
