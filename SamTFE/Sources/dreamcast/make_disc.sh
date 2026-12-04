@@ -14,6 +14,7 @@
 #
 # PREPARED_GRO=<file> puts that 1_00c.gro on the disc instead of the data
 # folder's (make_disc.ps1 -Prepared makes one with prepare_stock_ram_gro.py).
+# EXTRA_OPTS="switch1 switch2" adds switches to the disc's DCOPTS.TXT.
 
 set -e
 
@@ -108,6 +109,11 @@ done
 if [ -f "$OPTS_SRC" ]; then
   cp "$OPTS_SRC" "$ROOT/DCOPTS.TXT"
   echo "== Switches from $OPTS_SRC: $(tr -d '\r' < "$OPTS_SRC" | sed -e 's/#.*//' | tr -s ' \n\t' ' ')"
+fi
+
+if [ -n "$EXTRA_OPTS" ]; then
+  { echo; echo "# added by make_disc (EXTRA_OPTS)"; for opt in $EXTRA_OPTS; do echo "$opt"; done; } >> "$ROOT/DCOPTS.TXT"
+  echo "== Extra switches: $EXTRA_OPTS"
 fi
 
 # 3d. per-level settings: the data folder's DCLEVELS.TXT, or the repository's
