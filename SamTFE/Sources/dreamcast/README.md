@@ -196,11 +196,14 @@ real BIOS; with Flycast's built-in BIOS it may just stop.
 A Serious Engine save holds the whole level and is far bigger than a VMU, so
 the Dreamcast port saves two small files on the first VMU it finds:
 
-- `SSAMTFE.CFG` (about 12 blocks): settings, player profile and controls.
-  They come back at startup and are saved when you leave Options.
+- `SSAMTFE.CFG` (about 12 blocks): settings, player profile, controls and
+  the levels you have reached (the ones **Custom Level** lists). They come
+  back at startup and are saved when you leave Options, when you quit, and
+  the first time you reach a new level.
 - `SSAMTFE.SAV` (2 blocks): the start of the last campaign level you reached,
   with your difficulty, health, armor, weapons, ammo and score.
-  **Single Player → Continue** restarts that level with them.
+  **Single Player → Continue** restarts that level with them, and so does
+  pressing fire after you die.
 
 Progress inside a level isn't kept after power-off. Details are in
 [`PORT_NOTES.md`](PORT_NOTES.md).

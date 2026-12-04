@@ -247,6 +247,10 @@ public:
   virtual void SetQuickStartSession(CSessionProperties &sp);
   // set properties for a single player session
   virtual void SetSinglePlayerSession(CSessionProperties &sp);
+#ifdef PLATFORM_DREAMCAST
+  // fire after dying: restart the level from its VMU checkpoint (Game.cpp)
+  void DCRestartLevel(void);
+#endif
   // set properties for a multiplayer session
   virtual void SetMultiPlayerSession(CSessionProperties &sp);
 
