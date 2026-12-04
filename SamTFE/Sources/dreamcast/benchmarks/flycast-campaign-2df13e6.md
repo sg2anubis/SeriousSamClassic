@@ -13,6 +13,7 @@ the stock KallistiOS boundary at `0x8cff0000`.
 | Hatshepsut | Real exit into Sand Canyon at VBlank 62,164 | 4,576 KiB at the final door, near `x=-0.5, z=-446.2` |
 | Sand Canyon | Real exit into Tomb of Ramses at VBlank 125,288 | 3,868 KiB in the exit canyon, near `x=-81.7, z=71.6` |
 | Tomb of Ramses | Real exit into Valley of the Kings at VBlank 202,180 | 1,956 KiB in the final arena, near `x=147.6, z=-399.5` |
+| Valley of the Kings | Failed during the river cutscene before the Moon Mountains link | 64 KiB in controllable gameplay on the secret pendulum route. 32 KiB at the failure. |
 
 The Hatshepsut transition reclaimed 560,208 B of engine renderer scratch,
 279,352 B of GLdc scratch and 449,352 B of unused weapon assets. It held 42
@@ -36,8 +37,29 @@ and passed the previous collision-grid failure point. Minimum sampled
 headroom during the transition and load was 1,600 KiB. Valley's preparation
 flattened 15,884 shadow layers, releasing 876,504 B before building the
 collision grid. The opening minute of controllable gameplay reached
-1,280 KiB of sampled headroom near `x=-46.9, z=254.0`. Valley's exit is
-still pending in this run.
+1,280 KiB of sampled headroom near `x=-46.9, z=254.0`.
+
+The player completed both ankh objectives and the final fight, acquired the
+Fire Element, and boarded the secret pendulum. A rocket fired while riding
+the pendulum was followed by a fall into the river. The river camera started
+at VBlank 451,572. The game accepted a Fire/Use skip at 451,692 and NETRICSA
+entered state 2 at 451,707. Rendering stopped at frame 90,409, near
+`x=-281.7, y=-120.8, z=-602.9`. The logged allocation failure occurred at
+VBlank 452,634. No world link was dispatched.
+
+```text
+SSDC: cutscene camera started at 5906.2 s (skippable with Fire/Use: yes)
+SSDC: Fire/Use pressed during cutscene: skipping
+SSDC: status: RAM 96 KB left of 16 MB, 10.3 fps, game speed 51%
+SSDC: status: RAM 96 KB left of 16 MB, 0.0 fps, game speed 0%
+Out of memory. Requested sbrk_base 0x8d00b000, was 0x8cfe8000, diff 143360
+```
+
+The requested break was 108 KiB beyond the stock ceiling. The guest status
+counts an additional 64 KiB compared with that ceiling. The trace captures
+heap growth and NETRICSA state but does not identify the allocating caller.
+Moon Mountains through The Great Pyramid remain untested in this
+continuous run.
 
 ## Tommy Gun and minigun stress before the Tomb exit
 
