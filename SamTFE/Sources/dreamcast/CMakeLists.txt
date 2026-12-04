@@ -274,6 +274,19 @@ add_library(engine_safemath STATIC ${ENGINE_SAFEMATH_SRCS})
 target_compile_options(engine_safemath PRIVATE -fno-unsafe-math-optimizations -fno-fast-math)
 add_dependencies(engine_safemath ParseEntities)
 
+# ---------------------------------------------------------------------------
+# Build number (BuildInfo.cmake): checked on every build, shown in the boot
+# log and the main menu, and used by make_disc.ps1 -Nightly.
+# ---------------------------------------------------------------------------
+get_filename_component(DC_REPO "${SRC}/../.." ABSOLUTE)
+set(DC_BUILDINFO_H "${CMAKE_CURRENT_BINARY_DIR}/buildinfo/DCBuildInfo.h")
+add_custom_target(dc_buildinfo
+  COMMAND ${CMAKE_COMMAND} -DREPO=${DC_REPO} -DOUT_HEADER=${DC_BUILDINFO_H}
+          -DOUT_TEXT=${CMAKE_CURRENT_BINARY_DIR}/buildinfo.txt
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/BuildInfo.cmake
+  BYPRODUCTS ${DC_BUILDINFO_H} ${CMAKE_CURRENT_BINARY_DIR}/buildinfo.txt
+  COMMENT "Build number")
+
 add_library(Engine STATIC
   ${ENGINE_ENTITIES_CPP}
   ${ENGINE_SRCS}
@@ -282,6 +295,8 @@ add_library(Engine STATIC
   ${DC_PLATFORM_SRCS}
   ${STATIC_SYMBOLS_CPP})
 target_include_directories(Engine PRIVATE ${SRC}/Engine/zlib)
+target_include_directories(Engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/buildinfo)
+add_dependencies(Engine dc_buildinfo)
 add_dependencies(Engine ParseEntities)
 target_link_libraries(Engine PUBLIC engine_safemath)
 if(DC_OWN_GLDC)
@@ -402,6 +417,8 @@ if(DC_GAME_STACK_KIB EQUAL 128)
   set(DC_GAME_STACK_KIB 64 CACHE STRING "Dreamcast game thread stack size in KiB" FORCE)
 endif()
 target_compile_definitions(serioussam PRIVATE DC_GAME_STACK_KIB=${DC_GAME_STACK_KIB})
+target_include_directories(serioussam PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/buildinfo)
+add_dependencies(serioussam dc_buildinfo)
 if(DC_GC_SECTIONS)
   target_link_options(serioussam PRIVATE -Wl,--gc-sections)
 endif()
