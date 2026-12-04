@@ -175,6 +175,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 queue item 3 - VMU checkpoint stall
+
+Flycast's four-block SSAMTFE.SAV took 741 to 770 ms on the game thread. It completed 216 to 217 VBlanks after the first rendered world frame in the Hatshepsut camera, and 378 to 383 VBlanks afterward in Karnak's opening NETRICSA. The separate settings/progress write then added about 1.42 s. The report proposes flushing the already captured checkpoint during level-start presentation after player initialization and before input is handed over. VMU code is unchanged. [VMU benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/eddd481f7548ab98d0a29a2dd2488c30eed4d27c/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-vmu-checkpoint-stall.md)
+
+
+
 ### b652 queue item 2 - loading-screen redraw cost
 
 Pushed default-off loadrefresh500. Hatshepsut redraws fell 211 to 111 (9,002 to 7,900 ms), and first world frame arrived 0.517 s sooner. Karnak redraws fell 374 to 182 (10,351 to 8,225 ms), and first world frame arrived 1.317 s sooner. All 23 forced progress updates remained in both arms. Stock 16 MiB Flycast, same instrumented CDI, fast disc on. [Load benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/454e5f6486b283a38c0bb80baff5d8b7ef3e5224/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-load-refresh.md)
