@@ -26,8 +26,16 @@ import shutil
 import subprocess
 import sys
 
+# KOS functions a thread sits in while blocked, or right after waking up: a
+# sample there is waiting, not work (the resume PC after thd_block_now can be
+# sampled while the thread is ready to run again)
+WAIT_PLUMBING = {"_irq_scoped_cleanup", "genwait_wait", "thd_block_now", "thd_block",
+                 "sem_wait", "sem_wait_timed", "mutex_lock", "mutex_lock_timed",
+                 "cond_wait", "cond_wait_timed", "thd_pass", "irq_restore"}
+
 RE_HEAD = re.compile(r"SSDC: profile: ([\d.]+) s, (\d+) samples .*?, (\d+)% running, (\d+)% waiting")
 RE_WAIT = re.compile(r"SSDC: profile: wait (\d+) \(([\d.]+)%\) (.*)$")
+RE_CHAIN = re.compile(r"SSDC: profile: waitstack (\d+) \(([\d.]+)%\) (.*?):((?: [0-9a-fA-F]{8})*)\s*$")
 RE_PC = re.compile(r"SSDC: profile: pc ([0-9a-fA-F]{8}) (\d+) \(([\d.]+)%\)\s+pr ([0-9a-fA-F]{8})")
 
 
@@ -40,7 +48,7 @@ def read_windows(path):
             if m:
                 cur = {"seconds": float(m.group(1)), "samples": int(m.group(2)),
                        "running": int(m.group(3)), "waiting": int(m.group(4)),
-                       "waits": collections.Counter(), "pcs": []}
+                       "waits": collections.Counter(), "pcs": [], "chains": []}
                 windows.append(cur)
                 continue
             if cur is None:
@@ -48,6 +56,11 @@ def read_windows(path):
             m = RE_WAIT.search(line)
             if m:
                 cur["waits"][m.group(3).strip()] += int(m.group(1))
+                continue
+            m = RE_CHAIN.search(line)
+            if m:
+                addrs = tuple(int(a, 16) for a in m.group(4).split())
+                cur["chains"].append((m.group(3).strip(), addrs, int(m.group(1))))
                 continue
             m = RE_PC.search(line)
             if m:
@@ -93,6 +106,10 @@ def print_table(title, windows, names, top):
         waits.update(w["waits"])
         for pc, ct, pr in w["pcs"]:
             func, loc = names.get(pc, ("??", "??:?"))
+            if func in WAIT_PLUMBING and func != "irq_restore":
+                waits["just woken / blocking (%s)" % func] += ct
+                listed += ct
+                continue
             funcs[func] += ct
             where.setdefault(func, loc.rsplit(":", 1)[0])
             if pr:
@@ -101,6 +118,21 @@ def print_table(title, windows, names, top):
     print("== %s: %.0f s, %d samples, %.0f%% running" % (title, seconds, samples, 100.0 * running / samples))
     for msg, ct in waits.most_common():
         print("   waiting %5.1f%%  %s" % (100.0 * ct / samples, msg))
+    chains = collections.Counter()
+    for w in windows:
+        for msg, chain, ct in w["chains"]:
+            # name the chain by its functions, skipping KOS's own wait plumbing
+            funcs_in = []
+            for a in chain:
+                fn = names.get(a, ("??", ""))[0]
+                if fn in WAIT_PLUMBING or fn == "??" or (funcs_in and funcs_in[-1] == fn):
+                    continue
+                funcs_in.append(fn)
+            chains[(msg, " <- ".join(funcs_in[:3]) or "?")] += ct
+    if chains:
+        print("   who waits (nearest caller first):")
+        for (msg, chain), ct in chains.most_common(8):
+            print("   %5.1f%%  %s: %s" % (100.0 * ct / samples, msg, chain))
     print("   (the functions below cover %.0f%% of the running time)" % (100.0 * listed / running if running else 0))
     print("   %time  function                                          file / most common caller")
     for func, ct in funcs.most_common(top):
@@ -126,6 +158,7 @@ def main():
         sys.exit("no profiler lines in %s - was \"profile\" in DCOPTS.TXT?" % args.log)
     addresses = [pc for w in windows for pc, _, _ in w["pcs"]]
     addresses += [pr for w in windows for _, _, pr in w["pcs"] if pr]
+    addresses += [a for w in windows for _, chain, _ in w["chains"] for a in chain]
     names = name_addresses(addresses, args.elf, args.addr2line)
     if args.each:
         for i, w in enumerate(windows):

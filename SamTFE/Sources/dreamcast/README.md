@@ -100,7 +100,8 @@ to measure for a minute or two, save the log, then name the addresses with the
 python SamTFE\Sources\dreamcast\profile_report.py SeriousSam.log D:\DCprojects\disk\SSTFEDC_nightly_b240\SSTFEDC_nightly_b240.elf
 ```
 
-It prints the busiest functions with their share of the time, and `--each`
+It prints the busiest functions with their share of the time, what the game
+waited on and which part of the game called the wait (for slow loads), and `--each`
 adds a table per 30-second window (one for loading, one for a fight...).
 The switch costs about 24 KB of RAM and a percent or two of speed, so leave it
 off on discs that aren't for measuring.

@@ -91,6 +91,10 @@ endif()
 add_compile_options(
   -fms-extensions
   -fno-strict-aliasing
+  # sqrt() etc. never set errno, so GCC can use the SH-4's fsqrt instruction
+  # instead of calling newlib's software __ieee754_sqrt (5% of a Karnak fight
+  # in the profile, benchmarks/flycast-karnak-profile-82dccde.md)
+  -fno-math-errno
   # Warn wherever a pointer is cast to a type needing stricter alignment.
   # A real SH-4 faults on misaligned 2/4-byte access (Flycast allows it):
   # that crashed the first console run (chunk IDs, packet headers).
