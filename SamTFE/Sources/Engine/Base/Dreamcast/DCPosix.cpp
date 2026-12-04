@@ -199,7 +199,7 @@ static void DCReadSwitches(void)
   // Windows editors save in several ways: drop a UTF-8 or UTF-16 byte order
   // mark and the zero bytes of UTF-16; any spaces, tabs or line breaks
   // separate the switches; upper or lower case
-  char achFile[2048];
+  char achFile[4096];   // room for comments
   size_t ctRead = fread(achFile, 1, sizeof(achFile) - 1, f);
   fclose(f);
   size_t ctText = 0;
@@ -209,6 +209,11 @@ static void DCReadSwitches(void)
     achFile[ctText++] = (char)c;
   }
   achFile[ctText] = '\0';
+  // '#' starts a comment that runs to the end of the line
+  for (char *pch = achFile; *pch; pch++) {
+    if (*pch == '#') while (*pch && *pch != '\n') *pch++ = ' ';
+    if (!*pch) break;
+  }
   char acSwitches[512] = "";
   // one switch per word: one per line, or several on a line
   for (char *acLine = strtok(achFile, " \t\r\n"); acLine != NULL; acLine = strtok(NULL, " \t\r\n")) {

@@ -99,14 +99,16 @@ done
 [ -f "$ROOT/Levels/01_Hatshepsut.wld" ] || \
   echo "WARNING: Levels/01_Hatshepsut.wld not found - copy the Levels folder from the game into $GRO_DIR"
 
-# 3c. optional test switches (see Engine/Base/Dreamcast/DCPosix.cpp)
+# 3c. switches (see Engine/Base/Dreamcast/DCPosix.cpp): the data folder's
+#     DCOPTS.TXT, or the repository's, which has the tested 16 MB settings
+OPTS_SRC="$HERE/DCOPTS.TXT"
 for opt in DCOPTS.TXT dcopts.txt DCOPTS.txt; do
-  if [ -f "$GRO_DIR/$opt" ]; then
-    cp "$GRO_DIR/$opt" "$ROOT/DCOPTS.TXT"
-    echo "== Test switches from $opt: $(tr -d '\r' < "$GRO_DIR/$opt" | tr '\n' ' ')"
-    break
-  fi
+  if [ -f "$GRO_DIR/$opt" ]; then OPTS_SRC="$GRO_DIR/$opt"; break; fi
 done
+if [ -f "$OPTS_SRC" ]; then
+  cp "$OPTS_SRC" "$ROOT/DCOPTS.TXT"
+  echo "== Switches from $OPTS_SRC: $(tr -d '\r' < "$OPTS_SRC" | sed -e 's/#.*//' | tr -s ' \n\t' ' ')"
+fi
 
 # 3d. per-level settings: the data folder's DCLEVELS.TXT, or the repository's
 LEVELS_SRC="$HERE/DCLEVELS.TXT"

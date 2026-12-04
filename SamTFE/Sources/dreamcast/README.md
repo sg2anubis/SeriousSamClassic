@@ -125,8 +125,12 @@ number on it can be matched to its `.elf`.
 
 ### Test switches (DCOPTS.TXT)
 
-An optional `DCOPTS.TXT` in your data folder is copied onto the disc and
-read at startup. Put one word per line:
+`DCOPTS.TXT` is read from the disc at startup. `make_disc` copies the one in
+your data folder if there is one, otherwise `dreamcast/DCOPTS.TXT` from this
+repository, which has the memory settings the stock 16 MB campaign was tested
+with. Words can be on separate lines or together; `#` starts a comment. The
+Dreamcast build also defaults to no entity precaching (`gam_iPrecachePolicy`
+0), so `Game_startup.ini` needs no local edit:
 
 | Word | Effect |
 |---|---|

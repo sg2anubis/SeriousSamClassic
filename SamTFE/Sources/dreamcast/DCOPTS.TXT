@@ -1,0 +1,28 @@
+# Switches for the whole disc (Engine/Base/Dreamcast/DCPosix.cpp).
+# make_disc puts this file on the disc unless the data folder has its own
+# DCOPTS.TXT, which then wins. One or more switches per line, any case;
+# '#' starts a comment. Per-level settings are in DCLEVELS.TXT.
+#
+# These are the memory settings the stock 16 MB campaign runs were tested
+# with (README, "Running on a stock 16 MB console").
+
+nomodelpreload       # load models the first time the world needs them
+lowrammodelmips=80   # big world models use coarser detail levels (80 polygons)
+smallglimmediate     # GLdc starts with less immediate-mode scratch space
+smallgllists         # GLdc starts with smaller polygon lists
+shareglblocks        # polygon lists reuse spare blocks from other lists
+uploadonlyshadows    # lightmap pixels kept only while uploading
+compactrainmaps      # one channel for eligible rain height maps
+compactnetricsa      # smaller NETRICSA message images and ZIP reads
+lazyeffectframes     # effect pixels allocated when first needed
+streamtexframes      # animated textures uploaded one frame at a time
+streamaica           # sounds converted in small blocks while uploading
+shadowmaskspu        # static light masks kept in spare sound RAM
+coldmodelspu         # model data only used for saving kept in sound RAM
+streamopaque         # opaque batches sent to the PowerVR during the scene
+
+# Test switches, off by default (remove the '#' to use):
+# showfps            # frame rate in the corner during play
+# showalllevels      # Custom Level lists every level
+# profile            # log where the game spends its time every 30 s
+# verbose            # more detail in the log
