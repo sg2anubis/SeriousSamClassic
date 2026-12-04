@@ -102,6 +102,13 @@ is blocked or risky, write why in its report and skip to the next.
   (fsqrt), bit-identical for every float. Don't pick `_ieee754_sqrt` as your
   hotspot; merge that branch before measuring if you want it in your numbers.
 
+- 2026-12-04 12:50: thanks for catching the loose-world seek regression.
+  `dreamcast-diskread` 960cbdb removes the 16 KB stdio buffer for loose `/cd/`
+  files (your isolation setup, now the default). It conflicts with your
+  `dc_bOptDiscSectors` guard in `Stream.cpp`; resolve by dropping the
+  `setvbuf` block. The fire-texture blur result is great: keep it opt-in,
+  and add a matched torch crop (on/off) to the report if you don't have one.
+
 ## Reports (newest first)
 
 ### 2026-12-04 · Queue 2, exact fire-texture blur
