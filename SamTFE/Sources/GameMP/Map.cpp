@@ -255,45 +255,37 @@ PIX aPathDots[][10][2] =
   },
 };
 
-BOOL ObtainMapData(void)
+static BOOL ObtainMapData(ULONG ulIconMask)
 {
+#define MAP_ICON_FILENAME(index) "EFNMTextures\\Computer\\Map\\Level" #index ".tex"
+  static const char *const aIconFilenames[] = {
+    MAP_ICON_FILENAME(00), MAP_ICON_FILENAME(01), MAP_ICON_FILENAME(02),
+    MAP_ICON_FILENAME(03), MAP_ICON_FILENAME(04), MAP_ICON_FILENAME(05),
+    MAP_ICON_FILENAME(06), MAP_ICON_FILENAME(07), MAP_ICON_FILENAME(08),
+    MAP_ICON_FILENAME(09), MAP_ICON_FILENAME(10), MAP_ICON_FILENAME(11),
+    MAP_ICON_FILENAME(12), MAP_ICON_FILENAME(13), MAP_ICON_FILENAME(14),
+  };
+#undef MAP_ICON_FILENAME
+  static_assert(ARRAYCOUNT(aIconFilenames) == ARRAYCOUNT(atoIcons),
+                "Each campaign map icon needs a filename");
+
   try {
-    atoIcons[ 0].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level00.tex"));
-    atoIcons[ 1].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level01.tex"));
-    atoIcons[ 2].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level02.tex"));
-    atoIcons[ 3].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level03.tex"));
-    atoIcons[ 4].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level04.tex"));
-    atoIcons[ 5].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level05.tex"));
-    atoIcons[ 6].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level06.tex"));
-    atoIcons[ 7].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level07.tex"));
-    atoIcons[ 8].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level08.tex"));
-    atoIcons[ 9].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level09.tex"));
-    atoIcons[10].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level10.tex"));
-    atoIcons[11].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level11.tex"));
-    atoIcons[12].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level12.tex"));
-    atoIcons[13].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level13.tex"));
-    atoIcons[14].SetData_t(CTFILENAME("Textures\\Computer\\Map\\Level14.tex"));
+    for (ULONG iIcon = 0; iIcon < ARRAYCOUNT(atoIcons); ++iIcon) {
+      if (ulIconMask & (1UL << iIcon)) {
+        atoIcons[iIcon].SetData_t(CTFileName(aIconFilenames[iIcon], 4));
+      }
+    }
     _toPathDot  .SetData_t(CTFILENAME("Textures\\Computer\\Map\\PathDot.tex"));
     _toMapBcgLD .SetData_t(CTFILENAME("Textures\\Computer\\Map\\MapBcgLD.tex"));
     _toMapBcgLU .SetData_t(CTFILENAME("Textures\\Computer\\Map\\MapBcgLU.tex"));
     _toMapBcgRD .SetData_t(CTFILENAME("Textures\\Computer\\Map\\MapBcgRD.tex"));
     _toMapBcgRU .SetData_t(CTFILENAME("Textures\\Computer\\Map\\MapBcgRU.tex"));
     // force constant textures
-    ((CTextureData*)atoIcons[ 0].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 1].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 2].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 3].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 4].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 5].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 6].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 7].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 8].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[ 9].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[10].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[11].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[12].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[13].GetData())->Force(TEX_CONSTANT);
-    ((CTextureData*)atoIcons[14].GetData())->Force(TEX_CONSTANT);
+    for (ULONG iIcon = 0; iIcon < ARRAYCOUNT(atoIcons); ++iIcon) {
+      if (ulIconMask & (1UL << iIcon)) {
+        ((CTextureData*)atoIcons[iIcon].GetData())->Force(TEX_CONSTANT);
+      }
+    }
     ((CTextureData*)_toPathDot  .GetData())->Force(TEX_CONSTANT);
     ((CTextureData*)_toMapBcgLD .GetData())->Force(TEX_CONSTANT);
     ((CTextureData*)_toMapBcgLU .GetData())->Force(TEX_CONSTANT);
@@ -307,23 +299,11 @@ BOOL ObtainMapData(void)
   return TRUE;
 }
 
-void ReleaseMapData(void)
+static void ReleaseMapData(void)
 {
-  atoIcons[0].SetData(NULL);
-  atoIcons[1].SetData(NULL);
-  atoIcons[2].SetData(NULL);
-  atoIcons[3].SetData(NULL);
-  atoIcons[4].SetData(NULL);
-  atoIcons[5].SetData(NULL);
-  atoIcons[6].SetData(NULL);
-  atoIcons[7].SetData(NULL);
-  atoIcons[8].SetData(NULL);
-  atoIcons[9].SetData(NULL);
-  atoIcons[10].SetData(NULL);
-  atoIcons[11].SetData(NULL);
-  atoIcons[12].SetData(NULL);
-  atoIcons[13].SetData(NULL);
-  atoIcons[14].SetData(NULL);
+  for (ULONG iIcon = 0; iIcon < ARRAYCOUNT(atoIcons); ++iIcon) {
+    atoIcons[iIcon].SetData(NULL);
+  }
   _toPathDot.SetData(NULL);
   _toMapBcgLD.SetData(NULL);
   _toMapBcgLU.SetData(NULL);
@@ -333,7 +313,14 @@ void ReleaseMapData(void)
 
 void RenderMap( CDrawPort *pdp, ULONG ulLevelMask, CProgressHookInfo *pphi)
 {
-  if( !ObtainMapData())
+#ifdef PLATFORM_DREAMCAST
+  // Hidden level icons are never drawn. Keep them out of the stock on
+  // memory-constrained systems until the player reaches those levels.
+  const ULONG ulIconMask = ulLevelMask;
+#else
+  const ULONG ulIconMask = ~0UL;
+#endif
+  if( !ObtainMapData(ulIconMask))
   {
     ReleaseMapData();
     return;

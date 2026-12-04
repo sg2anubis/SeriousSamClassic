@@ -61,6 +61,31 @@ heap growth and NETRICSA state but does not identify the allocating caller.
 Moon Mountains through The Great Pyramid remain untested in this
 continuous run.
 
+## Focused Valley statistics replay
+
+The follow-up starts Valley directly on Normal in stock 16 MiB Flycast.
+After the opening briefing, it uses the built-in marker 16 to stage the
+player on the far bank. Controller movement into the river triggers the
+same camera and opens the NETRICSA statistics tab. This test does not
+carry the preceding campaign's assets or fight history.
+
+The Dreamcast map renderer now obtains only the icons in the level mask.
+The standalone Valley loading screen obtained one icon instead of 15.
+The first world-texture progress mark arrived 896 VBlanks earlier
+(14.9 emulated seconds). The mark reported 1,714 KiB of texture VRAM in
+use, down from 2,122 KiB. The initial map render still required about
+340 KiB of heap growth in both builds. The control uses the campaign
+`2df13e6` executable and the candidate also contains the build-number
+change from `77a8439`.
+
+The icon-filtering build rendered the river statistics and reached the
+ordinary Oasis link at VBlank 41,320. Its highest break while rendering
+the statistics was `0x8ce7d000`, leaving 1,484 KiB against the stock
+ceiling. The largest sampled map texture buffer was 349,524 B, for one
+background tile. The existing renderer cleanup at this link reclaimed
+369,216 B of engine scratch. The original continuous failure had only
+32 KiB of heap-growth margin when the statistics opened.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
