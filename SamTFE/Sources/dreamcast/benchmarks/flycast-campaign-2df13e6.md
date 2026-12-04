@@ -217,6 +217,10 @@ sampled gameplay headroom was 4,592 KiB in front of the exit door near
 Sand Canyon reached the Tomb of Ramses link at VBlank 145,560. Its lowest
 sampled gameplay headroom was 4,068 KiB at the upper gallery door near
 `x=-38.1, y=-9.8, z=-70.0`.
+Tomb of Ramses reached the real Valley of the Kings link at VBlank 374,216
+in the same session. Its lowest sampled gameplay headroom was 1,680 KiB
+at the exit near `x=146.0, y=80.0, z=-517.4`. This records the Tomb exit,
+with the Valley load and statistics screen measured separately.
 
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting
