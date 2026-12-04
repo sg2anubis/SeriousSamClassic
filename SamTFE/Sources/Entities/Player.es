@@ -943,6 +943,7 @@ void PrintPlayerDeathMessage(CPlayer *ppl, const EDeath &eDeath)
 // level his state is kept; "Continue" restarts that level with it.
 #ifdef PLATFORM_DREAMCAST
 #include <Engine/Base/Dreamcast/DCVmu.h>
+#include "Entities/EnemyCounter.h"
 #endif
 
 static void QueueLevelStartQuickSave()
@@ -1060,6 +1061,39 @@ static void DCPlayerVmuStatus(CPlayer *ppl)
   if (!GetSP()->sp_bInfiniteAmmo && st.weapon!=WEAPON_KNIFE &&
       st.weapon!=WEAPON_COLT && st.weapon!=WEAPON_DOUBLECOLT) {
     st.ammo = pw.GetAmmo();
+  }
+  // the player itself (not the predictor) keeps the stats and the inbox
+  st.dead = !(ppl->GetFlags()&ENF_ALIVE);
+  st.kills = ppl->m_psLevelStats.ps_iKills;
+  st.killsTotal = ppl->m_psLevelTotal.ps_iKills;
+  st.levelSeconds = (int)ppl->GetStatsInGameTimeLevel();
+  DCVmu_SetLevelName((const char *)ppl->GetWorld()->wo_strName);
+  st.secrets = ppl->m_psLevelStats.ps_iSecrets;
+  st.secretsTotal = ppl->m_psLevelTotal.ps_iSecrets;
+  st.unreadMessages = ppl->m_ctUnreadMessages;
+  // the boss bar, as the HUD draws it (HUD.cpp): the boss's health, or how
+  // much of a counted enemy wave is left
+  st.bossPercent = -1;
+  st.bossCount = -1;
+  if (ppl->m_penMainMusicHolder!=NULL) {
+    CMusicHolder &mh = (CMusicHolder&)*ppl->m_penMainMusicHolder;
+    FLOAT fNorm = 0.0f;
+    if (mh.m_penBoss!=NULL && (mh.m_penBoss->GetFlags()&ENF_ALIVE)) {
+      CEnemyBase &eb = (CEnemyBase&)*mh.m_penBoss;
+      if (eb.m_fMaxHealth>0) {
+        fNorm = eb.GetHealth()/eb.m_fMaxHealth;
+      }
+    }
+    if (mh.m_penCounter!=NULL) {
+      CEnemyCounter &ec = (CEnemyCounter&)*mh.m_penCounter;
+      if (ec.m_iCount>0 && ec.m_iCountFrom>0) {
+        fNorm = (FLOAT)ec.m_iCount/ec.m_iCountFrom;
+        st.bossCount = ec.m_iCount;
+      }
+    }
+    if (fNorm>0.0f) {
+      st.bossPercent = (int)ceil(Clamp(fNorm, 0.0f, 1.0f)*100.0f);
+    }
   }
   DCVmu_SetStatus(&st);
 #endif

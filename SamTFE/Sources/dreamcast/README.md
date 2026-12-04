@@ -204,7 +204,7 @@ the Dreamcast port saves two small files on the first VMU it finds:
   the levels you have reached (the ones **Custom Level** lists). They come
   back at startup and are saved when you leave Options, when you quit, and
   the first time you reach a new level.
-- `SSAMTFE.SAV` (2 blocks): the start of the last campaign level you reached,
+- `SSAMTFE.SAV` (4 blocks): the start of the last campaign level you reached,
   with your difficulty, health, armor, weapons, ammo and score.
   **Single Player → Continue** restarts that level with them, and so does
   pressing fire after you die.
@@ -224,10 +224,52 @@ Every VMU plugged into a controller shows something:
   - *Frame rate.*
   - *Off.*
 
-The setting is saved on the VMU with the other settings. The screens only
+**Kamikaze warning:** when a screaming Beheaded Kamikaze is charging at you
+from 50 m or closer, the screens flash "AAAH!" with its distance, and the
+VMUs beep like a parking sensor: a beep every 0.8 s at 50 m, faster as it
+closes in, nonstop within 6 m, switching between two pitches. It stops when
+the Kamikaze is gone, and during level loads. Beeps can be turned off under
+VMU options → VMU Beeps (the screen still warns). The Kamikaze reports its
+distance each time it steers (`Entities/Headman.es`), so nothing scans the
+level for it.
+
+**Pause screen:** when a game is running but its player isn't being drawn
+(paused, or the menu over the game), the screens show the level's name
+(scrolling if it's long), kills, secrets and time in the level.
+
+**Save icons:** the checkpoint (`SSAMTFE.SAV`, 4 blocks) has an animated
+cannonball whose fuse sparks over three frames, and the description
+"Valley of the Kings - Normal" in the Dreamcast's file manager. The settings
+file (`SSAMTFE.CFG`) has a gear. The icons are drawn by code when a file is
+written.
+
+**Events** (on the health/armor/ammo setting):
+- *Secret found:* "SECRET" and the count (3/7) with a rising three-note chime.
+- *New NETRICSA message:* an envelope with two blips.
+- *Sam dies:* a tombstone with the level's kills and a falling tune; it stays
+  while he's dead.
+- *Boss fight:* the boss's health bar (or, in a counted wave fight, how many
+  enemies are left), as long as the game's own boss bar is up.
+
+The player sends its state each frame and the VMU code spots the changes, so
+nothing fires after a load or the menus. A Kamikaze warning beats all of
+them. Tunes follow the VMU Beeps setting.
+
+**VMU replacements (VMU Pro, VM2...):** each VMU is logged once when it is
+plugged in (`SSDC: VMU: A1 is "Visual Memory" ...`) with the name, function
+bits and per-function data it reports, which is how a newer device that
+offers more than a 48x32 mono screen would show up. The disc's product
+number is `T-SSAM1` (`make_disc.sh`), so devices that keep a memory card per
+game can tell the port apart from other homebrew.
+
+The settings are saved on the VMU with the other settings. The screens only
 update when something changes, at most four times a second, and the game
 doesn't wait for the VMU to answer (`vmu_draw_lcd()` would wait up to a
-maple frame per VMU). The code is in `Engine/Base/Dreamcast/DCVmu.cpp`; the
+maple frame per VMU). A sent update is always answered by
+KallistiOS's maple DMA handler (even from a VMU pulled out), so it is never
+touched; VMU file access waits for it. Only an update never sent (maple
+vblank handling stopped) is taken back after 500 ms. Late updates are
+logged with the maple vblank/DMA counters. The code is in `Engine/Base/Dreamcast/DCVmu.cpp`; the
 menu entry is `dreamcast/disc/Scripts/CustomOptions/VMU-Options.cfg`, which
 `make_disc.sh` copies onto the disc.
 

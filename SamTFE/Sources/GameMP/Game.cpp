@@ -1368,6 +1368,7 @@ void CGame::InitInternal( void)
 #ifdef PLATFORM_DREAMCAST
   // what the VMU screens show during play (DCVmu.h), kept with the settings
   _pShell->DeclareSymbol("persistent user INDEX dc_iVmuScreen;", (void *)&dc_iVmuScreen);
+  _pShell->DeclareSymbol("persistent user INDEX dc_bVmuBeep;", (void *)&dc_bVmuBeep);
 #endif
 
   // load persistent symbols

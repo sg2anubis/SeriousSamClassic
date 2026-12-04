@@ -130,7 +130,10 @@ fi
 # 4. boot sector
 echo "== Making IP.BIN"
 rm -f "$BUILD/IP.BIN"   # makeip refuses to overwrite an existing file
-( cd "$BUILD" && "$MAKEIP" -g "SERIOUS SAM" -c "PORT" IP.BIN >/dev/null 2>&1 ) \
+# its own product number (makeip's default T-00000 is shared by most
+# homebrew): devices that keep a memory card per game, like the VMU Pro,
+# go by it
+( cd "$BUILD" && "$MAKEIP" -g "SERIOUS SAM" -c "PORT" -n "T-SSAM1" IP.BIN >/dev/null 2>&1 ) \
   || ( cd "$BUILD" && "$MAKEIP" IP.BIN >/dev/null ) \
   || die "makeip failed"
 

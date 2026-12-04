@@ -91,12 +91,37 @@ typedef struct DCVmuStatus {
   int armor;
   int ammo;                  // current weapon's ammo, -1 if it needs none
   int weapon;                // WeaponType (PlayerWeapons.es)
+  int dead;                  // 1 while Sam is dead
+  int kills, killsTotal;     // this level
+  int levelSeconds;          // time in this level
+  int secrets, secretsTotal; // this level
+  int unreadMessages;        // NETRICSA
+  int bossPercent;           // boss health (or wave left) 0-100, -1: no boss fight
+  int bossCount;             // enemies left in a counted wave fight, -1: a boss
 } DCVmuStatus;
 // The player entity's state, every frame it is rendered. When it stops
-// coming (menus, loading) the screens show the title.
+// coming (menus, loading) the screens show the title. Changes from one frame
+// to the next play the event screens and tunes: a secret found, a new
+// NETRICSA message, Sam dying.
 void DCVmu_SetStatus(const DCVmuStatus *pst);
+// The level's name as the game shows it (CWorld::wo_strName); the player
+// sends it every frame, it is only copied when it changes.
+void DCVmu_SetLevelName(const char *strName);
+// Every frame from the frame loop: whether a game is running. A running game
+// whose player isn't being drawn (paused, the menu over it) gets the pause
+// screen: level name, kills, secrets and time.
+void DCVmu_SetGameOn(int bGameOn);
+
 // From the engine's loading progress hook (0..1).
 void DCVmu_Loading(float fCompleted);
+
+// Kamikaze warning: a screaming Beheaded Kamikaze is charging a local player
+// 'fDistance' metres away. From Headman.es each time it steers. Within 50 m
+// the screens flash "AAAH!" and the distance, and the VMUs beep faster as it
+// gets closer.
+void DCVmu_KamikazeNear(float fDistance);
+// VMU beeps on/off (persistent, Advanced Options > VMU options)
+extern int32_t dc_bVmuBeep;
 
 #ifdef __cplusplus
 }
