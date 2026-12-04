@@ -12,6 +12,7 @@ the stock KallistiOS boundary at `0x8cff0000`.
 | --- | --- | ---: |
 | Hatshepsut | Real exit into Sand Canyon at VBlank 62,164 | 4,576 KiB at the final door, near `x=-0.5, z=-446.2` |
 | Sand Canyon | Real exit into Tomb of Ramses at VBlank 125,288 | 3,868 KiB in the exit canyon, near `x=-81.7, z=71.6` |
+| Tomb of Ramses | Real exit into Valley of the Kings at VBlank 202,180 | 1,956 KiB in the final arena, near `x=147.6, z=-399.5` |
 
 The Hatshepsut transition reclaimed 560,208 B of engine renderer scratch,
 279,352 B of GLdc scratch and 449,352 B of unused weapon assets. It held 42
@@ -20,7 +21,15 @@ models immediately after the ordinary departing-world stock sweep.
 The Sand Canyon transition carried 44 models after its ordinary stock sweep,
 with 3,506,508 B live at that checkpoint. It then reclaimed 437,976 B of engine
 renderer scratch, 222,128 B of GLdc scratch and 304,104 B of inactive weapon
-stock. Both exits used the same campaign process and disc.
+stock.
+
+After the Tomb exit and ordinary stock sweep, the campaign held 51 models
+with 1,456,633 B of model data and 4,141,908 B live overall. The transition
+then reclaimed 584,832 B of inactive weapon stock, 361,672 B of GLdc scratch
+and 422,032 B of engine renderer scratch. The earlier failing campaign at
+`a1acb8a` held 53 models, 1,591,129 B of model data and 4,604,532 B live at
+the same checkpoint. All three exits used the same campaign process and
+disc.
 
 ## Tommy Gun and minigun stress before the Tomb exit
 
