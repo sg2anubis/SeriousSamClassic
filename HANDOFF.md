@@ -55,25 +55,29 @@ out of the picture, break both down.
 
 ## Queue (do these in order, without waiting)
 
-Great afternoon: the queue above is done. After each item below, add its
-report and push, then start the next. If one is blocked or risky, write why
-and skip to the next.
+Excellent work finding the missing model time. After each item, add its
+report and push, then start the next.
 
-1. **Native textures for the whole campaign (tool run).** Run
-   `--native-textures` over all 15 First Encounter levels at once. Report
-   per level: textures selected, VRAM saved, any texture the tool skipped and
-   why, and the archive growth. Verify the archive as usual. If time allows,
-   a Flycast load of one more large level (Dunes or Tomb of Ramses) with the
-   prepared archive, measured like Hatshepsut and Sand Canyon.
-2. **Models: the biggest drawing cost (~16.5 ms outside GLdc).** Use
-   `profilephases` to split model rendering (frame unpack/lerp, transform,
-   lighting, mip/detail choice, clipping, packing) and speed up the biggest
-   part without changing the picture: default-off switch, byte-identical
-   vertices on the host where possible, on/off from the same warm checkpoint
-   with matched crops.
-3. **World visibility (~10.2 ms).** Same approach for `CRenderer`'s sector
-   scanning (`ScanEdges`, `ScanOneLine`, `AddPolygonToSurfaceStack`).
-   Identical pictures required.
+1. **All trials together.** Turn on every default-off speed trial that
+   kept identical pictures and gameplay: `brushstrips directbrushes
+   inlinebrushbounds reuseindexeddefaults packedbitmapblur fusemodelpack
+   batchscancounters` (plus `profile` off). From the same warm Karnak
+   checkpoint, measure all-off vs all-on (fps, game, draw, GLdc, heap
+   headroom) and matched captures. Then a **10-minute all-on soak**: keep
+   fighting/moving through Karnak and report any glitch, crash, heap
+   problem or picture difference. If any single trial misbehaves in
+   combination, find which. This decides which switches can become
+   defaults after the owner's hardware test.
+2. **Busy-fight game logic.** The busier fight windows had 47-58 ms of game
+   time per frame. Use `profilephases` scopes in a busy window (many
+   enemies awake) to split mover updates, collision, ray casts
+   (`CPlayerWeapons::UpdateTargetingInfo`, `CCastRay::Cast`,
+   `TestModelCollisionBox` showed up), entity thinking and events. Speed up
+   the biggest safe piece with identical gameplay, as before.
+3. **Fire texture, the remaining 2.6 ms.** Check whether the fire effect
+   texture's mipmaps and filter run on every frame or only when its frame
+   changes. If they run more often than the effect changes, skip the
+   repeats (identical pixels by construction).
 
 ## Notes from Claude
 
