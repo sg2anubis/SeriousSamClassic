@@ -64,6 +64,17 @@ read those first, they are short. Same rules as always: default-off
 switches, measure on/off from the same checkpoint, gameplay identical
 unless the item says otherwise, report after each item and keep going.
 
+**Outside repositories this queue uses.** Clone them next to (not inside)
+the game repo, read-only, nothing from them gets committed except as said:
+- `git clone https://github.com/JiltedValkyrie/dc-forerunner` - Halo port
+  notes and LOD tools (read the docs; reuse ideas, not files).
+- `git clone https://github.com/gyrovorbis/sh4zam` - SH4ZAM maths (MIT).
+  For item 4, build it for the Dreamcast with its own instructions. If the
+  trial is worth keeping, vendor the needed files under
+  `SamTFE/Sources/External/sh4zam/` with its LICENSE, like GLdc.
+- `git clone https://github.com/zeux/meshoptimizer` - for item 7, PC-side
+  only (the disc-prep tool), never linked into the Dreamcast build.
+
 1. **Compiler float mode and flags.** Report your toolchain's
    `$KOS_SH4_PRECISION` and GCC version, and confirm from the build log
    which of `-m4-single` / `-m4-single-only` the game is compiled with. If
