@@ -17,9 +17,14 @@
              build shows on the main menu (b231+ means it had uncommitted changes)
   -Prepared  put a prepared 1_00c.gro on the disc (prepare_stock_ram_gro.py,
              needs Python 3 for Windows): sounds already in ADPCM
-             (--adpcm-sounds) and, if pvrtex is found, Karnak's big textures
-             in the PowerVR's own formats (--karnak-textures). The data folder
+             (--adpcm-sounds), model frames already 8-bit (--model-frames-8bit)
+             and, if pvrtex is found, every level's big
+             textures in the PowerVR's own formats (--native-textures). The data folder
              isn't changed; the archive is made in build\prepared\.
+             -Prepared also turns on the speed trials that passed in Flycast
+             (brushstrips directbrushes inlinebrushbounds reuseindexeddefaults
+             packedbitmapblur fusemodelpack batchscancounters); -NoTrials
+             leaves them off.
   -PrepareOptions  the prepare_stock_ram_gro.py options to use instead
   -PvrTex    pvrtex.exe for the Karnak textures (default: looked for in DreamSDK)
   -DreamSDK  DreamSDK folder (default D:\DreamSDK)
@@ -33,6 +38,7 @@ param(
   [switch]$Nightly,
   [switch]$Prepared,
   [string]$PrepareOptions = '',
+  [switch]$NoTrials,
   [string]$PvrTex = '',
   [string]$DreamSDK = 'D:\DreamSDK',
   [string]$DiskDir = 'D:\DCprojects\disk'
@@ -75,17 +81,19 @@ if ($Prepared) {
   if ($PrepareOptions) {
     $options = $PrepareOptions -split '\s+' | Where-Object { $_ }
   } else {
-    $options = @('--adpcm-sounds')
+    $options = @('--adpcm-sounds', '--model-frames-8bit')
     if (-not $PvrTex) {
       $found = Get-ChildItem -Path (Join-Path $DreamSDK 'opt\toolchains\dc') -Recurse -Filter 'pvrtex.exe' `
                -ErrorAction SilentlyContinue | Select-Object -First 1
       if ($found) { $PvrTex = $found.FullName }
     }
-    $karnak = Join-Path $Data 'Levels\12_Karnak.wld'
-    if ($PvrTex -and (Test-Path -LiteralPath $PvrTex) -and (Test-Path -LiteralPath $karnak)) {
-      $options += @('--karnak-textures', $karnak, '--pvrtex', $PvrTex)
+    # every level's big textures in the PowerVR's own formats (VQ / PAL8)
+    $worlds = @(Get-ChildItem -Path (Join-Path $Data 'Levels') -Filter '*.wld' -ErrorAction SilentlyContinue |
+                Sort-Object Name | ForEach-Object { $_.FullName })
+    if ($PvrTex -and (Test-Path -LiteralPath $PvrTex) -and $worlds.Count -gt 0) {
+      $options += @('--native-textures') + $worlds + @('--pvrtex', $PvrTex)
     } else {
-      Write-Host "== No pvrtex.exe or Levels\12_Karnak.wld: Karnak textures stay as they are (use -PvrTex)"
+      Write-Host "== No pvrtex.exe or no Levels\*.wld: textures stay as they are (use -PvrTex)"
     }
   }
   $prepDir = Join-Path $here 'build\prepared'
@@ -97,6 +105,11 @@ if ($Prepared) {
   if ($LASTEXITCODE -ne 0) { throw "prepare_stock_ram_gro.py failed (exit code $LASTEXITCODE)" }
   $preparedEnv = "PREPARED_GRO='$(ConvertTo-MsysPath $preparedGro)' "
   $preparedNote = "`r`nPrepared 1_00c.gro: $($options -join ' ')"
+  if (-not $NoTrials) {
+    $trials = 'brushstrips directbrushes inlinebrushbounds reuseindexeddefaults packedbitmapblur fusemodelpack batchscancounters'
+    $preparedEnv += "EXTRA_OPTS='$trials' "
+    $preparedNote += "`r`nSpeed trials on: $trials"
+  }
 }
 Write-Host "== Making the disc from $Data"
 & $bash -lc "cd '$scriptDir' && source /opt/toolchains/dc/kos/environ.sh && ${preparedEnv}./make_disc.sh '$dataDir'"
