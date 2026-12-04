@@ -95,7 +95,7 @@ for opt in DCOPTS.TXT dcopts.txt DCOPTS.txt; do
 done
 
 # 3d. per-level settings: the data folder's DCLEVELS.TXT, or the repository's
-LEVELS_SRC="$(dirname "$0")/DCLEVELS.TXT"
+LEVELS_SRC="$HERE/DCLEVELS.TXT"
 for opt in DCLEVELS.TXT dclevels.txt DCLEVELS.txt; do
   if [ -f "$GRO_DIR/$opt" ]; then LEVELS_SRC="$GRO_DIR/$opt"; break; fi
 done

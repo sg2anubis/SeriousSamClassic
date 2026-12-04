@@ -74,6 +74,18 @@ This builds `build/serioussam.cdi` with the game as a scrambled
 in Flycast or burn it to a CD-R. It needs `scramble`, `makeip`, `mkisofs` and
 `cdi4dc`; DreamSDK ships them, and the script tells you if one is missing.
 
+From a Windows terminal (PowerShell or Command Prompt), `make_disc.cmd` runs
+the same script in DreamSDK's shell for you:
+
+```text
+.\SamTFE\Sources\dreamcast\make_disc.cmd                 # data from D:\DCprojects\SSData-campaign
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Name test3     # also copies test3.cdi/.elf to D:\DCprojects\disk\test3
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Data D:\DCprojects\SSData
+```
+
+`-Name` keeps each disc with its `.elf` and a note of the commit, which is
+what a crash screen needs. `-DreamSDK` and `-DiskDir` change the other folders.
+
 ### Test switches (DCOPTS.TXT)
 
 An optional `DCOPTS.TXT` in your data folder is copied onto the disc and
