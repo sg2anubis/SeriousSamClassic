@@ -132,7 +132,7 @@ real BIOS; with Flycast's built-in BIOS it may just stop.
 A Serious Engine save holds the whole level and is far bigger than a VMU, so
 the Dreamcast port saves two small files on the first VMU it finds:
 
-- `SSAMTFE.CFG` (about 7 blocks): settings, player profile and controls.
+- `SSAMTFE.CFG` (about 12 blocks): settings, player profile and controls.
   They come back at startup and are saved when you leave Options.
 - `SSAMTFE.SAV` (2 blocks): the start of the last campaign level you reached,
   with your difficulty, health, armor, weapons, ammo and score.

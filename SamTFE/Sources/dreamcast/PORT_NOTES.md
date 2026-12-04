@@ -366,7 +366,7 @@ PowerVR facts (2DCHWOperation00.ppt) for later rendering work
   too much for Karnak's 44 KB of headroom), and the ~20 KB settings file is
   removed from the RAM disk once it is read or on the VMU.
 - VMU files (Engine/Base/Dreamcast/DCVmu.cpp), valid VMS with an "SS" icon:
-  SSAMTFE.CFG (~7 blocks) settings + Player0.plr + Controls0.ctl, zlib with a
+  SSAMTFE.CFG (~12 blocks) settings + Player0.plr + Controls0.ctl, zlib with a
   2 KB window (~24 KB RAM, not 256 KB). Restored at boot before the game
   reads them; saved when leaving Options or the player profile and after the
   controls menu, only if changed. SSAMTFE.SAV (2 blocks) is the level-start
