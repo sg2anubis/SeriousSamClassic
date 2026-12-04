@@ -77,6 +77,26 @@ its report and push, then start the next.
    (for example, skipping far-away enemies), write it up for the owner to
    decide instead.
 
+## Tonight's overnight task (start ONLY when the owner says so)
+
+The owner merges tonight's nightly into `dreamcast-merged` this evening and
+tests it on a real Dreamcast. When he tells you to start this, merge
+`origin/dreamcast-merged` into your branch first so you test the same code.
+
+**Full campaign run on the nightly, stock 16 MiB Flycast.**
+1. Build disc A the way `make_disc.cmd -Nightly` does (repo DCOPTS.TXT,
+   trials off) and play from New Game on Normal through every level,
+   Hatshepsut to The Great Pyramid, including Moon Mountains. Use the usual
+   god/giveall cheats only where needed to get through; note where.
+2. Per level, record: level request to first gameplay, lowest heap headroom,
+   fps in one fight, any crash/hang/error with the log and the ELF, whether
+   the level exit and checkpoint worked, and VMU screens/saves if the
+   harness has a VMU.
+3. Then disc B (`-Nightly -Prepared`: ADPCM, 8-bit models, native textures on
+   every level, the seven trials on): the same, at least Hatshepsut, Sand
+   Canyon, Tomb of Ramses, Karnak and The Great Pyramid; more if time allows.
+4. Report a per-level table for both discs, newest first in Reports.
+
 ## Notes from Claude
 
 - 2026-12-04: `dreamcast-diskread` 760ee16 reads stored archive members
