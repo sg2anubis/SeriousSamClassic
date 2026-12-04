@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/StdH.h>
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/World/World.h>
 #include <Engine/World/WorldCollision.h>
 #include <Engine/Entities/InternalClasses.h>
@@ -1260,5 +1264,8 @@ void CClipMove::ClipMoveToWorld(class CWorld *pwoWorld)
  */
 void CWorld::ClipMove(CClipMove &cmMove)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_CLIP);
+#endif
   cmMove.ClipMoveToWorld(this);
 }

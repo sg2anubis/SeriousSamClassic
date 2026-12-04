@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Entities/Entity.h>
 #include <Engine/Entities/EntityClass.h>
 #include <Engine/Entities/EntityProperties.h>
@@ -2282,6 +2286,9 @@ void CEntity::SendEventInRange(const CEntityEvent &ee, const FLOATaabbox3D &boxR
 /* Handle all sent events. */
 void CEntity::HandleSentEvents(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_EVENTS);
+#endif
   CSetFPUPrecision FPUPrecision(FPT_24BIT);
 
   // while there are any unhandled events

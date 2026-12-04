@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/StdH.h>
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Graphics/ShadowMap.h>
 
 #include <Engine/Base/Console.h>
@@ -668,6 +672,9 @@ void CShadowMap::Prepare(void)
 // provide the data for uploading 
 void CShadowMap::SetAsCurrent(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_SHADOWS);
+#endif
 #ifdef PLATFORM_DREAMCAST
   if (dc_bOptUploadOnlyShadows && !HasCachedShadow()) Prepare(); // evicted since grouping
 #endif

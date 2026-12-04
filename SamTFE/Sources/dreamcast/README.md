@@ -137,10 +137,12 @@ read at startup. Put one word per line:
 | `showfps` | Show the frame rate in the corner during play |
 | `showalllevels` | List every level in Custom Level, not only ones you've reached (test discs; not saved to the VMU) |
 | `profile` | Every 30 s, log where the game spends its time (see "Profiling" below) |
+| `profilephases` | Report elapsed gameplay and drawing phase timers alongside the frame budget |
 | `logreads` | Log file opens, reads, and GD-ROM sector timings after the first gameplay frame |
 | `nodiscsectors` | Use the original disc read sizes and buffering for comparison with whole-sector reads |
 | `brushstrips` | Trial paired triangles in opaque brush batches with vendored compact GLdc |
 | `directbrushes` | Trial direct PowerVR submission for eligible opaque brush strips with vendored compact GLdc |
+| `reuseindexeddefaults` | Trial packing disabled indexed GLdc attributes once per draw |
 | `inlinebrushbounds` | Trial inlined movement bounds checks for non-zoning brush polygons |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |

@@ -467,6 +467,7 @@ static const Float4 F4ZERO = {0.0f, 0.0f, 0.0f, 0.0f};
 #ifdef GLDC_BRUSH_TRIAL
 #define BRUSH_END_INDEX (UINT32_C(1) << 31)
 #define INDEXED_TRIANGLE_CHUNK 510
+extern int dc_bOptReuseIndexedDefaults;
 #endif
 
 GL_FORCE_INLINE void generateElementsFastPath(
@@ -497,6 +498,21 @@ GL_FORCE_INLINE void generateElementsFastPath(
     if(!pos) {
         return;
     }
+
+#ifdef GLDC_BRUSH_TRIAL
+    /* Current attributes cannot change during this submission. Pack them
+       once using the original converters when the arrays are disabled. */
+    const GLboolean packedDefaultST = dc_bOptReuseIndexedDefaults && !st;
+    const GLboolean packedDefaultNormal = dc_bOptReuseIndexedDefaults && !n;
+    half_float_t defaultS = 0, defaultT = 0;
+    uint32_t defaultNormal = 0;
+    if(packedDefaultST) {
+        const float* coord = _glCurrentTexCoord0();
+        defaultS = _glPackHalfFloat(coord[0]);
+        defaultT = _glPackHalfFloat(coord[1]);
+    }
+    if(packedDefaultNormal) defaultNormal = _glPackNormal(_glCurrentNormal());
+#endif
 
     for(GLuint i = first; i < first + count; ++i) {
         GLuint idx = IndexFunc(indices + (i * istride));
@@ -546,6 +562,11 @@ GL_FORCE_INLINE void generateElementsFastPath(
             st = (GLubyte*) ATTRIB_LIST.st.ptr + (idx * ststride);
             it->st[0] = _glPackHalfFloat(((float*)st)[0]);
             it->st[1] = _glPackHalfFloat(((float*)st)[1]);
+#ifdef GLDC_BRUSH_TRIAL
+        } else if(packedDefaultST) {
+            it->st[0] = defaultS;
+            it->st[1] = defaultT;
+#endif
         } else {
             float* ST_COORD = _glCurrentTexCoord0();
             it->st[0] = _glPackHalfFloat(ST_COORD[0]);
@@ -555,6 +576,10 @@ GL_FORCE_INLINE void generateElementsFastPath(
         if(n) {
             n = (GLubyte*) ATTRIB_LIST.normal.ptr + (idx * nstride);
             it->nxyz = _glPackNormal((float*) n);
+#ifdef GLDC_BRUSH_TRIAL
+        } else if(packedDefaultNormal) {
+            it->nxyz = defaultNormal;
+#endif
         } else {
             float* nxyz = _glCurrentNormal();
             it->nxyz = _glPackNormal(nxyz);

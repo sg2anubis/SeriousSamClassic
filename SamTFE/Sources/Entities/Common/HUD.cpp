@@ -16,6 +16,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  
 #include "../StdH/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Graphics/DrawPort.h>
 #include <Entities/Player.h>
 #include <Entities/PlayerWeapons.h>
@@ -575,6 +579,9 @@ static void FillWeaponAmmoTables(void)
 // (units are in pixels for 640x480 resolution - for other res HUD will be scalled automatically)
 extern void DrawHUD( const CPlayer *penPlayerCurrent, CDrawPort *pdpCurrent, BOOL bSnooping)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_HUD);
+#endif
   // no player - no info, sorry
   if( penPlayerCurrent==NULL || (penPlayerCurrent->GetFlags()&ENF_DELETED)) return;
 

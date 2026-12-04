@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/StdH.h>
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Build.h>
 #include <Engine/Network/Network.h>
 #include <Engine/Network/Server.h>
@@ -579,6 +583,9 @@ guarantee that they are not freed from memory.
 // do physics for a game tick
 void CSessionState::HandleMovers(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_MOVERS);
+#endif
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_HANDLEMOVERS);
 
 //  CPrintF("---- tick %g\n", _pTimer->CurrentTick());
@@ -694,6 +701,9 @@ void CSessionState::HandleMovers(void)
 // do thinking for a game tick
 void CSessionState::HandleTimers(TIME tmCurrentTick)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_TIMERS);
+#endif
 #define TIME_EPSILON 0.0001f
   //IFDEBUG(TIME tmLast = 0.0f);
 

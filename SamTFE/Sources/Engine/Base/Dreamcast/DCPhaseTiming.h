@@ -1,0 +1,45 @@
+/* Scoped timings for the Dreamcast frame report. GPL v2, as the engine. */
+#ifndef DC_PHASE_TIMING_H
+#define DC_PHASE_TIMING_H
+
+enum DCFramePhase {
+  DC_PHASE_TIMERS, DC_PHASE_EVENTS, DC_PHASE_MOVERS, DC_PHASE_CLIP,
+  DC_PHASE_VISIBILITY, DC_PHASE_MODELS, DC_PHASE_PARTICLES, DC_PHASE_SHADOWS,
+  DC_PHASE_HUD, DC_PHASE_COUNT
+};
+
+#ifdef __cplusplus
+#include <arch/timer.h>
+
+extern "C" int dc_bOptProfilePhases;
+extern "C" uint64_t DCGL_usIndexedDraw;
+extern "C" uint64_t DCPhase_us[DC_PHASE_COUNT], DCPhase_glUs[DC_PHASE_COUNT];
+
+// These scopes run on the game thread, including during nested view rendering.
+// Only the outermost scope for a phase contributes to its accumulated time.
+extern "C" unsigned DCPhase_depth[DC_PHASE_COUNT];
+class DCPhaseScope {
+  DCFramePhase phase;
+  bool active;
+  uint64_t start = 0, glStart = 0;
+
+public:
+  explicit DCPhaseScope(DCFramePhase id)
+    : phase(id), active(dc_bOptProfilePhases != 0)
+  {
+    if (active && DCPhase_depth[phase]++ == 0) {
+      start = timer_us_gettime64();
+      glStart = DCGL_usIndexedDraw;
+    }
+  }
+
+  ~DCPhaseScope()
+  {
+    if (active && --DCPhase_depth[phase] == 0) {
+      DCPhase_us[phase] += timer_us_gettime64() - start;
+      DCPhase_glUs[phase] += DCGL_usIndexedDraw - glStart;
+    }
+  }
+};
+#endif
+#endif

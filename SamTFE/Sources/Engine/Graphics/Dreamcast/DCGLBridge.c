@@ -17,6 +17,7 @@
 #include <GL/gl.h>
 #include <GL/glext.h>
 #include <GL/glkos.h>
+#include "../../Base/Dreamcast/DCPhaseTiming.h"
 
 extern int dbgio_printf(const char *fmt, ...);
 extern int dc_bOptSmallGLLists;
@@ -487,20 +488,24 @@ static void dc_glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h,
    vertex on the CPU) and texture uploads (lightmaps, twiddling on the CPU),
    for the timing line: tells "the engine is slow" from "GLdc is slow". */
 #include <arch/timer.h>
-static uint64_t _usGLDraw = 0, _usGLUpload = 0;
+uint64_t DCGL_usIndexedDraw = 0;
+uint64_t DCPhase_us[DC_PHASE_COUNT], DCPhase_glUs[DC_PHASE_COUNT];
+unsigned DCPhase_depth[DC_PHASE_COUNT];
+extern int dc_bOptProfilePhases;
+static uint64_t _usGLDrawStart = 0, _usGLUpload = 0;
 static unsigned long _ulUploadBytes = 0;
 
 static void APIENTRY dc_glDrawArrays_timed(GLenum mode, GLint first, GLsizei count)
 {
   uint64_t us = timer_us_gettime64();
   dc_glDrawArrays(mode, first, count);
-  _usGLDraw += timer_us_gettime64() - us;
+  DCGL_usIndexedDraw += timer_us_gettime64() - us;
 }
 static void APIENTRY dc_glDrawElements_timed(GLenum mode, GLsizei count, GLenum type, const GLvoid *indices)
 {
   uint64_t us = timer_us_gettime64();
   dc_glDrawElements(mode, count, type, indices);
-  _usGLDraw += timer_us_gettime64() - us;
+  DCGL_usIndexedDraw += timer_us_gettime64() - us;
 }
 #if defined(DC_GLDC_BRUSH_TRIAL)
 extern int dc_bOptProfile;
@@ -725,15 +730,28 @@ static void DCGL_TimingReport(uint64_t usNow)
                  (unsigned long)(_ullDrawVerts / _ctTimedFrames),
                  (unsigned long)(_ullBinds / _ctTimedFrames));
     dbgio_printf("SSDC: of the draw time: GLdc draw calls %.1f ms, texture uploads %.1f ms (%lu KB) per frame\n",
-                 (double) _usGLDraw / 1000.0 / dFrames, (double) _usGLUpload / 1000.0 / dFrames,
+                 (double) (DCGL_usIndexedDraw - _usGLDrawStart) / 1000.0 / dFrames, (double) _usGLUpload / 1000.0 / dFrames,
                  (unsigned long)(_ulUploadBytes / 1024 / _ctTimedFrames));
+    if (dc_bOptProfilePhases) {
+      static const char *const names[DC_PHASE_COUNT] = {
+        "timers", "events", "movers", "clip", "visibility", "models", "particles", "shadows", "hud"
+      };
+      for (int i = 0; i < DC_PHASE_COUNT; ++i) {
+        dbgio_printf("SSDC: phase %s frames=%u total_us=%llu gldc_us=%llu\n",
+          names[i], _ctTimedFrames, (unsigned long long)DCPhase_us[i],
+          (unsigned long long)DCPhase_glUs[i]);
+      }
+    }
   }
 #if defined(DC_GLDC_BRUSH_TRIAL)
   if (_ctTimedFrames && (dc_bOptProfile || dc_bOptBrushStrips || dc_bOptDirectBrushes)) {
     glKosReportBrushBatches(_ctTimedFrames);
   }
 #endif
-  _usGLDraw = _usGLUpload = 0;
+  memset(DCPhase_us, 0, sizeof(DCPhase_us));
+  memset(DCPhase_glUs, 0, sizeof(DCPhase_glUs));
+  _usGLDrawStart = DCGL_usIndexedDraw;
+  _usGLUpload = 0;
   _ulUploadBytes = 0;
   _usFramesStart = usNow;
   _ctTimedFrames = 0;

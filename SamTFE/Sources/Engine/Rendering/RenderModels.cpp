@@ -12,6 +12,10 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 
 
 extern INDEX mdl_iShadowQuality;
@@ -68,6 +72,9 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
                                  COLOR &colLight, COLOR &colAmbient, FLOAT &fTotalShadowIntensity,
                                  FLOAT3D &vTotalLightDirection, FLOATplane3D &plFloorPlane)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_SHADOWS);
+#endif
   // find shading info if not already cached
 #ifdef PLATFORM_DREAMCAST
   if (en.en_ulFlags & ENF_NOSHADINGINFO) {
@@ -600,6 +607,9 @@ void CRenderer::RenderOneSkaModel( CEntity &en, const CPlacement3D &plModel,
  */
 void CRenderer::RenderModels( BOOL bBackground)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_MODELS);
+#endif
   if( _bMultiPlayer) gfx_bRenderModels = 1; // must render in multiplayer mode!
   if( !gfx_bRenderModels && !re_bRenderingShadows) return;
 
@@ -756,6 +766,9 @@ static void DCPart_Add(const char *strClass, uint64_t us, int ctDrawn)
 /* Render particles for models that were kept for delayed rendering. */
 void CRenderer::RenderParticles(BOOL bBackground)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_PARTICLES);
+#endif
   if( _bMultiPlayer) gfx_bRenderParticles = 1; // must render in multiplayer mode!
   if( re_bRenderingShadows || !gfx_bRenderParticles) return;
 
