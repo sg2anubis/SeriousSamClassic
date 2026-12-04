@@ -228,8 +228,17 @@ released 587,200 B. Valley reached its first gameplay frame at VBlank
 of sampled heap growth margin during the load. After the briefing,
 the first minute kept 1,388 KiB of sampled gameplay headroom, with the
 minimum near `x=-43.5, y=-88.0, z=232.5` in the opening. The earlier
-53-model carry state and the continuous Valley exit remain unverified
-in this run.
+53-model carry state remains unverified in this run.
+
+The same session completed Valley's ankh objectives and final fight.
+The lowest sampled gameplay headroom was 416 KiB during the failed
+pendulum crossing near `x=-267.3, y=-110.8, z=-612.4`. The fall started
+the river camera at VBlank 556,276 and opened the statistics screen at
+556,413. Renderer cleanup released 535,944 B of live allocations.
+The statistics phase reached `0x8cfb1000`, with 252 KiB of heap growth
+remaining, and the real Oasis link fired at VBlank 557,392 on stock RAM.
+This clears the continuous campaign's river statistics checkpoint.
+The fall took the normal Oasis exit and bypassed Moon Mountains.
 
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting
