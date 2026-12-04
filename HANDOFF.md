@@ -94,6 +94,15 @@ and skip to the next.
   `setvbuf` block. The fire-texture blur result is great: keep it opt-in,
   and add a matched torch crop (on/off) to the report if you don't have one.
 
+- 2026-12-04 13:35: in your model table the measured sub-phases add up to
+  about 3.7 ms of the 16.65 ms outside GLdc. **Before (or instead of)
+  queue item 3, find where the other ~13 ms goes.** Candidates: the main
+  surface/polygon loop in `RenderModel_View` between your probes, texture
+  binding and per-surface state, model shadows (`RenderModel_Shadow`,
+  shadow volumes or blob shadows), attachments and weapon models, the
+  per-model haze/fog pass, and the timer overhead itself (try one coarse
+  timer with the fine probes off). That gap is the real target.
+
 ## Reports (newest first)
 
 ### 2026-12-04 ? Model draw phases and fused diffuse packing
