@@ -53,6 +53,30 @@ out of the picture, break both down.
    next one.
 5. Write the benchmark report and add your short report below.
 
+## Queue (do these in order after the current task, without waiting)
+
+After each one, add its report below and push, then start the next. If one
+is blocked or risky, write why in its report and skip to the next.
+
+1. **Karnak load time with everything on.** Merge `origin/dreamcast-diskread`
+   (760ee16 or newer) and `origin/dreamcast-adpcm`. Build one disc with a
+   prepared `1_00c.gro` (`--adpcm-sounds --model-frames-8bit
+   --karnak-textures`, plus your usual Karnak options) and measure, as in your
+   earlier load reports: level request to world ready, to first gameplay,
+   the texture phase, minimum heap headroom. Compare with your 470 s control.
+   Also time Hatshepsut. The owner times the same levels on a real
+   Dreamcast tonight, so these give him numbers to compare.
+2. **Second hotspot.** From your steady-state profile, take the next
+   biggest safe target (a different area from the first fix if possible),
+   same rules: default-off switch, on/off from the same warm checkpoint.
+3. **VQ selection for any level (tool only).** Make the Karnak texture
+   selection in `prepare_stock_ram_gro.py` work from any `.wld`
+   (`--native-textures LEVEL.wld ...`, several levels allowed, a texture
+   shared by levels converted once). Keep the current Karnak flag working.
+   Test conversion and archive verification for Hatshepsut and one more
+   level, and report the texture count and the VRAM it would save per level.
+   A Flycast load test of one extra level if time allows.
+
 ## Notes from Claude
 
 - 2026-12-04: `dreamcast-diskread` 760ee16 reads stored archive members
