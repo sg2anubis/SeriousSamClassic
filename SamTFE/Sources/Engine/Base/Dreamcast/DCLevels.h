@@ -19,6 +19,7 @@ typedef struct DCLevelProfile {
   int iNoModelPreload;   // 1 skip, 0 preload; -1: disc-wide value
   int iPrecache;         // gam_iPrecachePolicy 0..3; -1: disc-wide value
   int bFlatShadows;      // bake static shadows to one colour per polygon
+  int bWeaponCachePressure;  // reclaim inactive weapon assets under heap pressure
 } DCLevelProfile;
 
 // The settings line for a world file ("Levels/12_Karnak.wld"), or NULL.
@@ -27,6 +28,7 @@ const DCLevelProfile *DCFindLevelProfile(const char *strWorld);
 // Disc-wide values from DCOPTS.TXT, restored for levels without a line.
 extern int dc_iDefaultWorldModelPolygons;
 extern int dc_bDefaultNoModelPreload;
+extern int dc_bLevelWeaponCachePressure;
 
 // Quit: stop the hardware and go back to the Dreamcast menu (never returns).
 void DCQuitToMenu(void) __attribute__((noreturn));

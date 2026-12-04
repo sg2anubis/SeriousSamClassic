@@ -324,6 +324,9 @@ static void DCReadLevelProfiles(void)
           } else if (strcmp(strSetting, "flatshadows") == 0) {
             lp.bFlatShadows = 1;
             continue;
+          } else if (strcmp(strSetting, "weaponcachepressure") == 0) {
+            lp.bWeaponCachePressure = 1;
+            continue;
           }
           dbgio_printf("SSDC: DCLEVELS.TXT: %s: unknown setting '%s' ignored\n", lp.strName, strSetting);
         }

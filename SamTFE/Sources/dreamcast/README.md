@@ -111,16 +111,19 @@ them for single levels, so tight levels can cut more and roomy ones less.
 [`DCLEVELS.TXT`](DCLEVELS.TXT) if your data folder has none. One line per level:
 
 ```text
-12_Karnak         flatshadows
+12_Karnak         flatshadows weaponcachepressure
 05_MoonMountains  precache=1 modelpreload lowrammodelmips=120
 ```
 
 Settings: `lowrammodelmips=N` (0 = full models), `nomodelpreload` /
-`modelpreload`, `precache=N` (0 none, 1 smart, 2 all) and `flatshadows`. Anything
+`modelpreload`, `precache=N` (0 none, 1 smart, 2 all), `flatshadows`, and
+`weaponcachepressure` (reclaim inactive weapon assets near the heap limit). Anything
 a line leaves out, and every level without a line, uses the disc-wide value.
 The settings are applied each time a level loads, and the log shows them
 (`SSDC: level settings`). The repository's file turns on flat shadows for
-Karnak only; its other lines are commented-out suggestions to test first.
+Valley of the Kings and Karnak. Valley flattens its static shadows to make room
+for the Tomb of Ramses transition. Karnak also reclaims inactive weapon assets
+under heap pressure. The other lines are commented-out suggestions to test first.
 
 ### Quit
 

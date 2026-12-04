@@ -6,6 +6,7 @@
 #   nomodelpreload      load models when first used / modelpreload: load them up front
 #   precache=N          0 none, 1 smart, 2 all (gam_iPrecachePolicy)
 #   flatshadows         bake static shadows to one colour per polygon (frees ~0.9 MB on Karnak)
+#   weaponcachepressure reclaim inactive weapon assets when the heap is nearly full
 #
 # Anything a line doesn't mention uses the disc-wide value (DCOPTS.TXT, and
 # Game_startup.ini for precaching). Levels with no line use the disc-wide values.
@@ -14,7 +15,8 @@
 # Spare RAM on a stock 16 MB console with the disc-wide campaign settings,
 # from Codex's Flycast runs (benchmarks/): first gameplay minute / lowest seen.
 
-12_Karnak            flatshadows          # without it, runs out of memory in the first fights
+04_ValleyOfTheKings  flatshadows          # reclaim baked shadow layers after the Tomb transition
+12_Karnak            flatshadows weaponcachepressure
 
 # Untested suggestions: give quality back where there is room. Uncomment one,
 # test that level on a stock 16 MB console, then keep it.
@@ -24,5 +26,4 @@
 #07_Dunes            precache=1 modelpreload lowrammodelmips=120   # ~7.2 MB
 #08_Suburbs          precache=1 modelpreload lowrammodelmips=120   # ~7.6 MB
 #09_Sewers           precache=1 modelpreload lowrammodelmips=120   # ~8.0 MB
-# Tight - keep the disc-wide cuts: 03_TombOfRamses (lowest 1.5 MB),
-# 04_ValleyOfTheKings (~1.4 MB, out of memory loading after Tomb), 13_Luxor (~2.7 MB)
+# Tight - keep the disc-wide cuts: 03_TombOfRamses (lowest 1.5 MB), 13_Luxor (~2.7 MB)
