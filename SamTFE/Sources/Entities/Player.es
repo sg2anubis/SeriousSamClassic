@@ -970,7 +970,8 @@ static void DCPlayerCheckpointCapture(CPlayer *ppl)
   DCCheckpoint cp;
   memset(&cp, 0, sizeof(cp));
   strncpy(cp.level, (const char *)fnmWorld, sizeof(cp.level)-1);
-  cp.difficulty = GetSP()->sp_gdGameDifficulty;
+  // gam_iStartDifficulty's numbering: 4 is Mental (Normal with sp_bMental)
+  cp.difficulty = GetSP()->sp_bMental ? 4 : GetSP()->sp_gdGameDifficulty;
   cp.health = ppl->GetHealth();
   cp.armor  = ppl->m_fArmor;
   cp.keys   = ppl->m_ulKeys;
