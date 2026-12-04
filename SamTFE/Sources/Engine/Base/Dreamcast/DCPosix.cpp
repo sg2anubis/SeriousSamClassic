@@ -155,7 +155,9 @@ extern "C" int dc_bOptKarnakFlatShadows = 0;
 
 extern "C" char _executable_start, end;
 
-extern "C" void DCReadOptions(void)
+static void DCReadLevelProfiles(void);
+
+static void DCReadSwitches(void)
 {
   // memory budget: everything below 'end' is the program itself (code, data,
   // uninitialized globals); the heap grows from there to the 16 MB mark
@@ -231,6 +233,149 @@ extern "C" void DCReadOptions(void)
   dbgio_printf("SSDC: DCOPTS.TXT: sound %s, CD DMA %s, verbose log %s, sky %s\n",
                dc_bOptNoSound ? "OFF" : "on", dc_bOptNoCDDMA ? "OFF" : "on",
                dc_bVerboseLog ? "on" : "off", dc_bOptNoSky ? "OFF" : "on");
+}
+
+// ---------------------------------------------------------------------------
+// Per-level settings, read from DCLEVELS.TXT in the disc root (make_disc.sh
+// copies it from the game data folder, or the repository's default). One
+// level per line: its file name without folder or ".wld", then settings:
+//   lowrammodelmips=N  model detail limit for this level (0 = full models)
+//   nomodelpreload / modelpreload
+//   precache=N         0 none, 1 smart, 2 all, 3 paranoia (gam_iPrecachePolicy)
+//   flatshadows        bake static shadows to one colour per polygon
+// "#" starts a comment. A setting a level's line doesn't mention keeps the
+// disc-wide value from DCOPTS.TXT (or the startup script, for precaching).
+// WorldIO.cpp applies a level's line each time that level is loaded.
+
+#include <strings.h>
+#include <Engine/Base/Dreamcast/DCLevels.h>
+
+enum { DC_MAX_LEVEL_PROFILES = 48 };
+static DCLevelProfile _aLevelProfiles[DC_MAX_LEVEL_PROFILES];
+static int _ctLevelProfiles = 0;
+// the disc-wide values from DCOPTS.TXT, restored for levels without a line
+extern "C" int dc_iDefaultWorldModelPolygons = 0;
+extern "C" int dc_bDefaultNoModelPreload = 0;
+
+static void DCReadLevelProfiles(void)
+{
+  dc_iDefaultWorldModelPolygons = dc_iOptWorldModelPolygons;
+  dc_bDefaultNoModelPreload = dc_bOptNoModelPreload;
+
+  FILE *f = fopen("/cd/DCLEVELS.TXT", "rb");
+  if (f == NULL) f = fopen("/cd/dclevels.txt", "rb");
+  if (f == NULL) {
+    dbgio_printf("SSDC: DCLEVELS.TXT: not on the disc - every level uses DCOPTS.TXT\n");
+    return;
+  }
+  static char achFile[8192];
+  size_t ctRead = fread(achFile, 1, sizeof(achFile) - 1, f);
+  fclose(f);
+  // drop byte order marks and UTF-16 zero bytes, as for DCOPTS.TXT
+  size_t ctText = 0;
+  for (size_t i = 0; i < ctRead; i++) {
+    unsigned char c = (unsigned char)achFile[i];
+    if (c == 0 || c == 0xef || c == 0xbb || c == 0xbf || c == 0xff || c == 0xfe) continue;
+    if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    achFile[ctText++] = (char)c;
+  }
+  achFile[ctText] = '\0';
+
+  char *pchLine = achFile;
+  while (pchLine != NULL && *pchLine != '\0') {
+    char *pchNext = strpbrk(pchLine, "\r\n");
+    if (pchNext != NULL) *pchNext++ = '\0';
+    char *pchComment = strchr(pchLine, '#');
+    if (pchComment != NULL) *pchComment = '\0';
+
+    char *pchSave = NULL;
+    char *strLevel = strtok_r(pchLine, " \t", &pchSave);
+    if (strLevel != NULL) {
+      if (_ctLevelProfiles >= DC_MAX_LEVEL_PROFILES) {
+        dbgio_printf("SSDC: DCLEVELS.TXT: more than %d levels - '%s' ignored\n", DC_MAX_LEVEL_PROFILES, strLevel);
+      } else {
+        DCLevelProfile &lp = _aLevelProfiles[_ctLevelProfiles++];
+        memset(&lp, 0, sizeof(lp));
+        strncpy(lp.strName, strLevel, sizeof(lp.strName) - 1);
+        char *pchExt = strstr(lp.strName, ".wld");
+        if (pchExt != NULL) *pchExt = '\0';
+        lp.iModelPolygons = -1;
+        lp.iNoModelPreload = -1;
+        lp.iPrecache = -1;
+        for (char *strSetting = strtok_r(NULL, " \t", &pchSave); strSetting != NULL;
+             strSetting = strtok_r(NULL, " \t", &pchSave)) {
+          char *pEnd = NULL;
+          if (strncmp(strSetting, "lowrammodelmips=", 16) == 0) {
+            const long limit = strtol(strSetting + 16, &pEnd, 10);
+            if (*pEnd == '\0' && limit >= 0 && limit <= 600) { lp.iModelPolygons = (int)limit; continue; }
+          } else if (strncmp(strSetting, "precache=", 9) == 0) {
+            const long policy = strtol(strSetting + 9, &pEnd, 10);
+            if (*pEnd == '\0' && policy >= 0 && policy <= 3) { lp.iPrecache = (int)policy; continue; }
+          } else if (strcmp(strSetting, "nomodelpreload") == 0) {
+            lp.iNoModelPreload = 1;
+            continue;
+          } else if (strcmp(strSetting, "modelpreload") == 0) {
+            lp.iNoModelPreload = 0;
+            continue;
+          } else if (strcmp(strSetting, "flatshadows") == 0) {
+            lp.bFlatShadows = 1;
+            continue;
+          }
+          dbgio_printf("SSDC: DCLEVELS.TXT: %s: unknown setting '%s' ignored\n", lp.strName, strSetting);
+        }
+      }
+    }
+    pchLine = pchNext;
+  }
+  dbgio_printf("SSDC: DCLEVELS.TXT: settings for %d levels\n", _ctLevelProfiles);
+}
+
+// The settings line for a world file ("Levels/12_Karnak.wld"), or NULL.
+extern "C" const DCLevelProfile *DCFindLevelProfile(const char *strWorld)
+{
+  const char *strName = strWorld;
+  for (const char *pch = strWorld; *pch; pch++) {
+    if (*pch == '/' || *pch == '\\') strName = pch + 1;
+  }
+  size_t ctName = strlen(strName);
+  if (ctName > 4 && strcasecmp(strName + ctName - 4, ".wld") == 0) ctName -= 4;
+  for (int i = 0; i < _ctLevelProfiles; i++) {
+    if (strlen(_aLevelProfiles[i].strName) == ctName &&
+        strncasecmp(_aLevelProfiles[i].strName, strName, ctName) == 0) {
+      return &_aLevelProfiles[i];
+    }
+  }
+  return NULL;
+}
+
+extern "C" void DCReadOptions(void)
+{
+  DCReadSwitches();
+  DCReadLevelProfiles();
+}
+
+// ---------------------------------------------------------------------------
+// Quit: back to the Dreamcast menu. A console has nothing to hand back, and
+// the PC-style shutdown (every global destructor, then KallistiOS's own
+// hardware shutdown with the game's threads still around) crashed on the
+// first console run. Stop the hardware the way KallistiOS's arch_abort()
+// does, then let the BIOS take over.
+#include <dc/maple.h>
+#include <dc/pvr.h>
+#include <dc/spu.h>
+#include <dc/syscalls.h>
+#include <arch/irq.h>
+
+extern "C" void DCQuitToMenu(void)
+{
+  dbgio_printf("SSDC: quit: back to the Dreamcast menu\n");
+  // PVR disable-by-fire, controller DMA off, sound off, no more interrupts
+  PVR_SET(PVR_RESET, PVR_RESET_ALL);
+  PVR_SET(PVR_RESET, PVR_RESET_NONE);
+  maple_dma_stop();
+  spu_disable();
+  irq_disable();
+  syscall_system_bios_menu();
 }
 
 // KallistiOS reads whole CD sectors by DMA straight into the caller's buffer

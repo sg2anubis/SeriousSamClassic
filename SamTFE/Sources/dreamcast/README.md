@@ -74,6 +74,18 @@ This builds `build/serioussam.cdi` with the game as a scrambled
 in Flycast or burn it to a CD-R. It needs `scramble`, `makeip`, `mkisofs` and
 `cdi4dc`; DreamSDK ships them, and the script tells you if one is missing.
 
+From a Windows terminal (PowerShell or Command Prompt), `make_disc.cmd` runs
+the same script in DreamSDK's shell for you:
+
+```text
+.\SamTFE\Sources\dreamcast\make_disc.cmd                 # data from D:\DCprojects\SSData-campaign
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Name test3     # also copies test3.cdi/.elf to D:\DCprojects\disk\test3
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Data D:\DCprojects\SSData
+```
+
+`-Name` keeps each disc with its `.elf` and a note of the commit, which is
+what a crash screen needs. `-DreamSDK` and `-DiskDir` change the other folders.
+
 ### Test switches (DCOPTS.TXT)
 
 An optional `DCOPTS.TXT` in your data folder is copied onto the disc and
@@ -88,6 +100,32 @@ read at startup. Put one word per line:
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
+
+### Per-level settings (`DCLEVELS.TXT`)
+
+`DCOPTS.TXT` sets the memory cuts for the whole disc. `DCLEVELS.TXT` changes
+them for single levels, so tight levels can cut more and roomy ones less.
+`make_disc.sh` copies it from your data folder, or uses the repository's
+[`DCLEVELS.TXT`](DCLEVELS.TXT) if your data folder has none. One line per level:
+
+```text
+12_Karnak         flatshadows
+05_MoonMountains  precache=1 modelpreload lowrammodelmips=120
+```
+
+Settings: `lowrammodelmips=N` (0 = full models), `nomodelpreload` /
+`modelpreload`, `precache=N` (0 none, 1 smart, 2 all) and `flatshadows`. Anything
+a line leaves out, and every level without a line, uses the disc-wide value.
+The settings are applied each time a level loads, and the log shows them
+(`SSDC: level settings`). The repository's file turns on flat shadows for
+Karnak only; its other lines are commented-out suggestions to test first.
+
+### Quit
+
+On the Dreamcast, **Quit** saves any changed settings and a pending checkpoint
+to the VMU, then goes back to the Dreamcast's system menu. It doesn't run the
+PC shutdown, which crashed on the first console run. In Flycast this needs a
+real BIOS; with Flycast's built-in BIOS it may just stop.
 
 ### Saving (VMU)
 

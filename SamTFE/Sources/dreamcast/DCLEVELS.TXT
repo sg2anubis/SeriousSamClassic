@@ -1,0 +1,28 @@
+# Per-level settings for the Dreamcast port (read by Engine/Base/Dreamcast/DCPosix.cpp).
+# make_disc.sh copies DCLEVELS.TXT from the game data folder if it has one,
+# otherwise this file. Each line: a level's file name, then its settings.
+#
+#   lowrammodelmips=N   model detail limit for this level (0 = full models)
+#   nomodelpreload      load models when first used / modelpreload: load them up front
+#   precache=N          0 none, 1 smart, 2 all (gam_iPrecachePolicy)
+#   flatshadows         bake static shadows to one colour per polygon (frees ~0.9 MB on Karnak)
+#
+# Anything a line doesn't mention uses the disc-wide value (DCOPTS.TXT, and
+# Game_startup.ini for precaching). Levels with no line use the disc-wide values.
+# The log shows each level's settings as it loads ("SSDC: level settings").
+#
+# Spare RAM on a stock 16 MB console with the disc-wide campaign settings,
+# from Codex's Flycast runs (benchmarks/): first gameplay minute / lowest seen.
+
+12_Karnak            flatshadows          # without it, runs out of memory in the first fights
+
+# Untested suggestions: give quality back where there is room. Uncomment one,
+# test that level on a stock 16 MB console, then keep it.
+#01_Hatshepsut       precache=1 modelpreload            # ~5.3 MB / 4.6 MB
+#02_SandCanyon       precache=1                         # lowest 3.4 MB
+#05_MoonMountains    precache=1 modelpreload lowrammodelmips=120   # ~6.7 MB
+#07_Dunes            precache=1 modelpreload lowrammodelmips=120   # ~7.2 MB
+#08_Suburbs          precache=1 modelpreload lowrammodelmips=120   # ~7.6 MB
+#09_Sewers           precache=1 modelpreload lowrammodelmips=120   # ~8.0 MB
+# Tight - keep the disc-wide cuts: 03_TombOfRamses (lowest 1.5 MB),
+# 04_ValleyOfTheKings (~1.4 MB, out of memory loading after Tomb), 13_Luxor (~2.7 MB)
