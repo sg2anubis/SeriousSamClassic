@@ -80,11 +80,26 @@ the same script in DreamSDK's shell for you:
 ```text
 .\SamTFE\Sources\dreamcast\make_disc.cmd                 # data from D:\DCprojects\SSData-campaign
 .\SamTFE\Sources\dreamcast\make_disc.cmd -Name test3     # also copies test3.cdi/.elf to D:\DCprojects\disk\test3
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Nightly          # copies to D:\DCprojects\disk\SSTFEDC_nightly_b<number>
 .\SamTFE\Sources\dreamcast\make_disc.cmd -Data D:\DCprojects\SSData
 ```
 
 `-Name` keeps each disc with its `.elf` and a note of the commit, which is
 what a crash screen needs. `-DreamSDK` and `-DiskDir` change the other folders.
+
+### Build numbers
+
+Every build gets a number: the count of commits on the checked-out branch, so
+it only goes up as work is merged. `BuildInfo.cmake` works it out on each
+`cmake --build` (git must be on the PATH) and the game shows it:
+
+- on the main menu, bottom corner: `1.10 DC b231 (2df13e6)`
+- as the first line of the serial log: `SSDC: Serious Sam Dreamcast build 231 (2df13e6, dreamcast-merged, 2026-12-04)`
+
+A `+` after the number (`b231+`) means the build had changes that weren't
+committed, so it isn't exactly that commit. `-Nightly` names the disc folder
+after the number and `-commit.txt` records it, so a crash photo with the
+number on it can be matched to its `.elf`.
 
 ### Test switches (DCOPTS.TXT)
 
