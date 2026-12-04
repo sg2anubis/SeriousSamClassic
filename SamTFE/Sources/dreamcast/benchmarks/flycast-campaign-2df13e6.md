@@ -200,6 +200,9 @@ and restored the normal ceiling at the real Oasis world link.
 The control tried to grow the heap by 262,144 B to `0x8ce4f000`.
 The candidate used 96 KiB of the 112 KiB test budget. Its test CDI
 SHA-256 is `47301e0c873d54c38187f8cbf5e2ed5a05cb9e5b6575d4cf31925624eaf9ae59`.
+After restoring the stock ceiling, the candidate reached Oasis gameplay
+at VBlank 50,553. Its first minute after NETRICSA closed kept 1,888 KiB
+of sampled headroom.
 The temporary ceiling controls total heap growth. The continuous campaign
 has a different allocation history and heap layout.
 
