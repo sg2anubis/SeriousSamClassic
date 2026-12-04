@@ -1249,7 +1249,12 @@ void CClipMove::ClipMoveToModels(void)
 
   // find colliding entities near the box of movement path
   static CStaticStackArray<CEntity*> apenNearEntities;
+#ifdef PLATFORM_DREAMCAST
+  extern void DCFindClipEntitiesNearBox(CWorld &, const FLOATaabbox3D &, CStaticStackArray<CEntity*> &);
+  DCFindClipEntitiesNearBox(*cm_pwoWorld, cm_boxMovementPath, apenNearEntities);
+#else
   cm_pwoWorld->FindEntitiesNearBox(cm_boxMovementPath, apenNearEntities);
+#endif
 
   // for each of the found entities
   {for(INDEX ienFound=0; ienFound<apenNearEntities.Count(); ienFound++) {
