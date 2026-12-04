@@ -109,6 +109,14 @@ report and push, then start the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 ? Busy-fight gameplay and brush collision
+
+- Pushed `e686206`. In the 62.5 ms game window, mover updates used 55.41 ms/frame, world collision 37.98 ms, the non-zoning brush scan 12.11 ms, and all ray casts 8.95 ms, including 3.12 ms in weapon targeting. The report includes the denser follow-up window and overlapping thinking, events, collision and ray scopes.
+- Default-off `snapshotbrushbounds` copies the immutable movement bounds once per sector. All 262,144 host contact cases matched. It cut the same-checkpoint non-zoning scope **1.174 ? 0.761 ms/frame** and sampler-off game time **12.743 ? 12.242 ms/frame**. Player state and living-entity health matched at all 252 common sampler-off ticks. The dense alternate route also matched the player and living health at 248/248 shared ticks. Minimum stock headroom was 228 KiB.
+- [Busy-fight benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/e686206fe7d18c5cbca64c1006e058c9edf673ce/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-busy-game-logic.md)
+
+
+
 ### 2026-12-04 ? All seven speed trials and ten-minute soak
 
 - Pushed `5094eaa`. With the profiler off, the same-checkpoint stock 16 MiB Karnak replay measured all-off ? all-on draw **46.82 ? 31.08 ms/frame**, GLdc **14.55 ? 10.61 ms/frame**, and **6.56 ? 6.94 FPS**. Both arms retained 236 KiB heap headroom. The paused on/off/on full frames matched at every pixel. Combat trajectories diverged after restore, so the game-time and FPS figures describe the observed runs.
