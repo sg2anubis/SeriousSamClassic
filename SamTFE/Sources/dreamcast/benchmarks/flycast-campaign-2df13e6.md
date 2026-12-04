@@ -206,6 +206,23 @@ of sampled headroom.
 The temporary ceiling controls total heap growth. The continuous campaign
 has a different allocation history and heap layout.
 
+## Continuation on the map texture fix
+
+A new Normal campaign uses one stock 16 MiB disc at commit `151e192`.
+Its CDI SHA-256 is
+`b598cf6c227d9be941a152392cac39787365d5a147ce6e1ad923ac7b694fc064`.
+Hatshepsut reached its real Sand Canyon link at VBlank 96,604. Its lowest
+sampled gameplay headroom was 4,592 KiB in front of the exit door near
+`x=0.1, y=34.0, z=-446.2`.
+
+A separate Valley route rehearsal on the same disc collected the rocket
+launcher and approached the pendulum after using the built-in starting
+markers. The player fell into the river. With the stock allocator ceiling,
+the statistics screen finished and the real Oasis link fired at VBlank
+52,520. Oasis reached gameplay at 69,741 and kept 1,624 KiB of sampled
+headroom in the first minute after the briefing. The secret Moon Mountains
+link remains to be qualified.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
