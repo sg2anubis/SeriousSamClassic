@@ -127,6 +127,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Gizmo follow-up step 1 - later slide clip cost
+
+The stock 16 MiB measurement left movement unchanged. In the complete warm intervals, 313 of 701 Marsh Hopper model slides were second or later (44.7%). Their child clips consumed 76.185 ms across 519 frames. The whole cutoff subtree consumed 91.990 ms (8.1% of world clip time), or 0.419 ms/frame in the busiest complete window. The dense partial interval reached 1.203 ms/frame. This warrants a default-off comparison of speed and combat timing. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/214e5b370f73d3f8d03e435c1173184a13ce0d75/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-gizmo-slide-ordinals.md)
+
+
+
 ### Karnak retry queue item 3 - Marsh Hopper slide decision
 
 Marsh Hopper model slides triggered 1,579 recursive calls in the busy window, 70.0% of all true recursive calls. The proposal preserves the first model slide per movement chain, but later slides can change the Hopper's final position, contacts, and attack timing. Publication is proposal only for owner review. The measured count bounds the target group, and the report describes which counters would size the removable subset. [Slide retry proposal](https://github.com/sg2anubis/SeriousSamClassic/blob/52d9be3cb076aab6f0eca06bacc33ae555dffc4a/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-gizmo-slide-proposal.md)
