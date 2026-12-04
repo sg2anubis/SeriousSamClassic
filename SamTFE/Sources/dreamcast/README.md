@@ -74,6 +74,18 @@ This builds `build/serioussam.cdi` with the game as a scrambled
 in Flycast or burn it to a CD-R. It needs `scramble`, `makeip`, `mkisofs` and
 `cdi4dc`; DreamSDK ships them, and the script tells you if one is missing.
 
+From a Windows terminal (PowerShell or Command Prompt), `make_disc.cmd` runs
+the same script in DreamSDK's shell for you:
+
+```text
+.\SamTFE\Sources\dreamcast\make_disc.cmd                 # data from D:\DCprojects\SSData-campaign
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Name test3     # also copies test3.cdi/.elf to D:\DCprojects\disk\test3
+.\SamTFE\Sources\dreamcast\make_disc.cmd -Data D:\DCprojects\SSData
+```
+
+`-Name` keeps each disc with its `.elf` and a note of the commit, which is
+what a crash screen needs. `-DreamSDK` and `-DiskDir` change the other folders.
+
 ### Test switches (DCOPTS.TXT)
 
 An optional `DCOPTS.TXT` in your data folder is copied onto the disc and
@@ -85,16 +97,47 @@ read at startup. Put one word per line:
 | `nocddma` | Never let the CD drive DMA straight into game buffers |
 | `verbose` | Much more detail in the serial log |
 | `nosky` | Don't draw the level's sky (for speed tests) |
+| `showfps` | Show the frame rate in the corner during play |
+| `showalllevels` | List every level in Custom Level, not only ones you've reached (test discs; not saved to the VMU) |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
+
+### Per-level settings (`DCLEVELS.TXT`)
+
+`DCOPTS.TXT` sets the memory cuts for the whole disc. `DCLEVELS.TXT` changes
+them for single levels, so tight levels can cut more and roomy ones less.
+`make_disc.sh` copies it from your data folder, or uses the repository's
+[`DCLEVELS.TXT`](DCLEVELS.TXT) if your data folder has none. One line per level:
+
+```text
+12_Karnak         flatshadows weaponcachepressure
+05_MoonMountains  precache=1 modelpreload lowrammodelmips=120
+```
+
+Settings: `lowrammodelmips=N` (0 = full models), `nomodelpreload` /
+`modelpreload`, `precache=N` (0 none, 1 smart, 2 all), `flatshadows`, and
+`weaponcachepressure` (reclaim inactive weapon assets near the heap limit). Anything
+a line leaves out, and every level without a line, uses the disc-wide value.
+The settings are applied each time a level loads, and the log shows them
+(`SSDC: level settings`). The repository's file turns on flat shadows for
+Valley of the Kings and Karnak. Valley flattens its static shadows to make room
+for the Tomb of Ramses transition. Karnak also reclaims inactive weapon assets
+under heap pressure. The other lines are commented-out suggestions to test first.
+
+### Quit
+
+On the Dreamcast, **Quit** saves any changed settings and a pending checkpoint
+to the VMU, then goes back to the Dreamcast's system menu. It doesn't run the
+PC shutdown, which crashed on the first console run. In Flycast this needs a
+real BIOS; with Flycast's built-in BIOS it may just stop.
 
 ### Saving (VMU)
 
 A Serious Engine save holds the whole level and is far bigger than a VMU, so
 the Dreamcast port saves two small files on the first VMU it finds:
 
-- `SSAMTFE.CFG` (about 7 blocks): settings, player profile and controls.
+- `SSAMTFE.CFG` (about 12 blocks): settings, player profile and controls.
   They come back at startup and are saved when you leave Options.
 - `SSAMTFE.SAV` (2 blocks): the start of the last campaign level you reached,
   with your difficulty, health, armor, weapons, ammo and score.
@@ -1120,6 +1163,14 @@ assets. Add it to the first command above. The rebuilt combat archive
 matched the replay disc byte for byte. The [longer-route report](benchmarks/flycast-16mib-full-route-attempts.md)
 records how far each combat replay reached on stock RAM.
 
+For an optional faster Dreamcast disc, add `--model-frames-8bit` to the
+first archive command. It moves the Dreamcast's 16-bit to 8-bit frame
+conversion for current-format non-weapon models to disc preparation.
+Per-level model limits and the selection of retained vertices still run
+when the level loads. The Karnak Flycast test loaded about 65 seconds
+earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
+[load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
+
 The optional `weaponcachepressure` disc switch also frees inactive
 weapon models and textures when stock RAM is nearly full. Karnak reclaimed
 228,688 bytes across three measured sweeps and loaded both launchers.
@@ -1159,6 +1210,14 @@ on one stock 16 MiB disc completed the first three levels through their real
 exits. The transition from Tomb of Ramses ran out of memory while preparing
 Valley of the Kings. A separate Karnak run with `please giveall` reached the
 opening corridor fight and exhausted the heap after switching to rockets.
+
+The [follow-up on stock 16 MiB](benchmarks/flycast-16mib-transition-9cd550f.md)
+crossed the Tomb exit into Valley and played the opening fight with 612 KiB
+of sampled headroom using Valley's per-level shadow setting. The engine also
+releases the departing level's renderer scratch and unused weapon assets at
+world changes. A heavier Tomb exit reclaimed 1.76 MiB of renderer scratch and
+passed the Valley opening. Karnak's per-level weapon cache sweep passed the
+earlier weapon switches and reached the first yard.
 
 The [Flycast memory reports](benchmarks/) contain the measurement tables,
 allocation traces and replay results for the work described above.

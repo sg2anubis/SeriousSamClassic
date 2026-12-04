@@ -98,6 +98,17 @@ for opt in DCOPTS.TXT dcopts.txt DCOPTS.txt; do
   fi
 done
 
+# 3d. per-level settings: the data folder's DCLEVELS.TXT, or the repository's
+LEVELS_SRC="$HERE/DCLEVELS.TXT"
+for opt in DCLEVELS.TXT dclevels.txt DCLEVELS.txt; do
+  if [ -f "$GRO_DIR/$opt" ]; then LEVELS_SRC="$GRO_DIR/$opt"; break; fi
+done
+if [ -f "$LEVELS_SRC" ]; then
+  cp "$LEVELS_SRC" "$ROOT/DCLEVELS.TXT"
+  echo "== Per-level settings from $LEVELS_SRC:"
+  tr -d '\r' < "$LEVELS_SRC" | sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/^/     /'
+fi
+
 # 4. boot sector
 echo "== Making IP.BIN"
 rm -f "$BUILD/IP.BIN"   # makeip refuses to overwrite an existing file

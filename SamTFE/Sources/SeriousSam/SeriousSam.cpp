@@ -26,6 +26,7 @@ extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.
 extern "C" int dc_bOptNoSound;
 extern "C" int dc_bOptWeaponCachePressure;
 #include <Engine/Base/Dreamcast/DCVmu.h>
+#include <Engine/Base/Dreamcast/DCLevels.h>
 extern "C" void *mm_sbrk(unsigned long increment);
 #endif
 #include "SeriousSam/StdH.h"
@@ -1053,7 +1054,8 @@ void DoGame(void)
   DCVmu_Poll();
   static uint64_t nextWeaponSweep = 0;
   constexpr uintptr_t stockHeapLimit = 0x8cff0000u;
-  if (dc_bOptWeaponCachePressure && _gmRunningGameMode == GM_SINGLE_PLAYER &&
+  if ((dc_bOptWeaponCachePressure || dc_bLevelWeaponCachePressure) &&
+      _gmRunningGameMode == GM_SINGLE_PLAYER &&
       usGameStart >= nextWeaponSweep &&
       reinterpret_cast<uintptr_t>(mm_sbrk(0)) >= stockHeapLimit - 768 * 1024) {
     nextWeaponSweep = usGameStart + 2 * 1000 * 1000;
@@ -1664,7 +1666,16 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
 
   _pInput->DisableInput();
   _pGame->StopGame();
-  
+
+#ifdef PLATFORM_DREAMCAST
+  // Quit goes back to the Dreamcast menu. The PC shutdown below has nothing
+  // to give back on a console, and KallistiOS's own shutdown after it crashed
+  // on the first console run. Keep what the VMU should have first.
+  _pGame->SavePlayersAndControls();   // settings, if they changed
+  DCVmu_Poll();                       // a level-start checkpoint not yet written
+  DCQuitToMenu();
+#endif
+
   // invoke quit screen if needed
   if( _bQuitScreen && _fnmModToLoad=="") QuitScreenLoop();
 

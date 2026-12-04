@@ -945,6 +945,15 @@ void PrintPlayerDeathMessage(CPlayer *ppl, const EDeath &eDeath)
 #include <Engine/Base/Dreamcast/DCVmu.h>
 #endif
 
+static void QueueLevelStartQuickSave()
+{
+#ifndef PLATFORM_DREAMCAST
+  if (GetSP()->sp_bSinglePlayer && GetSP()->sp_gmGameMode!=CSessionProperties::GM_FLYOVER) {
+    _pShell->Execute("gam_bQuickSave=1;");
+  }
+#endif
+}
+
 static void DCPlayerCheckpointCapture(CPlayer *ppl)
 {
 #ifdef PLATFORM_DREAMCAST
@@ -4766,11 +4775,8 @@ void TeleportPlayer(enum WorldLinkType EwltType)
     // remember maximum health
     m_fMaxHealth = TopHealth();
 
-    // if in singleplayer mode
-    if (GetSP()->sp_bSinglePlayer && GetSP()->sp_gmGameMode!=CSessionProperties::GM_FLYOVER) {
-      // save quick savegame
-      _pShell->Execute("gam_bQuickSave=1;");
-    }
+    // Dreamcast already queues its level-start checkpoint on the VMU.
+    QueueLevelStartQuickSave();
     // remember level start time
     if (!(m_ulFlags&PLF_LEVELSTARTED)) {
       m_ulFlags |= PLF_LEVELSTARTED;

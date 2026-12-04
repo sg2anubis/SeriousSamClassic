@@ -82,6 +82,39 @@ extern "C" int dc_bOptKarnakFlatShadows;
 extern "C" void DCGL_ReleaseFrameScratch(void);
 extern BOOL _bMultiPlayer;
 extern void FreeUnusedStock(void);
+extern void DCReleaseUnusedWeaponStock(void);
+extern void ClearRenderer(void);
+#include <Engine/Base/Dreamcast/DCLevels.h>
+extern "C" int dc_iOptWorldModelPolygons;
+#include <Engine/Entities/Precaching.h>
+
+// This level's settings from DCLEVELS.TXT, applied before anything of it is
+// read. A setting its line doesn't mention gets the disc-wide value back.
+static INDEX _iDiscPrecachePolicy = -1;   // gam_iPrecachePolicy after the startup script
+static BOOL _bLevelFlatShadows = FALSE;
+int dc_bLevelWeaponCachePressure = 0;
+
+static void DCApplyLevelSettings(const char *strWorld)
+{
+  if (_iDiscPrecachePolicy < 0) _iDiscPrecachePolicy = gam_iPrecachePolicy;
+  const DCLevelProfile *plp = DCFindLevelProfile(strWorld);
+  const int iOldModelPolygons = dc_iOptWorldModelPolygons;
+  dc_iOptWorldModelPolygons = (plp && plp->iModelPolygons >= 0) ? plp->iModelPolygons
+                                                                : dc_iDefaultWorldModelPolygons;
+  dc_bOptNoModelPreload = (plp && plp->iNoModelPreload >= 0) ? plp->iNoModelPreload
+                                                             : dc_bDefaultNoModelPreload;
+  gam_iPrecachePolicy = (plp && plp->iPrecache >= 0) ? plp->iPrecache : _iDiscPrecachePolicy;
+  _bLevelFlatShadows = plp && plp->bFlatShadows;
+  dc_bLevelWeaponCachePressure = plp && plp->bWeaponCachePressure;
+  // Models are cut to the detail limit when they are read, and unused ones
+  // stay in the stock: drop them so this level reads them at its own limit.
+  if (dc_iOptWorldModelPolygons != iOldModelPolygons) FreeUnusedStock();
+  dbgio_printf("SSDC: level settings (%s): model limit %d, model preload %s, precache %d, flat shadows %s, weapon cache sweep %s\n",
+               plp ? "DCLEVELS.TXT" : "disc-wide", dc_iOptWorldModelPolygons,
+               dc_bOptNoModelPreload ? "off" : "on", (int)gam_iPrecachePolicy,
+               _bLevelFlatShadows ? "on" : "off",
+               dc_bLevelWeaponCachePressure ? "on" : "default");
+}
 
 static void DCReportWorldModelMemory(const char *strPhase)
 {
@@ -235,11 +268,27 @@ void CWorld::Read_t(CTStream *pistrm) // throw char *
     DCReportWorldModelMemory("after clearing the previous world");
     FreeUnusedStock();
     DCReportWorldModelMemory("after releasing the previous world's unused stock");
+    if (!_bMultiPlayer) {
+      // The crossing player keeps the active weapon objects. Drop assets
+      // owned only by the weapon class tables before the new world loads.
+      const long before = mallinfo().uordblks;
+      DCReleaseUnusedWeaponStock();
+      const long released = before - mallinfo().uordblks;
+      if (released > 0) dbgio_printf("SSDC: transition weapon stock release: %ld B\n", released);
+    }
     const long before = mallinfo().uordblks;
     DCGL_ReleaseFrameScratch();
     const long released = before - mallinfo().uordblks;
     if (released > 0) dbgio_printf("SSDC: transition GLdc scratch release: %ld B\n", released);
+    // The next level rebuilds these arrays using its own visible scene.
+    const long beforeRenderer = mallinfo().uordblks;
+    ClearRenderer();
+    const long releasedRenderer = beforeRenderer - mallinfo().uordblks;
+    if (releasedRenderer > 0) {
+      dbgio_printf("SSDC: transition renderer scratch release: %ld B\n", releasedRenderer);
+    }
   }
+  if (this == &_pNetwork->ga_World) DCApplyLevelSettings(wo_fnmFileName);
 #endif
 
   // lock all arrays and containers
@@ -820,11 +869,15 @@ void CWorld::ReadState_new_t( CTStream *istr) // throw char *
   for (const char *cursor = worldName; *cursor; ++cursor) {
     if (*cursor == '/' || *cursor == '\\') worldName = cursor + 1;
   }
-  if (dc_bOptKarnakFlatShadows && !_bMultiPlayer && stricmp(worldName, "12_Karnak.wld") == 0) {
+  // "flatshadows" in this level's DCLEVELS.TXT line, or the older Karnak-only
+  // "karnakflatshadows" switch in DCOPTS.TXT
+  const BOOL bFlatShadows = this == &_pNetwork->ga_World &&
+    (_bLevelFlatShadows || (dc_bOptKarnakFlatShadows && stricmp(worldName, "12_Karnak.wld") == 0));
+  if (bFlatShadows && !_bMultiPlayer) {
     const long used = mallinfo().uordblks;
     const INDEX layers = wo_baBrushes.BakeStaticLighting();
-    dbgio_printf("SSDC: Karnak flat lighting released %ld layers and %ld B of heap\n",
-                 long(layers), used - mallinfo().uordblks);
+    dbgio_printf("SSDC: flat lighting (%s) released %ld layers and %ld B of heap\n",
+                 worldName, long(layers), used - mallinfo().uordblks);
   }
 #endif
   CallProgressHook_t(0.3f);
