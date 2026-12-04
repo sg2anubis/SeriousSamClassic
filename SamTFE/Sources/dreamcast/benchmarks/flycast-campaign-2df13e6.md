@@ -119,6 +119,11 @@ heap-growth headroom was 4,568 KiB by the exit door at
 `x=-0.7, y=34.0, z=-446.2`. The usual departing-world stock sweep left
 42 models, matching the original run at this checkpoint.
 
+The same process completed Sand Canyon and triggered the real Tomb of
+Ramses link at VBlank 103,212. Its lowest sampled gameplay headroom was
+4,140 KiB in the exit canyon at `x=-63.2, y=-9.7, z=96.5`. The departing
+stock sweep left 39 models and 3,192,012 B live.
+
 ## Tommy Gun and minigun stress before the Tomb exit
 
 Both cases started Tomb on Normal in stock 16 MiB Flycast, used `please god`
