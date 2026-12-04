@@ -175,6 +175,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 queue item 2 - loading-screen redraw cost
+
+Pushed default-off loadrefresh500. Hatshepsut redraws fell 211 to 111 (9,002 to 7,900 ms), and first world frame arrived 0.517 s sooner. Karnak redraws fell 374 to 182 (10,351 to 8,225 ms), and first world frame arrived 1.317 s sooner. All 23 forced progress updates remained in both arms. Stock 16 MiB Flycast, same instrumented CDI, fast disc on. [Load benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/454e5f6486b283a38c0bb80baff5d8b7ef3e5224/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-load-refresh.md)
+
+
+
 ### b652 queue item 1 - SH-4 ABI and collision O3
 
 DreamSDK GCC 13.2.0 already uses -m4-single, confirmed at cc1plus. The four-file O3 build completed stock Karnak, but the warm encounter differed across ELFs (20,847 vs 5,780 world clips), so the observed FPS delta cannot be attributed to optimization. O3 added 25,632 resident text bytes and the observed peak headroom fell from 636 to 592 KiB. Restored the prior flags. [Compiler benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/d143929baaf7443ac2ce5834c6d9b02f9a2f8e0a/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-b652-collision-compiler-flags.md)
