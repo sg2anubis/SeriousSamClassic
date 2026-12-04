@@ -4,13 +4,17 @@
 from argparse import ArgumentParser
 from copy import copy
 from pathlib import Path
+import re
 from shutil import copyfileobj
-from struct import pack, unpack_from
+from struct import pack, pack_into, unpack_from
 from zipfile import ZIP_STORED, ZipFile
+from zlib import crc32
 
 
 PROJECTILE = 'models/enemies/headman/projectile/texture.tex'
 TOMB_FIRE02 = 'models/effects/heatmaps/fire02.tex'
+COMPRESSED_16BIT = 1 << 4
+MODEL_TEXTURE_DIMENSIONS = re.compile(rb'STXW\x04\0\0\0....STXH\x04\0\0\0....', re.DOTALL)
 METROPOLIS_ASSETS = {
     'data/messages/background/metropolisstart.txt',
     'textures/interface/crosshairs/crosshair1.tex',
@@ -83,8 +87,50 @@ def current_projectile(data):
             b'FRMS' + pixels + tail)
 
 
+def preconvert_model_frames(data, normals, name):
+    if len(data) < 44 or data[:8] != b'MDATV010':
+        return None
+    flags, = unpack_from('<I', data, 8)
+    if not flags & COMPRESSED_16BIT:
+        return None
+    vertices, = unpack_from('<I', data, 20)
+    frames, = unpack_from('<I', data, 32)
+    frame_size, = unpack_from('<I', data, 40)
+    frame_end = 44 + frame_size
+    if (data[12:20] != b'IVTX\x04\0\0\0' or data[24:32] != b'IFRM\x04\0\0\0' or
+            data[36:40] != b'AV17' or frame_size != vertices * frames * 8 or
+            data[frame_end:frame_end + 4] != b'AFIN'):
+        raise ValueError(f'Unrecognized 16-bit model frame layout: {name}')
+
+    tail = bytearray(data[frame_end:])
+    dimensions = list(MODEL_TEXTURE_DIMENSIONS.finditer(tail))
+    if len(dimensions) != 1:
+        raise ValueError(f'Cannot locate 16-bit model stretch: {name}')
+    # Four bytes of shadow quality follow the dimensions, then three floats.
+    stretch_at = dimensions[0].end() + 4
+    stretch = unpack_from('<3f', tail, stretch_at)
+    pack_into('<3f', tail, stretch_at, *(value * 256 for value in stretch))
+
+    # Same signed coordinate shift and normal lookup as DCConvertFrameVertex.
+    original = memoryview(data)[44:frame_end]
+    converted = bytearray(frame_size // 2)
+    converted[0::4] = original[1::8]
+    converted[1::4] = original[3::8]
+    converted[2::4] = original[5::8]
+    converted[3::4] = bytes(normals[(heading >> 1) * 128 + (pitch >> 1)]
+                            for heading, pitch in zip(original[6::8], original[7::8]))
+    return (data[:8] + pack('<I', flags & ~COMPRESSED_16BIT) + data[12:36] +
+            b'AFVX' + pack('<I', len(converted)) + converted + tail)
+
+
 def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False,
-            karnak_assets=False, karnak_combat_assets=False):
+            karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False):
+    normals = None
+    converted_models = {}
+    if model_frames_8bit:
+        normals = Path(__file__).with_name('model_normals_8bit.bin').read_bytes()
+        if len(normals) != 128 * 128:
+            raise ValueError('Invalid Dreamcast model normal lookup table')
     karnak_stored = set()
     if karnak_assets:
         karnak_stored.update(KARNAK_ASSETS)
@@ -124,9 +170,15 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                         info.compress_type = ZIP_STORED
                     if entry is changed:
                         result.writestr(info, pixels)
-                    else:
-                        with original.open(entry) as src, result.open(info, 'w') as dst:
-                            copyfileobj(src, dst)
+                        continue
+                    if normals is not None and name.endswith('.mdl') and 'weapons' not in name:
+                        converted = preconvert_model_frames(original.read(entry), normals, name)
+                        if converted is not None:
+                            result.writestr(info, converted)
+                            converted_models[entry] = (len(converted), crc32(converted))
+                            continue
+                    with original.open(entry) as src, result.open(info, 'w') as dst:
+                        copyfileobj(src, dst)
             with ZipFile(output) as result:
                 actual = result.infolist()
                 if len(actual) != len(entries) or result.testzip() is not None:
@@ -142,12 +194,15 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                     if before is changed:
                         if result.read(after) != pixels:
                             raise ValueError('Projectile texture verification failed')
-                    elif (before.file_size, before.CRC) != (after.file_size, after.CRC):
+                    elif (after.file_size, after.CRC) != converted_models.get(
+                            before, (before.file_size, before.CRC)):
                         raise ValueError(f'Archive entry changed: {before.filename}')
         except BaseException:
             if created:
                 output.unlink(missing_ok=True)
             raise
+        if model_frames_8bit:
+            print(f'Preconverted {len(converted_models)} model frame arrays in {output}')
         return stored
 
 
@@ -164,9 +219,11 @@ def main():
                         help='Store selected weapons and Scorpman assets used during Karnak without ZIP compression')
     parser.add_argument('--karnak-combat-assets', action='store_true',
                         help='Store the grenade launcher and rocket blast assets used in Karnak without ZIP compression')
+    parser.add_argument('--model-frames-8bit', action='store_true',
+                        help='Convert current-format non-weapon model frames to Dreamcast 8-bit data on disc')
     args = parser.parse_args()
     count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02,
-                    args.karnak_assets, args.karnak_combat_assets)
+                    args.karnak_assets, args.karnak_combat_assets, args.model_frames_8bit)
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 

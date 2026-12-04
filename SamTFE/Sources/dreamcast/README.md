@@ -1159,6 +1159,14 @@ assets. Add it to the first command above. The rebuilt combat archive
 matched the replay disc byte for byte. The [longer-route report](benchmarks/flycast-16mib-full-route-attempts.md)
 records how far each combat replay reached on stock RAM.
 
+For an optional faster Dreamcast disc, add `--model-frames-8bit` to the
+first archive command. It moves the Dreamcast's 16-bit to 8-bit frame
+conversion for current-format non-weapon models to disc preparation.
+Per-level model limits and the selection of retained vertices still run
+when the level loads. The Karnak Flycast test loaded about 65 seconds
+earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
+[load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
+
 The optional `weaponcachepressure` disc switch also frees inactive
 weapon models and textures when stock RAM is nearly full. Karnak reclaimed
 228,688 bytes across three measured sweeps and loaded both launchers.

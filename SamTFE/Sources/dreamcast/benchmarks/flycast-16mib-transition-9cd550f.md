@@ -60,8 +60,21 @@ The follow-up disc activated the scoped setting through `DCLEVELS.TXT` alone.
 It reclaimed 480,840 B and 182,552 B in two sweeps, kept at least 672 KiB of
 sampled headroom in its first minute, and continued past the divider and the
 next double doors into the first yard (`x≈620, z≈2016`).
+Switching back to the rocket launcher and firing in the yard brought the
+sampled margin down to 628 KiB. The console stayed in gameplay.
 
-## Load-time experiment
+## GLdc drawing experiment
+
+A fast path skipped software scissor clipping for triangles that were fully
+inside or entirely past one clip edge. A host test compared 200,000 triangles
+with the existing clipper and matched its output byte for byte. Both Flycast
+discs loaded Karnak and handled the same weapon switch route. At an identical
+stationary camera, three comparable GLdc timings were 17.8, 17.6 and 17.5 ms
+on both discs, with roughly 70–75 calls and 6,800–7,000 vertices per frame.
+The first window after `giveall` was faster with the patch, while the steady
+samples showed no repeatable improvement. The source keeps the existing clipper.
+
+## Load-time experiments
 
 A Karnak cold-start pair used an identical ELF, disc recipe and asset payloads.
 The test repacked 351 `.mdl` entries in `1_00c.gro` as ZIP stored, verified all
@@ -69,8 +82,29 @@ entry names, CRCs and uncompressed sizes, and increased the archive by
 17,156,759 bytes. From `Starting session` to the first loaded frame, the pair
 measured 26,788 versus 25,849 emulated VBlanks (446.5 versus 430.8 seconds at
 60 Hz). Most of the 15.7-second improvement was in `loading entities`.
-The experiment kept the same frame conversion and compaction at runtime.
-The production disc recipe keeps the compressed archive.
+The stored-model experiment kept the same frame conversion and compaction
+at runtime.
+
+A second disc converted 155 current-format non-weapon model frame arrays
+before packing and kept ZIP compression. It used the Dreamcast renderer's
+16,384-entry Gouraud normal table, the same coordinate shift and the matching
+stretch. The new archive was 10,225,251 bytes smaller. Level-specific mip
+selection, vertex compaction and frame sharing still happened at load time.
+
+| Stock 16 MiB Karnak load | VBlanks | Seconds at 60 Hz |
+| --- | ---: | ---: |
+| Existing campaign archive | 26,788 | 446.5 |
+| 351 model entries stored uncompressed | 25,849 | 430.8 |
+| 155 model frame arrays converted during disc preparation | 22,887 | 381.5 |
+
+The preconverted case saved 65.0 seconds (14.6%) and played through the
+opening corridor with the minigun, rocket launcher and grenade launcher.
+The archive tool's `--model-frames-8bit` option produced the same entry names,
+CRCs, sizes and compression methods as the tested disc archive. Its default
+output matched the previous tool byte for byte on the campaign's `SE1_10b.gro`.
+`model_normals_8bit.bin` holds `aubGouraudConv` from the tested SH4 build's
+`PrepareTables()` routine (SHA-256
+`a7972d113dc01652e6bf131c5001bfc4eb7539f959329dc145db06f29c295a90`).
 
 ## Dreamcast level-start save
 
