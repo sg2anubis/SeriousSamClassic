@@ -111,6 +111,13 @@ is blocked or risky, write why in its report and skip to the next.
 
 ## Reports (newest first)
 
+### 2026-12-04 · Queue 3, multi-world native textures
+
+- Pushed tool-only commit `f99f1f4`. `--native-textures LEVEL.WLD [LEVEL.WLD ...]` reads serialized texture dependencies and encodes shared selections once. The original `--karnak-textures` selection still produced all 22 byte-identical chunks.
+- Hatshepsut and Sand Canyon selected 20 VQ textures each, with one shared entry and 39 unique payloads. Archive CRC, entry order, animation metadata and original RGB fallbacks passed. A full repeat of the final tool produced the exact tested archive.
+- Stock 16 MiB Flycast loaded both prepared levels. Hatshepsut saved **61 KiB** of texture VRAM at the end of the world-texture phase and went from **22.20 to 14.00 s** for that phase. Sand Canyon saved **86 KiB** and went from **15.07 to 5.33 s**. First gameplay was 98.78 s and 88.00 s, respectively, using the same original-world-buffer isolation as Queue 1.
+- [Multi-world benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/f99f1f43ae0e6aa7fffddb416151ce35709f9abc/SamTFE/Sources/dreamcast/benchmarks/flycast-native-textures-multiple-worlds.md)
+
 ### 2026-12-04 · Queue 2, exact fire-texture blur
 
 - Pushed `4143b37` to `dreamcast-memory-16mb`. Scoped timing traced filter +4 to dynamic mips for `Models/Effects/Fire03/Fire.tex`. Filtering cost 10.45 ms/frame, compared with 0.66 ms for model-frame unpack and lighting and 0.90 ms for the timed model preparation loops.
