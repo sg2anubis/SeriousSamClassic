@@ -24,7 +24,10 @@ the Free Software Foundation. */
 // counted too, once per sample. An address in CSessionState::HandleTimers
 // counted in 30% of samples means 30% of the time went to entity timers and
 // everything they called. The stack is searched for anything that looks like
-// a code address, so the odd stale value adds a little noise.
+// a return address (a code address right after a call instruction). Old
+// return addresses left in not-yet-used local variables still pass that
+// test, so an address near the top of the stack (the main loop, say) can
+// show up in nearly every sample. Read the table with that in mind.
 //
 // dreamcast/profile_report.py turns the addresses into function names with
 // sh-elf-addr2line and adds them up per function. Costs ~32 KB of RAM and a
@@ -47,7 +50,7 @@ int dbgio_printf(const char *fmt, ...);
 #define PROF_WINDOW_MS 30000
 #define PROF_SLEEP_MS 2
 #define PROF_CHAINS   32           // distinct "who is waiting" call chains
-#define PROF_DEPTH    5            // code addresses kept per chain
+#define PROF_DEPTH    8            // code addresses kept per chain
 #define PROF_SCAN     128          // stack words searched for them
 #define PROF_INCL_BITS 10
 #define PROF_INCL     (1 << PROF_INCL_BITS)  // distinct "on the stack" addresses kept
@@ -93,6 +96,16 @@ static void CountPC(uint32_t pc, uint32_t pr)
   pMin->ct++;
 }
 
+// A real return address is 4 bytes after a call (jsr @Rn, bsr, bsrf: the
+// call, then its delay slot). Data that only happens to point into the code
+// (function pointers, constants) mostly fails this test.
+static int IsReturnAddress(uint32_t ul, uint32_t ulLo, uint32_t ulHi)
+{
+  if (ul < ulLo + 4 || ul >= ulHi || (ul & 1) != 0) return 0;
+  const uint16_t op = *(const uint16_t *)(uintptr_t)(ul - 4);
+  return (op & 0xF0FF) == 0x400B || (op & 0xF000) == 0xB000 || (op & 0xF0FF) == 0x0003;
+}
+
 // one more sample with this address on the stack (space saving, as CountPC)
 static void CountIncl(uint32_t addr)
 {
@@ -123,13 +136,13 @@ static void CountStack(const kthread_t *pthd, uint32_t sp, uint32_t pc, uint32_t
   int ctSeen = 0;
   aSeen[ctSeen++] = pc;
   CountIncl(pc);
-  if (pr >= ulLo && pr < ulHi && pr != pc) { aSeen[ctSeen++] = pr; CountIncl(pr); }
+  if (pr != pc && IsReturnAddress(pr, ulLo, ulHi)) { aSeen[ctSeen++] = pr; CountIncl(pr); }
   if (sp < ulStackLo || sp >= ulStackHi || (sp & 3) != 0) return;
   const uint32_t *pul = (const uint32_t *)(uintptr_t)sp;
   for (int i = 0; i < PROF_DEEP && ctSeen < PROF_DEEP_MAX; i++, pul++) {
     if ((uint32_t)(uintptr_t)pul >= ulStackHi) break;
     const uint32_t ul = *pul;
-    if (ul < ulLo || ul >= ulHi || (ul & 1) != 0) continue;
+    if (!IsReturnAddress(ul, ulLo, ulHi)) continue;
     int n = 0;
     while (n < ctSeen && aSeen[n] != ul) n++;
     if (n < ctSeen) continue;
@@ -178,7 +191,7 @@ static void ReadChain(const kthread_t *pthd, uint32_t sp, uint32_t *aAddr)
   for (int i = 0; i < PROF_SCAN && ct < PROF_DEPTH; i++, pul++) {
     if ((uint32_t)(uintptr_t)pul >= ulStackHi) break;
     const uint32_t ul = *pul;
-    if (ul >= ulLo && ul < ulHi && (ul & 1) == 0) aAddr[ct++] = ul;
+    if (IsReturnAddress(ul, ulLo, ulHi)) aAddr[ct++] = ul;
   }
 }
 

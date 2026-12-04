@@ -100,7 +100,32 @@ def name_addresses(addresses, elf, addr2line):
         where = where.split(" (discriminator")[0]
         where = re.sub(r".*[\\/](SamTFE[\\/]Sources[\\/])", "", where)
         names[a] = (func, where)
+    demangle(names, addr2line)
     return names
+
+
+def demangle(names, addr2line):
+    """Some sh-elf-addr2line builds leave C++ names mangled (and drop the
+    leading underscore): run those through c++filt."""
+    mangled = sorted({f for f, _ in names.values() if re.match(r"^_?_Z", f) or re.match(r"^Z[NL]?\d", f)})
+    if not mangled:
+        return
+    tool = re.sub(r"addr2line(\.exe)?$", r"c++filt\1", addr2line)
+    for cand in (tool, shutil.which("sh-elf-c++filt"), shutil.which("c++filt")):
+        if not cand:
+            continue
+        fixed = ["_" + m if m.startswith("Z") else m for m in mangled]
+        try:
+            out = subprocess.run([cand] + fixed, capture_output=True, text=True, check=True).stdout.splitlines()
+        except (OSError, subprocess.CalledProcessError):
+            continue
+        if len(out) != len(mangled):
+            continue
+        plain = dict(zip(mangled, (o.strip() for o in out)))
+        for a, (f, w) in list(names.items()):
+            if f in plain:
+                names[a] = (plain[f], w)
+        return
 
 
 # Areas of the engine, by function name. An area's time is that of its
