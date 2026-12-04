@@ -1056,6 +1056,7 @@ void DoGame(void)
   uint64_t usGameStart = timer_us_gettime64();
   // a level-start checkpoint stored by the player entity goes to the VMU,
   // and the frame rate to the VMU screens
+  DCVmu_SetGameOn(_pGame->gm_bGameOn);
   DCVmu_Poll();
   static uint64_t nextWeaponSweep = 0;
   constexpr uintptr_t stockHeapLimit = 0x8cff0000u;

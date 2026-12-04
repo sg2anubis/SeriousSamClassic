@@ -1064,6 +1064,9 @@ static void DCPlayerVmuStatus(CPlayer *ppl)
   // the player itself (not the predictor) keeps the stats and the inbox
   st.dead = !(ppl->GetFlags()&ENF_ALIVE);
   st.kills = ppl->m_psLevelStats.ps_iKills;
+  st.killsTotal = ppl->m_psLevelTotal.ps_iKills;
+  st.levelSeconds = (int)ppl->GetStatsInGameTimeLevel();
+  DCVmu_SetLevelName((const char *)ppl->GetWorld()->wo_strName);
   st.secrets = ppl->m_psLevelStats.ps_iSecrets;
   st.secretsTotal = ppl->m_psLevelTotal.ps_iSecrets;
   st.unreadMessages = ppl->m_ctUnreadMessages;

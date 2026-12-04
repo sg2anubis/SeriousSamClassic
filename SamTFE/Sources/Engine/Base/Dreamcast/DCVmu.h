@@ -89,7 +89,8 @@ typedef struct DCVmuStatus {
   int ammo;                  // current weapon's ammo, -1 if it needs none
   int weapon;                // WeaponType (PlayerWeapons.es)
   int dead;                  // 1 while Sam is dead
-  int kills;                 // this level
+  int kills, killsTotal;     // this level
+  int levelSeconds;          // time in this level
   int secrets, secretsTotal; // this level
   int unreadMessages;        // NETRICSA
   int bossPercent;           // boss health (or wave left) 0-100, -1: no boss fight
@@ -100,6 +101,14 @@ typedef struct DCVmuStatus {
 // to the next play the event screens and tunes: a secret found, a new
 // NETRICSA message, Sam dying.
 void DCVmu_SetStatus(const DCVmuStatus *pst);
+// The level's name as the game shows it (CWorld::wo_strName); the player
+// sends it every frame, it is only copied when it changes.
+void DCVmu_SetLevelName(const char *strName);
+// Every frame from the frame loop: whether a game is running. A running game
+// whose player isn't being drawn (paused, the menu over it) gets the pause
+// screen: level name, kills, secrets and time.
+void DCVmu_SetGameOn(int bGameOn);
+
 // From the engine's loading progress hook (0..1).
 void DCVmu_Loading(float fCompleted);
 

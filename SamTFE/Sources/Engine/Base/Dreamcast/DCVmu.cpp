@@ -7,6 +7,7 @@ the Free Software Foundation. */
 // checkpoints on the VMU. See DCVmu.h.
 
 #include <string.h>
+#include <math.h>
 #include <strings.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -150,28 +151,145 @@ static void PadText(unsigned char *dst, int len, const char *src)
   memcpy(dst, src, n);
 }
 
-// 32x32 icon, 4 bits per pixel (left pixel in the high nibble), ARGB4444
-// palette: "SS" in orange on dark red
-static void DrawIcon(unsigned char *pal, unsigned char *icon)
+// 32x32 icons, 4 bits per pixel (left pixel in the high nibble), with a
+// 16-colour ARGB4444 palette (colour 0 transparent). Drawn when a file is
+// written, so they cost no data in the program.
+//  - checkpoint: a cannonball with a lit fuse, the spark flickering over
+//    three frames
+//  - settings: a gear
+enum { VMU_ICON_CHECKPOINT, VMU_ICON_SETTINGS };
+enum { VMS_ICON_FRAMES_CHECKPOINT = 3, VMS_ICON_FRAMES_SETTINGS = 1 };
+
+static void IconSet(unsigned char *icon, int x, int y, int c)
 {
-  static const unsigned char aubS[8] = {0x3C, 0x66, 0x60, 0x3C, 0x06, 0x66, 0x3C, 0x00};
-  memset(pal, 0, 32);
-  PutLE16(pal + 0, 0xF400);   // 0: dark red
-  PutLE16(pal + 2, 0xFFA0);   // 1: orange
+  if (x < 0 || x >= 32 || y < 0 || y >= 32) return;
+  unsigned char &b = icon[y * 16 + x / 2];
+  if (x & 1) {
+    b = (unsigned char)((b & 0xF0) | c);
+  } else {
+    b = (unsigned char)((b & 0x0F) | (c << 4));
+  }
+}
+
+static void IconPalette(unsigned char *pal, int iKind)
+{
+  memset(pal, 0, 32);   // 0: transparent
+  if (iKind == VMU_ICON_CHECKPOINT) {
+    PutLE16(pal + 2,  0xF223);   // 1: ball, shadow
+    PutLE16(pal + 4,  0xF445);   // 2: ball
+    PutLE16(pal + 6,  0xF889);   // 3: ball, highlight
+    PutLE16(pal + 8,  0xFDDE);   // 4: shine
+    PutLE16(pal + 10, 0xF853);   // 5: fuse
+    PutLE16(pal + 12, 0xFFF4);   // 6: spark, yellow
+    PutLE16(pal + 14, 0xFF90);   // 7: spark, orange
+    PutLE16(pal + 16, 0xFF30);   // 8: spark, red
+    PutLE16(pal + 18, 0xFFFF);   // 9: spark, white
+  } else {
+    PutLE16(pal + 2, 0xF556);    // 1: gear, edge
+    PutLE16(pal + 4, 0xF99A);    // 2: gear
+    PutLE16(pal + 6, 0xFCCD);    // 3: gear, lit side
+  }
+}
+
+static void DrawIconFrame(unsigned char *icon, int iKind, int iFrame)
+{
   memset(icon, 0, VMS_ICON);
-  for (int y = 0; y < 32; y++) {
-    for (int x = 0; x < 32; x++) {
-      // two 8x8 glyphs, doubled to 16x16, in rows 8..23
-      int c = 0;
-      if (y >= 8 && y < 24) {
-        const int gy = (y - 8) / 2;
-        const int gx = (x % 16) / 2;
-        c = (aubS[gy] >> (7 - gx)) & 1;
+  if (iKind == VMU_ICON_CHECKPOINT) {
+    // the ball: radius 11 around (13, 19), lit from the top left
+    for (int y = 0; y < 32; y++) {
+      for (int x = 0; x < 32; x++) {
+        const int dx = x - 13, dy = y - 19;
+        const int d2 = dx * dx + dy * dy;
+        if (d2 > 121) continue;
+        int c = 2;
+        if (d2 > 90 && dx + dy > 0) c = 1;            // rim in shadow
+        else if (dx + dy > 6) c = 1;                  // dark side
+        else if (dx + dy < -8) c = 3;                 // lit side
+        const int hx = x - 9, hy = y - 15;
+        if (hx * hx + hy * hy <= 4) c = 4;            // shine
+        IconSet(icon, x, y, c);
       }
-      unsigned char &b = icon[y * 16 + x / 2];
-      b |= (x & 1) ? c : (c << 4);
+    }
+    // the fuse's socket and the fuse, curling up to the right
+    for (int x = 19; x <= 22; x++) IconSet(icon, x, 9, 1), IconSet(icon, x, 10, 1);
+    static const signed char aFuse[][2] = {
+      {21, 8}, {22, 7}, {22, 6}, {23, 5}, {24, 5}, {25, 4},
+    };
+    for (unsigned i = 0; i < sizeof(aFuse) / sizeof(aFuse[0]); i++) IconSet(icon, aFuse[i][0], aFuse[i][1], 5);
+    // the spark at (26, 3), different each frame
+    const int sx = 26, sy = 3;
+    if (iFrame == 0) {
+      IconSet(icon, sx, sy, 9);
+      IconSet(icon, sx - 1, sy, 6); IconSet(icon, sx + 1, sy, 6);
+      IconSet(icon, sx, sy - 1, 6); IconSet(icon, sx, sy + 1, 6);
+    } else if (iFrame == 1) {
+      IconSet(icon, sx, sy, 9);
+      for (int i = 1; i <= 2; i++) {
+        IconSet(icon, sx - i, sy - i, i == 1 ? 6 : 7); IconSet(icon, sx + i, sy - i, i == 1 ? 6 : 7);
+        IconSet(icon, sx - i, sy + i, i == 1 ? 6 : 7); IconSet(icon, sx + i, sy + i, i == 1 ? 6 : 7);
+      }
+      IconSet(icon, sx + 3, sy - 2, 8); IconSet(icon, sx - 3, sy + 1, 8);
+    } else {
+      IconSet(icon, sx, sy, 6);
+      for (int i = 1; i <= 3; i++) {
+        IconSet(icon, sx - i, sy, i == 1 ? 6 : (i == 2 ? 7 : 8));
+        IconSet(icon, sx + i, sy, i == 1 ? 6 : (i == 2 ? 7 : 8));
+        if (i <= 2) {
+          IconSet(icon, sx, sy - i, i == 1 ? 6 : 7);
+          IconSet(icon, sx, sy + i, i == 1 ? 6 : 7);
+        }
+      }
+      IconSet(icon, sx + 2, sy + 3, 8); IconSet(icon, sx - 2, sy - 3, 8);
+    }
+  } else {
+    // a gear: 8 teeth around (15.5, 15.5), a hole in the middle
+    for (int y = 0; y < 32; y++) {
+      for (int x = 0; x < 32; x++) {
+        const float fx = x - 15.5f, fy = y - 15.5f;
+        const float r2 = fx * fx + fy * fy;
+        if (r2 < 4.5f * 4.5f) continue;   // hole
+        // 8 teeth, each 22 of every 45 degrees (drawn once per save, so the
+        // trigonometry costs nothing)
+        float fDeg = atan2f(fy, fx) * (180.0f / 3.14159265f) + 360.0f + 11.0f;
+        fDeg = fmodf(fDeg, 45.0f);
+        const int bTooth = fDeg < 22.0f;
+        const float rOuter = bTooth ? 14.5f : 11.0f;
+        if (r2 > rOuter * rOuter) continue;
+        int c = 2;
+        if (r2 > (rOuter - 1.5f) * (rOuter - 1.5f) || r2 < 6.0f * 6.0f) c = 1;   // edges
+        else if (fx + fy < -6.0f) c = 3;                                           // lit side
+        IconSet(icon, x, y, c);
+      }
     }
   }
+}
+
+static const char *_astrDifficulty[] = {"Tourist", "Easy", "Normal", "Hard", "Serious"};
+
+// "Levels/02_SandCanyon.wld" -> "Sand Canyon"; "03_TombOfRamses" -> "Tomb of Ramses"
+static void LevelNameFromFile(char *strOut, int ctOut, const char *strFile)
+{
+  const char *str = strrchr(strFile, '/');
+  str = str != NULL ? str + 1 : strFile;
+  const char *pchNumber = str;
+  while (*pchNumber >= '0' && *pchNumber <= '9') pchNumber++;
+  if (pchNumber != str && *pchNumber == '_') str = pchNumber + 1;
+  int ct = 0;
+  for (const char *pch = str; *pch != '\0' && *pch != '.' && ct < ctOut - 2; pch++) {
+    char ch = *pch;
+    if (ch == '_') ch = ' ';
+    // a space before each capital that follows a lower-case letter
+    if (ch >= 'A' && ch <= 'Z' && pch != str && pch[-1] >= 'a' && pch[-1] <= 'z') {
+      strOut[ct++] = ' ';
+      // "Of" and "The" inside a name in lower case
+      if ((strncmp(pch, "Of", 2) == 0 && !(pch[2] >= 'a' && pch[2] <= 'z')) ||
+          (strncmp(pch, "The", 3) == 0 && !(pch[3] >= 'a' && pch[3] <= 'z'))) {
+        ch = (char)(ch - 'A' + 'a');
+      }
+    }
+    strOut[ct++] = ch;
+  }
+  strOut[ct] = '\0';
 }
 
 static maple_device_t *FindVmu(void)
@@ -190,14 +308,16 @@ static int WaitLcdIdle(void);
 static int LcdAllIdle(void);
 static int _bVmuFileBusy = 0;
 
-static int VmuWriteFile(const char *name, const char *descLong, const unsigned char *data, int size)
+static int VmuWriteFile(const char *name, const char *descLong, int iIconKind,
+                        const unsigned char *data, int size)
 {
+  const int ctIcons = iIconKind == VMU_ICON_CHECKPOINT ? VMS_ICON_FRAMES_CHECKPOINT : VMS_ICON_FRAMES_SETTINGS;
   maple_device_t *dev = FindVmu();
   if (dev == NULL) {
     dbgio_printf("SSDC: VMU: no memory card found - %s not saved\n", name);
     return 0;
   }
-  const int total = VMS_HEADER + VMS_ICON + size;
+  const int total = VMS_HEADER + ctIcons * VMS_ICON + size;
   unsigned char *buf = (unsigned char *)calloc(1, total);
   if (buf == NULL) {
     dbgio_printf("SSDC: VMU: no RAM to build %s (%d B)\n", name, total);
@@ -206,13 +326,16 @@ static int VmuWriteFile(const char *name, const char *descLong, const unsigned c
   PadText(buf + 0x00, 16, DC_VMU_TITLE);
   PadText(buf + 0x10, 32, descLong);
   PadText(buf + 0x30, 16, "SERIOUSSAMDC");
-  PutLE16(buf + 0x40, 1);        // one icon frame
-  PutLE16(buf + 0x42, 0);        // animation speed
+  PutLE16(buf + 0x40, ctIcons);  // icon frames
+  PutLE16(buf + 0x42, ctIcons > 1 ? 8 : 0);   // animation speed
   PutLE16(buf + 0x44, 0);        // no eyecatch
   PutLE16(buf + 0x46, 0);        // checksum, filled in below
   PutLE32(buf + 0x48, size);
-  DrawIcon(buf + 0x60, buf + VMS_HEADER);
-  memcpy(buf + VMS_HEADER + VMS_ICON, data, size);
+  IconPalette(buf + 0x60, iIconKind);
+  for (int iFrame = 0; iFrame < ctIcons; iFrame++) {
+    DrawIconFrame(buf + VMS_HEADER + iFrame * VMS_ICON, iIconKind, iFrame);
+  }
+  memcpy(buf + VMS_HEADER + ctIcons * VMS_ICON, data, size);
   PutLE16(buf + 0x46, VmsCrc(buf, total));
 
   if (!WaitLcdIdle()) {
@@ -467,7 +590,8 @@ extern "C" void DCVmu_SaveSettings(void)
   free(pRaw);
   if (bOK) {
     PutPayloadHeader(pPayload, KIND_SETTINGS, ulRaw, ulAdler);
-    bOK = VmuWriteFile(_strVmuSettings, "Settings and controls", pPayload, PAYLOAD_HEADER + ulPacked);
+    bOK = VmuWriteFile(_strVmuSettings, "Settings and controls", VMU_ICON_SETTINGS, pPayload,
+                       PAYLOAD_HEADER + ulPacked);
   } else {
     dbgio_printf("SSDC: VMU: could not compress the settings (%lu B)\n", ulRaw);
   }
@@ -502,14 +626,17 @@ static void WriteCheckpoint(const DCCheckpoint *pcp)
   memcpy(aubPayload + PAYLOAD_HEADER, pcp, sizeof(DCCheckpoint));
   PutPayloadHeader(aubPayload, KIND_CHECKPOINT, sizeof(DCCheckpoint),
                    adler32(adler32(0L, Z_NULL, 0), (const Bytef *)pcp, sizeof(DCCheckpoint)));
-  // the long description shows the level's file name, e.g. "02_SandCanyon"
-  const char *strLevel = strrchr(pcp->level, '/');
-  strLevel = strLevel != NULL ? strLevel + 1 : pcp->level;
-  char strDesc[40];
-  snprintf(strDesc, sizeof(strDesc), "Start: %s", strLevel);
-  char *pchExt = strrchr(strDesc, '.');
-  if (pchExt != NULL) *pchExt = '\0';
-  if (VmuWriteFile(_strVmuCheckpoint, strDesc, aubPayload, sizeof(aubPayload))) {
+  // the long description shows the level and difficulty: "Sand Canyon - Normal"
+  char strLevel[33];
+  LevelNameFromFile(strLevel, sizeof(strLevel), pcp->level);
+  const int iDifficulty = pcp->difficulty + 1;   // GD_TOURIST is -1
+  char strDesc[48];
+  if (iDifficulty >= 0 && iDifficulty < (int)(sizeof(_astrDifficulty) / sizeof(_astrDifficulty[0]))) {
+    snprintf(strDesc, sizeof(strDesc), "%s - %s", strLevel, _astrDifficulty[iDifficulty]);
+  } else {
+    snprintf(strDesc, sizeof(strDesc), "%s", strLevel);
+  }
+  if (VmuWriteFile(_strVmuCheckpoint, strDesc, VMU_ICON_CHECKPOINT, aubPayload, sizeof(aubPayload))) {
     _cpWritten = *pcp;
     _bCheckpointWritten = 1;
   }
@@ -548,7 +675,7 @@ static const unsigned char _aubDigits[11][7] = {
 enum { BIG_DASH = 10 };
 
 // 3x5 letters and digits (leftmost pixel in bit 2); anything else is a space
-static const char _strSmallChars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ%-!/";
+static const char _strSmallChars[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ%-!/:";
 static const unsigned char _aubSmall[][5] = {
   {7,5,5,5,7}, {2,6,2,2,7}, {7,1,7,4,7}, {7,1,3,1,7}, {5,5,7,1,1},   // 0-4
   {7,4,7,1,7}, {7,4,7,5,7}, {7,1,2,2,2}, {7,5,7,5,7}, {7,5,7,1,7},   // 5-9
@@ -558,6 +685,7 @@ static const unsigned char _aubSmall[][5] = {
   {6,5,6,4,4}, {2,5,5,6,3}, {6,5,6,5,5}, {3,4,2,1,6}, {7,2,2,2,2},   // P-T
   {5,5,5,5,7}, {5,5,5,5,2}, {5,5,7,7,5}, {5,5,2,5,5}, {5,5,2,2,2},   // U-Y
   {7,1,2,4,7}, {5,1,2,4,5}, {0,0,7,0,0}, {2,2,2,0,2}, {1,1,2,4,4}, // Z % - ! /
+  {0,2,0,2,0},                                                       // :
 };
 
 // icons, leftmost pixel in the highest of the 'w' bits
@@ -759,6 +887,68 @@ static void DrawBossScreen(unsigned char *pub, int iPercent, int iCount)
     snprintf(str, sizeof(str), "%d%%", iPercent);
   }
   LcdTextCentred(pub, str, 27, 1);
+}
+
+// --- the pause screen: level name (scrolling when too long), kills, secrets
+// and time, from the last frame the player was drawn
+
+static char _strLevelName[48] = "";
+static int _bGameOn = 0;
+static uint64_t _tmPauseStart = 0;   // when the pause screen came up (0: not up)
+
+extern "C" void DCVmu_SetLevelName(const char *strName)
+{
+  if (strName == NULL || strncmp(strName, _strLevelName, sizeof(_strLevelName) - 1) == 0) return;
+  strncpy(_strLevelName, strName, sizeof(_strLevelName) - 1);
+  _strLevelName[sizeof(_strLevelName) - 1] = '\0';
+}
+
+extern "C" void DCVmu_SetGameOn(int bGameOn)
+{
+  _bGameOn = bGameOn;
+}
+
+// a label on the left, a value right-aligned
+static void LcdStatLine(unsigned char *pub, const char *strLabel, const char *strValue, int y)
+{
+  LcdText(pub, strLabel, 0, y, 1);
+  LcdText(pub, strValue, LCD_W - LcdTextWidth(strValue, 1), y, 1);
+}
+
+static void DrawPauseScreen(unsigned char *pub, const DCVmuStatus *pst, uint64_t msShown)
+{
+  // level name: centred, or scrolling right to left when it doesn't fit
+  // (a second's wait at each end)
+  const int pixName = LcdTextWidth(_strLevelName, 1);
+  if (pixName <= LCD_W) {
+    LcdTextCentred(pub, _strLevelName, 1, 1);
+  } else {
+    const int pixScroll = pixName - LCD_W;
+    const int ctSteps = (pixScroll + 3) / 4;        // 4 pixels per update
+    const int iCycle = ctSteps + 8;                 // + 4 updates' wait at each end
+    int iStep = (int)((msShown / 250) % (uint64_t)iCycle) - 4;
+    if (iStep < 0) iStep = 0;
+    if (iStep > ctSteps) iStep = ctSteps;
+    int x = -iStep * 4;
+    if (x < -pixScroll) x = -pixScroll;
+    LcdText(pub, _strLevelName, x, 1, 1);
+  }
+  for (int x = 0; x < LCD_W; x += 2) LcdSet(pub, x, 7);
+
+  char str[16];
+  snprintf(str, sizeof(str), "%d/%d", pst->kills > 999 ? 999 : pst->kills,
+           pst->killsTotal > 999 ? 999 : pst->killsTotal);
+  LcdStatLine(pub, "KILLS", str, 10);
+  snprintf(str, sizeof(str), "%d/%d", pst->secrets, pst->secretsTotal);
+  LcdStatLine(pub, "SECRETS", str, 18);
+  int iSec = pst->levelSeconds > 0 ? pst->levelSeconds : 0;
+  if (iSec >= 3600) {
+    if (iSec > 9 * 3600 + 3599) iSec = 9 * 3600 + 3599;
+    snprintf(str, sizeof(str), "%d:%02d:%02d", iSec / 3600, (iSec / 60) % 60, iSec % 60);
+  } else {
+    snprintf(str, sizeof(str), "%d:%02d", iSec / 60, iSec % 60);
+  }
+  LcdStatLine(pub, "TIME", str, 26);
 }
 
 static void DrawTitleScreen(unsigned char *pub)
@@ -1194,6 +1384,7 @@ static void UpdateScreens(void)
     break;
   default: {
     const int bPlaying = _tmStatus != 0 && MsSince(_tmStatus, tmNow) < 700;
+    if (bPlaying) _tmPauseStart = 0;
     if (_iEvent != VMU_EVENT_NONE && MsSince(_tmEvent, tmNow) >= VMU_EVENT_MS) _iEvent = VMU_EVENT_NONE;
     if (KamikazeWarning(tmNow)) {
       DrawKamikazeScreen(aubImage, _fKamikazeDist, (tmNow / 250) & 1);
@@ -1205,6 +1396,10 @@ static void UpdateScreens(void)
       DrawMessageScreen(aubImage);
     } else if (bPlaying && _stStatus.bossPercent >= 0) {
       DrawBossScreen(aubImage, _stStatus.bossPercent, _stStatus.bossCount);
+    } else if (!bPlaying && _bGameOn && _tmStatus != 0) {
+      // a game is on but its player isn't drawn: paused, or the menu is up
+      if (_tmPauseStart == 0) _tmPauseStart = tmNow | 1;
+      DrawPauseScreen(aubImage, &_stStatus, MsSince(_tmPauseStart, tmNow));
     } else if (bPlaying) {
       // the heart blinks when health is low
       const int bLow = _stStatus.health > 0 && _stStatus.health <= 25;

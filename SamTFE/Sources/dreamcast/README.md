@@ -183,6 +183,16 @@ VMU options → VMU Beeps (the screen still warns). The Kamikaze reports its
 distance each time it steers (`Entities/Headman.es`), so nothing scans the
 level for it.
 
+**Pause screen:** when a game is running but its player isn't being drawn
+(paused, or the menu over the game), the screens show the level's name
+(scrolling if it's long), kills, secrets and time in the level.
+
+**Save icons:** the checkpoint (`SSAMTFE.SAV`, 4 blocks) has an animated
+cannonball whose fuse sparks over three frames, and the description
+"Valley of the Kings - Normal" in the Dreamcast's file manager. The settings
+file (`SSAMTFE.CFG`) has a gear. The icons are drawn by code when a file is
+written.
+
 **Events** (on the health/armor/ammo setting):
 - *Secret found:* "SECRET" and the count (3/7) with a rising three-note chime.
 - *New NETRICSA message:* an envelope with two blips.
