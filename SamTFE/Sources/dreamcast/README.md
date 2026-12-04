@@ -1219,6 +1219,14 @@ when the level loads. The Karnak Flycast test loaded about 65 seconds
 earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
 [load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
 
+Add `--adpcm-sounds` as well to store the WAV sounds already encoded to
+the AICA's 4-bit ADPCM. The console then copies them straight into sound
+RAM instead of reading 16-bit PCM and encoding it while the level loads, so
+it reads about a quarter of the sound bytes. They sound the same: the
+converter (`adpcm_sounds.py`) makes exactly the bytes the console would, and
+`test_adpcm_sounds.sh` checks that against the console's own encoder.
+Sounds above 44,100 Hz or not plain PCM stay as WAV and load as before.
+
 The optional `weaponcachepressure` disc switch also frees inactive
 weapon models and textures when stock RAM is nearly full. Karnak reclaimed
 228,688 bytes across three measured sweeps and loaded both launchers.

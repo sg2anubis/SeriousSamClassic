@@ -11,6 +11,9 @@
 #   1ST_READ.BIN            the game (scrambled binary)
 #   1_00c.gro ...           your Serious Sam Classic: TFE data
 #   SE1_10b.gro, Controls/, Data/, Scripts/ ...  small files from this repo
+#
+# PREPARED_GRO=<file> puts that 1_00c.gro on the disc instead of the data
+# folder's (make_disc.ps1 -Prepared makes one with prepare_stock_ram_gro.py).
 
 set -e
 
@@ -73,6 +76,13 @@ for gro in "$GRO_DIR"/*.gro; do
   case "$(basename "$gro")" in
     1_00_ExtraTools.gro) continue ;;   # editor tools, not needed
   esac
+  if [ "$(basename "$gro")" = 1_00c.gro ] && [ -n "$PREPARED_GRO" ]; then
+    PREPARED_GRO="$(cygpath -u "$PREPARED_GRO" 2>/dev/null || echo "$PREPARED_GRO")"
+    [ -f "$PREPARED_GRO" ] || die "prepared archive not found: $PREPARED_GRO"
+    cp "$PREPARED_GRO" "$ROOT/1_00c.gro"
+    echo "   1_00c.gro (prepared: $PREPARED_GRO)"
+    continue
+  fi
   cp "$gro" "$ROOT/"
   echo "   $(basename "$gro")"
 done
