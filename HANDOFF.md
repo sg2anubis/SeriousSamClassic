@@ -55,38 +55,27 @@ out of the picture, break both down.
 
 ## Queue (do these in order, without waiting)
 
-Excellent work finding the missing model time. After each item, add its
-report and push, then start the next.
+Good collision breakdown. The small per-test speedups are near their limit;
+the bigger lever is how much collision work there is. After each item, add
+its report and push, then start the next.
 
-1. **All trials together.** Turn on every default-off speed trial that
-   kept identical pictures and gameplay: `brushstrips directbrushes
-   inlinebrushbounds reuseindexeddefaults packedbitmapblur fusemodelpack
-   batchscancounters` (plus `profile` off). From the same warm Karnak
-   checkpoint, measure all-off vs all-on (fps, game, draw, GLdc, heap
-   headroom) and matched captures. Then a **10-minute all-on soak**: keep
-   fighting/moving through Karnak and report any glitch, crash, heap
-   problem or picture difference. If any single trial misbehaves in
-   combination, find which. This decides which switches can become
-   defaults after the owner's hardware test.
-2. **Busy-fight game logic.** The busier fight windows had 47-58 ms of game
-   time per frame. Use `profilephases` scopes in a busy window (many
-   enemies awake) to split mover updates, collision, ray casts
-   (`CPlayerWeapons::UpdateTargetingInfo`, `CCastRay::Cast`,
-   `TestModelCollisionBox` showed up), entity thinking and events. Speed up
-   the biggest safe piece with identical gameplay, as before.
-3. **Fire texture, the remaining 2.6 ms.** Check whether the fire effect
-   texture's mipmaps and filter run on every frame or only when its frame
-   changes. If they run more often than the effect changes, skip the
-   repeats (identical pixels by construction).
-
-4. **World collision in busy fights (~38 ms of 62.5 ms game time).** Your
-   non-zoning brush scan explains ~12 ms of it. Split the other ~26 ms:
-   `CClipMove::ClipMoveToModels` / model-vs-model tests, zoning sectors,
-   `CacheNearPolygons`, the collision grid lookups
-   (`CWorld::FindEntitiesNearBox`, `MoveEntityInCollisionGrid`), repeated
-   clip-move retries in `TryToMove`, and how many moving entities call it
-   per tick. Then speed up the biggest piece with identical gameplay, as
-   before. This is probably the largest single gain left in busy fights.
+1. **Who moves and who retries.** In your busy window: 130 mover passes,
+   4,048 mover visits, 14,451 attempts and 8,361 retries. Count them per
+   entity class (projectiles, grenades, each enemy type, the player, items,
+   debris/gibs) and per reason (wall slide, step up, blocked by a model).
+   Also count movers that are resting (zero velocity and no forces) but
+   still get a full move each tick. Report the table; no fix yet unless one
+   is clearly exact (same results by construction).
+2. **Projection and sphere setup (5.3 ms).** Check whether the same
+   entity's collision spheres/boxes are transformed again on every retry
+   inside one tick even though its rotation and stretch didn't change.
+   If so, reuse them across retries (identical results), default-off
+   switch, on/off from the same checkpoint as before.
+3. **Based on item 1:** take the biggest class or reason and propose (in
+   the report) the change that removes the most work. Implement it only if
+   gameplay stays identical; if it would change gameplay even slightly
+   (for example, skipping far-away enemies), write it up for the owner to
+   decide instead.
 
 ## Notes from Claude
 
