@@ -893,6 +893,24 @@ void CClipMove::CacheNearPolygons(void)
   _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_CACHENEARPOLYGONS);
 }
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptInlineBrushBounds;
+
+// Spell out the three axes so SH-4 can keep the movement bounds in registers.
+// Use HasContactWith's strict comparisons and axis order, including for touching boxes.
+static inline __attribute__((always_inline)) BOOL BrushBoundsHaveContact(
+  const FLOATaabbox3D &polygon, const FLOATaabbox3D &movement)
+{
+  const FLOAT3D &polygonMin = polygon.Min();
+  const FLOAT3D &polygonMax = polygon.Max();
+  const FLOAT3D &movementMin = movement.Min();
+  const FLOAT3D &movementMax = movement.Max();
+  return !(polygonMax(1)<movementMin(1) || polygonMin(1)>movementMax(1)
+        || polygonMax(2)<movementMin(2) || polygonMin(2)>movementMax(2)
+        || polygonMax(3)<movementMin(3) || polygonMin(3)>movementMax(3));
+}
+#endif
+
 void CClipMove::ClipToNonZoningSector(CBrushSector *pbsc)
 {
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPTONONZONINGSECTOR);
@@ -917,6 +935,17 @@ void CClipMove::ClipToNonZoningSector(CBrushSector *pbsc)
   CBrushPolygon *itbpo = pbsc->bsc_abpoPolygons.sa_Array;
   int i;
   const int count = pbsc->bsc_abpoPolygons.sa_Count;
+#ifdef PLATFORM_DREAMCAST
+  if (dc_bOptInlineBrushBounds) {
+    for (i = 0; i < count; i++, itbpo++) {
+      if (i+1 < count) __builtin_prefetch(&itbpo[1].bpo_ulFlags);
+      if (!(itbpo->bpo_ulFlags&BPOF_PASSABLE)
+          && BrushBoundsHaveContact(itbpo->bpo_boxBoundingBox, cm_boxMovementPath)) {
+        ClipMoveToBrushPolygon(itbpo);
+      }
+    }
+  } else
+#endif
   for (i = 0; i < count; i++, itbpo++) {
     // if its bbox has no contact with bbox of movement path, or it is passable
     __builtin_prefetch(&itbpo[1].bpo_ulFlags);
