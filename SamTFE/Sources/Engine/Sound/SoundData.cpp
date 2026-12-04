@@ -159,6 +159,46 @@ double CSoundData::GetSecondsLength(void)
  *  Input methods (load sound in SoundData class)
  */
 
+#if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
+// A WAV whose sound data was replaced by ADPCM when the disc was made
+// (dreamcast/adpcm_sounds.py): the original RIFF header, so lengths and
+// format come out as before, then "SSDCADP1", the sample count, rate and
+// ADPCM byte count (little-endian 32-bit), then the ADPCM bytes. Reading
+// a quarter of the bytes and not encoding saves load time.
+static BOOL DCReadEncodedSound_t(CTStream *inFile, DCAicaSample &sample, int &iUpload)
+{
+  static const char achMagic[8] = { 'S','S','D','C','A','D','P','1' };
+  const SLONG slPos = inFile->GetPos_t();
+  if (inFile->GetStreamSize() - slPos < 20) return FALSE;
+  char ach[8];
+  inFile->Read_t(ach, sizeof(ach));
+  if (memcmp(ach, achMagic, sizeof(ach)) != 0) {
+    inFile->SetPos_t(slPos);
+    return FALSE;
+  }
+  ULONG ulSamples, ulRate, ulBytes;
+  (*inFile) >> ulSamples >> ulRate >> ulBytes;
+  DCAicaUpload upload;
+  if (DCAica_BeginEncoded(&upload, ulSamples, ulRate, ulBytes) != 0) {
+    iUpload = -1;   // sound RAM full (reported by the caller) or a bad file
+    return TRUE;
+  }
+  try {
+    for (ULONG ulDone = 0; ulDone < ulBytes; ) {
+      const ULONG ulPart = Min(ulBytes - ulDone, (ULONG)sizeof(upload.block));
+      inFile->Read_t(upload.block, ulPart);
+      DCAica_AppendEncoded(&upload, ulPart);
+      ulDone += ulPart;
+    }
+  } catch (...) {
+    DCAica_AbortUpload(&upload);
+    throw;
+  }
+  iUpload = DCAica_FinishEncoded(&upload, &sample);
+  return TRUE;
+}
+#endif
+
 // Read sound in memory
 void CSoundData::Read_t(CTStream *inFile)  // throw char *
 {
@@ -200,7 +240,9 @@ void CSoundData::Read_t(CTStream *inFile)  // throw char *
       sd_slBufferSampleSize = CpwiLoad.GetDataLength(sd_wfeFormat);
 #if defined(PLATFORM_DREAMCAST) && defined(DC_HW_SOUND)
       int iUpload = -1;
-      if (dc_bOptStreamAica) {
+      if (DCReadEncodedSound_t(inFile, sd_dcSample, iUpload)) {
+        // already ADPCM on the disc: copied straight to sound RAM
+      } else if (dc_bOptStreamAica) {
         DCAicaUpload upload;
         if (DCAica_BeginUpload(&upload, sd_slBufferSampleSize, sd_wfeFormat.nChannels,
                                sd_wfeFormat.nSamplesPerSec) == 0) {

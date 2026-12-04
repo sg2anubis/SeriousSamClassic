@@ -239,6 +239,39 @@ int DCAica_FinishUpload(DCAicaUpload *upload, DCAicaSample *sample)
   return 0;
 }
 
+int DCAica_BeginEncoded(DCAicaUpload *upload, uint32_t samples, uint32_t rate, uint32_t bytes)
+{
+  memset(upload, 0, sizeof(*upload));
+  if (!_bInitted || samples == 0 || samples > DCAICA_MAX_SAMPLES || rate == 0 ||
+      bytes != (((samples + 1) / 2 + 31) & ~31u)) return -1;
+  DCAicaSample *target = &upload->target;
+  target->samples = samples;
+  target->rate = rate;
+  target->bytes = bytes;
+  target->spu = snd_mem_malloc(bytes);
+  return target->spu == 0 ? -1 : 0;
+}
+
+void DCAica_AppendEncoded(DCAicaUpload *upload, uint32_t bytes)
+{
+  if (upload->target.spu == 0 || upload->written + bytes > upload->target.bytes) return;
+  spu_memload(upload->target.spu + upload->written, upload->block, bytes);
+  upload->written += bytes;
+}
+
+int DCAica_FinishEncoded(DCAicaUpload *upload, DCAicaSample *sample)
+{
+  DCAicaSample *target = &upload->target;
+  if (target->spu == 0 || upload->written != target->bytes) {
+    DCAica_AbortUpload(upload);
+    return -1;
+  }
+  *sample = *target;
+  dc_slSoundSpuBytes += (long)target->bytes;
+  target->spu = 0;
+  return 0;
+}
+
 void DCAica_AbortUpload(DCAicaUpload *upload)
 {
   if (upload->target.spu != 0) snd_mem_free(upload->target.spu);
