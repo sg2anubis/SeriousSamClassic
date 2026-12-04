@@ -74,6 +74,7 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
 {
 #ifdef PLATFORM_DREAMCAST
   DCPhaseScope dcPhase(DC_PHASE_SHADOWS);
+  DCPhaseScope dcLights(DC_PHASE_MODEL_LIGHTS);
 #endif
   // find shading info if not already cached
 #ifdef PLATFORM_DREAMCAST
@@ -615,9 +616,15 @@ void CRenderer::RenderModels( BOOL bBackground)
 
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_RENDERMODELS);
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcSort(DC_PHASE_MODEL_SORT);
+#endif
   // sort all the delayed models by distance
   qsort(re_admDelayedModels.GetArrayOfPointers(), re_admDelayedModels.Count(),
       sizeof(CDelayedModel *), qsort_CompareDelayedModels);
+#ifdef PLATFORM_DREAMCAST
+  dcSort.Stop();
+#endif
 
   CAnyProjection3D *papr;
   if( bBackground) {

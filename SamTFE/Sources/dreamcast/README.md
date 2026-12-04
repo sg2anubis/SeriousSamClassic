@@ -144,6 +144,7 @@ read at startup. Put one word per line:
 | `brushstrips` | Trial paired triangles in opaque brush batches with vendored compact GLdc |
 | `directbrushes` | Trial direct PowerVR submission for eligible opaque brush strips with vendored compact GLdc |
 | `reuseindexeddefaults` | Trial packing disabled indexed GLdc attributes once per draw |
+| `fusemodelpack` | Trial packing diffuse model UVs and colors in one surface traversal |
 | `inlinebrushbounds` | Trial inlined movement bounds checks for non-zoning brush polygons |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |

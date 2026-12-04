@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Base/Statistics_Internal.h>
 #include <Engine/Math/Float.h>
 #include <Engine/Models/ModelObject.h>
@@ -130,6 +134,9 @@ void EndModelRenderingMask(void)
 static void CalculateBoundingBox( CModelObject *pmo, CRenderModel &rm)
 {
   if( rm.rm_ulFlags & RMF_BBOXSET) return;
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcBounds(DC_PHASE_MODEL_BOUNDS);
+#endif
   // get model's data and lerp info
   rm.rm_pmdModelData = (CModelData*)pmo->GetData();
   pmo->GetFrame( rm.rm_iFrame0, rm.rm_iFrame1, rm.rm_fRatio);
@@ -181,6 +188,9 @@ void CRenderModel::SetObjectPlacement( const FLOAT3D &v, const FLOATmatrix3D &m)
 // set modelview matrix if not already set
 void CRenderModel::SetModelView(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcTransform(DC_PHASE_MODEL_TRANSFORM);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_SETMODELVIEW);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_SETMODELVIEW);
 
@@ -361,6 +371,9 @@ BOOL CModelObject::CreateAttachment( CRenderModel &rmMain, CAttachmentModelObjec
 // transform model to view space
 static void PrepareView( CRenderModel &rm) 
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcTransform(DC_PHASE_MODEL_TRANSFORM);
+#endif
   // prepare projections
   const FLOATmatrix3D &mViewer = _aprProjection->pr_ViewerRotationMatrix;
   const FLOAT3D &vViewer = _aprProjection->pr_vViewerPosition;
@@ -459,6 +472,9 @@ static void RenderWireframeBox( FLOAT3D vMinVtx, FLOAT3D vMaxVtx, COLOR col)
 // setup CRenderModel class for rendering one model and eventually it's shadow(s)
 void CModelObject::SetupModelRendering( CRenderModel &rm)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcSetup(DC_PHASE_MODEL_SETUP);
+#endif
   _sfStats.IncrementCounter( CStatForm::SCI_MODELS);
   _pfModelProfile.StartTimer( CModelProfile::PTI_INITMODELRENDERING);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_INITMODELRENDERING);
@@ -501,6 +517,9 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
   PrepareView(rm);
   _pfModelProfile.StopTimer( CModelProfile::PTI_INITPROJECTION);
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcMip(DC_PHASE_MODEL_MIP);
+#endif
   // get mip factor from projection (if needed)
   if( (INDEX&)rm.rm_fDistanceFactor==12345678) {
     FLOAT3D vObjectAbs;
@@ -521,6 +540,9 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
   mo_iLastRenderMipLevel = rm.rm_iMipLevel;
   // get current vertices mask
   rm.rm_pmmiMip = &rm.rm_pmdModelData->md_MipInfos[rm.rm_iMipLevel];
+#ifdef PLATFORM_DREAMCAST
+  dcMip.Stop();
+#endif
 
   // don't allow any shading, if shading is turned off
   if( rm.rm_rtRenderType & RT_SHADING_NONE) {
@@ -528,6 +550,9 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
     rm.rm_colLight   = C_BLACK;
   }
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcLights(DC_PHASE_MODEL_LIGHTS);
+#endif
   // calculate light vector as seen from model, so that vertex normals
   // do not need to be transformed for lighting calculations
   FLOAT fLightDirection=(rm.rm_vLightDirection).Length();
@@ -537,6 +562,9 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
     rm.rm_vLightDirection = FLOAT3D(0,0,0);
   }
   rm.rm_vLightObj = rm.rm_vLightDirection * !rm.rm_mObjectRotation;
+#ifdef PLATFORM_DREAMCAST
+  dcLights.Stop();
+#endif
 
   // precalculate rendering data if needed
 #ifdef PLATFORM_DREAMCAST

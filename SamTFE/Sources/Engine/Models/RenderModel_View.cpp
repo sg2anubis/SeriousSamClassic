@@ -1796,6 +1796,28 @@ colEnd:
 // BEGIN MODEL RENDERING *******************************************************************************
 
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptFuseModelPack;
+
+// The UV and colour arrays are independent and are submitted after this loop.
+template<bool fullbright>
+static void PackModelDiffuseSurface(
+    INDEX count, const FLOAT2D *texCoords, FLOAT uScale, FLOAT vScale,
+    const GFXColor &surfaceColor, const UWORD *surfaceToMip,
+    const GFXColor *mipColors, GFXTexCoord *outUV, GFXColor *outColor)
+{
+  for (INDEX i = 0; i < count; ++i) {
+    outUV[i].st.s = texCoords[i](1) * uScale;
+    outUV[i].st.t = texCoords[i](2) * vScale;
+    if (fullbright) {
+      outColor[i] = surfaceColor;
+    } else {
+      outColor[i].MultiplyRGBCopyA1(surfaceColor, mipColors[surfaceToMip[i]]);
+    }
+  }
+}
+#endif
+
 #pragma warning(disable: 4731)
 void CModelObject::RenderModel_View( CRenderModel &rm)
 {
@@ -2272,6 +2294,22 @@ srfVtxLoop:
     const COLOR colD = AdjustColor( ms.ms_colDiffuse, _slTexHueShift, _slTexSaturation);
     colSrfDiff.MultiplyRGBA( colD, colMdlDiff);
 
+#ifdef PLATFORM_DREAMCAST
+    if (dc_bOptFuseModelPack) {
+      if (ms.ms_sstShadingType == SST_FULLBRIGHT) {
+        if (bOverbright) {
+          colSrfDiff.ub.r >>= 1;
+          colSrfDiff.ub.g >>= 1;
+          colSrfDiff.ub.b >>= 1;
+        }
+        PackModelDiffuseSurface<true>(ctSrfVx, pvTexCoord, fTexCorrU, fTexCorrV,
+            colSrfDiff, puwSrfToMip, pcolMipBase, ptexSrfBase, pcolSrfBase);
+      } else {
+        PackModelDiffuseSurface<false>(ctSrfVx, pvTexCoord, fTexCorrU, fTexCorrV,
+            colSrfDiff, puwSrfToMip, pcolMipBase, ptexSrfBase, pcolSrfBase);
+      }
+    } else {
+#endif
 #if (defined __MSVC_INLINE__)
     // setup texcoord array
     __asm {
@@ -2402,6 +2440,9 @@ diffColLoop:
       }
 #endif
     }
+#ifdef PLATFORM_DREAMCAST
+    }
+#endif
     // eventually attenuate color in case of fog or haze
     if( (ms.ms_ulRenderingFlags&SRF_OPAQUE) && !_bForceTranslucency) continue;
     // eventually do some haze and/or fog attenuation of alpha channel in surface
