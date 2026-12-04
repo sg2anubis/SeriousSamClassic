@@ -71,6 +71,14 @@ request would have raised the break to `0x8d001000`. These focused replays
 cover the real Tomb exit and Valley opening with different incoming stock.
 The original 53-model continuous campaign state still needs a matching replay.
 
+## Hatshepsut smoke test
+
+The final disc also started a fresh Normal game at Hatshepsut on stock 16 MiB.
+It played for more than two minutes using the opening controller replay,
+with at least 5,164 KiB of sampled headroom. The level-start VMU save succeeded.
+The recorded route drifted from its original position, so this check covers
+startup and early gameplay.
+
 ## Karnak weapon-cache pressure
 
 Both tests booted Karnak directly on Normal with `please god`, `please giveall`
