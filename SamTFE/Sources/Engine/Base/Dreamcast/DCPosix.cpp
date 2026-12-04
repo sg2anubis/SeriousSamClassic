@@ -143,6 +143,7 @@ extern "C" int dc_bOptShowFPS = 0;
 extern "C" int dc_bOptShowAllLevels = 0;
 extern "C" int dc_bOptProfile = 0;
 extern "C" int dc_bOptProfilePhases = 0;
+extern "C" int dc_iModelBudgetMode = 0;
 extern "C" int dc_bOptPackedBitmapBlur = 0;
 extern "C" int dc_bOptInlineBrushBounds = 0;
 extern "C" int dc_bOptLogReads = 0;
@@ -224,6 +225,8 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "reuseindexeddefaults") == 0) dc_bOptReuseIndexedDefaults = 1;
     else if (strcmp(acLine, "fusemodelpack") == 0) dc_bOptFuseModelPack = 1;
     else if (strcmp(acLine, "batchscancounters") == 0) dc_bOptBatchScanCounters = 1;
+    else if (strcmp(acLine, "profilemodeltotal") == 0) dc_iModelBudgetMode = 1;
+    else if (strcmp(acLine, "profilemodelbudget") == 0) dc_iModelBudgetMode = 2;
     else if (strcmp(acLine, "brushstrips") == 0) dc_bOptBrushStrips = 1;
     else if (strcmp(acLine, "directbrushes") == 0) dc_bOptDirectBrushes = 1;
 #endif

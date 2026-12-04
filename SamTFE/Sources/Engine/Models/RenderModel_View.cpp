@@ -907,6 +907,9 @@ static void SetRenderingParameters( SurfaceTranslucencyType stt, BOOL bHasBump)
 // render one side of a surface (return TRUE if any type of translucent surface has been rendered)
 static void RenderOneSide( CRenderModel &rm, BOOL bBackSide, ULONG ulLayerFlags)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcSurface(DC_PHASE_MODEL_SURFACES);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_ONESIDE);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_ONESIDE);
   _icol = 0;
@@ -1821,6 +1824,9 @@ static void PackModelDiffuseSurface(
 #pragma warning(disable: 4731)
 void CModelObject::RenderModel_View( CRenderModel &rm)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcView(DC_PHASE_MODEL_VIEW);
+#endif
   // cache API
   _eAPI = _pGfx->gl_eCurrentAPI;
   ASSERT( GfxValidApi(_eAPI) );
@@ -2992,6 +2998,9 @@ specMipLoop:
   // if this model has haze and some opaque surfaces
   if( (rm.rm_ulFlags&RMF_HAZE) && !(_ulMipLayerFlags&MMI_TRANSLUCENT))
   {
+#ifdef PLATFORM_DREAMCAST
+    DCPhaseScope dcFogHaze(DC_PHASE_MODEL_FOG_HAZE);
+#endif
     _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_HAZE_SURF);
     _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_HAZE_SURF, _ctAllSrfVx);
     // unpack haze color
@@ -3050,6 +3059,9 @@ specMipLoop:
   // if this model has fog and some opaque surfaces
   if( (rm.rm_ulFlags&RMF_FOG) && !(_ulMipLayerFlags&MMI_TRANSLUCENT))
   {
+#ifdef PLATFORM_DREAMCAST
+    DCPhaseScope dcFogHaze(DC_PHASE_MODEL_FOG_HAZE);
+#endif
     _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_FOG_SURF);
     _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_FOG_SURF, _ctAllSrfVx);
     // unpack fog color
@@ -3560,6 +3572,9 @@ void CModelObject::AddSimpleShadow_View( CRenderModel &rm, const FLOAT fIntensit
 // render several simple model shadows
 void RenderBatchedSimpleShadows_View(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcShadow(DC_PHASE_MODEL_SHADOW);
+#endif
   const INDEX ctVertices = _avtxCommon.Count();
   if( ctVertices<=0) return;
   // safety checks

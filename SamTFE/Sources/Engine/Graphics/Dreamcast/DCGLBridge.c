@@ -492,6 +492,7 @@ uint64_t DCGL_usIndexedDraw = 0;
 uint64_t DCPhase_us[DC_PHASE_COUNT], DCPhase_glUs[DC_PHASE_COUNT];
 unsigned DCPhase_depth[DC_PHASE_COUNT];
 extern int dc_bOptProfilePhases;
+extern int dc_iModelBudgetMode;
 static uint64_t _usGLDrawStart = 0, _usGLUpload = 0;
 static unsigned long _ulUploadBytes = 0;
 
@@ -732,15 +733,19 @@ static void DCGL_TimingReport(uint64_t usNow)
     dbgio_printf("SSDC: of the draw time: GLdc draw calls %.1f ms, texture uploads %.1f ms (%lu KB) per frame\n",
                  (double) (DCGL_usIndexedDraw - _usGLDrawStart) / 1000.0 / dFrames, (double) _usGLUpload / 1000.0 / dFrames,
                  (unsigned long)(_ulUploadBytes / 1024 / _ctTimedFrames));
-    if (dc_bOptProfilePhases) {
+    if (dc_bOptProfilePhases || dc_iModelBudgetMode) {
       static const char *const names[DC_PHASE_COUNT] = {
         "timers", "events", "movers", "clip", "visibility", "models", "particles",
         "shadows", "hud", "model_unpack", "model_pack", "effect_mips", "filter_bitmap",
         "model_setup", "model_transform", "model_lights", "model_mip",
         "model_bounds", "model_sort", "scan_edges", "scan_line",
-        "surface_stack", "edge_step", "edge_add", "edge_remove", "pass_portal"
+        "surface_stack", "edge_step", "edge_add", "edge_remove", "pass_portal",
+        "model_entity", "model_view", "model_surfaces", "model_texture",
+        "model_effect_update", "model_effect_mips", "model_shadow",
+        "model_attachment", "model_weapon", "model_fog_haze"
       };
       for (int i = 0; i < DC_PHASE_COUNT; ++i) {
+        if (dc_iModelBudgetMode && !DCPhase_us[i]) continue;
         dbgio_printf("SSDC: phase %s frames=%u total_us=%llu gldc_us=%llu\n",
           names[i], _ctTimedFrames, (unsigned long long)DCPhase_us[i],
           (unsigned long long)DCPhase_glUs[i]);

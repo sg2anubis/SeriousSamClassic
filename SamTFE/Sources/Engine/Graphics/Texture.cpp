@@ -1508,6 +1508,9 @@ void CTextureData::Force( ULONG ulTexFlags)
 // set texture to be as current for accelerator and eventually upload it to accelerator's memory
 void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE*/)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcModelTexture(DC_PHASE_MODEL_TEXTURE);
+#endif
   // check API
   const GfxAPIType eAPI = _pGfx->gl_eCurrentAPI;
   ASSERT(GfxValidApi(eAPI));
@@ -1591,6 +1594,9 @@ void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE
 
     // if not calculated for this tick (must be != to test for time rewinding)
     if( td_ptegEffect->teg_updTexture.LastUpdateTime() != _pTimer->CurrentTick()) {
+#ifdef PLATFORM_DREAMCAST
+      DCPhaseScope dcModelEffectUpdate(DC_PHASE_MODEL_EFFECT_UPDATE);
+#endif
       // discard eventual cached frame and calculate new frame
       MarkChanged();
       td_ptegEffect->Animate();
@@ -1646,11 +1652,12 @@ void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE
   if( bNeedUpload && td_ptegEffect!=NULL) {
 #ifdef PLATFORM_DREAMCAST
     DCPhaseScope dcEffect(DC_PHASE_EFFECT_MIPS);
+    DCPhaseScope dcModelEffectMips(DC_PHASE_MODEL_EFFECT_MIPS);
 #endif
     _sfStats.StartTimer(CStatForm::STI_EFFECTRENDER);
     const INDEX iTexFilter = td_ptegEffect->IsWater() ? NONE : tex_iEffectFiltering;  // don't filter water textures
 #ifdef PLATFORM_DREAMCAST
-    if (dc_bOptProfilePhases && iTexFilter != NONE) {
+    if ((dc_bOptProfilePhases || DCPhaseEnabled(DC_PHASE_MODEL_EFFECT_MIPS)) && iTexFilter != NONE) {
       static const CTextureData *reported[16];
       for (const CTextureData *&texture : reported) {
         if (texture == this) break;

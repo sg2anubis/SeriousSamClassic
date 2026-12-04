@@ -355,6 +355,9 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
 void CRenderer::RenderOneModel( CEntity &en, CModelObject &moModel, const CPlacement3D &plModel,
                                 const FLOAT fDistanceFactor, BOOL bRenderShadow, ULONG ulDMFlags)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcEntity(DC_PHASE_MODEL_ENTITY);
+#endif
   // skip invisible models
   if( moModel.mo_Stretch == FLOAT3D(0,0,0)) return;
 
@@ -482,6 +485,9 @@ void CRenderer::RenderOneModel( CEntity &en, CModelObject &moModel, const CPlace
 void CRenderer::RenderOneSkaModel( CEntity &en, const CPlacement3D &plModel,
                                   const FLOAT fDistanceFactor, BOOL bRenderShadow, ULONG ulDMFlags)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcEntity(DC_PHASE_MODEL_ENTITY);
+#endif
   // skip invisible models
   if( en.GetModelInstance()->mi_vStretch == FLOAT3D(0,0,0)) return;
 

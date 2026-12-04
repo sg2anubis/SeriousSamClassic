@@ -10,27 +10,49 @@ enum DCFramePhase {
   DC_PHASE_MODEL_LIGHTS, DC_PHASE_MODEL_MIP, DC_PHASE_MODEL_BOUNDS,
   DC_PHASE_MODEL_SORT, DC_PHASE_SCAN_EDGES, DC_PHASE_SCAN_LINE,
   DC_PHASE_SURFACE_STACK, DC_PHASE_EDGE_STEP, DC_PHASE_EDGE_ADD,
-  DC_PHASE_EDGE_REMOVE, DC_PHASE_PASS_PORTAL, DC_PHASE_COUNT
+  DC_PHASE_EDGE_REMOVE, DC_PHASE_PASS_PORTAL,
+  DC_PHASE_MODEL_ENTITY, DC_PHASE_MODEL_VIEW, DC_PHASE_MODEL_SURFACES,
+  DC_PHASE_MODEL_TEXTURE, DC_PHASE_MODEL_EFFECT_UPDATE, DC_PHASE_MODEL_EFFECT_MIPS,
+  DC_PHASE_MODEL_SHADOW, DC_PHASE_MODEL_ATTACHMENT, DC_PHASE_MODEL_WEAPON,
+  DC_PHASE_MODEL_FOG_HAZE, DC_PHASE_COUNT
 };
 
 #ifdef __cplusplus
 #include <arch/timer.h>
 
 extern "C" int dc_bOptProfilePhases;
+extern "C" int dc_iModelBudgetMode;
 extern "C" uint64_t DCGL_usIndexedDraw;
 extern "C" uint64_t DCPhase_us[DC_PHASE_COUNT], DCPhase_glUs[DC_PHASE_COUNT];
 
 // These scopes run on the game thread, including during nested view rendering.
 // Only the outermost scope for a phase contributes to its accumulated time.
 extern "C" unsigned DCPhase_depth[DC_PHASE_COUNT];
+static inline bool DCPhaseEnabled(DCFramePhase id)
+{
+  const int modelMode = dc_iModelBudgetMode;
+  if (id >= DC_PHASE_MODEL_ENTITY) {
+    return modelMode == 2 && DCPhase_depth[DC_PHASE_MODELS] != 0;
+  }
+  if (modelMode == 0) {
+    return dc_bOptProfilePhases != 0;
+  }
+  if (id == DC_PHASE_MODELS) {
+    return true;
+  }
+  return modelMode == 2 && DCPhase_depth[DC_PHASE_MODELS] != 0
+    && (id == DC_PHASE_MODEL_PACK || id == DC_PHASE_MODEL_UNPACK
+        || (id >= DC_PHASE_MODEL_SETUP && id <= DC_PHASE_MODEL_SORT));
+}
+
 class DCPhaseScope {
   DCFramePhase phase;
   bool active;
   uint64_t start = 0, glStart = 0;
 
 public:
-  explicit DCPhaseScope(DCFramePhase id)
-    : phase(id), active(dc_bOptProfilePhases != 0)
+  explicit DCPhaseScope(DCFramePhase id, bool include = true)
+    : phase(id), active(include && DCPhaseEnabled(id))
   {
     if (active && DCPhase_depth[phase]++ == 0) {
       start = timer_us_gettime64();

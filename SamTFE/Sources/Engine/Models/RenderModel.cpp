@@ -609,6 +609,10 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
 // render model
 void CModelObject::RenderModel( CRenderModel &rm)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcAttach(DC_PHASE_MODEL_ATTACHMENT, (rm.rm_ulFlags & RMF_ATTACHMENT) != 0);
+  DCPhaseScope dcWeapon(DC_PHASE_MODEL_WEAPON, (rm.rm_ulFlags & RMF_WEAPON) != 0);
+#endif
   // skip invisible models
   if( mo_Stretch == FLOAT3D(0,0,0)) return;
 
@@ -678,6 +682,9 @@ void CModelObject::RenderShadow( CRenderModel &rm, const CPlacement3D &plLight,
                                  const FLOATplane3D &plShadowPlane)
 {
   // if shadows are not rendered for current mip or model is half/full face-forward, do nothing
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcShadow(DC_PHASE_MODEL_SHADOW);
+#endif
   if( !HasShadow(rm.rm_iMipLevel)
    || (rm.rm_pmdModelData->md_Flags&(MF_FACE_FORWARD|MF_HALF_FACE_FORWARD))) return;
   ASSERT( _iRenderingType==1);
@@ -706,6 +713,9 @@ void CModelObject::RenderShadow( CRenderModel &rm, const CPlacement3D &plLight,
 // simple shadow rendering
 void CModelObject::AddSimpleShadow( CRenderModel &rm, const FLOAT fIntensity, const FLOATplane3D &plShadowPlane)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcShadow(DC_PHASE_MODEL_SHADOW);
+#endif
   // if shadows are not rendered for current mip, model is half/full face-forward,
   // intensitiy is too low or projection is not perspective - do nothing!
   if( !HasShadow(rm.rm_iMipLevel) || fIntensity<0.01f || !_aprProjection.IsPerspective()

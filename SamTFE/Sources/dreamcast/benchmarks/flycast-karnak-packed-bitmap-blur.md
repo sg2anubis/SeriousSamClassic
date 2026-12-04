@@ -63,3 +63,18 @@ frame and does not establish a simulation optimization.
 
 The trial CDI SHA-256 was
 `ce2fce071a79106655e4970923284fc5243c2f4a7ae2d2b0efe4e2c4f10a23c7`.
+
+## Matched torch crop
+
+A separate stock 16 MiB Flycast check used the later model-packing test disc
+(`5958c3ab4a68c178db3de006a33e6f0384ea930b22d0840c2b027c4ffc2783fd`).
+The warm Karnak save was restored, the torch was framed and the game paused.
+The packed filter ran during the warm-up. The blur option was then toggled on,
+off, and on again at the same paused simulation tick and camera placement.
+All pixels in the three 640×480 RGB frames matched. The paused view can reuse
+the already-uploaded texture. The host test above verifies newly generated
+filter output.
+
+| Off | On |
+| --- | --- |
+| ![Original torch filter](karnak-packed-blur-torch-off.png) | ![Packed torch filter](karnak-packed-blur-torch-on.png) |
