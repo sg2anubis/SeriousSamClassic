@@ -1,0 +1,49 @@
+file	encoded_samples	encoded_rate	end_predictor_delta	end_step	end_step_delta	first_pcm	abs_pcm_wrap_jump	context
+Sounds/Player/Underwater.wav	65534	16497	-7005	1342	1215	-238	6767	Player code
+Sounds/CutSequences/Intro/PortalLightning.wav	22939	22050	-5720	2718	2591	-111	5609	01_Hatshepsut
+Sounds/Ambience/Night.wav	65534	18719	3860	3389	3262	238	3622	12_Karnak, 15_TheGreatPyramid
+Models/Weapons/MiniGun/Sounds/Rotate.wav	8800	11025	3675	9552	9425	238	3437	PlayerWeapons code
+Sounds/CutSequences/Elevator/Elevator.wav	25075	22050	1959	2046	1919	-206	2165	15_TheGreatPyramid
+Sounds/CutSequences/Elevator/ForceField.wav	21033	22050	1820	8658	8531	-238	2058	15_TheGreatPyramid
+Sounds/Doors/DoorLoop.wav	22019	22050	1833	2060	1933	-79	1912	13_Luxor
+Sounds/CutSequences/SpaceShip/LaserBeam.wav	9002	22050	-2077	3916	3789	-238	1839	PyramidSpaceShip code
+Models/Enemies/Walker/Sounds/Sergeant/Walk.wav	15882	22050	-1455	813	686	238	1693	Walker code
+Sounds/Ambience/WindHowling.wav	65534	15228	1837	306	179	238	1599	02_SandCanyon, 03_TombOfRamses, 04_ValleyOfTheKings, 13_Luxor
+Sounds/CutSequences/Elevator/Servo.wav	8979	22050	-1784	8356	8229	-238	1546	15_TheGreatPyramid
+Sounds/Ambience/Waves03.wav	65534	14606	1640	133	6	238	1402	04_ValleyOfTheKings, 12_Karnak, 14_SacredYards
+Sounds/CutSequences/MorphRoom/Emission.wav	65534	19258	1568	786	659	238	1330	15_TheGreatPyramid
+Models/Enemies/Scorpman/Sounds/Fire.wav	4608	44100	-938	380	253	-15	923	Scorpman code
+Sounds/Environment/Water/WaterFallLarge.wav	31737	22050	-1034	5753	5626	-142	892	05_MoonMountains
+Sounds/Weapons/RocketFly.wav	23030	22050	477	1335	1208	-238	715	Projectile code
+Sounds/Environment/wind.wav	65534	8966	-828	614	487	-238	590	01_Hatshepsut
+Sounds/Environment/Water/Waterfall02.wav	65534	18542	-347	3956	3829	238	585	06_Oasis
+Sounds/CutSequences/Elevator/Hum.wav	65534	11371	665	1600	1473	111	554	15_TheGreatPyramid
+Models/Enemies/Devil/Sounds/AttackBreath.wav	49811	22050	481	458	331	15	466	Devil code
+Sounds/CutSequences/Spaceship/SpaceHum.wav	27125	22050	268	428	301	-111	379	13_Luxor
+Sounds/CutSequences/Bridge/River.wav	34191	22050	551	8145	8018	238	313	04_ValleyOfTheKings
+Sounds/Misc/jump_pad_energy.wav	22906	22050	60	493	366	-238	298	15_TheGreatPyramid
+Sounds/CutSequences/Elevator/Pulse2.wav	39831	22050	228	267	140	15	213	15_TheGreatPyramid
+Sounds/Ambience/sewers.wav	65534	5904	-179	380	253	15	194	09_Sewers
+Sounds/Ambience/WindSand06.wav	65534	10395	48	166	39	-142	190	02_SandCanyon, 04_ValleyOfTheKings, 07_Dunes, 08_Suburbs, 10_Metropolis, 11_AlleyOfSphinxes, 14_SacredYards
+Sounds/CutSequences/Spaceship/Signal_in_space.wav	62246	22050	175	127	0	15	160	13_Luxor
+Models/Enemies/Headman/Sounds/AttackKamikaze.wav	8826	11025	-101	11323	11196	-238	137	Headman code
+Models/Enemies/Walker/Sounds/Soldier/Walk.wav	8970	22050	363	127	0	238	125	Walker code
+Sounds/CutSequences/MorphRoom/Pulse.wav	43650	22050	-50	269	142	-174	124	15_TheGreatPyramid
+Sounds/Environment/rain.wav	65534	28022	-38	127	0	79	117	01_Hatshepsut
+Sounds/CutSequences/Spaceship/SpaceshipEngine.wav	41781	22050	-101	152	25	15	116	13_Luxor, 15_TheGreatPyramid
+Sounds/Environment/Water/River.wav	65534	38529	33	508	381	-79	112	05_MoonMountains
+Models/Enemies/Eyeman/Sounds/Mumble.wav	31679	22050	88	127	0	-15	103	Eyeman code
+Sounds/CutSequences/Spaceship/Signal.wav	62246	22050	114	127	0	15	99	13_Luxor
+Sounds/CutSequences/Elevator/Pulse.wav	39831	22050	-74	384	257	15	89	15_TheGreatPyramid
+Models/Enemies/Werebull/Sounds/Run.wav	8693	11025	101	163	36	15	86	Werebull code
+Sounds/CutSequences/Bridge/Drop2.wav	51711	22050	-77	127	0	-15	62	04_ValleyOfTheKings
+Sounds/CutSequences/Bridge/Drop1.wav	65534	11473	11	127	0	-47	58	04_ValleyOfTheKings
+Sounds/Misc/RollingStoneEnvironment.wav	28773	22050	67	202	75	15	52	RollingStone code
+Models/Enemies/Boneman/Sounds/Run.wav	6256	11025	-32	230	103	15	47	Boneman code
+Models/Enemies/ElementalLava/Sounds/LavaBurn.wav	48161	22050	-18	127	0	15	33	Elemental code
+Sounds/Misc/CounterEnd.wav	5441	11025	-12	127	0	15	27	15_TheGreatPyramid
+Models/Weapons/TommyGun/Sounds/_Fire.wav	4203	44100	39	127	0	15	24	PlayerWeapons code
+Models/Weapons/MiniGun/Sounds/Fire.wav	3654	44100	36	127	0	15	21	PlayerWeapons code
+Sounds/Weapons/ProjectileFly.wav	19447	22050	-4	127	0	15	19	Projectile code
+Sounds/CutSequences/Pyramid/PanelPulse.wav	11304	22050	-7	127	0	-15	8	15_TheGreatPyramid
+Sounds/CutSequences/Bridge/Caveeffects.wav	65534	5122	9	127	0	15	6	04_ValleyOfTheKings, 05_MoonMountains
