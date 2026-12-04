@@ -127,6 +127,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Karnak retry queue item 2 ? exact projection and placement-box reuse
+
+Stock 16 MiB checkpoint A/B: broad endpoint hits were 250 / 115,802 (0.22%). Start boxes alone hit 1,563 / 4,270 (36.6%), but clip construction rose from 0.045 to 0.049 ms/frame, while unprofiled game time rose from 6.424 to 6.540 ms/frame. Broad unprofiled game time rose from 5.859 to 6.214 ms/frame. Both trial arms completed with unchanged headroom within each build. Both prototypes were removed. [Benchmark and replay details](https://github.com/sg2anubis/SeriousSamClassic/blob/388cd1266794842cde2312051737cd43e72d027f/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-clip-projection-reuse.md)
+
+
+
 ### 2026-12-04 ? Mover classes and retry reasons
 
 - Pushed `0ab4e5a`. The audited 52.3 ms game window counted 1,982 mover visits, 6,765 attempts, 2,255 actual recursive entries and 3,651 entries with a consumed retry budget. Gizmo (Marsh Hopper) accounted for **4,792 attempts, 1,910 actual recursions and 1,579 model-slide recursions**. Model slides outnumbered brush slides 1,790 to 465. Only one of 186 step attempts succeeded.
