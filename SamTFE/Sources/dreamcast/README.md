@@ -87,6 +87,24 @@ the same script in DreamSDK's shell for you:
 `-Name` keeps each disc with its `.elf` and a note of the commit, which is
 what a crash screen needs. `-DreamSDK` and `-DiskDir` change the other folders.
 
+### Profiling
+
+Put `profile` in `DCOPTS.TXT` to find out where the frame time goes. A small
+thread samples the game thread about 500 times a second, and every 30 seconds
+the log gets how much of the time the game was running or waiting (for the
+PowerVR, the disc, ...) and its busiest code addresses. Play the part you want
+to measure for a minute or two, save the log, then name the addresses with the
+`.elf` from the same build:
+
+```
+python SamTFE\Sources\dreamcast\profile_report.py SeriousSam.log D:\DCprojects\disk\SSTFEDC_nightly_b240\SSTFEDC_nightly_b240.elf
+```
+
+It prints the busiest functions with their share of the time, and `--each`
+adds a table per 30-second window (one for loading, one for a fight...).
+The switch costs about 24 KB of RAM and a percent or two of speed, so leave it
+off on discs that aren't for measuring.
+
 ### Build numbers
 
 Every build gets a number: the count of commits on the checked-out branch, so
@@ -114,6 +132,7 @@ read at startup. Put one word per line:
 | `nosky` | Don't draw the level's sky (for speed tests) |
 | `showfps` | Show the frame rate in the corner during play |
 | `showalllevels` | List every level in Custom Level, not only ones you've reached (test discs; not saved to the VMU) |
+| `profile` | Every 30 s, log where the game spends its time (see "Profiling" below) |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |

@@ -102,6 +102,8 @@ static void DCInstallCrashHandlers(void)
 //               world's background colour shows instead (Render.cpp)
 //   showfps   - show the frame rate in the corner during play (hud_iStats)
 //   showalllevels - list every level in Custom Level, not only visited ones
+//   profile   - sample where the game thread spends its time and write the
+//               busiest addresses to the log every 30 s (DCProfile.c)
 //               (for test discs; not saved to the VMU)
 //   nomodelpreload - load world-state models on first reference
 //   fullmodelvertices - retain all animation vertices for comparison
@@ -137,6 +139,7 @@ extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
 extern "C" int dc_bOptShowFPS = 0;
 extern "C" int dc_bOptShowAllLevels = 0;
+extern "C" int dc_bOptProfile = 0;
 extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
@@ -200,6 +203,7 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "nosky") == 0) dc_bOptNoSky = 1;
     else if (strcmp(acLine, "showfps") == 0) dc_bOptShowFPS = 1;
     else if (strcmp(acLine, "showalllevels") == 0) dc_bOptShowAllLevels = 1;
+    else if (strcmp(acLine, "profile") == 0) dc_bOptProfile = 1;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     else if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
     else if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;

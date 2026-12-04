@@ -1907,10 +1907,15 @@ static int DCStackUnusedKB(kthread_t *pthd)
 }
 
 
+extern "C" int dc_bOptProfile;     // DCPosix.cpp: "profile" in DCOPTS.TXT
+extern "C" void DCProfile_Start(kthread_t *pthd);   // DCProfile.c
+
 static void *DCGameThread(void *pParam)
 {
   DCPaintStack();
   DCReadOptions();
+  // "profile" in DCOPTS.TXT: sample this thread from now on (DCProfile.c)
+  if (dc_bOptProfile) DCProfile_Start(thd_get_current());
   _dc_iResult = SamMain(_dc_argc, _dc_argv);
   return NULL;
 }

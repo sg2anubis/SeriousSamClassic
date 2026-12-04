@@ -193,6 +193,7 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Base/Dreamcast/DCTimer.cpp
   ${SRC}/Engine/Base/Dreamcast/DCLog.c            # serial log written by a background thread
   ${SRC}/Engine/Base/Dreamcast/DCCrashScreen.c    # crash report on the TV (no serial cable needed)
+  ${SRC}/Engine/Base/Dreamcast/DCProfile.c        # sampling profiler ("profile" in DCOPTS.TXT)
   ${SRC}/Engine/Sound/Dreamcast/DCAicaSound.c     # sounds in sound RAM as ADPCM, AICA channels
   ${SRC}/Engine/Sound/Dreamcast/DCVoices.cpp      # playing sounds -> AICA channels (no mixer)
   ${SRC}/Engine/Base/Dreamcast/DCPosix.cpp          # access() - missing from KOS
