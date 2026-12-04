@@ -3723,6 +3723,15 @@ void CInGameMenu::StartMenu(void)
   mgInGameLoad.mg_bEnabled      = _pNetwork->IsServer();
   mgInGameSave.mg_bEnabled      = _pNetwork->IsServer();
   mgInGameDemoRec.mg_bEnabled   = TRUE;//_pNetwork->IsServer();
+#ifdef PLATFORM_DREAMCAST
+  // Saves and demos would go to the RAM disk, which has no room for them
+  // (the VMU keeps the level start instead): greyed out.
+  mgInGameQuickLoad.mg_bEnabled = FALSE;
+  mgInGameQuickSave.mg_bEnabled = FALSE;
+  mgInGameLoad.mg_bEnabled      = FALSE;
+  mgInGameSave.mg_bEnabled      = FALSE;
+  mgInGameDemoRec.mg_bEnabled   = FALSE;
+#endif
   SetDemoStartStopRecText();
 
 
@@ -3903,6 +3912,24 @@ void CSinglePlayerMenu::StartMenu(void)
     mgSinglePlayersAndControls.mg_boxOnScreen = BoxBigRow(5.0f, _fGlobalButtonAdjuster);
     mgSingleOptions.mg_boxOnScreen 	= BoxBigRow(6.0f, _fGlobalButtonAdjuster);
   }
+
+#ifdef PLATFORM_DREAMCAST
+  // There are no quicksaves on the Dreamcast (the VMU keeps the level start
+  // for CONTINUE), so QUICK LOAD goes and everything below moves up a row.
+  if (mgSingleQuickLoad.mg_lnNode.IsLinked()) {
+    mgSingleQuickLoad.mg_lnNode.Remove();
+  }
+  mgSingleCustom.mg_pmgDown = &mgSingleLoad;
+  mgSingleLoad.mg_pmgUp = &mgSingleCustom;
+  FLOAT fRow = 2.0f;
+  mgSingleLoad.mg_boxOnScreen = BoxBigRow(fRow++, _fGlobalButtonAdjuster);
+  if (mgSingleTraining.mg_bEnabled) {
+    mgSingleTraining.mg_boxOnScreen = BoxBigRow(fRow++, _fGlobalButtonAdjuster);
+  }
+  mgSingleTechTest.mg_boxOnScreen = BoxBigRow(fRow++, _fGlobalButtonAdjuster);
+  mgSinglePlayersAndControls.mg_boxOnScreen = BoxBigRow(fRow++, _fGlobalButtonAdjuster);
+  mgSingleOptions.mg_boxOnScreen = BoxBigRow(fRow++, _fGlobalButtonAdjuster);
+#endif
 
   CGameMenu::StartMenu();
 
