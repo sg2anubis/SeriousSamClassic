@@ -221,6 +221,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Retail Disc B weapon-cache A/B and console diagnostic pair
+- Exact prepared Disc B on stock 16 MiB Flycast: pressure on completed the weapon/fire/movement sequence (356 KiB minimum margin, 182,592 B release after the launcher). Pressure off loaded the uncached launcher but later hit a 3,744-byte ModelMipInfo allocation OOM at 4 KiB margin. Neither reproduced the retail bad read. Both painted stacks peaked at 24,880 of 49,152 B.
+- Diagnostic commit 987df72 shows exception R8, SP, FPSCR, SP-48 and SP-64 on the TV and dumps the wider context on serial. The original PR is restored before the four FMOV stack pops, so a change to FPSCR.SZ is a specific testable way for the frame restore to lose R8. This is a hypothesis, pending the owner photo.
+- The two local CDIs are work/dc-discs/hardware-b652-crash-context.cdi and work/dc-discs/hardware-b652-crash-context-no-weapon-release.cdi. Verified readback: only Karnak's DCLEVELS.TXT cache token differs. Both use the same diagnostic ELF and trimmenumemory. The on image passed the warm Hatshepsut -> Stop Game -> Karnak route with 304 KiB minimum margin and 764,272 B renderer scratch released.
+- [Benchmark, checksums, and retest recipe](https://github.com/sg2anubis/SeriousSamClassic/blob/987df72/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-retail-b-crash-context.md). The outer-disc layout task is queued. The overnight campaign remains paused.
+
 ### Karnak reusable ZIP scratch A/B on stock 16 MiB
 - Tested one cached 32 KiB DEFLATE history window, with separate allocations for overlapping streams. Same ELF and CDI, cold Custom Level and warm Hatshepsut -> Stop Game -> Custom Level. trimmenumemory was enabled in every run.
 - The warm arm reused the window 3,808 times. During warm Karnak loading the median largest free chunk fell from 102,400 to 69,632 bytes; at initial gameplay it fell from 59,696 to 52,256 bytes. Both warm routes reached gameplay and OOMed during the later weapon sweep. Minimum break headroom fell from 60 to 8 KiB. The cold routes both completed, with 284 KiB off and 276 KiB on.
