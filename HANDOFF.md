@@ -162,6 +162,15 @@ payloads with the same placement and bounded reads. Report real drive timings,
 peak heap, largest free chunk and disc-size change separately. Keep the
 overnight campaign paused until the owner authorizes it.
 
+**8. Disc placement on CD-R, then stored launcher textures (after the crashes).**
+Your mkisofs `-sort` proposal, in your order: (a) same bytes reordered (archive moved
+toward the outer edge, and/or the launcher `Body.tex` members grouped), measure on
+CD-R; Flycast can't show it, so give the owner a disc pair to stopwatch (Karnak load
+and first launcher switch). (b) Only after the weapon-switch crash is understood
+(Claude's suspect is the DMA disc-read path, which stored members would use more):
+stored launcher textures in the same layout, measure peak RAM and the switch pause.
+Also report what a dummy pad file pushing the data outward does to load time.
+
 ## Tonight's overnight task (start ONLY when the owner says so)
 
 The owner merges tonight's nightly into `dreamcast-merged` this evening and
