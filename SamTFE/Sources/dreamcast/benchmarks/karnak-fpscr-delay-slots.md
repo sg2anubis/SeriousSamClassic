@@ -24,3 +24,14 @@ Relinked the trial executable with the FPSCR source changes against the existing
 - The emulator driver temporarily limited weapon availability to the three requested guns so controller presses could select them consecutively. All three were already present. It observed equipped IDs **6 → 9 → 8** (Tommy Gun → Grenade Launcher → Rocket Launcher), restored the real inventory mask, then completed 160 vblanks of forward input with the rocket launcher still equipped.
 - FPU traps and slot trap counters were both **0** at the end. There was no guest exception. The fixed mode passed the requested replay. There was no matched legacy-mode run or forced denormal trap test in this check. The emulator result leaves the retail cause and fix unconfirmed.
 - Local logs are in `work/flycast-runs/fpscr-karnak-stock16`. The retail trial is `D:/DCprojects/disk/Troubleshooting/hardware-b652-fpscr.cdi`, 380,979,476 bytes, SHA-256 `a038e739d36e66c35e1b6ba7bc3beea28504cad25b70609e7d651162b861612e`. The matching ELF is in `work/dc-discs`.
+
+## Fixed versus legacy mode and Stop Game
+
+A later pair used two fresh stock 16 MiB Flycast runs. Readback matched all 201 files except `DCOPTS.TXT`, where the legacy arm added `kosfpscr`. The executable and game data were identical. Both replays used the same three-weapon selection fixture, restored inventory before moving, then opened the pause menu and confirmed Stop Game after movement.
+
+| Mode | Game-thread FPSCR at startup | Gun sequence and forward movement | FPU traps / slot traps | Stop Game |
+| --- | --- | --- | --- | --- |
+| Fixed | `00000000 → 00040000` | Completed, IDs 6 → 9 → 8 | 0 / 0 | Returned to main menu and logged 278,528 B of renderer scratch released |
+| Legacy (`kosfpscr`) | `00000000 → 00000000` | Completed, IDs 6 → 9 → 8 | 0 / 0 | Returned to main menu and logged 278,528 B of renderer scratch released |
+
+The old-mode switch worked and reproduced the zero starting FPSCR. These ordinary emulator runs did not exercise a denormal trap or reproduce either hardware crash. This leaves the existing fixed-mode retail CDI as the next hardware test. The legacy CDI is local for comparison and does not need to be burned. Logs are in `work/flycast-runs/fpscr-ab-fixed-stock16` and `work/flycast-runs/fpscr-ab-legacy-stock16`.
