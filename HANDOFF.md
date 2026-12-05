@@ -332,6 +332,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak doorway cache probe (2026-12-05)
+
+- Paired stock 16 MiB Flycast runs on local experiment branch `dreamcast-karnak-doorway` at `1d8efdc`. The original-position fixture traversed the waypoint without dispatching the closing event during gameplay. A shortened fixture with touch field 4266 shifted 7.5 map units dispatched the authored close trigger 1632. Both arms used the zoning fallback and the same binary, `flatshadows` and `uploadonlyshadows`.
+- The shifted-field pair found no approach-side shadow draw caches. Main RAM and VRAM saved were both **0 B**, with **624 KiB** minimum heap-break headroom in both arms. Six scans in the event batch took **3.161 ms** guest time in each arm. The rendered gap through that event was **5 VBlanks (~83 ms)** in each arm. Both finished the short replay. Whole-zone unloading and the full campaign approach remain unmeasured.
+- Keep this experiment outside player builds. Local benchmark is `SamTFE/Sources/dreamcast/benchmarks/karnak-doorway-cache.md`. The owner asked to hold CDI packaging, including the planned combined FPSCR and `trimmenumemory` disc.
+
 ### Codex — Karnak Werebull heap spike and Hatshepsut makeover CDI (2026-12-05)
 
 - The close Karnak replay on 16 MiB fell outside the zoning volumes during the doorway bypass. `Render` fell back to `AddAllEntities`, preparing the entire world. The sampled crash stack identified the failed 24,576-byte growth in `AddActiveSector` while copying clipped sector edge indices. Eliminating the copy moved the failure to a 6,512-byte allocation in `PrepareBrush`. This is distinct from the retail shotgun ZIP failure.
