@@ -48,52 +48,6 @@ typedef unsigned char Byte;  // !!! FIXME:  not sure why I suddenly needed this 
 #endif
 extern CTCriticalSection zip_csLock; // critical section for access to zlib functions
 
-#ifdef PLATFORM_DREAMCAST
-extern "C" int dc_bOptReuseZipWindow;
-extern "C" {
-  unsigned dc_ctZipWindowRequests = 0;
-  unsigned dc_ctZipWindowReuses = 0;
-  unsigned dc_ctZipWindowFallbacks = 0;
-}
-
-static constexpr unsigned DC_ZIP_WINDOW_BYTES = 32 * 1024;
-static voidpf _dc_pvZipWindow = NULL;
-static bool _dc_bZipWindowInUse = false;
-
-// Archive inflate calls already hold zip_csLock. A second open stream
-// needs independent history, so it uses zlib's normal allocation path.
-static voidpf DCZipAllocate(voidpf, unsigned items, unsigned size)
-{
-  if (items != 1 || size != DC_ZIP_WINDOW_BYTES)
-    return calloc(items, size);
-
-  if (_dc_bZipWindowInUse) {
-    ++dc_ctZipWindowFallbacks;
-    return calloc(items, size);
-  }
-
-  if (_dc_pvZipWindow != NULL) {
-    memset(_dc_pvZipWindow, 0, size);
-    ++dc_ctZipWindowReuses;
-  } else {
-    _dc_pvZipWindow = calloc(items, size);
-    if (_dc_pvZipWindow == NULL) return NULL;
-  }
-  _dc_bZipWindowInUse = true;
-  return _dc_pvZipWindow;
-}
-
-static void DCZipFree(voidpf, voidpf data)
-{
-  if (data != NULL && data == _dc_pvZipWindow) {
-    _dc_bZipWindowInUse = false;
-    return;
-  }
-  free(data);
-}
-#endif
-
-
 #pragma pack(1)
 
 // before each file in the zip
@@ -796,13 +750,6 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
   zh.zh_zstream.avail_in  = 0;
   zh.zh_zstream.zalloc = (alloc_func)Z_NULL;
   zh.zh_zstream.zfree = (free_func)Z_NULL;
-#ifdef PLATFORM_DREAMCAST
-  ++dc_ctZipWindowRequests;
-  if (dc_bOptReuseZipWindow) {
-    zh.zh_zstream.zalloc = DCZipAllocate;
-    zh.zh_zstream.zfree = DCZipFree;
-  }
-#endif
   int err = inflateInit2(&zh.zh_zstream, -15);  // 32k windows
   // if failed
   if (err!=Z_OK) {

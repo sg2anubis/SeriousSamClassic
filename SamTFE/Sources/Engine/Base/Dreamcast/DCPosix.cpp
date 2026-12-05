@@ -151,7 +151,6 @@ extern "C" int dc_bOptInlineZoningBounds = 0;
 extern "C" int dc_bOptReuseGridQueries = 0;
 extern "C" int dc_bOptLoadRefresh500 = 0;
 extern "C" int dc_bOptTrimMenuMemory = 0;
-extern "C" int dc_bOptReuseZipWindow = 0;
 extern "C" int dc_bOptLogReads = 0;
 extern "C" int dc_bOptDiscSectors = 1;
 #if defined(DC_GLDC_BRUSH_TRIAL)
@@ -247,7 +246,6 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "reusegridqueries") == 0) dc_bOptReuseGridQueries = 1;
     else if (strcmp(acLine, "loadrefresh500") == 0) dc_bOptLoadRefresh500 = 1;
     else if (strcmp(acLine, "trimmenumemory") == 0) dc_bOptTrimMenuMemory = 1;
-    else if (strcmp(acLine, "reusezipwindow") == 0) dc_bOptReuseZipWindow = 1;
     else if (strcmp(acLine, "logreads") == 0) dc_bOptLogReads = 1;
     else if (strcmp(acLine, "nodiscsectors") == 0) dc_bOptDiscSectors = 0;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
