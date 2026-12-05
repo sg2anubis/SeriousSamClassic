@@ -121,9 +121,9 @@ static void Text(int iRow, uint32 ulColour, const char *str)
 }
 
 #ifdef DC_R8_DIAGNOSTIC
-/* Assembly probes use eight 32-bit words in this order. This build runs
+/* Assembly probes share this 17-word snapshot. This build runs
    ActiveActions and SetDesiredTranslation on one gameplay thread. */
-volatile uint32 DCR8Trace[8];
+volatile uint32 DCR8Trace[17];
 #endif
 
 static volatile int _bShowing = 0;
@@ -194,6 +194,18 @@ static void ShowCrash(const char *strWhat, const char *strDetail, uint32 ulSP,
       Text(addressRow++, ulYellow, ach);
       snprintf(ach, sizeof(ach), "Move before %08lx after %08lx",
                (unsigned long)DCR8Trace[3], (unsigned long)DCR8Trace[4]);
+      Text(addressRow++, ulYellow, ach);
+      snprintf(ach, sizeof(ach), "Mid %lu sound %08lx anim %08lx",
+               (unsigned long)DCR8Trace[10], (unsigned long)DCR8Trace[8],
+               (unsigned long)DCR8Trace[9]);
+      Text(addressRow++, ulYellow, ach);
+      snprintf(ach, sizeof(ach), "Near -12/-8/-4 %08lx %08lx %08lx",
+               (unsigned long)DCR8Trace[11], (unsigned long)DCR8Trace[12],
+               (unsigned long)DCR8Trace[13]);
+      Text(addressRow++, ulYellow, ach);
+      snprintf(ach, sizeof(ach), "Near +4/+8/+12 %08lx %08lx %08lx",
+               (unsigned long)DCR8Trace[14], (unsigned long)DCR8Trace[15],
+               (unsigned long)DCR8Trace[16]);
       Text(addressRow++, ulYellow, ach);
 #endif
     }

@@ -10,7 +10,8 @@ def install(elf, nm):
     if image[:6] != b"\x7fELF\x01\x01":
         raise ValueError("Expected a 32-bit little-endian ELF")
 
-    for label in (b"R8 trace %lu slot", b"In %08lx saved", b"Move before %08lx"):
+    for label in (b"R8 trace %lu slot", b"In %08lx saved", b"Move before %08lx",
+                  b"Mid %lu sound", b"Near -12/-8/-4", b"Near +4/+8/+12"):
         if label not in image:
             raise ValueError(f"Diagnostic crash-screen text missing: {label!r}")
 
@@ -78,12 +79,33 @@ def install(elf, nm):
             if begin + offset != move_site:
                 raise ValueError("Movement target literal has an unexpected reference")
 
+    # The two displaced instruction pairs are register-relative. The relay
+    # fits in the unreachable tail of the original epilogue after its jump.
+    sound = begin + unique(code, bytes.fromhex("0b 4a 8c 34 94 52 01 e1 22 31")) + 4
+    animation = begin + unique(code, bytes.fromhex("f3 53 90 9b 32 68 8c 3b be 51")) + 4
+    relay = exit_site + 12
+    if relay & 3:
+        raise ValueError("Unaligned checkpoint relay")
+
+    def checkpoint(site, expected):
+        displacement = relay - (site + 4)
+        if displacement & 1 or not -4096 <= displacement <= 4094:
+            raise ValueError(f"Checkpoint relay out of range at {site:#x}")
+        bsr = 0xb000 | ((displacement // 2) & 0xfff)
+        patch(site, expected, struct.pack("<HH", bsr, 0x0009))
+
     jump(begin, prologue, address("_DCR8Entry"))
     jump(exit_site, epilogue[:12], address("_DCR8Exit"))
     patch(move_literal, target, struct.pack("<I", address("_DCR8Move")))
     patch(address("_DCR8EntryResume"), bytes(4), struct.pack("<I", begin + len(prologue)))
     patch(address("_DCR8MoveTarget"), bytes(4), target)
+    patch(relay, epilogue[12:24],
+          bytes.fromhex("06 2f 01 d0 2b 40 09 00") + struct.pack("<I", address("_DCR8Checkpoint")))
+    checkpoint(sound, bytes.fromhex("94 52 01 e1"))
+    checkpoint(animation, bytes.fromhex("32 68 8c 3b"))
+    patch(address("_DCR8SoundReturn"), bytes(4), struct.pack("<I", sound + 4))
     elf.write_bytes(image)
+    print(f"Post-movement checkpoints: pre-sound {sound:08x}, pre-animation {animation:08x}")
     print(f"Verified R8 probes at entry {begin:08x}, exit {exit_site:08x}, movement {move_site:08x}")
 
 
