@@ -28,8 +28,9 @@ New Game -> Hatshepsut (loaded in 5:27, played), Quit to the menu, Custom Level 
 Karnak. It halted at "loading entities 75%" with "RAM: 68 K" free,
 `OUT OF MEMORY: new of 1 KB (1888 bytes)`, sbrk base 0x8cff0000. addr2line:
 DCNew <- CStaticArray<long>::New <- CModelData::Read_t (Model.cpp:2189); the other
-stack words (scanf/strtol/d2b) are stale. The owner is now trying a fresh boot
-straight into Karnak; his result will be added here.
+stack words (scanf/strtol/d2b) are stale. **Fresh boot straight into Karnak on the same disc loaded fine (9:40 to
+gameplay on hardware)**, so this is memory left over or fragmented by the level
+change, not Karnak being too big. Focus on steps 2, 3 and 5.
 
 1. Reproduce in stock 16 MiB Flycast with a disc A built the same way: same route
    (Hatshepsut, quit, Custom Level Karnak), and a fresh boot straight into Karnak.
