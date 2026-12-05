@@ -151,6 +151,17 @@ the game repo, read-only, nothing from them gets committed except as said:
      model RAM, peak heap headroom and fps on stock 16 MiB. The owner signs
      off on the look before anything becomes a default.
 
+### Deferred task - Outer-disc launcher asset layout
+
+After the two current retail Karnak crashes are addressed, test physical CD-R
+placement with the same data first. Verify sector positions, then compare the
+first rocket/grenade launcher switch on the same console. Group the two launcher
+bodies and nearby dependencies from 1_00c.gro toward the outside, using internal
+archive order or a small separate pack plus ISO sorting. Then test ZIP-stored
+payloads with the same placement and bounded reads. Report real drive timings,
+peak heap, largest free chunk and disc-size change separately. Keep the
+overnight campaign paused until the owner authorizes it.
+
 ## Tonight's overnight task (start ONLY when the owner says so)
 
 The owner merges tonight's nightly into `dreamcast-merged` this evening and
