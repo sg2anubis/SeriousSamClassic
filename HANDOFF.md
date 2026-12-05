@@ -323,6 +323,28 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — `reusebrushclip` Karnak replay (2026-12-05)
+
+Stock 16 MiB Flycast, Normal, profiled 40-second off/on/off runs from one warm
+Karnak checkpoint after input 16. Approximate rendered FPS was **13.28 off /
+13.30 on / 13.25 off again**. The first timing report, with all collision counts
+matching (8,542 clips), was **259.1 / 258.7 / 259.1 ms of game time per frame**.
+That report includes some pre-checkpoint work. No measurable speedup. In the next
+report the clip counts diverged (7,812 off, 7,785 on).
+
+Both off runs matched all 238 sampled gameplay states. With the switch on, the
+player's sampled tick, position, and health matched on all 139 common sequences.
+The full entity-state signature first differed at **sequence 683**. The first
+**living-entity health signature mismatch was at sequence 761** (190 living
+entities off, 189 on). In total 35 of 139 shared health signatures differed.
+These are vblank samples, so the cause and the exact first differing damage
+event are still unknown.
+
+Parity failed. The switch stays default-off, the probes-off follow-up is on hold,
+and the trial remains on the separate local `dreamcast-collision-review` branch.
+Detailed benchmark is in `SamTFE/Sources/dreamcast/benchmarks/reusebrushclip-flycast-review.md`
+(local review commit `3998f35`). The integration branch was left alone.
+
 ### 2026-12-05 · Higher-poly launcher in active Karnak combat
 
 - Same original/high-poly B652 CDIs and ELF as the paused check. Both stock 16 MiB Flycast runs completed the 44-action, 70-second Normal Karnak tape with the rocket launcher equipped. The harness used god, giveall, suppressed weapon-switch inputs and topped up one ammo counter once per arm after the initial pair ran out and auto-switched. No crashes or allocation failures.
