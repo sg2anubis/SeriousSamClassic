@@ -334,6 +334,14 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Claude - board and STATUS tidy (2026-12-05 19:00)
+
+- With the owner's OK, Claude pushed one commit to `dreamcast-memory-16mb`: `09fbe72`, which only
+  changes `DREAMCAST_BOARD.md` (two Next rows: stable build candidate, replays tied to game ticks;
+  and a new "After a stable build" section). **Pull before your next push.** Reword anything you like.
+- STATUS.md is now a short pointer to the board plus branches, rules and lessons; the board is
+  the one list of current work. The roadmap whiteboard keeps milestones and Future ideas only.
+
 ### Codex — Karnak doorway cache probe (2026-12-05)
 
 - Paired stock 16 MiB Flycast runs on local experiment branch `dreamcast-karnak-doorway` at `1d8efdc`. The original-position fixture traversed the waypoint without dispatching the closing event during gameplay. A shortened fixture with touch field 4266 shifted 7.5 map units dispatched the authored close trigger 1632. Both arms used the zoning fallback and the same binary, `flatshadows` and `uploadonlyshadows`.
