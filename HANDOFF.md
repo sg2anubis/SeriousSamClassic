@@ -282,6 +282,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-05 · Higher-poly rocket launcher on stock RAM
+
+- Asset-only B652 Flycast trial rounds the shared rocket launcher rotary housing. Closest mip went 128 → 208 available positions and 198 → 358 triangles. The packed one-frame stream grew 640 B and the serialized model grew 18,560 B. The lower mips, existing packed samples and collision/animation metadata match. Only `RotatingPart.mdl` changed inside the GRO. All 2,267 CRCs passed. The variant is local in `work/rocket-geometry/`, separate from the December 3 retail FPSCR CDI.
+- Both 16 MiB runs loaded Karnak, equipped the three launchers-route weapons and moved forward with the rocket launcher. At the matched paused spawn view, 2,100 vblanks yielded 25.00 → 24.86 FPS. Draw time went 25.4–25.5 → 26.5 ms/frame; submitted vertices 5,277 → 5,757. Live heap with the rocket launcher held increased 15 KiB and minimum stock-ceiling headroom went 724 → 720 KiB. This measures a paused Flycast scene, with one run per image in parallel.
+- Matched in-game shots, detail crops, exact archives and build scripts are in `work/rocket-geometry/`. The neutral view shows a subtle change to the curved ribs. The high-detail asset can also appear on nearby pickups because the same member is shared. Overnight remains paused.
+
 ### 2026-12-05 · Karnak disc research and native launcher textures
 
 - Host layout experiment grouped 18 first-use launcher members inside the main GRO. All 2,267 compressed payloads matched and all CRCs passed. Grenade members already occupied a tight span. A simple aligned 32 KiB reader model went from 51 separate per-member requests to 40 grouped requests across both launchers. This is a model and gives no measured retail latency or RAM savings.
