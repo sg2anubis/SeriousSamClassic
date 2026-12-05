@@ -1277,6 +1277,11 @@ when the level loads. The Karnak Flycast test loaded about 65 seconds
 earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
 [load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
 
+The optional DCOPTS.TXT `trimmenumemory` switch releases renderer scratch
+after stopping a single-player game. It was tested on the Hatshepsut → Stop
+Game → Custom Level Karnak route on stock 16 MiB Flycast.
+[Warm-load and launcher benchmark](benchmarks/flycast-b652-karnak-hardware-crashes.md)
+
 For the Headman body trial, pass `--model-lod --meshoptimizer-library PATH`
 when preparing the main archive. Build the host library with
 `-DMESHOPT_BUILD_SHARED_LIBS=ON`. The trial uses the source animation samples,
