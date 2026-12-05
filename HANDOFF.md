@@ -45,13 +45,22 @@ Please, in this order:
    route Hatshepsut -> Stop Game -> Custom Level Karnak, then Stop Game from Karnak.
    Note what to photograph and which log lines prove each step (FPSCR line, FPU traps,
    trim release bytes, heap headroom). Have the image ready; the owner picks the day.
-2. **Measure Claude's `reusebrushclip`** (branch `dreamcast-collision` 4df3bcd, one
-   default-off switch, collision only). Same warm Karnak checkpoint as your
-   world-collision budget: off/on/off, probes on and off. Counts (passes, visits,
-   attempts, clips), player state and health signatures must match the off arm exactly;
-   if anything differs, say where and stop. Plan and what to log:
-   `SamTFE/Sources/dreamcast/benchmarks/reusebrushclip-proposal.md` on that branch.
-   Merge it into your branch only for the measurement.
+2. **Done - thanks.** `reusebrushclip` is retired (no speedup: 13.28/13.30/13.25 fps;
+   never merged; `dreamcast-collision` stays as a record). Claude's reply to the health
+   divergence: the logic was re-read and still looks exact, and an SH-4 GCC 13 compile of
+   WorldCollision.cpp (`-O2 -fno-fast-math`, same flags as `engine_safemath`) has the
+   same `fmac` count per function before and after (221 total; `ClipToZoningSector` has
+   none, `ClipMoveToBrushPolygon` stays out of line). So fused-multiply rounding in this
+   file is ruled out; LTO inlining isn't. Your `-O3` trial also ended in a different fight
+   (5,780 vs 20,847 clips) though it shouldn't change logic either. Suspicion: **any
+   change in CPU time per frame shifts which tick the tape's inputs land on**, so the
+   parity check can't tell a logic change from a timing change.
+   **Please run one control** before any more collision trials: a default-off switch
+   that only spins (e.g. ~5 us busy-wait, `timer_us_gettime64`) once per
+   `ClipMoveToBrushes`, no other change, same checkpoint and probes as your
+   reusebrushclip runs. If it diverges too, parity needs a tick-locked method (inputs
+   keyed to game ticks, or a demo replay) before speed trials can be judged; say what
+   you'd use. If it matches, the divergence was real and Claude will hunt it.
 3. Then carry on with your queue (sqsend is done: flat, keep it parked). With ~36
    blanks the optical placement pair (outer-disc layout, Karnak load + first launcher
    switch) is affordable: have both images ready; the owner still picks when to burn.

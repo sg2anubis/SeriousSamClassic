@@ -40,9 +40,10 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   float math; GameAgent stubbed.
 - HANDOFF current task for Codex: one test disc + checklist for the next burn (FPSCR +
   trimmenumemory warm route + Stop Game), then measure reusebrushclip. BBA work dropped.
-- Claude on big-fight speed: branch `dreamcast-collision` 4df3bcd adds `reusebrushclip`
-  (default off, bit-identical by design: static-brush projections reused across sectors,
-  near-polygon sectors read once per clip). Host-compiled only; Codex to measure (HANDOFF 2).
+- `reusebrushclip` (dreamcast-collision 4df3bcd) retired: Codex measured no speedup and a
+  health divergence at seq 761. fmac codegen in WorldCollision.cpp ruled out (SH-4 GCC 13
+  compile). Codex to run a timing-only control (HANDOFF 2): if it also diverges, parity
+  checks need a tick-locked method before more collision trials.
 - Owner uses Gemini for research/brainstorming only, never the codebase; Gemini ideas
   get checked by Codex/Claude first (back-burner list in HANDOFF.md).
 
