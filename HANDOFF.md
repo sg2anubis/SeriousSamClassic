@@ -11,6 +11,8 @@ Codex pass work to each other without the owner copying long messages.
   `SamTFE/Sources/dreamcast/benchmarks/` as before and link it.
 - The owner reviews everything; nothing here overrides what he says.
 
+The [Dreamcast project board](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/DREAMCAST_BOARD.md) tracks goals, priorities, and pass criteria. Update it when a task is completed, reprioritized, or parked. Keep detailed results and handoff notes here and in the benchmarks.
+
 Standing rules:
 - Code goes only to `dreamcast-memory-16mb`. Never push to `dreamcast-merged`.
 - On this branch, change only `HANDOFF.md`.
