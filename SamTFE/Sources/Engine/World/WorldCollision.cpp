@@ -107,6 +107,10 @@ CClipMove::CClipMove(CMovableEntity *penEntity)
 {
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_PREPARECLIPMOVE);
 
+#ifdef PLATFORM_DREAMCAST
+  cm_penProjectedBrush = NULL;
+  cm_bNearSectorsRead = FALSE;
+#endif
   // clear last-hit statistics
   cm_penHit = NULL;
   cm_pbpoHit = NULL;
@@ -721,6 +725,10 @@ void CClipMove::PrepareProjectionsAndSpheres(void)
  // Formula: C=AxB --> Cij=Sum(s=1..k)(Ais*Bsj)
 
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_PREPAREPROJECTIONSANDSPHERES);
+#ifdef PLATFORM_DREAMCAST
+  // any new projection: ClipMoveToBrushes marks it again if it may be reused
+  cm_penProjectedBrush = NULL;
+#endif
   // make projections for converting from A space to B space
   MatrixMulT(cm_mB0, cm_mA0, cm_mAToB0);
   VectMulT(cm_mB0, cm_vA0-cm_vB0, cm_vAToB0);
@@ -916,6 +924,14 @@ void CClipMove::CacheNearPolygons(void)
 extern "C" int dc_bOptInlineBrushBounds;
 extern "C" int dc_bOptSnapshotBrushBounds;
 extern "C" int dc_bOptInlineZoningBounds;
+extern "C" int dc_bOptReuseBrushClip;
+
+// "reusebrushclip": the sector of each near polygon, read once per clip so
+// each zoning sector scan compares these instead of loading every polygon.
+// Single-threaded build; one CClipMove scans at a time (owner check below).
+#define DC_NEAR_SECTORS_MAX 1024
+static CBrushSector *_dc_apbscNearSectors[DC_NEAR_SECTORS_MAX];
+static const CClipMove *_dc_pcmNearSectorsOwner = NULL;
 
 // Spell out the three axes so SH-4 can keep the movement bounds in registers.
 // Use HasContactWith's strict comparisons and axis order, including for touching boxes.
@@ -1059,15 +1075,21 @@ void CClipMove::ClipToZoningSector(CBrushSector *pbsc)
 
   // for each cached polygon
 #ifdef PLATFORM_DREAMCAST
-  const auto scanSector = [&](const auto &hasContact) __attribute__((always_inline)) {
+  const auto scanSector = [&](const auto &hasContact, const auto &sectorOf) __attribute__((always_inline)) {
 #endif
   for(INDEX iPolygon=0; iPolygon<apbpo.Count(); iPolygon++) {
+#ifdef PLATFORM_DREAMCAST
+    // same test and order as below; sectorOf may read the per-clip list
+    if (sectorOf(iPolygon) != pbsc) {
+      continue;
+    }
+#endif
     CBrushPolygon *pbpo = apbpo[iPolygon];
     // if it doesn't belong to the sector or its bbox has no contact with bbox of movement path
-    if (pbpo->bpo_pbscSector != pbsc ||
 #ifdef PLATFORM_DREAMCAST
-      !hasContact(pbpo->bpo_boxBoundingBox)) {
+    if (!hasContact(pbpo->bpo_boxBoundingBox)) {
 #else
+    if (pbpo->bpo_pbscSector != pbsc ||
       !pbpo->bpo_boxBoundingBox.HasContactWith(cm_boxMovementPath)) {
 #endif
       // skip it
@@ -1093,15 +1115,33 @@ void CClipMove::ClipToZoningSector(CBrushSector *pbsc)
 
 #ifdef PLATFORM_DREAMCAST
   };
-  if (dc_bOptInlineZoningBounds) {
-    const FLOATaabbox3D bounds = cm_boxMovementPath;
-    scanSector([&](const FLOATaabbox3D &polygon) {
-      return BrushBoundsHaveContact(polygon, bounds);
-    });
+  const auto scanWithBounds = [&](const auto &sectorOf) __attribute__((always_inline)) {
+    if (dc_bOptInlineZoningBounds) {
+      const FLOATaabbox3D bounds = cm_boxMovementPath;
+      scanSector([&](const FLOATaabbox3D &polygon) {
+        return BrushBoundsHaveContact(polygon, bounds);
+      }, sectorOf);
+    } else {
+      scanSector([&](const FLOATaabbox3D &polygon) {
+        return polygon.HasContactWith(cm_boxMovementPath);
+      }, sectorOf);
+    }
+  };
+  // The near-polygon cache doesn't change during ClipMoveToBrushes
+  // (CacheNearPolygons runs before it), so the sectors read once stay valid.
+  const INDEX ctNear = apbpo.Count();
+  if (dc_bOptReuseBrushClip && ctNear <= DC_NEAR_SECTORS_MAX) {
+    if (!cm_bNearSectorsRead || _dc_pcmNearSectorsOwner != this) {
+      for (INDEX i = 0; i < ctNear; i++) {
+        _dc_apbscNearSectors[i] = apbpo[i]->bpo_pbscSector;
+      }
+      cm_bNearSectorsRead = TRUE;
+      _dc_pcmNearSectorsOwner = this;
+    }
+    CBrushSector *const *apbscSectors = _dc_apbscNearSectors;
+    scanWithBounds([apbscSectors](INDEX i) { return apbscSectors[i]; });
   } else {
-    scanSector([&](const FLOATaabbox3D &polygon) {
-      return polygon.HasContactWith(cm_boxMovementPath);
-    });
+    scanWithBounds([&apbpo](INDEX i) { return apbpo[i]->bpo_pbscSector; });
   }
 #endif
   _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_CLIPTOZONINGSECTOR);
@@ -1121,6 +1161,8 @@ void CClipMove::ClipMoveToBrushes(void)
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPMOVETOBRUSHES);
 #ifdef PLATFORM_DREAMCAST
   DCPhaseScope dcBrushes(DC_PHASE_CLIP_BRUSHES);
+  cm_penProjectedBrush = NULL;
+  cm_bNearSectorsRead = FALSE;
 #endif
   _pfPhysicsProfile.IncrementTimerAveragingCounter(CPhysicsProfile::PTI_CLIPMOVETOBRUSHES, 1);
 
@@ -1203,10 +1245,25 @@ void CClipMove::ClipMoveToBrushes(void)
     cm_penTested = penBrush;
     // moving model is A and still brush is B
     cm_penB = penBrush;
+#ifdef PLATFORM_DREAMCAST
+    // "reusebrushclip": the last projection was made for this same brush in
+    // this clip and nothing has projected since (PrepareProjectionsAndSpheres
+    // clears the mark). A non-movable brush can't move during the clip (pass
+    // events are queued), so its positions and the projections would come out
+    // bit-identical. Movable brushes always take the full path: their
+    // GetPositionsOfEntity can add movers.
+    if (penBrush != cm_penProjectedBrush) {
+#endif
     GetPositionsOfEntity(cm_penB, cm_vB0, cm_mB0, cm_vB1, cm_mB1);
 
     // prepare new projections and spheres
     PrepareProjectionsAndSpheres();
+#ifdef PLATFORM_DREAMCAST
+      if (dc_bOptReuseBrushClip && !(penBrush->en_ulPhysicsFlags&EPF_MOVABLE)) {
+        cm_penProjectedBrush = penBrush;
+      }
+    }
+#endif
 
     // clip movement to the sector
     if (penBrush->en_ulFlags&ENF_ZONING) {
