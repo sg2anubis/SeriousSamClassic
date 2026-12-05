@@ -230,6 +230,7 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 ## Reports (newest first)
 
 ### R8 diagnostic Disc B WaterFX load error on retail hardware
+- Retail follow-up: the owner confirmed the original burn was bad. A fresh burn of the same CDI cleared the level-load failure. The grenade-launcher R8 capture is still pending, and the overnight campaign remains paused.
 - The photo shows a menu fallback while loading Textures/Effects/Water/Water07/WaterFX.tex. The error ends in “stored block lengths”, consistent with the inflater rejecting the read data. The weapon-switch trace did not run.
 - Extracted the member directly from both exact CDIs in Troubleshooting. It inflates to 34,324 bytes with CRC32 aebcc9b4. Raw CDI sectors 50967–50973 and the entire 1_00c.gro match the prior cache-on diagnostic byte for byte.
 - Replayed the exact R8 CDI through Custom Level → Karnak in isolated stock 16 MiB Flycast. Gameplay started, the cache-release flag was on, and the stage-7 trace read 8cae5140 at every checkpoint. Logs are in work/flycast-runs/r8-trace-waterfx-karnak-stock16. The owner is retrying after reboot and will reburn the same image if needed. The hardware read failure is still unconfirmed. Overnight campaign remains paused.
