@@ -332,6 +332,14 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak Werebull heap spike and Hatshepsut makeover CDI (2026-12-05)
+
+- The close Karnak replay on 16 MiB fell outside the zoning volumes during the doorway bypass. `Render` fell back to `AddAllEntities`, preparing the entire world. The sampled crash stack identified the failed 24,576-byte growth in `AddActiveSector` while copying clipped sector edge indices. Eliminating the copy moved the failure to a 6,512-byte allocation in `PrepareBrush`. This is distinct from the retail shotgun ZIP failure.
+- Local checkout branch `dreamcast-werebull-memory` is based on ZIP-fix `c386320`. `fedc778` consumes sector clip indices directly in `AddScreenEdges`; `cbaa545` adds default-off `nearbyzonefallback`. With the option enabled, empty player views recover nearby zoning sectors in a 16-unit box and avoid the full-world fallback. Normal zoned views and explicit all-entity profiling keep their paths.
+- The combined makeover GDI passed on stock 16 MiB Flycast. The Karnak replay advanced past the old failure, switched to the single shotgun 38.7 map units from the Werebull, loaded stored `Barrels.tex`, and peaked at `0x8cfb6000` with **232 KiB** below `0x8cff0000`. The Lua allocator sampler failed after dispatching the switch; the disc-read log and an independent guest weapon/frame check verified shotgun ID 4 and 20 more frames. Hatshepsut passed its opening with **5,036 KiB** remaining.
+- Built one `SSTFEDC_16MB_Hatshepsut_Makeover.cdi` with Headman, Kleer, Gnaar, Harpy, and Bio-Mechanoid upgrades, both renderer changes, and stored `Barrels.tex`. Verified 201 files and boot area; the exact CDI reached the menu on stock Flycast. SHA-256 `e7a941d13b6575b92afa41b67e1cc4bf556240dad4283bd90029f77d88c6558e`. Retail hardware and the full fight remain to be tested.
+
+
 ### Codex — `reusebrushclip` Karnak replay (2026-12-05)
 
 Stock 16 MiB Flycast, Normal, profiled 40-second off/on/off runs from one warm
