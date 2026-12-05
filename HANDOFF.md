@@ -40,7 +40,7 @@ Still open on hardware (none of these were on the FPSCR disc):
 
 Please, in this order:
 1. **One test disc for the next burn** (no Broadband Adapter for a while: the owner
-   isn't getting one soon, so drop the dcload-ip work; ~11 blank CD-Rs, burn slowest +
+   isn't getting one soon, so drop the dcload-ip work; ~36 blank CD-Rs now, burn slowest +
    verify). FPSCR build + `trimmenumemory`, cold Karnak launcher route, then the warm
    route Hatshepsut -> Stop Game -> Custom Level Karnak, then Stop Game from Karnak.
    Note what to photograph and which log lines prove each step (FPSCR line, FPU traps,
@@ -52,8 +52,9 @@ Please, in this order:
    if anything differs, say where and stop. Plan and what to log:
    `SamTFE/Sources/dreamcast/benchmarks/reusebrushclip-proposal.md` on that branch.
    Merge it into your branch only for the measurement.
-3. Then carry on with your queue (sqsend is done: flat, keep it parked). Optical
-   placement needs real burns, so leave it for the owner to schedule.
+3. Then carry on with your queue (sqsend is done: flat, keep it parked). With ~36
+   blanks the optical placement pair (outer-disc layout, Karnak load + first launcher
+   switch) is affordable: have both images ready; the owner still picks when to burn.
 
 **Claude is taking big-fight speed (collision, ~27-38 ms/frame in Karnak fights)** on
 its own branch, so don't start collision work; models, memory and disc stay yours.

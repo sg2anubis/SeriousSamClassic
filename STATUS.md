@@ -28,7 +28,7 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   with no crash. Stop Game result not recorded. The unfixed Dec 3 disc reproduced the
   crash the same morning (control).
 - Two b652-FPSCR burns failed (one "Chunk ID validation failed" mid-load, one no boot):
-  looks like burn/media trouble, not code. ~11 blank CD-Rs left; burn slowest + verify.
+  looks like burn/media trouble, not code. ~36 blank CD-Rs (owner bought 25 more, 2026-12-05); burn slowest + verify.
   No Broadband Adapter for a while (owner, 2026-12-05): test builds stay on burned CD-Rs.
 - Waiting on the owner's look (default-look changes need his yes), all in Codex's
   `work/` folders with screenshots: native 64x64 VQ launcher textures (switch time
@@ -80,7 +80,7 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   thread takes main's FPSCR 00040000; `kosfpscr` switch restores the old 0; FPU-trap
   counter on the crash screen + log. Not built or hardware-tested yet; Codex asked to
   check the ELF (HANDOFF). Merge into dreamcast-merged after a hardware pass.
-- Owner has ~13 blank CD-Rs left: burn at 4x with verify.
+- Owner has ~36 blank CD-Rs (was ~13 on 2026-12-04): burn at 4x with verify.
 - make_disc: pvrtex DLL PATH fix + `-Options "..."` for extra DCOPTS (c8bdf7f on merged).
 - Waiting on owner: look at Headman/Kleer low-detail model pictures (Codex queue item 7).
 
