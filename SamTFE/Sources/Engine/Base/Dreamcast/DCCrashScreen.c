@@ -22,6 +22,7 @@ nothing else can draw over it or change the video registers afterwards. */
 #include <kos/dbgio.h>
 #include <kos/thread.h>
 #include <arch/irq.h>
+#include <arch/arch.h>
 #include <arch/types.h>
 #include <dc/video.h>
 #include <dc/biosfont.h>
@@ -92,11 +93,11 @@ extern char _etext;              /* __etext: end of the code */
 static int ScanStack(uint32 ulSP, uint32 *aulOut, int ctMax)
 {
   /* a stack pointer outside main RAM (16 or 32 MB) or misaligned is garbage */
-  if ((ulSP & 3) != 0 || ulSP < 0x8c000000u || ulSP >= 0x8e000000u) return 0;
+  if ((ulSP & 3) != 0 || ulSP < 0x8c000000u || ulSP >= _arch_mem_top) return 0;
   uint32 ulCodeLo = (uint32)&_executable_start;
   uint32 ulCodeHi = (uint32)&_etext;
   uint32 ulEnd = ulSP + 16 * 1024;
-  if (ulEnd > 0x8e000000u) ulEnd = 0x8e000000u;
+  if (ulEnd > _arch_mem_top) ulEnd = _arch_mem_top;
   int ct = 0;
   for (const uint32 *p = (const uint32 *)ulSP; (uint32)p < ulEnd && ct < ctMax; p++) {
     uint32 ul = *p;
@@ -121,7 +122,8 @@ static void Text(int iRow, uint32 ulColour, const char *str)
 
 static volatile int _bShowing = 0;
 
-void DCCrash_Show(const char *strWhat, const char *strDetail, uint32 ulSP)
+static void ShowCrash(const char *strWhat, const char *strDetail, uint32 ulSP,
+                      const irq_context_t *context)
 {
   /* a second crash while the first is being reported: leave the screen to
      the first one */
@@ -164,6 +166,20 @@ void DCCrash_Show(const char *strWhat, const char *strDetail, uint32 ulSP)
   Text(1, ulWhite, strWhat);
   if (strDetail != NULL) Text(2, ulWhite, strDetail);
 
+  int addressRow = 3;
+  if (context != NULL) {
+    snprintf(ach, sizeof(ach), "R8 %08lx SP %08lx FPU %08lx",
+             (unsigned long)context->r[8], (unsigned long)ulSP,
+             (unsigned long)context->fpscr);
+    Text(addressRow++, ulYellow, ach);
+    if ((ulSP & 3) == 0 && ulSP >= 0x8c000040u && ulSP < _arch_mem_top) {
+      const volatile uint32 *sp = (const volatile uint32 *)ulSP;
+      snprintf(ach, sizeof(ach), "SP-48 %08lx SP-64 %08lx",
+               (unsigned long)sp[-12], (unsigned long)sp[-16]);
+      Text(addressRow++, ulYellow, ach);
+    }
+  }
+
   /* five addresses a row: "8c0123ab " is 9 characters */
   for (int iRow = 0; iRow < 2; iRow++) {
     int i0 = iRow * 5;
@@ -172,19 +188,27 @@ void DCCrash_Show(const char *strWhat, const char *strDetail, uint32 ulSP)
     for (int i = i0; i < ctAddr && i < i0 + 5; i++) {
       ct += snprintf(ach + ct, sizeof(ach) - ct, "%08lx ", (unsigned long)aulAddr[i]);
     }
-    Text(3 + iRow, ulCyan, ach);
+    Text(addressRow + iRow, ulCyan, ach);
   }
 
-  Text(5, ulGrey, "Last lines of the log:");
+  const int logHeaderRow = addressRow + 2;
+  Text(logHeaderRow, ulGrey, "Last lines of the log:");
   /* the line still being written (no newline yet) counts as the newest */
   if (_ctLine > 0) CommitLine();
-  int iFirst = (_iHistNext - _ctHist + HIST_LINES) % HIST_LINES;
-  for (int i = 0; i < _ctHist; i++) {
-    Text(6 + i, ulWhite, _aachHist[(iFirst + i) % HIST_LINES]);
+  const int maxLogRows = 16 - logHeaderRow;
+  const int logRows = _ctHist < maxLogRows ? _ctHist : maxLogRows;
+  int iFirst = (_iHistNext - logRows + HIST_LINES) % HIST_LINES;
+  for (int i = 0; i < logRows; i++) {
+    Text(logHeaderRow + 1 + i, ulWhite, _aachHist[(iFirst + i) % HIST_LINES]);
   }
 
   Text(17, ulGrey, "Turn the console off to restart.");
   for (;;) {}
+}
+
+void DCCrash_Show(const char *strWhat, const char *strDetail, uint32 ulSP)
+{
+  ShowCrash(strWhat, strDetail, ulSP, NULL);
 }
 
 /* ---------------------------------------------------------------------------
@@ -217,7 +241,18 @@ static void OnUnhandledException(irq_t code, irq_context_t *pctx, void *pData)
   dbgio_printf("*** SSDC: unhandled %s: pc=%08lx pr=%08lx address=%08lx r15=%08lx\n",
                achWhat, (unsigned long)pctx->pc, (unsigned long)pctx->pr,
                (unsigned long)ulTEA, (unsigned long)pctx->r[15]);
-  DCCrash_Show(achWhat, achDetail, pctx->r[15]);
+  dbgio_printf("*** SSDC: fpscr=%08lx sr=%08lx callee-saved r8-r14:",
+               (unsigned long)pctx->fpscr, (unsigned long)pctx->sr);
+  for (int i = 8; i <= 14; ++i) dbgio_printf(" %08lx", (unsigned long)pctx->r[i]);
+  dbgio_printf("\n");
+  const uint32 sp = pctx->r[15];
+  if ((sp & 3) == 0 && sp >= 0x8c000040u && sp < _arch_mem_top) {
+    const volatile uint32 *words = (const volatile uint32 *)sp;
+    dbgio_printf("*** SSDC: SP-64 through SP-4:");
+    for (int i = -16; i < 0; ++i) dbgio_printf(" %08lx", (unsigned long)words[i]);
+    dbgio_printf("\n");
+  }
+  ShowCrash(achWhat, achDetail, sp, pctx);
 }
 
 /* called once at start-up */
