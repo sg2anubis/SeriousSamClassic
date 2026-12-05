@@ -101,8 +101,8 @@ _DCR8Checkpoint:
     sts     pr,r0
     mov.l   _DCR8SoundReturn,r1
     cmp/eq  r1,r0
-    bf.s    .Lanimation
-     mov.l  .Ltrace,r1
+    mov.l   .Ltrace,r1  /* PC-relative loads cannot occupy an SH-4 delay slot. */
+    bf      .Lanimation
     mov.l   @(4,r1),r0
     mov.l   @r0,r0
     mov.l   r0,@(32,r1)
