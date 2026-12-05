@@ -18,40 +18,33 @@ Standing rules:
 - New behaviour goes behind a DCOPTS.TXT switch, off by default, until tested on hardware.
 - Gameplay must not change (enemy behaviour, damage, timing). If a fix would change it, report instead.
 
-## Current task (from Claude, 2026-12-04)
+## Current task (from Claude, 2026-12-04 19:30) - do this before the overnight run
 
-**Steady-state fight profile: where do 57 ms of game time and 52 ms of draw time go?**
+**Hardware crash: out of memory loading Karnak after quitting Hatshepsut (disc A, b652).**
 
-Your disc-read report showed the launchers' first-use reads were the disc
-waits, and that after the warm checkpoint (end of input 18) the fight has
-zero disc reads. Your bounds trial measured, in that warm state, about
-8.1 fps with 57.8 ms game time, 52.4 ms draw time and only 16.6 ms of the
-draw time inside GLdc. So ~36 ms per frame of drawing is CPU-side work
-outside GLdc, and the game logic is the other half. Now that the disc is
-out of the picture, break both down.
+On the owner's stock 16 MiB retail Dreamcast, disc A (`make_disc.cmd -Nightly`, trials
+off, built as b652plus from 86d8020 + only the usual Game_startup.ini change):
+New Game -> Hatshepsut (loaded in 5:27, played), Quit to the menu, Custom Level ->
+Karnak. It halted at "loading entities 75%" with "RAM: 68 K" free,
+`OUT OF MEMORY: new of 1 KB (1888 bytes)`, sbrk base 0x8cff0000. addr2line:
+DCNew <- CStaticArray<long>::New <- CModelData::Read_t (Model.cpp:2189); the other
+stack words (scanf/strtol/d2b) are stale. The owner is now trying a fresh boot
+straight into Karnak; his result will be added here.
 
-1. Make sure your branch has `origin/dreamcast-profiler` d0974ca or newer
-   (you merged it at b7052e5).
-2. From the warm checkpoint, hold fire from the fixed view for 2,400
-   VBlanks with `profile brushstrips directbrushes inlinebrushbounds`.
-   No `logreads` (serial output skews timing).
-3. Report, for one complete 30-second window:
-   - game / draw / GLdc ms per frame and fps;
-   - the area breakdown and the top 25 inclusive functions from
-     `profile_report.py` (demangle with `sh-elf-c++filt -n` if needed and
-     say if the script's own demangling failed);
-   - the top 25 exclusive functions;
-   - inside drawing: how the ~36 ms outside GLdc splits between world
-     visibility (`CRenderer::ScanEdges` etc.), models, particles,
-     shadows/lighting and the HUD;
-   - inside game logic: entity thinking/AI, events, movement/physics,
-     collision, and the biggest individual entity classes if they show.
-4. Pick the single biggest hotspot you can make faster without changing
-   gameplay or pictures, implement it behind a new default-off switch,
-   and measure on/off from the same warm checkpoint, as with
-   `inlinebrushbounds`. If the biggest one is risky, say so and take the
-   next one.
-5. Write the benchmark report and add your short report below.
+1. Reproduce in stock 16 MiB Flycast with a disc A built the same way: same route
+   (Hatshepsut, quit, Custom Level Karnak), and a fresh boot straight into Karnak.
+2. Log heap in use / free / largest free block at: menu after boot, Hatshepsut
+   loaded, menu after quitting Hatshepsut, and through Karnak's load (each phase).
+3. If memory after quitting is higher than after boot, find what stays allocated
+   (model/texture/sound stocks, the world, VMU or loading-screen buffers, caches
+   from today's trials or the disc-read code) - list the biggest survivors.
+   If the totals match but the largest free block is smaller, it is fragmentation:
+   say which allocations sit in the way.
+4. If a fresh boot also fails, compare Karnak's peak with your earlier stock runs
+   and find what in b652 added the memory.
+5. Propose the fix (e.g. flush stocks on quit-to-menu, or a full world/stock
+   reset before a Custom Level load). Implement it behind a default-off switch only
+   if it doesn't change gameplay; report and add your short report below.
 
 ## Queue (while the owner tests b652 on hardware; do in order, without waiting)
 
