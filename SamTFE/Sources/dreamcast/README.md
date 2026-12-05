@@ -1290,6 +1290,10 @@ and attachment positions. It can be combined with `--model-frames-8bit`.
 The [Headman benchmark](benchmarks/flycast-b652-headman-model-lod.md) has the
 visual comparison and stock-memory measurements.
 
+Add `--model-lod-enemy kleer` to bake just the Kleer instead. The
+[Kleer benchmark](benchmarks/flycast-b652-kleer-model-lod.md) records the
+matched in-game captures and stock-RAM measurements.
+
 Add `--adpcm-sounds` as well to store the WAV sounds already encoded to
 the AICA's 4-bit ADPCM. The console then copies them straight into sound
 RAM instead of reading 16-bit PCM and encoding it while the level loads, so

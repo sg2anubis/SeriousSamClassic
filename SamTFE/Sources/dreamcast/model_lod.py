@@ -1,4 +1,4 @@
-"""Offline Headman mesh trial for the current TFE MDAT format."""
+"""Offline enemy mesh trials for the current TFE MDAT format."""
 
 from dataclasses import dataclass
 import struct
@@ -296,3 +296,20 @@ def bake_headman(data, library):
         raise ValueError("seam-locked Headman simplification produced no usable reduction")
     encoded = write_single_mip(model, mip, polygons)
     return encoded
+
+
+def bake_kleer(data, library):
+    model = read_model(data)
+    if tuple(len(m.polygons) for m in model.mips) != (893, 767, 609, 484, 305, 123, 44):
+        raise ValueError("unknown Kleer source mip layout")
+    mip = model.mips[-2]
+    polygons = simplify(mip, model, library, 80)
+    if not 44 < len(polygons) < len(mip.polygons):
+        raise ValueError("seam-locked Kleer simplification produced no usable reduction")
+    return write_single_mip(model, mip, polygons)
+
+
+MODEL_LOD_ENEMIES = {
+    "headman": (HEADMAN_MODEL, bake_headman),
+    "kleer": ("models/enemies/boneman/boneman.mdl", bake_kleer),
+}

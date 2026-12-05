@@ -13,7 +13,7 @@ from zipfile import ZIP_STORED, ZipFile
 from zlib import crc32
 
 from adpcm_sounds import convert as adpcm_convert
-from model_lod import HEADMAN_MODEL, bake_headman
+from model_lod import MODEL_LOD_ENEMIES
 
 
 PROJECTILE = 'models/enemies/headman/projectile/texture.tex'
@@ -335,7 +335,7 @@ def prepare_native_textures(original, worlds, pvrtex, legacy_karnak=False):
 def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False,
             karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False,
             karnak_world=None, pvrtex=None, adpcm_sounds=False, native_worlds=(),
-            model_lod_library=None):
+            model_lod_library=None, model_lod_enemy="headman"):
     normals = None
     converted_models = {}
     if model_frames_8bit:
@@ -347,12 +347,13 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
         karnak_stored.update(KARNAK_ASSETS)
     if karnak_combat_assets:
         karnak_stored.update(KARNAK_COMBAT_ASSETS)
+    model_lod_path, bake_model = MODEL_LOD_ENEMIES[model_lod_enemy]
     with ZipFile(source) as original:
         entries = original.infolist()
         if model_lod_library is not None:
-            models = [entry for entry in entries if normalized(entry.filename) == HEADMAN_MODEL]
+            models = [entry for entry in entries if normalized(entry.filename) == model_lod_path]
             if len(models) != 1:
-                raise ValueError("Expected one Headman body model in the input archive")
+                raise ValueError(f"Expected one {model_lod_enemy} body model in the input archive")
         if karnak_stored:
             missing = karnak_stored - {normalized(entry.filename) for entry in entries}
             if missing:
@@ -399,8 +400,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                             converted_models[entry] = (len(converted), crc32(converted))
                             adpcm_count += 1
                             continue
-                    if model_lod_library is not None and name == HEADMAN_MODEL:
-                        baked = bake_headman(original.read(entry), model_lod_library)
+                    if model_lod_library is not None and name == model_lod_path:
+                        baked = bake_model(original.read(entry), model_lod_library)
                         if normals is not None:
                             converted = preconvert_model_frames(baked, normals, name)
                             if converted is not None:
@@ -464,7 +465,9 @@ def main():
     parser.add_argument('--model-frames-8bit', action='store_true',
                         help='Convert current-format non-weapon model frames to Dreamcast 8-bit data on disc')
     parser.add_argument('--model-lod', action='store_true',
-                        help='Bake the experimental low-detail Headman body before packing')
+                        help='Bake an experimental low-detail enemy body before packing')
+    parser.add_argument('--model-lod-enemy', choices=MODEL_LOD_ENEMIES,
+                        help='Enemy to bake with --model-lod (default: headman)')
     parser.add_argument('--meshoptimizer-library', type=Path,
                         help='Host meshoptimizer shared library for --model-lod')
     native_group = parser.add_mutually_exclusive_group()
@@ -480,11 +483,14 @@ def main():
         parser.error('--pvrtex requires --karnak-textures or --native-textures, and vice versa')
     if args.model_lod != bool(args.meshoptimizer_library):
         parser.error("--model-lod and --meshoptimizer-library must be used together")
+    if args.model_lod_enemy and not args.model_lod:
+        parser.error("--model-lod-enemy requires --model-lod")
     count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02,
                     args.karnak_assets, args.karnak_combat_assets, args.model_frames_8bit,
                     args.karnak_textures, args.pvrtex.resolve() if args.pvrtex else None,
                     args.adpcm_sounds, args.native_textures or (),
-                    args.meshoptimizer_library.resolve() if args.model_lod else None)
+                    args.meshoptimizer_library.resolve() if args.model_lod else None,
+                    args.model_lod_enemy or "headman")
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 
