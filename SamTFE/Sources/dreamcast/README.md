@@ -1277,6 +1277,14 @@ when the level loads. The Karnak Flycast test loaded about 65 seconds
 earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
 [load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
 
+For the Headman body trial, pass `--model-lod --meshoptimizer-library PATH`
+when preparing the main archive. Build the host library with
+`-DMESHOPT_BUILD_SHARED_LIBS=ON`. The trial uses the source animation samples,
+protected texture seams and part borders, and the original collision boxes
+and attachment positions. It can be combined with `--model-frames-8bit`.
+The [Headman benchmark](benchmarks/flycast-b652-headman-model-lod.md) has the
+visual comparison and stock-memory measurements.
+
 Add `--adpcm-sounds` as well to store the WAV sounds already encoded to
 the AICA's 4-bit ADPCM. The console then copies them straight into sound
 RAM instead of reading 16-bit PCM and encoding it while the level loads, so
