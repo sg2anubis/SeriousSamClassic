@@ -11,7 +11,7 @@
 | Karnak launcher crash | FPSCR test passed on retail | On the next candidate build, repeat Tommy Gun → Grenade Launcher → Rocket Launcher → move forward. |
 | Stop Game and re-enter Karnak | Menu memory fix passed in Flycast. Retail check pending. | Start Hatshepsut, choose Stop Game, then load Karnak from Custom Level. Reach gameplay, record remaining RAM, then choose Stop Game from Karnak and confirm the menu returns. |
 | Karnak Werebull and single shotgun | Switch passed in Flycast with the combined makeover build. Retail check pending. | On retail, approach the first Werebull and switch to the single shotgun. Record the build used and capture the full crash screen if it fails. |
-| Second-level retail ZIP crash | Reported after the big wave, likely Sand Canyon. Photo identifies `Sounds/Items/HealthLarge.wav` in `1_00c.gro`. Exact disc build and zlib error pending. | Identify the CDI, verify the archive member in that image, and replay the post-wave route through the large health pickup on stock hardware. |
+| Second-level retail ZIP crash | Reported after the big wave, likely Sand Canyon, on `SSTFEDC_16MB_Hatshepsut_Makeover.cdi`. The image hash and all 2,267 archive CRCs passed, including `Sounds/Items/HealthLarge.wav`. Exact runtime zlib error is still unknown. | Replay the authored large-health spawn on the unchanged image in 16 MiB Flycast and on stock hardware. Capture the full archive error if it fails. |
 
 ## Next
 
