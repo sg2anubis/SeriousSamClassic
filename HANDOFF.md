@@ -229,6 +229,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### v3 correction rebuild retry and VMU hypothesis
+- Retried the Windows shell and Node launchers, including an explicit PowerShell executable and workspace path. Both fail before any command starts with CreateProcessWithLogonW error 32. The delay-slot correction is on the memory branch at 0e4905f, but no corrected executable was built, disassembled, or tested on this retry, and nothing new was placed in Troubleshooting. Keep the no-burn hold.
+- Reviewed DoGame and the VMU paths on the memory branch. Checkpoint writes in DCVmu_Poll and settings writes run before GameMainLoop; there is no synchronous VMU write in the instrumented ActiveActions window. LCD/beep operations can still be queued asynchronously on Maple with a completion callback, so VMU timing remains a hypothesis, not an identified writer. The v3 startup exception itself points to the diagnostic instruction, independent of that hypothesis.
+- Optional retail comparison if the owner wants to use existing media while the build host is blocked: use the working v2 disc, power off before removing every VMU, boot Custom Level Karnak with the same difficulty and route, switch Tommy Gun → Grenade Launcher → Rocket Launcher, then move. Compare to v2 with the same VMUs installed. Note whether each arm reaches equivalent gameplay and whether the same fault repeats. No extra blank needed. Overnight campaign stays paused.
+
+
 ### v3 retail startup crash is in the diagnostic probe
 - On the retail console, Karnak finished loading and stopped before gameplay with slot-illegal exception 1a0 at PC 8c1e246e and PR 8c1396c2. Trace stage 3 and Mid 0 show the movement checkpoint had completed and the first new checkpoint had not. Entry, saved and both movement values all read 8cba7a00. This capture does not narrow the original R8 overwrite.
 - At _DCR8Checkpoint + 0x0e, v3 places a PC-relative MOV.L in the delay slot of BF/S. A retail SH-4 rejects that slot. Flycast had accepted it in the earlier replay. See section 5, Slot Illegal Instruction Exception, of the [Renesas SH-4 Software Manual](https://www.renesas.com/en/document/mas/sh-4-software-manual?language=en#page=130).
