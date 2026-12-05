@@ -229,6 +229,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### v3 retail startup crash is in the diagnostic probe
+- On the retail console, Karnak finished loading and stopped before gameplay with slot-illegal exception 1a0 at PC 8c1e246e and PR 8c1396c2. Trace stage 3 and Mid 0 show the movement checkpoint had completed and the first new checkpoint had not. Entry, saved and both movement values all read 8cba7a00. This capture does not narrow the original R8 overwrite.
+- At _DCR8Checkpoint + 0x0e, v3 places a PC-relative MOV.L in the delay slot of BF/S. A retail SH-4 rejects that slot. Flycast had accepted it in the earlier replay. See section 5, Slot Illegal Instruction Exception, of the [Renesas SH-4 Software Manual](https://www.renesas.com/en/document/mas/sh-4-software-manual?language=en#page=130).
+- Commit 0e4905f on dreamcast-memory-16mb moves the load before a normal BF. The source was inspected, but the local Windows build and executable checks could not run because the sandbox failed to start processes (CreateProcessWithLogonW error 32). No corrected CDI has been produced. Hold off on another burn until a rebuilt image is checked, including inspection of the emitted delay slots. Keep the overnight campaign paused.
+
+
 ### v3 retail checkpoint disc for the post-movement R8 overwrite
 - Burn D:/DCprojects/disk/Troubleshooting/hardware-b652-r8-trace-v3.cdi (380,979,494 bytes, SHA-256 418c7687ac24725e5f3db29513d1e591e85362c14f14c62a53d049ce1dcea4b4). Source ba85af8 is on dreamcast-memory-16mb. The matching ELF is in work/dc-discs. All 201 file paths match v2 and only 1ST_READ.BIN changed. Verified all six crash labels in the descrambled boot program extracted from the exact moved disc. Karnak still uses flatshadows and weaponcachepressure.
 - The new Mid line records saved R8 before moving-sound logic (8c1396be) and before inlined player animation (8c1398d0). Its mask is bit 1 for the sound checkpoint and bit 2 for animation. The Near lines show three words on each side of the saved R8 slot, captured at exit. Treat those neighbors as from this invocation when R8 trace stage 5–7 is present. The probes keep the original stack-frame layout, use 68 bytes of static storage total, and temporarily save 16 bytes of scratch at the interior checkpoints.
