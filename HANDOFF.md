@@ -229,6 +229,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### v3 retail checkpoint disc for the post-movement R8 overwrite
+- Burn D:/DCprojects/disk/Troubleshooting/hardware-b652-r8-trace-v3.cdi (380,979,494 bytes, SHA-256 418c7687ac24725e5f3db29513d1e591e85362c14f14c62a53d049ce1dcea4b4). Source ba85af8 is on dreamcast-memory-16mb. The matching ELF is in work/dc-discs. All 201 file paths match v2 and only 1ST_READ.BIN changed. Verified all six crash labels in the descrambled boot program extracted from the exact moved disc. Karnak still uses flatshadows and weaponcachepressure.
+- The new Mid line records saved R8 before moving-sound logic (8c1396be) and before inlined player animation (8c1398d0). Its mask is bit 1 for the sound checkpoint and bit 2 for animation. The Near lines show three words on each side of the saved R8 slot, captured at exit. Treat those neighbors as from this invocation when R8 trace stage 5–7 is present. The probes keep the original stack-frame layout, use 68 bytes of static storage total, and temporarily save 16 bytes of scratch at the interior checkpoints.
+- Stock 16 MiB Flycast reached Karnak gameplay from a checksum-matched copy. Stage 7 and Mid 3 were recorded with 8cba8f98 at every checkpoint and all six neighbor slots populated. Logs: work/flycast-runs/r8-trace-v3-stock16. This validates both hooks in normal play. The corrupting write still needs the retail capture.
+- Retail: cold-boot v3, load Karnak and repeat the movement route that crashed. Photograph the full screen, especially R8 trace, In, Move, Mid, and both Near rows. The first changed checkpoint brackets the overwrite. The Stop Game report is still separate and unclassified. Overnight campaign remains paused.
+
+
 ### Retail v2 movement crash confirms a saved R8 stack overwrite
 - Retail photo: stage 7, slot 8c3a1ae8 (SP-4), incoming R8 and initial saved word 8cba77f8, movement before/after both 8cba77f8, exit and live slot both 7f61b1e6. PC 8c139f1c, PR 8c139f16, TEA 7f61b56a, SP 8c3a1aec, FPSCR 0000007c, SP-48 = PR and SP-64 = 0. The matching v2 ELF restores the already-corrupt word to R8, then ApplyAction dereferences it at R8 + 0x384.
 - The overwrite occurs after the hooked normal SetDesiredTranslation returns (caller resumes at 8c1393b2) and before ActiveActions restores registers (exit hook at 8c138e2c). This rules out the earlier return-stack drift hypothesis for this capture. The remaining window includes view/rotation updates, optional movement sounds and the inlined AnimatePlayer path. The report happened while moving, before an exit, so the separate Stop Game report remains unclassified.
