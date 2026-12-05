@@ -229,6 +229,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Retail v2 movement crash confirms a saved R8 stack overwrite
+- Retail photo: stage 7, slot 8c3a1ae8 (SP-4), incoming R8 and initial saved word 8cba77f8, movement before/after both 8cba77f8, exit and live slot both 7f61b1e6. PC 8c139f1c, PR 8c139f16, TEA 7f61b56a, SP 8c3a1aec, FPSCR 0000007c, SP-48 = PR and SP-64 = 0. The matching v2 ELF restores the already-corrupt word to R8, then ApplyAction dereferences it at R8 + 0x384.
+- The overwrite occurs after the hooked normal SetDesiredTranslation returns (caller resumes at 8c1393b2) and before ActiveActions restores registers (exit hook at 8c138e2c). This rules out the earlier return-stack drift hypothesis for this capture. The remaining window includes view/rotation updates, optional movement sounds and the inlined AnimatePlayer path. The report happened while moving, before an exit, so the separate Stop Game report remains unclassified.
+- The corrupt word 7f61b1e6 is the exact bits of the engine UpperLimit(float) sentinel, +3E38f (Engine/Base/Types.h). Verified literal uses include normalized-empty bounding boxes and stacked audio listener temporaries in CSoundLibrary::UpdateSounds. The constant alone does not identify the writer. Capture adjacent stack words and split the post-translation window before moving sounds and around animation, so a repeat can distinguish clustered sentinel stores from an isolated word and narrow the responsible call or interruption. No new disc in this follow-up. Overnight campaign remains paused.
+
+
 ### Retail v2 Stop Game report and stock 16 MiB replay
 - On retail v2, the owner entered Karnak, played and moved, then reported a crash after selecting Stop Game. There is no photo or exception address for this occurrence. Treat it as a separate symptom from the launcher-switch failure until an address ties them together.
 - The exact v2 CDI completed a stock 16 MiB Flycast route through Custom Level Karnak, forward input, pause, Stop Game and the confirmation menu. The game logged 278,536 B of renderer scratch released, with the main menu back by vblank 12382 and no guest exception in this replay. Logs are under work/flycast-runs/r8-trace-v2-stop-game-stock16. The test used the opening gameplay area, without a grenade-launcher sweep.
