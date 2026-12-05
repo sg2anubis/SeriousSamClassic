@@ -1,9 +1,9 @@
-# Project status (for a fresh Claude chat) - 2026-12-04 evening
+# Project status (for a fresh Claude chat) - updated 2026-12-05 00:45
 
 Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 
 ## Repo and branches (github.com/sg2anubis/SeriousSamClassic)
-- `dreamcast-merged`: shared nightly. Now **b652 = 86d8020** (pushed 2026-12-04 16:30).
+- `dreamcast-merged`: shared nightly. b652 = 86d8020; now c8bdf7f (b652 + disc-script fixes only).
   Owner trusts Claude to push here when a merge is agreed; tell him what went in.
 - `dreamcast-memory-16mb`: Codex's branch (he pushes only there).
 - `dreamcast-vmu`: the VMU chat's branch. `dreamcast-handoff`: this file + HANDOFF.md.
@@ -25,6 +25,23 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   `saved SSAMTFE.SAV ... in N ms` (VMU write stall) and looping-sound clicks;
   `echo $KOS_SH4_PRECISION` should be -m4-single.
 - After testing: owner tells Codex to do "Tonight's overnight task" in HANDOFF.md.
+
+## Hardware results, night of 2026-12-04 (stock retail Dreamcast, burned CD-R)
+- Loads, A vs B (prepared): Hatshepsut 5:27 -> 4:48; Karnak (fresh boot) 9:40 -> 6:17.
+- Crash 1: Hatshepsut -> quit -> Custom Level Karnak = OOM at "loading entities 75%"
+  (fragmentation: 1.26 MB free, largest chunk ~6.5 KB). Codex fix: `trimmenumemory`
+  (3ad8ce3, default off) works in Flycast; hardware result not confirmed yet.
+- Crash 2 (100% on hardware, never in Flycast): Karnak, select grenade launcher (models
+  load on demand, weaponcachepressure release runs), move -> bad read 7f61b56a in
+  CPlayer::ApplyAction. Proven: the saved R8 slot in ActiveActions' frame is overwritten
+  with 7f61b1e6 (= +3E38f, UpperLimit float sentinel) AFTER SetDesiredTranslation and
+  before ActiveActions returns. Ruled out: stack/heap collision (game thread has its own
+  48 KiB stack, 25 KiB used), FPSCR.SZ restore drift. Codex's v3 probe disc crashed on
+  hardware from its own delay-slot bug (fixed in 0e4905f, not rebuilt/verified yet): DON'T
+  burn until he verifies a v4 image. Separate unphotographed crash on Stop Game (v2 disc).
+- Owner has ~13 blank CD-Rs left: burn at 4x with verify. BBA arrives Tuesday.
+- make_disc: pvrtex DLL PATH fix + `-Options "..."` for extra DCOPTS (c8bdf7f on merged).
+- Waiting on owner: look at Headman/Kleer low-detail model pictures (Codex queue item 7).
 
 ## Flycast results so far (not hardware)
 - Karnak load 470 s -> 171 s (whole-sector disc reads + prepared archive);
