@@ -122,6 +122,9 @@ static void DCInstallCrashHandlers(void)
 //   streamtexframes - upload eligible animated textures one frame at a time
 //   weaponcachepressure - discard inactive weapon assets when stock RAM is nearly full
 //   karnakflatshadows - bake eligible Karnak static shadows to one color per polygon
+//   kosfpscr - leave the game thread with KallistiOS 2.2.2's FPSCR of 0 (DN
+//              clear: denormals trap and are skipped) instead of the main
+//              thread's 00040000; only to test the old behaviour
 //   crashtest - 5 s after the first frame, read a misaligned address to try
 //               the on-screen crash report (DCCrashScreen.c)
 //   crashtest=halt - the same through abort() (the out-of-memory path)
@@ -160,6 +163,7 @@ extern "C" int dc_bOptBatchScanCounters = 0;
 extern "C" int dc_bOptBrushStrips = 0;
 extern "C" int dc_bOptDirectBrushes = 0;
 #endif
+extern "C" int dc_bOptKosFpscr = 0;   // "kosfpscr": game thread keeps FPSCR 0
 extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
@@ -271,6 +275,7 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "streamopaque") == 0) dc_bOptStreamOpaque = 1;
     else if (strcmp(acLine, "weaponcachepressure") == 0) dc_bOptWeaponCachePressure = 1;
     else if (strcmp(acLine, "karnakflatshadows") == 0) dc_bOptKarnakFlatShadows = 1;
+    else if (strcmp(acLine, "kosfpscr") == 0) dc_bOptKosFpscr = 1;
     else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
     else if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
     else bKnown = 0;
