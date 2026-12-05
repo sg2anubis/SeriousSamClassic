@@ -282,6 +282,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-05 · Higher-poly launcher in active Karnak combat
+
+- Same original/high-poly B652 CDIs and ELF as the paused check. Both stock 16 MiB Flycast runs completed the 44-action, 70-second Normal Karnak tape with the rocket launcher equipped. The harness used god, giveall, suppressed weapon-switch inputs and topped up one ammo counter once per arm after the initial pair ran out and auto-switched. No crashes or allocation failures.
+- First 20 seconds: 13.15 → 12.65 FPS, median 19 nearby living enemies in both arms, with 19/21 paired samples within 2 units and two enemies. Whole run: 13.53 → 6.77 FPS, but median nearby living enemies was 25 → 58 and median engine game work was 28.55 → 169.10 ms/frame as the combat states diverged. The full gap cannot be assigned to drawing the launcher.
+- Minimum stock heap-break headroom was 724 → 720 KiB. Median live heap was 11,572 → 11,608 KiB across the different fight workloads. The prior fixed-view A/B remains the cleaner model cost estimate. Logs and the expanded benchmark are local under `work/rocket-geometry/`. Retail December 3 FPSCR and the Flycast images are separate and their hashes match the earlier builds.
+
 ### 2026-12-05 · Higher-poly rocket launcher on stock RAM
 
 - Asset-only B652 Flycast trial rounds the shared rocket launcher rotary housing. Closest mip went 128 → 208 available positions and 198 → 358 triangles. The packed one-frame stream grew 640 B and the serialized model grew 18,560 B. The lower mips, existing packed samples and collision/animation metadata match. Only `RotatingPart.mdl` changed inside the GRO. All 2,267 CRCs passed. The variant is local in `work/rocket-geometry/`, separate from the December 3 retail FPSCR CDI.
