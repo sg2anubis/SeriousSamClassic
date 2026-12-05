@@ -175,6 +175,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 queue item 7 - offline Headman model trial
+
+Pushed the default-off PC-side --model-lod bake. The matched full/stock views isolate a silhouette problem (805 vs 30 polygons). The seam- and border-locked result is 98 polygons, from the authored 102-polygon mip. All 132 border edges and 14,906 retained animation samples verified. Collision boxes, frame bounds, the animation table, and attachment transforms stayed intact. Both stock 16 MiB Karnak replays completed. The model used 39,799 B stock vs 74,505 B baked, and peak headroom was 624 vs 580 KiB. Raw FPS was 16.061 vs 17.667 with combat drift; no speed claim. The linked near/far views and WALK animation are matched offline geometry renders. Textured appearance and hardware are for owner review. [Model benchmark, stills, and animation](https://github.com/sg2anubis/SeriousSamClassic/blob/bd88a320f42d3f8908b2694c9798fd6d489957f8/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-headman-model-lod.md)
+
+
+
 ### b652 queue item 6 - looping ADPCM seams
 
 The offline audit read all 15 campaign worlds and found 69 looping SoundHolder placements in 274 records. It encoded 48 distinct WAVs from those placements and compiled loop calls. The largest decoded wrap jumps were Underwater (6,767), PortalLightning (5,609), Night (3,622), and Minigun Rotate (3,437). The regular AICA ADPCM path used here restores loop-start decoder state in Flycast; the PCM discontinuity still matters. The report includes the worst ten, all measured predictor/step deltas, and the two referenced names missing from the staged archives. No audio changes. [ADPCM loop benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/45914de37bec0364334bca1a5f32f8aea43865da/SamTFE/Sources/dreamcast/benchmarks/b652-campaign-adpcm-loop-boundaries.md)
