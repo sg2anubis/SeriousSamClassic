@@ -191,6 +191,19 @@ the game repo, read-only, nothing from them gets committed except as said:
      model RAM, peak heap headroom and fps on stock 16 MiB. The owner signs
      off on the look before anything becomes a default.
 
+### Back burner (agreed 2026-12-05, after the FPSCR check and the crash work)
+From the owner's Gemini/Codex review. Measure first, default-off switches, report only:
+- **More model work in disc prep**: extend frame compaction to more assets, keeping
+  close-up mesh and animation quality; report load time and resident RAM.
+- **Single-player network leftovers**: bytes and lifetimes of baseline state
+  (ga_pubDefaultState), CRC tables and demo buffers across level start, play and exit;
+  release anything sizeable after its last use, keep what single-player needs.
+- **VRAM fragmentation before any compactor**: log free VRAM and largest free block around
+  texture allocation failures and level changes; try pooling short-lived allocations first.
+- **Selective native textures**: which (big) textures can drop their CPU copy after upload
+  and still reload correctly.
+Not planned: replacing GLdc wholesale.
+
 ### Deferred task - Outer-disc launcher asset layout
 
 After the two current retail Karnak crashes are addressed, test physical CD-R
