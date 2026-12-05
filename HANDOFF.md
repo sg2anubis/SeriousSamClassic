@@ -192,6 +192,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Karnak reusable ZIP scratch A/B on stock 16 MiB
+- Tested one cached 32 KiB DEFLATE history window, with separate allocations for overlapping streams. Same ELF and CDI, cold Custom Level and warm Hatshepsut -> Stop Game -> Custom Level. trimmenumemory was enabled in every run.
+- The warm arm reused the window 3,808 times. During warm Karnak loading the median largest free chunk fell from 102,400 to 69,632 bytes; at initial gameplay it fell from 59,696 to 52,256 bytes. Both warm routes reached gameplay and OOMed during the later weapon sweep. Minimum break headroom fell from 60 to 8 KiB. The cold routes both completed, with 284 KiB off and 276 KiB on.
+- Interleaved inflate and reuse matched bytes in the host test. The prototype is reachable at c23949c and was reverted because the retained window yielded no consistent fragmentation improvement. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/0e89c98/SamTFE/Sources/dreamcast/benchmarks/flycast-karnak-reusable-zip-window.md). The overnight campaign remains paused.
+
 ### b652 Kleer opt-in mesh trial and matched 16 MiB images
 - 6add950 adds --model-lod-enemy kleer. The stock 44-polygon Boneman body becomes 109 polygons from the authored 123-polygon tier. All 126 source animation frames, collision data, and 149 locked border edges matched; existing Headman/default paths still work.
 - Matched textured Dunes captures at two distances share the same actor, pose and camera. Both stock repeats were pixel-identical. The isolated capture camera exposes green clear color in the backdrop. The bench links the unaltered full in-game frames and labeled crops.
