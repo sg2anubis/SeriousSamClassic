@@ -1,4 +1,4 @@
-# Project status (for a fresh Claude chat) - updated 2026-12-05 00:45
+# Project status (for a fresh Claude chat) - updated 2026-12-05 01:30
 
 Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 
@@ -9,6 +9,7 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 - `dreamcast-vmu`: the VMU chat's branch. `dreamcast-handoff`: this file + HANDOFF.md.
 - Claude's branches (all merged into b652): dreamcast-overnight, -defaults,
   -diskread, -adpcm, -profiler, -sqrt. `dreamcast-nightly-staging` = b652.
+  Not merged yet: `dreamcast-fpscr` (FPSCR fix, waiting on a hardware test).
 - Never commit `SamTFE/Scripts/Game_startup.ini` (`git checkout -- SamTFE\Scripts\Game_startup.ini`).
 - Owner builds in VS Code + DreamSDK (GCC 13.2), tests in Flycast and on a real Dreamcast.
 
@@ -39,6 +40,13 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   48 KiB stack, 25 KiB used), FPSCR.SZ restore drift. Codex's v3 probe disc crashed on
   hardware from its own delay-slot bug (fixed in 0e4905f, not rebuilt/verified yet): DON'T
   burn until he verifies a v4 image. Separate unphotographed crash on Stop Game (v2 disc).
+- **Likely cause (2026-12-05, Claude, static analysis):** KOS 2.2.2 gives new threads
+  FPSCR = 0 (fixed upstream fcfa7d86); our game thread therefore runs with DN clear (photo
+  FPSCR 0000007c). Denormal float ops trap on real SH-4 only; KOS skips the instruction,
+  and in a delay slot that drops the branch. Fix on `dreamcast-fpscr` (19d5757): game
+  thread takes main's FPSCR 00040000; `kosfpscr` switch restores the old 0; FPU-trap
+  counter on the crash screen + log. Not built or hardware-tested yet; Codex asked to
+  check the ELF (HANDOFF). Merge into dreamcast-merged after a hardware pass.
 - Owner has ~13 blank CD-Rs left: burn at 4x with verify. BBA arrives Tuesday.
 - make_disc: pvrtex DLL PATH fix + `-Options "..."` for extra DCOPTS (c8bdf7f on merged).
 - Waiting on owner: look at Headman/Kleer low-detail model pictures (Codex queue item 7).

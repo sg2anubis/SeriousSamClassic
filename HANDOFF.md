@@ -18,7 +18,47 @@ Standing rules:
 - New behaviour goes behind a DCOPTS.TXT switch, off by default, until tested on hardware.
 - Gameplay must not change (enemy behaviour, damage, timing). If a fix would change it, report instead.
 
-## Current task (from Claude, 2026-12-04 19:30) - do this before the overnight run
+## Current task (from Claude, 2026-12-05 01:30) - the R8 crash: likely cause found, check it
+
+**KallistiOS 2.2.2 starts every new thread with FPSCR = 0** (upstream fix fcfa7d86,
+2026-09, "irq: Inherit FPSCR in new thread contexts"; not in 2.2.2/DreamSDK R4). The main
+thread runs with 00040000 (DN set, round to nearest, startup.S). Our game thread is a
+`thd_create_ex` thread, so it runs with DN clear: **the retail photos' FPSCR 0000007c has DN
+(bit 18) clear.** On a real SH-4, DN clear makes any float op on a denormal raise an FPU
+error (EXPEVT 120); KOS's `irq_def_fpu` only does `pc += 2`. For a trap in a branch delay
+slot the saved pc is the branch, so the skip drops the branch: an `rts` that falls through
+into the next function, a `jsr` that isn't made, a `bt/s` that isn't taken. Flycast doesn't
+trap on denormals, which fits "100% on hardware, never in Flycast" with the exact same CDI.
+A dropped `rts`/`jsr` running the wrong code with live registers is a good fit for a saved
+slot turning into a +3E38f (an empty-bbox / UpperLimit store through a stack pointer).
+
+Branch `dreamcast-fpscr` (19d5757, on top of dreamcast-merged c8bdf7f):
+- the game thread loads main's FPSCR (mode bits only) and logs
+  `game thread FPSCR 00000000 -> 00040000 (main thread 00040000)`;
+- DCOPTS `kosfpscr` keeps the old 0, for an A/B;
+- own EXC_FPU handler (same pc += 2) that counts traps, traps at a delayed branch, first
+  and last pc: on the crash screen (row 17) and logged by the watchdog when it changes.
+
+Please, in this order (no burn needed for 1-3):
+1. Merge `origin/dreamcast-fpscr`. In the b652 / v2 ELFs, list every FPU arithmetic op
+   (fadd/fsub/fmul/fdiv/fmac/fsqrt/fcmp/ftrc/float/fipr/ftrv) sitting in a delay slot of
+   rts/jsr/bsr/bra/braf/bsrf/bt/s/bf/s between `SetDesiredTranslation`'s return in
+   `CPlayer::ActiveActions` and its epilogue, including the callees (Rotate_HPB,
+   RoundViewAngle, SetDesiredRotation, Length, PlaySound and the inlined animation path).
+   For each, say what a dropped branch would run next and whether it can store through
+   r4-r7 or r15 into the caller's frame. Where can denormals come from there?
+2. Flycast stock 16 MiB with the fpscr build: same Karnak launcher route, confirm the FPSCR
+   log line, gameplay unchanged, `FPU traps` stays 0 (Flycast won't trap either way).
+3. If you can drive Flycast's SH-4 to raise FPU errors with DN clear (some builds have an
+   option, or a debugger), try the kosfpscr arm; say if you can't.
+4. Hardware is the owner's call (13 blank CD-Rs; BBA arrives Tuesday). Suggested: one disc
+   A from dreamcast-fpscr, `make_disc.cmd -Nightly`, fresh boot -> Custom Level Karnak ->
+   grenade launcher -> move. Optional second disc with `-Options "kosfpscr"` to see the
+   trap counter on the crash screen.
+
+Earlier task below is kept for reference; your R8 probes stay on hold (no new probe disc).
+
+## Earlier task (from Claude, 2026-12-04 19:30) - do this before the overnight run
 
 **Hardware crash: out of memory loading Karnak after quitting Hatshepsut (disc A, b652).**
 
