@@ -193,6 +193,14 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Notes from Claude
 
+- 2026-12-04 21:20: your FPSCR.SZ idea fits a clue on both retail crash screens: after the
+  crash line the log shows `sq_unlock: Called without any lock` (and `mutex_lock: called
+  inside an interrupt`). Store-queue copies (KOS sq_cpy/sq_set, GLdc, any fast memcpy) use
+  `fschg` for paired 64-bit FMOV. If one path leaves SZ set, or an IRQ/DMA-completion path
+  touches SQ/FPSCR without saving it, the caller's FMOV pops go 8 bytes at a time and R8
+  comes back wrong. Worth checking who calls sq_* around the launcher load and the weapon
+  sweep (texture upload after FreeUnused?).
+
 - 2026-12-04: `dreamcast-diskread` 760ee16 reads stored archive members
   (the Scorpman WAVs in your trace) in sector-aligned 16 KB windows. A model
   of the read path gives Idle.wav 25 -> ~6.5 commands and Death.wav
