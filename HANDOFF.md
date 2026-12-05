@@ -229,6 +229,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Disc B saved-R8 trace ready for the stock console
+- Use `work/dc-discs/hardware-b652-r8-trace.cdi` (380,979,485 B, SHA-256 `d526824ae40d57473d6a6d5cb6db3a26209040db755ec927d4d0f95ed0692151`) and the matching ELF beside it. `bde07b3` on `dreamcast-memory-16mb` contains the probes and version-checked ELF installer. The rebuild kept the player code addresses and existing stack frame. Readback of the 201 files against the previous cache-on diagnostic showed only `1ST_READ.BIN` changed. Karnak keeps `weaponcachepressure`, and the disc keeps `trimmenumemory`.
+- The SH-4 hooks record incoming R8, its saved stack word just after the push, the word before and after the normal ground `SetDesiredTranslation` call, and the word just before the original epilogue restores it. The exception screen also displays current `SP-4` and the saved slot address. Trace stages 1/2/3 mean entry/before move/after move; adding 4 means the epilogue checkpoint ran. The movement checkpoint is inside `ActiveActions`; weapon selection is queued separately in `ButtonsActions`. The probe uses 32 bytes of static RAM and no additional gameplay stack or heap allocations.
+- Verified the emitted hooks and exact call site with objdump. The rebuilt CDI booted to the game menus in stock 16 MiB Flycast. The automated run stopped before reaching Karnak gameplay, so the physical crash and trace values remain to be tested. Cold boot the disc, repeat the Karnak launcher switch, and photograph the full screen, especially `R8 trace`, `In`, and `Move`. Keep the overnight run paused.
+
 ### Diagnostic Disc B reproduced on a stock Dreamcast (cache release on)
 - The owner's photo shows exception `0e0`, PC `8c139e48`, PR `8c139e42`, fault address `7f61b56a`, R8 `7f61b1e6`, SP `8c3a190c`, and FPSCR `0000007c`. `SP-48` contains `8c139e42`, and `SP-64` contains zero. The diagnostic addresses and new register rows identify the rebuilt image.
 - The matching SH-4 ELF shows `ApplyAction` calling `ActiveActions`, then loading the wounded-time field through `R8 + 0x384`. The captured R8 plus `0x384` gives the exact bad address. Correction to the earlier retail-photo note: the offset is hexadecimal `0x384` (900 decimal), and the implied retail R8 is also `7f61b1e6`.
