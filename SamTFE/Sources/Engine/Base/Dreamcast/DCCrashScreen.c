@@ -120,6 +120,12 @@ static void Text(int iRow, uint32 ulColour, const char *str)
   bfont_draw_str_ex(pDst, SCREEN_W, ulColour, 0, 16, false, ach);
 }
 
+#ifdef DC_R8_DIAGNOSTIC
+/* Assembly probes use eight 32-bit words in this order. This build runs
+   ActiveActions and SetDesiredTranslation on one gameplay thread. */
+volatile uint32 DCR8Trace[8];
+#endif
+
 static volatile int _bShowing = 0;
 
 static void ShowCrash(const char *strWhat, const char *strDetail, uint32 ulSP,
