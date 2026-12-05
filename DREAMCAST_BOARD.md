@@ -20,6 +20,18 @@
 | Resume campaign validation | Play through real level exits with the player carried between maps on one known 16 MiB build. Record completed levels, minimum gameplay headroom, and any crash. |
 | Reduce load time | Compare the same Karnak load and first launcher switch with two disc layouts using the same game and assets. Record load time and switch delay on retail. |
 | Keep the Hatshepsut makeover as an optional trial | Compare the original and upgraded enemies at the same camera distance. Keep upgrades with a visible benefit and acceptable RAM and FPS costs on 16 MiB. |
+| Stable build candidate | One CDI (commit, switches and SHA-256 recorded) passes every Now item on retail. It becomes the reference build that later tests compare against. |
+| Replays tied to game ticks | A timing-only control (a switch that only burns a few microseconds per collision call) gives the same player and entity state as the off arm. This unblocks collision and other speed trials. |
+
+## After a stable build (fixing and looks)
+
+| Task | Owner | What counts as a pass |
+| --- | --- | --- |
+| Big-fight speed (collision) | Claude | After tick-tied replays exist: a measured FPS gain in the Karnak fights with identical gameplay. |
+| Controls for Alpha | Claude | Every NETRICSA message reachable on the pad; weapons picked from one D-pad button (controls plan on the roadmap whiteboard). Owner approves the layout. |
+| Enemy and weapon looks | Codex | Owner picks from side-by-side shots: Hatshepsut makeover, 64x64 VQ launcher textures, rounder rocket launcher. Each kept upgrade has its RAM and FPS cost recorded. |
+| Music | open | Music plays in a level without stalling disc loads (it's silent now). Decide CD audio vs streamed ADPCM first. |
+| VMU next-build picks | VMU chat | The green picks on the roadmap whiteboard, merged from `dreamcast-vmu` with no FPS cost. |
 
 ## Parked
 
