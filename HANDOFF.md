@@ -192,6 +192,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652plus retail Karnak crash follow-up (stock 16 MiB)
+- Exact owner's b652plus CDI reproduced the warm Hatshepsut -> Stop Game -> Custom Level Karnak OOM before gameplay. Flycast asked for 7,632 B with 4 KiB of unused break space, 1,264,040 B free inside the heap and a largest chunk of 6,536 B. Cold Custom Level Karnak loaded and played.
+- Default-off trimmenumemory in 3ad8ce3 reuses the two existing renderer scratch release routines on single-player Stop Game. Same rebuilt CDI off/on: 756,112 B released at the call, 739,736 B less live at the following menu, 12 KiB and OOM off vs 208 KiB minimum and gameplay on. Physical test pending.
+- The uncached grenade-launcher load released 182,544 B of weapon stock on the exact CDI, then the 19-step switch sweep and movement passed. The gameplay thread has a separate heap-backed 48 KiB stack, with 24,880 B maximum painted use and 24,272 B untouched. The physical bad read was not reproduced, and no stack change was shipped.
+- [Hardware crash and trim benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3ad8ce3/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-karnak-hardware-crashes.md). The overnight campaign stays paused.
+
 ### b652 queue item 7 - offline Headman model trial
 
 Pushed the default-off PC-side --model-lod bake. The matched full/stock views isolate a silhouette problem (805 vs 30 polygons). The seam- and border-locked result is 98 polygons, from the authored 102-polygon mip. All 132 border edges and 14,906 retained animation samples verified. Collision boxes, frame bounds, the animation table, and attachment transforms stayed intact. Both stock 16 MiB Karnak replays completed. The model used 39,799 B stock vs 74,505 B baked, and peak headroom was 624 vs 580 KiB. Raw FPS was 16.061 vs 17.667 with combat drift; no speed claim. The linked near/far views and WALK animation are matched offline geometry renders. Textured appearance and hardware are for owner review. [Model benchmark, stills, and animation](https://github.com/sg2anubis/SeriousSamClassic/blob/bd88a320f42d3f8908b2694c9798fd6d489957f8/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-headman-model-lod.md)
