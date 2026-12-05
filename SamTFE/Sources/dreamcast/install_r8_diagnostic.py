@@ -10,6 +10,10 @@ def install(elf, nm):
     if image[:6] != b"\x7fELF\x01\x01":
         raise ValueError("Expected a 32-bit little-endian ELF")
 
+    for label in (b"R8 trace %lu slot", b"In %08lx saved", b"Move before %08lx"):
+        if label not in image:
+            raise ValueError(f"Diagnostic crash-screen text missing: {label!r}")
+
     symbols = {}
     for line in subprocess.check_output([nm, "-S", elf], text=True).splitlines():
         fields = line.split()

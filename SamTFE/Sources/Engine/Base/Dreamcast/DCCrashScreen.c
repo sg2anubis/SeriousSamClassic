@@ -183,6 +183,19 @@ static void ShowCrash(const char *strWhat, const char *strDetail, uint32 ulSP,
       snprintf(ach, sizeof(ach), "SP-48 %08lx SP-64 %08lx",
                (unsigned long)sp[-12], (unsigned long)sp[-16]);
       Text(addressRow++, ulYellow, ach);
+#ifdef DC_R8_DIAGNOSTIC
+      snprintf(ach, sizeof(ach), "R8 trace %lu slot %08lx now %08lx",
+               (unsigned long)DCR8Trace[6], (unsigned long)DCR8Trace[1],
+               (unsigned long)sp[-1]);
+      Text(addressRow++, ulYellow, ach);
+      snprintf(ach, sizeof(ach), "In %08lx saved %08lx exit %08lx",
+               (unsigned long)DCR8Trace[0], (unsigned long)DCR8Trace[2],
+               (unsigned long)DCR8Trace[5]);
+      Text(addressRow++, ulYellow, ach);
+      snprintf(ach, sizeof(ach), "Move before %08lx after %08lx",
+               (unsigned long)DCR8Trace[3], (unsigned long)DCR8Trace[4]);
+      Text(addressRow++, ulYellow, ach);
+#endif
     }
   }
 
