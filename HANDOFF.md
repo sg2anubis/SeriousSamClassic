@@ -269,6 +269,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### FPSCR Disc B passed the requested 16 MiB sequence
+- Merged 19d5757 into dreamcast-memory-16mb at 9eb303d. Native relink and CDI packaging succeeded. All 201 paths matched v2 and only 1ST_READ.BIN changed. This executable omits the v3 probes.
+- On stock 16 MiB Flycast, startup logged FPSCR 00000000 → 00040000. The replay equipped Tommy Gun → Grenade Launcher → Rocket Launcher (IDs 6 → 9 → 8), then moved forward for 160 vblanks with the rocket launcher equipped. The emulator-only fixture temporarily restricted selection to those three already-owned guns and restored inventory before movement. Both FPU trap counters were zero; the old-mode comparison and physical confirmation are pending.
+- Verified image to burn: D:/DCprojects/disk/Troubleshooting/hardware-b652-fpscr.cdi, 380,979,476 bytes, SHA-256 a038e739d36e66c35e1b6ba7bc3beea28504cad25b70609e7d651162b861612e. Destination hash matches the tested image. Retail route: cold boot, Custom Level Karnak, Normal, same switches, then forward.
+- The [delay-slot audit](https://github.com/sg2anubis/SeriousSamClassic/blob/9eb303d/SamTFE/Sources/dreamcast/benchmarks/karnak-fpscr-delay-slots.md) found a Length tail jump with arithmetic in its delay slot. If execution reaches the projection constructor after its literal pool, that constructor can write +3E38f exactly to saved R8. Actual fall-through and the hardware trap remain unproven. The overnight campaign and remaining probe discs stay paused.
+
+
 ### Independent review of the KOS FPSCR lead
 - Verified upstream KallistiOS fcfa7d86 adds creator FPSCR inheritance. The v2.2.2 default handler advances the saved PC by 2, and the retail R8 photos show DN clear. This supports testing game-thread inheritance on 19d5757, but it does not yet connect a denormal trap to the observed saved-R8 overwrite.
 - Interpret the patch's slot counter carefully. It only checks whether the opcode at the saved PC is a delayed branch. Renesas SH-4 manual sections 5.6(14) and 5.7(3) describe the FPU exception and mention the slot instruction's PC for re-execution exceptions, distinct from the branch PC documented for the illegal-slot exception. Log/disassemble the raw trap PC and its neighboring instructions, and correlate the trap with the game thread and failure window, before treating a zero slot count as exclusion or a positive count as proof.
