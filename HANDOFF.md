@@ -229,6 +229,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Retail R8 capture reproduced, corrected TV readout available
+- The fresh-burn photo reproduces bad-address read 0e0 at PC 8c139e48, PR 8c139e42, TEA 7f61b56a, R8 7f61b1e6, SP 8c3a19ac, FPSCR 0000007c. Saved PR is still at SP-48 and SP-64 is zero. The v1 probe ran in Flycast but its CD executable lacked the TV rows, so the photo cannot identify which R8 checkpoint changed.
+- Fixed the renderer and added a fail-fast ELF validation in 9bc497a on dreamcast-memory-16mb. Burn D:/DCprojects/disk/Troubleshooting/hardware-b652-r8-trace-v2.cdi (380,979,494 bytes, SHA-256 fa0078395508b04039502527f3036e4db72600398df57aa408234de1e148fd5a). Verified the descrambled boot executable from that exact CDI contains R8 trace, In, and Move before. All 201 file paths matched v1 and only 1ST_READ.BIN changed; weaponcachepressure stays on, and 1_00c.gro still starts at LBA 13300. The v2 ELF is in work/dc-discs.
+- Next retail capture: cold boot v2, select Karnak, repeat the grenade launcher switch, and photograph the full crash screen. Keep the overnight campaign paused.
+
+
 ### R8 diagnostic Disc B WaterFX load error on retail hardware
 - Retail follow-up: the owner confirmed the original burn was bad. A fresh burn of the same CDI cleared the level-load failure. The grenade-launcher R8 capture is still pending, and the overnight campaign remains paused.
 - The photo shows a menu fallback while loading Textures/Effects/Water/Water07/WaterFX.tex. The error ends in “stored block lengths”, consistent with the inflater rejecting the read data. The weapon-switch trace did not run.
