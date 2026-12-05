@@ -43,6 +43,12 @@ nothing else can draw over it or change the video registers afterwards. */
 
 #define RGB565(r, g, b) ((uint32)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 
+/* FPU error traps, counted by OnFpuTrap (end of this file) */
+volatile unsigned int  DC_ctFpuTraps = 0;
+volatile unsigned int  DC_ctFpuSlotTraps = 0;
+volatile unsigned long DC_ulFpuTrapFirstPC = 0;
+volatile unsigned long DC_ulFpuTrapLastPC = 0;
+
 /* ---------------------------------------------------------------------------
    The last lines of the log */
 
@@ -183,7 +189,12 @@ void DCCrash_Show(const char *strWhat, const char *strDetail, uint32 ulSP)
     Text(6 + i, ulWhite, _aachHist[(iFirst + i) % HIST_LINES]);
   }
 
-  Text(17, ulGrey, "Turn the console off to restart.");
+  /* FPU error traps so far (see OnFpuTrap below) */
+  snprintf(ach, sizeof(ach), "FPU traps %u slot %u pc %08lx %08lx",
+           DC_ctFpuTraps, DC_ctFpuSlotTraps,
+           DC_ulFpuTrapFirstPC, DC_ulFpuTrapLastPC);
+  Text(17, DC_ctFpuTraps ? ulYellow : ulGrey, ach);
+  Text(18, ulGrey, "Turn the console off to restart.");
   for (;;) {}
 }
 
@@ -220,8 +231,54 @@ static void OnUnhandledException(irq_t code, irq_context_t *pctx, void *pData)
   DCCrash_Show(achWhat, achDetail, pctx->r[15]);
 }
 
+/* ---------------------------------------------------------------------------
+   FPU error traps (exception 120)
+
+   KallistiOS 2.2.2 starts every new thread with FPSCR = 0 (fixed upstream
+   in fcfa7d86, "irq: Inherit FPSCR in new thread contexts"). The main thread
+   gets 00040000, but our game thread is a new thread, so DN is clear and on a
+   real SH-4 any float operation on a denormal number traps (emulators such as
+   Flycast don't). KallistiOS's default handler only does pc += 2: it skips
+   the instruction and leaves its result register unchanged. In a branch
+   delay slot the saved pc is the branch, not the slot, so the skip drops the
+   branch itself: an rts that doesn't return, a jsr that isn't made, a bt/s
+   that falls through. The game thread now gets the main thread's FPSCR
+   (SeriousSam.cpp; "kosfpscr" in DCOPTS.TXT keeps the old 0 for a test).
+
+   This handler does what the KallistiOS one does, and counts: how many traps,
+   how many hit a delayed branch, and the first and last pc. The crash screen
+   shows them and the watchdog logs them. Nothing is printed here: this runs
+   in the exception handler. */
+
+/* 1 if the 16-bit SH-4 instruction has a delay slot */
+static int IsDelayedBranch(uint16 uw)
+{
+  if (uw == 0x000b || uw == 0x002b) return 1;          /* rts, rte */
+  if ((uw & 0xf0ff) == 0x0003 || (uw & 0xf0ff) == 0x0023) return 1;  /* bsrf, braf */
+  if ((uw & 0xf0ff) == 0x400b || (uw & 0xf0ff) == 0x402b) return 1;  /* jsr, jmp */
+  if ((uw & 0xf000) == 0xa000 || (uw & 0xf000) == 0xb000) return 1;  /* bra, bsr */
+  if ((uw & 0xff00) == 0x8d00 || (uw & 0xff00) == 0x8f00) return 1;  /* bt/s, bf/s */
+  return 0;
+}
+
+static void OnFpuTrap(irq_t code, irq_context_t *pctx, void *pData)
+{
+  (void)code;
+  (void)pData;
+  const unsigned long ulPC = (unsigned long)pctx->pc;
+  if (DC_ctFpuTraps == 0) DC_ulFpuTrapFirstPC = ulPC;
+  DC_ulFpuTrapLastPC = ulPC;
+  DC_ctFpuTraps++;
+  if ((ulPC & 1) == 0 && ulPC >= 0x8c000000 && ulPC < 0x8d000000 &&
+      IsDelayedBranch(*(const volatile uint16 *)ulPC)) {
+    DC_ctFpuSlotTraps++;
+  }
+  pctx->pc += 2;   /* the same as KallistiOS's irq_def_fpu */
+}
+
 /* called once at start-up */
 void DCCrash_Install(void)
 {
   irq_set_handler(EXC_UNHANDLED_EXC, OnUnhandledException, NULL);
+  irq_set_handler(EXC_FPU, OnFpuTrap, NULL);
 }

@@ -1919,10 +1919,30 @@ static int DCStackUnusedKB(kthread_t *pthd)
 extern "C" int dc_bOptProfile;     // DCPosix.cpp: "profile" in DCOPTS.TXT
 extern "C" void DCProfile_Start(kthread_t *pthd);   // DCProfile.c
 
+// KallistiOS 2.2.2 starts new threads with FPSCR = 0 (fixed upstream in
+// fcfa7d86). The main thread runs with 00040000: DN set (denormals count as
+// zero), round to nearest. With DN clear a float operation on a denormal
+// traps on a real SH-4 and KallistiOS skips the instruction, which in a
+// branch delay slot skips the branch too (DCCrashScreen.c, OnFpuTrap).
+// Emulators don't trap, so it only shows on a console. The game thread takes
+// the main thread's value, as threads do in newer KallistiOS.
+extern "C" int dc_bOptKosFpscr;   // DCPosix.cpp: "kosfpscr" keeps the old 0
+extern "C" volatile unsigned int DC_ctFpuTraps, DC_ctFpuSlotTraps;   // DCCrashScreen.c
+extern "C" volatile unsigned long DC_ulFpuTrapFirstPC, DC_ulFpuTrapLastPC;
+static unsigned int _dc_ulMainFpscr = 0x00040000;
+
 static void *DCGameThread(void *pParam)
 {
   DCPaintStack();
   DCReadOptions();
+  {
+    const unsigned int ulOld = __builtin_sh_get_fpscr();
+    // the mode bits only: no exception cause or sticky flags
+    if (!dc_bOptKosFpscr) __builtin_sh_set_fpscr(_dc_ulMainFpscr & ~0x0003f07cu);
+    dbgio_printf("SSDC: game thread FPSCR %08x -> %08x (main thread %08x)%s\n",
+                 ulOld, (unsigned int)__builtin_sh_get_fpscr(), _dc_ulMainFpscr,
+                 dc_bOptKosFpscr ? " - kosfpscr: KallistiOS 2.2.2 default kept" : "");
+  }
   // "profile" in DCOPTS.TXT: sample this thread from now on (DCProfile.c)
   if (dc_bOptProfile) DCProfile_Start(thd_get_current());
   _dc_iResult = SamMain(_dc_argc, _dc_argv);
@@ -1950,8 +1970,16 @@ static void *DCWatchdogThread(void *pParam)
   int ctStuckSeconds = 0;   // no frame and no file read
   unsigned int ctLastReads = DC_ctFileReads;
   int ctSeconds = 0;
+  unsigned int ctFpuTrapsLogged = 0;
   for (;;) {
     thd_sleep(1000);
+    // FPU error traps since the last second (DCCrashScreen.c, OnFpuTrap)
+    const unsigned int ctFpuTraps = DC_ctFpuTraps;
+    if (ctFpuTraps != ctFpuTrapsLogged) {
+      dbgio_printf("SSDC: FPU traps: %u (%u at a delayed branch), first pc %08lx, last pc %08lx\n",
+                   ctFpuTraps, DC_ctFpuSlotTraps, DC_ulFpuTrapFirstPC, DC_ulFpuTrapLastPC);
+      ctFpuTrapsLogged = ctFpuTraps;
+    }
     unsigned int ctFrames = DCGL_ctFrames;
     if (ctFrames == 0) continue;  // still starting up: loading draws no frames
     // "crashtest": show the crash report on purpose, to check it on a TV
@@ -2031,6 +2059,7 @@ int main(int argc, char **argv)
   DC_TRACE("main: starting game thread");
   _dc_argc = argc;
   _dc_argv = argv;
+  _dc_ulMainFpscr = __builtin_sh_get_fpscr();   // for the game thread
   kthread_attr_t attr;
   memset(&attr, 0, sizeof(attr));
   attr.stack_size = DC_GAME_STACK_SIZE;
