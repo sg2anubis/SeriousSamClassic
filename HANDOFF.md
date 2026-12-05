@@ -229,6 +229,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Diagnostic Disc B reproduced on a stock Dreamcast (cache release on)
+- The owner's photo shows exception `0e0`, PC `8c139e48`, PR `8c139e42`, fault address `7f61b56a`, R8 `7f61b1e6`, SP `8c3a190c`, and FPSCR `0000007c`. `SP-48` contains `8c139e42`, and `SP-64` contains zero. The diagnostic addresses and new register rows identify the rebuilt image.
+- The matching SH-4 ELF shows `ApplyAction` calling `ActiveActions`, then loading the wounded-time field through `R8 + 0x384`. The captured R8 plus `0x384` gives the exact bad address. Correction to the earlier retail-photo note: the offset is hexadecimal `0x384` (900 decimal), and the implied retail R8 is also `7f61b1e6`.
+- FPSCR.SZ was clear at the exception, and the saved PR is exactly where the normal-width restore leaves it. The proposed four double-width `FMOV` pops would have put PR at `SP-64`; this capture rules out that 16-byte stack drift for the observed return. In this ELF the `ActiveActions` epilogue restores R8 with `mov.l @r15+,r8` in the `rts` delay slot, so the slot to inspect is the caller's `SP-4` (`8c3a1908`). The post-crash store-queue warnings do not establish an FPSCR or DMA cause.
+- Next focused diagnostic: preserve the incoming R8 and the actual saved R8 word at `ActiveActions` entry and sample the saved word across the weapon/event calls, using fixed storage. Display `SP-4` on the crash screen. This should distinguish a stack-slot overwrite inside the call from a bad value already present at entry. Root cause and fix are pending. Keep the overnight run paused.
+
 ### Stock Dreamcast Disc B weapon-switch crash photo (cache release on)
 - The photo shows bad address (read), exception `0e0`, PC `8c139c50`, PR `8c139c4a`, and fault address `7f61b56a`. This is the same signature as the prior retail failures. Three `Models/Weapons/Grena...` precache misses precede `weapon stock release: 182568 B`, so cache release ran before the fault. The photo does not establish that the release caused the fault.
 - In the matching retail Disc B ELF the fault is `fmov @r1,fr1` in `ApplyAction`, just after returning from `ActiveActions`. The preceding instruction sequence supplies `r1 = r8 + 0x180`, implying `r8 = 7f61b3ea`, an invalid player pointer. The video-mode, mutex and store-queue messages follow the exception during crash-screen output. The console signature differs from the separate Flycast cache-off model-allocation failure.
