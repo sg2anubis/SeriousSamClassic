@@ -47,6 +47,29 @@ change, not Karnak being too big. Focus on steps 2, 3 and 5.
    reset before a Custom Level load). Implement it behind a default-off switch only
    if it doesn't change gameplay; report and add your short report below.
 
+**Second hardware crash, same night (fresh boot into Karnak, disc A):** after switching
+to the grenade launcher (log: three `Not precached ... Models/Weapons/Grena...`, then
+`weapon stock release: 182568 B` from Karnak's `weaponcachepressure`), moving crashed
+with `bad address (read) 7f61b56a`, pc 8c139c50, pr 8c139c4a. objdump: pc is
+`fmov @r1,fr1` with r1 = r8 + 384 reading `m_tmWoundedTime` (Player.es:3571) right
+after `jsr CPlayer::ActiveActions`. r8 is `this`, callee-saved, so it came back from
+ActiveActions as 0x7f61b3ea: **the stack was overwritten during the weapon switch.**
+Claude's leading theory: the main stack only has the top 64 KiB (heap limit
+0x8cff0000, same as the first crash's sbrk message) and a deep weapon-switch path
+(on-demand model loads) can exceed it while the heap is near full, so heap and stack
+overwrite each other. Alternative: a local buffer overrun in that call tree.
+
+6. Measure the main thread's stack low-water mark (paint the 64 KiB at boot, report
+   the deepest use) through: boot, Karnak load, a first launcher switch with models
+   not yet loaded, a weapon sweep. Report the deepest call stacks and their biggest
+   frames. Say whether the stack can reach the heap's top block.
+7. If it can: propose a fix (more reserve below the stack, a guard word or canary checked
+   each frame with a clear crash message, and/or moving big stack locals in the
+   model-load path to static/heap). Implement it behind a switch or as a pure safety
+   check, measure the heap cost, and report.
+8. If the stack never gets close, look for a buffer overrun in ActiveActions'
+   weapon-select path instead (`-fstack-protector-strong` build is a quick test).
+
 ## Queue (while the owner tests b652 on hardware; do in order, without waiting)
 
 `dreamcast-merged` is now build b652 (86d8020) with everything from today.
