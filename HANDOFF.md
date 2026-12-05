@@ -269,6 +269,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Independent review of the KOS FPSCR lead
+- Verified upstream KallistiOS fcfa7d86 adds creator FPSCR inheritance. The v2.2.2 default handler advances the saved PC by 2, and the retail R8 photos show DN clear. This supports testing game-thread inheritance on 19d5757, but it does not yet connect a denormal trap to the observed saved-R8 overwrite.
+- Interpret the patch's slot counter carefully. It only checks whether the opcode at the saved PC is a delayed branch. Renesas SH-4 manual sections 5.6(14) and 5.7(3) describe the FPU exception and mention the slot instruction's PC for re-execution exceptions, distinct from the branch PC documented for the illegal-slot exception. Log/disassemble the raw trap PC and its neighboring instructions, and correlate the trap with the game thread and failure window, before treating a zero slot count as exclusion or a positive count as proof.
+- Local Windows process creation still fails with error 32. No merge, new CDI, exhaustive old-ELF slot scan, or Flycast comparison was performed on this review. Once tools recover, verify the same Tommy Gun → Grenade Launcher → Rocket Launcher → move route in stock Flycast and on retail, plus Stop Game. Use fixed mode first to conserve blanks; preserve a matched old-mode comparison when practical. The probe discs and overnight run stay on hold.
+
+
 ### v3 correction rebuild retry and VMU hypothesis
 - Retried the Windows shell and Node launchers, including an explicit PowerShell executable and workspace path. Both fail before any command starts with CreateProcessWithLogonW error 32. The delay-slot correction is on the memory branch at 0e4905f, but no corrected executable was built, disassembled, or tested on this retry, and nothing new was placed in Troubleshooting. Keep the no-burn hold.
 - Reviewed DoGame and the VMU paths on the memory branch. Checkpoint writes in DCVmu_Poll and settings writes run before GameMainLoop; there is no synchronous VMU write in the instrumented ActiveActions window. LCD/beep operations can still be queued asynchronously on Maple with a completion callback, so VMU timing remains a hypothesis, not an identified writer. The v3 startup exception itself points to the diagnostic instruction, independent of that hypothesis.
