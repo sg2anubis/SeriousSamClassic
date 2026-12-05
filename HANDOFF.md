@@ -52,7 +52,14 @@ Please, in this order:
    Hatshepsut -> Stop Game -> Custom Level Karnak, then Stop Game from Karnak. Note
    what to photograph and which log lines prove each step (FPSCR line, FPU traps,
    trim release bytes, heap headroom).
-3. Then carry on with your queue (sqsend is done: flat, keep it parked). Optical
+3. **Measure Claude's `reusebrushclip`** (branch `dreamcast-collision` 4df3bcd, one
+   default-off switch, collision only). Same warm Karnak checkpoint as your
+   world-collision budget: off/on/off, probes on and off. Counts (passes, visits,
+   attempts, clips), player state and health signatures must match the off arm exactly;
+   if anything differs, say where and stop. Plan and what to log:
+   `SamTFE/Sources/dreamcast/benchmarks/reusebrushclip-proposal.md` on that branch.
+   Merge it into your branch only for the measurement.
+4. Then carry on with your queue (sqsend is done: flat, keep it parked). Optical
    placement needs real burns, so leave it for the owner to schedule.
 
 **Claude is taking big-fight speed (collision, ~27-38 ms/frame in Karnak fights)** on

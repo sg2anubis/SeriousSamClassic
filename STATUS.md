@@ -40,7 +40,9 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   float math; GameAgent stubbed.
 - HANDOFF current task for Codex: BBA no-burn test loop (dcload-ip + /pc or swapped data
   disc), then a first-BBA-session checklist (FPSCR + trimmenumemory warm route + Stop Game).
-- Claude's next code work (unpaused): big-fight speed, collision first, on its own branch.
+- Claude on big-fight speed: branch `dreamcast-collision` 4df3bcd adds `reusebrushclip`
+  (default off, bit-identical by design: static-brush projections reused across sectors,
+  near-polygon sectors read once per clip). Host-compiled only; Codex to measure (HANDOFF 3).
 - Owner uses Gemini for research/brainstorming only, never the codebase; Gemini ideas
   get checked by Codex/Claude first (back-burner list in HANDOFF.md).
 
