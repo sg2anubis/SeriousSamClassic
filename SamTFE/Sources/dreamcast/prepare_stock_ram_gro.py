@@ -217,6 +217,10 @@ def encode_native_texture(data, source_info, mode, pvrtex):
         options = ['-f', 'RGB565', '-c', '256'] if mode == 'vq' else ['-f', 'PAL8BPP']
         result = run([str(pvrtex), '-i', str(image), '-o', str(texture), *options],
                      capture_output=True, text=True, timeout=120)
+        if result.returncode == 0xC0000135:
+            raise ValueError('pvrtex could not start: a DLL it needs is missing (0xC0000135). '
+                             "Put DreamSDK's mingw64\\bin / usr\\bin on PATH, or use make_disc.cmd, "
+                             'which does that.')
         if result.returncode or not texture.exists():
             raise ValueError(f'pvrtex failed ({result.returncode}): {result.stdout} {result.stderr}')
         encoded = texture.read_bytes()
