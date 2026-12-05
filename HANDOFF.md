@@ -229,6 +229,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Stock Dreamcast Disc B weapon-switch crash photo (cache release on)
+- The photo shows bad address (read), exception `0e0`, PC `8c139c50`, PR `8c139c4a`, and fault address `7f61b56a`. This is the same signature as the prior retail failures. Three `Models/Weapons/Grena...` precache misses precede `weapon stock release: 182568 B`, so cache release ran before the fault. The photo does not establish that the release caused the fault.
+- In the matching retail Disc B ELF the fault is `fmov @r1,fr1` in `ApplyAction`, just after returning from `ActiveActions`. The preceding instruction sequence supplies `r1 = r8 + 0x180`, implying `r8 = 7f61b3ea`, an invalid player pointer. The video-mode, mutex and store-queue messages follow the exception during crash-screen output. The console signature differs from the separate Flycast cache-off model-allocation failure.
+- This is the retail crash-screen layout and shows none of the diagnostic `R8`, `SP`, `FPSCR`, `SP-48` or `SP-64` fields. Both the fields and the relocated diagnostic ELF make the cache-on diagnostic CDI (`hardware-b652-crash-context.cdi`) the next hardware check. Use that exact image from a fresh boot and capture the full screen. The saved-register overwrite and incorrect stack-restore hypotheses remain open. Keep the overnight run paused.
+
 ### Retail Disc B weapon-cache A/B and console diagnostic pair
 - Exact prepared Disc B on stock 16 MiB Flycast: pressure on completed the weapon/fire/movement sequence (356 KiB minimum margin, 182,592 B release after the launcher). Pressure off loaded the uncached launcher but later hit a 3,744-byte ModelMipInfo allocation OOM at 4 KiB margin. Neither reproduced the retail bad read. Both painted stacks peaked at 24,880 of 49,152 B.
 - Diagnostic commit 987df72 shows exception R8, SP, FPSCR, SP-48 and SP-64 on the TV and dumps the wider context on serial. The original PR is restored before the four FMOV stack pops, so a change to FPSCR.SZ is a specific testable way for the frame restore to lose R8. This is a hypothesis, pending the owner photo.
