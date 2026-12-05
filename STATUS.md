@@ -1,4 +1,4 @@
-# Project status (for a fresh Claude chat) - updated 2026-12-05 01:30
+# Project status (for a fresh Claude chat) - updated 2026-12-05 14:00
 
 Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 
@@ -9,11 +9,36 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 - `dreamcast-vmu`: the VMU chat's branch. `dreamcast-handoff`: this file + HANDOFF.md.
 - Claude's branches (all merged into b652): dreamcast-overnight, -defaults,
   -diskread, -adpcm, -profiler, -sqrt. `dreamcast-nightly-staging` = b652.
-  Not merged yet: `dreamcast-fpscr` (FPSCR fix, waiting on a hardware test).
+  Not merged yet: `dreamcast-fpscr` (FPSCR fix; passed on retail 2026-12-05; owner is
+  deciding the merge with Codex first - don't merge until he says).
 - Never commit `SamTFE/Scripts/Game_startup.ini` (`git checkout -- SamTFE\Scripts\Game_startup.ini`).
 - Owner builds in VS Code + DreamSDK (GCC 13.2), tests in Flycast and on a real Dreamcast.
 
-## Tonight (2026-12-04): hardware test of b652
+## Latest (2026-12-05): the Karnak launcher crash is fixed on retail
+- Cause: KallistiOS 2.2.2 starts new threads with FPSCR = 0 (fixed upstream fcfa7d86).
+  The game thread ran with DN clear; denormal float ops trap on a real SH-4 only, and
+  KOS's handler skips the instruction (in a delay slot that drops the branch). Codex's
+  audit found a Length tail jump with float math in its slot that can fall into a
+  projection constructor writing +3E38f to saved R8. Flycast never traps.
+- Fix: game thread takes main's FPSCR 00040000 (`dreamcast-fpscr` 19d5757, merged into
+  dreamcast-memory-16mb 9eb303d). `kosfpscr` in DCOPTS.TXT restores the old 0. Crash
+  screen row 17 + log count FPU traps.
+- **Retail pass:** owner burned Codex's `SSTFEDC_12_03_26_FPSCR.cdi` (Dec 3 build + only
+  the FPSCR fix) and ran the full route (Tommy Gun -> Grenade -> Rocket Launcher, move)
+  with no crash. Stop Game result not recorded. The unfixed Dec 3 disc reproduced the
+  crash the same morning (control).
+- Two b652-FPSCR burns failed (one "Chunk ID validation failed" mid-load, one no boot):
+  looks like burn/media trouble, not code. ~11 blank CD-Rs left; burn slowest + verify.
+  Broadband Adapter arrives Tuesday (dcload-ip -> no burns for test builds).
+- Waiting on the owner's look (default-look changes need his yes), all in Codex's
+  `work/` folders with screenshots: native 64x64 VQ launcher textures (switch time
+  ~2.1-2.2 s -> ~1.5 s in Flycast, minor detail loss); higher-poly rocket launcher
+  housing (198 -> 358 tris, ~25.00 -> 24.86 FPS, +15 KiB).
+- Overnight campaign and R8 probe discs: still paused; likely unneeded now.
+- Owner uses Gemini for research/brainstorming only, never the codebase; Gemini ideas
+  get checked by Codex/Claude first (back-burner list in HANDOFF.md).
+
+## Earlier: hardware test of b652 (2026-12-04)
 - Disc A: `.\SamTFE\Sources\dreamcast\make_disc.cmd -Nightly` (trials off).
 - Disc B: `... -Nightly -Prepared` (ADPCM sounds, 8-bit model frames, VQ/PAL8
   textures on all levels via --native-textures + pvrtex, and 7 speed trials on:
