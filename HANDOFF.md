@@ -229,6 +229,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### R8 diagnostic Disc B WaterFX load error on retail hardware
+- The photo shows a menu fallback while loading Textures/Effects/Water/Water07/WaterFX.tex. The error ends in “stored block lengths”, consistent with the inflater rejecting the read data. The weapon-switch trace did not run.
+- Extracted the member directly from both exact CDIs in Troubleshooting. It inflates to 34,324 bytes with CRC32 aebcc9b4. Raw CDI sectors 50967–50973 and the entire 1_00c.gro match the prior cache-on diagnostic byte for byte.
+- Replayed the exact R8 CDI through Custom Level → Karnak in isolated stock 16 MiB Flycast. Gameplay started, the cache-release flag was on, and the stage-7 trace read 8cae5140 at every checkpoint. Logs are in work/flycast-runs/r8-trace-waterfx-karnak-stock16. The owner is retrying after reboot and will reburn the same image if needed. The hardware read failure is still unconfirmed. Overnight campaign remains paused.
+
+
 ### Disc B saved-R8 trace ready for the stock console
 - Use `D:/DCprojects/disk/Troubleshooting/hardware-b652-r8-trace.cdi` (380,979,485 B, SHA-256 `d526824ae40d57473d6a6d5cb6db3a26209040db755ec927d4d0f95ed0692151`) and the matching ELF named `hardware-b652-r8-trace.elf` in the Codex disc artifacts. `bde07b3` on `dreamcast-memory-16mb` contains the probes and version-checked ELF installer. The rebuild kept the player code addresses and existing stack frame. Readback of the 201 files against the previous cache-on diagnostic showed only `1ST_READ.BIN` changed. Karnak keeps `weaponcachepressure`, and the disc keeps `trimmenumemory`.
 - The SH-4 hooks record incoming R8, its saved stack word just after the push, the word before and after the normal ground `SetDesiredTranslation` call, and the word just before the original epilogue restores it. The exception screen also displays current `SP-4` and the saved slot address. Trace stages 1/2/3 mean entry/before move/after move; adding 4 means the epilogue checkpoint ran. The movement checkpoint is inside `ActiveActions`; weapon selection is queued separately in `ButtonsActions`. The probe uses 32 bytes of static RAM and no additional gameplay stack or heap allocations.
