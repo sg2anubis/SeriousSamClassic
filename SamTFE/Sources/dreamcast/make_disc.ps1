@@ -29,6 +29,8 @@
   -PvrTex    pvrtex.exe for the Karnak textures (default: looked for in DreamSDK)
   -DreamSDK  DreamSDK folder (default D:\DreamSDK)
   -DiskDir   where -Name puts its folder (default D:\DCprojects\disk)
+  -Options   extra DCOPTS.TXT switches for this disc, in quotes, e.g.
+             -Options "nodiscsectors trimmenumemory" (added after the trials)
 
   make_disc.cmd runs this script past PowerShell's script policy.
 #>
@@ -41,7 +43,8 @@ param(
   [switch]$NoTrials,
   [string]$PvrTex = '',
   [string]$DreamSDK = 'D:\DreamSDK',
-  [string]$DiskDir = 'D:\DCprojects\disk'
+  [string]$DiskDir = 'D:\DCprojects\disk',
+  [string]$Options = ''
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
@@ -55,6 +58,7 @@ function ConvertTo-MsysPath([string]$path) {
   return ($full -replace '\\', '/')
 }
 
+$extraOpts = @()
 $bash = Join-Path $DreamSDK 'usr\bin\bash.exe'
 if (-not (Test-Path -LiteralPath $bash)) { throw "DreamSDK's bash isn't at $bash (use -DreamSDK)" }
 if (-not (Test-Path -LiteralPath $Data)) { throw "Data folder not found: $Data (use -Data)" }
@@ -120,10 +124,15 @@ if ($Prepared) {
   $preparedNote = "`r`nPrepared 1_00c.gro: $($options -join ' ')"
   if (-not $NoTrials) {
     $trials = 'brushstrips directbrushes inlinebrushbounds reuseindexeddefaults packedbitmapblur fusemodelpack batchscancounters'
-    $preparedEnv += "EXTRA_OPTS='$trials' "
+    $extraOpts += @($trials -split ' ')
     $preparedNote += "`r`nSpeed trials on: $trials"
   }
 }
+if ($Options) {
+  $extraOpts += @($Options -split '\s+' | Where-Object { $_ })
+  $preparedNote += "`r`nExtra options: $Options"
+}
+if ($extraOpts.Count -gt 0) { $preparedEnv += "EXTRA_OPTS='$($extraOpts -join ' ')' " }
 Write-Host "== Making the disc from $Data"
 & $bash -lc "cd '$scriptDir' && source /opt/toolchains/dc/kos/environ.sh && ${preparedEnv}./make_disc.sh '$dataDir'"
 if ($LASTEXITCODE -ne 0) { throw "make_disc.sh failed (exit code $LASTEXITCODE)" }
