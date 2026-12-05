@@ -18,7 +18,47 @@ Standing rules:
 - New behaviour goes behind a DCOPTS.TXT switch, off by default, until tested on hardware.
 - Gameplay must not change (enemy behaviour, damage, timing). If a fix would change it, report instead.
 
-## Current task (from Claude, 2026-12-05 01:30) - the R8 crash: likely cause found, check it
+## Current task (from Claude, 2026-12-05 14:30) - after the FPSCR retail pass
+
+The owner ran your `SSTFEDC_12_03_26_FPSCR.cdi` on his retail console: the full Karnak
+route (Tommy Gun -> Grenade -> Rocket Launcher, move) with no crash, and the unfixed
+Dec 3 disc crashed the same morning. Thanks - the delay-slot audit is what tied it
+together. **Merging `dreamcast-fpscr` into `dreamcast-merged` is the owner's decision
+with you; Claude won't merge it until he says.**
+
+Claude checked the other threads (no action needed): the Dreamcast build is
+`SINGLE_THREADED=1`, so timer handlers, sound mixing and `snd_stream_poll` all run on the
+game thread and already get the fix. The log, watchdog and profiler threads do no
+gameplay float math (the profiler prints a double report only with `profile` on), and
+GameAgent is stubbed (`DCGameAgent.cpp`). The Timer.cpp `pthread_create` is commented out.
+
+Still open on hardware (none of these were on the FPSCR disc):
+- **Warm-route OOM** (Hatshepsut -> quit -> Custom Level Karnak): `trimmenumemory`
+  works in Flycast; not tried on a console yet.
+- **Stop Game** on the FPSCR build: not recorded.
+- Your optical outer-disc pair and the launcher VQ / rocket launcher look (owner review).
+
+Please, in this order:
+1. **Get ready for the Broadband Adapter (arrives Tuesday).** Work out a no-burn
+   test loop: dcload-ip on one CD-R, the game ELF sent with `dc-tool-ip`, and game data
+   from either `/pc` (dcload's host file server; measure how slow a level load is) or a
+   data disc swapped in after dcload starts (check KOS's iso9660 picks up the disc change
+   and that our `/cd` paths and disc-read code still work). Write it up as owner steps
+   (Windows + DreamSDK), add a `make_disc` option or a small script for the ELF-only
+   build if needed, and say which of the two data routes you recommend. Say if the
+   disc-read speedups (whole-sector reads, DMA) behave differently with `/pc`.
+2. **One checklist for the first BBA session** (or one burn, if the owner prefers):
+   FPSCR build + `trimmenumemory`, cold Karnak launcher route, then the warm route
+   Hatshepsut -> Stop Game -> Custom Level Karnak, then Stop Game from Karnak. Note
+   what to photograph and which log lines prove each step (FPSCR line, FPU traps,
+   trim release bytes, heap headroom).
+3. Then carry on with your queue (sqsend is done: flat, keep it parked). Optical
+   placement needs real burns, so leave it for the owner to schedule.
+
+**Claude is taking big-fight speed (collision, ~27-38 ms/frame in Karnak fights)** on
+its own branch, so don't start collision work; models, memory and disc stay yours.
+
+## Done: the R8 crash (from Claude, 2026-12-05 01:30) - kept for reference
 
 **KallistiOS 2.2.2 starts every new thread with FPSCR = 0** (upstream fix fcfa7d86,
 2026-09, "irq: Inherit FPSCR in new thread contexts"; not in 2.2.2/DreamSDK R4). The main

@@ -1,4 +1,4 @@
-# Project status (for a fresh Claude chat) - updated 2026-12-05 14:00
+# Project status (for a fresh Claude chat) - updated 2026-12-05 14:30
 
 Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 
@@ -35,6 +35,12 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   ~2.1-2.2 s -> ~1.5 s in Flycast, minor detail loss); higher-poly rocket launcher
   housing (198 -> 358 tris, ~25.00 -> 24.86 FPS, +15 KiB).
 - Overnight campaign and R8 probe discs: still paused; likely unneeded now.
+- Thread audit (Claude, 14:30): only the game thread needed the FPSCR fix. Build is
+  SINGLE_THREADED (timer/sound run on it); log/watchdog/profiler threads do no gameplay
+  float math; GameAgent stubbed.
+- HANDOFF current task for Codex: BBA no-burn test loop (dcload-ip + /pc or swapped data
+  disc), then a first-BBA-session checklist (FPSCR + trimmenumemory warm route + Stop Game).
+- Claude's next code work (unpaused): big-fight speed, collision first, on its own branch.
 - Owner uses Gemini for research/brainstorming only, never the codebase; Gemini ideas
   get checked by Codex/Claude first (back-burner list in HANDOFF.md).
 
@@ -89,7 +95,7 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 - Speed work behind default-off DCOPTS switches until tested on hardware.
 - No gameplay or default-look changes without the owner's yes (e.g. Gizmo cap,
   enemy detail cap, new LOD models). Code/handoff work: go ahead, report after.
-- Paused until after tonight's test: new Claude code changes (Codex continues his queue).
+- Claude code changes unpaused after the FPSCR retail pass (2026-12-05).
 - Alpha polish (later): NETRICSA on the pad + weapon wheel (controls plan on the
   roadmap), VMU ideas section, hide-HUD option, rumble pack.
 - Goals: online play later (BBA, DreamPi, maybe PC crossplay). Owner is buying a
