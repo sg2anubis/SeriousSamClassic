@@ -192,6 +192,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b652 Kleer opt-in mesh trial and matched 16 MiB images
+- 6add950 adds --model-lod-enemy kleer. The stock 44-polygon Boneman body becomes 109 polygons from the authored 123-polygon tier. All 126 source animation frames, collision data, and 149 locked border edges matched; existing Headman/default paths still work.
+- Matched textured Dunes captures at two distances share the same actor, pose and camera. Both stock repeats were pixel-identical. The isolated capture camera exposes green clear color in the backdrop. The bench links the unaltered full in-game frames and labeled crops.
+- Resident model data was 31,002 -> 52,432 B in Dunes (+21,430 B), and 29,102 -> 52,432 B in Karnak (+23,330 B). The dual-resident diagnostic passed the Dunes capture; its Karnak camera approach ran out of RAM. A single-replacement Karnak gameplay run and physical visuals remain unverified.
+- [Kleer report and screenshots](https://github.com/sg2anubis/SeriousSamClassic/blob/6add950/SamTFE/Sources/dreamcast/benchmarks/flycast-b652-kleer-model-lod.md). The overnight campaign stays paused.
+
 ### b652plus retail Karnak crash follow-up (stock 16 MiB)
 - Exact owner's b652plus CDI reproduced the warm Hatshepsut -> Stop Game -> Custom Level Karnak OOM before gameplay. Flycast asked for 7,632 B with 4 KiB of unused break space, 1,264,040 B free inside the heap and a largest chunk of 6,536 B. Cold Custom Level Karnak loaded and played.
 - Default-off trimmenumemory in 3ad8ce3 reuses the two existing renderer scratch release routines on single-player Stop Game. Same rebuilt CDI off/on: 756,112 B released at the call, 739,736 B less live at the following menu, 12 KiB and OOM off vs 208 KiB minimum and gameplay on. Physical test pending.
