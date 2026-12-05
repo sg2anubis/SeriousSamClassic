@@ -2,7 +2,7 @@
 
 **Goal** · Finish the campaign on a retail Dreamcast with stock 16 MiB RAM, using one known build that can survive fights, level exits, and returning to the menu.
 
-**Current focus** · Retail stability in Karnak. New CDI packaging stays paused.
+**Current focus** · Retail stability in Karnak and the reported second-level crash. New CDI packaging stays paused.
 
 ## Now
 
@@ -11,6 +11,7 @@
 | Karnak launcher crash | FPSCR test passed on retail | On the next candidate build, repeat Tommy Gun → Grenade Launcher → Rocket Launcher → move forward. |
 | Stop Game and re-enter Karnak | Menu memory fix passed in Flycast. Retail check pending. | Start Hatshepsut, choose Stop Game, then load Karnak from Custom Level. Reach gameplay, record remaining RAM, then choose Stop Game from Karnak and confirm the menu returns. |
 | Karnak Werebull and single shotgun | Switch passed in Flycast with the combined makeover build. Retail check pending. | On retail, approach the first Werebull and switch to the single shotgun. Record the build used and capture the full crash screen if it fails. |
+| Second-level retail ZIP crash | Reported after the big wave, likely Sand Canyon. Photo identifies `Sounds/Items/HealthLarge.wav` in `1_00c.gro`. Exact disc build and zlib error pending. | Identify the CDI, verify the archive member in that image, and replay the post-wave route through the large health pickup on stock hardware. |
 
 ## Next
 
