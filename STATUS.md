@@ -29,7 +29,7 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   crash the same morning (control).
 - Two b652-FPSCR burns failed (one "Chunk ID validation failed" mid-load, one no boot):
   looks like burn/media trouble, not code. ~11 blank CD-Rs left; burn slowest + verify.
-  Broadband Adapter arrives Tuesday (dcload-ip -> no burns for test builds).
+  No Broadband Adapter for a while (owner, 2026-12-05): test builds stay on burned CD-Rs.
 - Waiting on the owner's look (default-look changes need his yes), all in Codex's
   `work/` folders with screenshots: native 64x64 VQ launcher textures (switch time
   ~2.1-2.2 s -> ~1.5 s in Flycast, minor detail loss); higher-poly rocket launcher
@@ -38,11 +38,11 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 - Thread audit (Claude, 14:30): only the game thread needed the FPSCR fix. Build is
   SINGLE_THREADED (timer/sound run on it); log/watchdog/profiler threads do no gameplay
   float math; GameAgent stubbed.
-- HANDOFF current task for Codex: BBA no-burn test loop (dcload-ip + /pc or swapped data
-  disc), then a first-BBA-session checklist (FPSCR + trimmenumemory warm route + Stop Game).
+- HANDOFF current task for Codex: one test disc + checklist for the next burn (FPSCR +
+  trimmenumemory warm route + Stop Game), then measure reusebrushclip. BBA work dropped.
 - Claude on big-fight speed: branch `dreamcast-collision` 4df3bcd adds `reusebrushclip`
   (default off, bit-identical by design: static-brush projections reused across sectors,
-  near-polygon sectors read once per clip). Host-compiled only; Codex to measure (HANDOFF 3).
+  near-polygon sectors read once per clip). Host-compiled only; Codex to measure (HANDOFF 2).
 - Owner uses Gemini for research/brainstorming only, never the codebase; Gemini ideas
   get checked by Codex/Claude first (back-burner list in HANDOFF.md).
 
@@ -80,7 +80,7 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
   thread takes main's FPSCR 00040000; `kosfpscr` switch restores the old 0; FPU-trap
   counter on the crash screen + log. Not built or hardware-tested yet; Codex asked to
   check the ELF (HANDOFF). Merge into dreamcast-merged after a hardware pass.
-- Owner has ~13 blank CD-Rs left: burn at 4x with verify. BBA arrives Tuesday.
+- Owner has ~13 blank CD-Rs left: burn at 4x with verify.
 - make_disc: pvrtex DLL PATH fix + `-Options "..."` for extra DCOPTS (c8bdf7f on merged).
 - Waiting on owner: look at Headman/Kleer low-detail model pictures (Codex queue item 7).
 
@@ -100,8 +100,8 @@ Read this, then HANDOFF.md (Codex's queue and reports), then answer the owner.
 - Claude code changes unpaused after the FPSCR retail pass (2026-12-05).
 - Alpha polish (later): NETRICSA on the pad + weapon wheel (controls plan on the
   roadmap), VMU ideas section, hide-HUD option, rumble pack.
-- Goals: online play later (BBA, DreamPi, maybe PC crossplay). Owner is buying a
-  Broadband Adapter (HIT-0400, ~$150, arrives Tuesday) for dcload-ip testing.
+- Goals: online play later (BBA, DreamPi, maybe PC crossplay). Broadband Adapter
+  (and dcload-ip testing) postponed: owner won't be getting one for a while.
 - Music is currently silent (no OGG decoder); CD audio tracks are the plan.
 - Release later: separate clean repo, GPL, never ship game data.
 

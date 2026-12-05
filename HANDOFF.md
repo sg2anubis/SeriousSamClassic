@@ -39,27 +39,20 @@ Still open on hardware (none of these were on the FPSCR disc):
 - Your optical outer-disc pair and the launcher VQ / rocket launcher look (owner review).
 
 Please, in this order:
-1. **Get ready for the Broadband Adapter (arrives Tuesday).** Work out a no-burn
-   test loop: dcload-ip on one CD-R, the game ELF sent with `dc-tool-ip`, and game data
-   from either `/pc` (dcload's host file server; measure how slow a level load is) or a
-   data disc swapped in after dcload starts (check KOS's iso9660 picks up the disc change
-   and that our `/cd` paths and disc-read code still work). Write it up as owner steps
-   (Windows + DreamSDK), add a `make_disc` option or a small script for the ELF-only
-   build if needed, and say which of the two data routes you recommend. Say if the
-   disc-read speedups (whole-sector reads, DMA) behave differently with `/pc`.
-2. **One checklist for the first BBA session** (or one burn, if the owner prefers):
-   FPSCR build + `trimmenumemory`, cold Karnak launcher route, then the warm route
-   Hatshepsut -> Stop Game -> Custom Level Karnak, then Stop Game from Karnak. Note
-   what to photograph and which log lines prove each step (FPSCR line, FPU traps,
-   trim release bytes, heap headroom).
-3. **Measure Claude's `reusebrushclip`** (branch `dreamcast-collision` 4df3bcd, one
+1. **One test disc for the next burn** (no Broadband Adapter for a while: the owner
+   isn't getting one soon, so drop the dcload-ip work; ~11 blank CD-Rs, burn slowest +
+   verify). FPSCR build + `trimmenumemory`, cold Karnak launcher route, then the warm
+   route Hatshepsut -> Stop Game -> Custom Level Karnak, then Stop Game from Karnak.
+   Note what to photograph and which log lines prove each step (FPSCR line, FPU traps,
+   trim release bytes, heap headroom). Have the image ready; the owner picks the day.
+2. **Measure Claude's `reusebrushclip`** (branch `dreamcast-collision` 4df3bcd, one
    default-off switch, collision only). Same warm Karnak checkpoint as your
    world-collision budget: off/on/off, probes on and off. Counts (passes, visits,
    attempts, clips), player state and health signatures must match the off arm exactly;
    if anything differs, say where and stop. Plan and what to log:
    `SamTFE/Sources/dreamcast/benchmarks/reusebrushclip-proposal.md` on that branch.
    Merge it into your branch only for the measurement.
-4. Then carry on with your queue (sqsend is done: flat, keep it parked). Optical
+3. Then carry on with your queue (sqsend is done: flat, keep it parked). Optical
    placement needs real burns, so leave it for the owner to schedule.
 
 **Claude is taking big-fight speed (collision, ~27-38 ms/frame in Karnak fights)** on
