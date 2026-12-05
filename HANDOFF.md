@@ -59,6 +59,15 @@ Claude's leading theory: the main stack only has the top 64 KiB (heap limit
 (on-demand model loads) can exceed it while the heap is near full, so heap and stack
 overwrite each other. Alternative: a local buffer overrun in that call tree.
 
+**Reproduced on disc B (prepared, less RAM) the same way: identical pc 8c139c50,
+pr 8c139c4a and identical bad address 7f61b56a** (release 182520 B). A deterministic
+garbage value with a different heap layout makes a local buffer overrun / bad write in
+the weapon-select path at least as likely as a stack/heap collision; check both.
+Repro on hardware is 100%: fresh boot -> Custom Level Karnak -> select grenade
+launcher (models not yet loaded) -> weapon sweep fires -> move. Try it in Flycast
+first; also try once with `weaponcachepressure` removed for Karnak to see if the
+release is the trigger.
+
 6. Measure the main thread's stack low-water mark (paint the 64 KiB at boot, report
    the deepest use) through: boot, Karnak load, a first launcher switch with models
    not yet loaded, a weapon sweep. Report the deepest call stacks and their biggest
