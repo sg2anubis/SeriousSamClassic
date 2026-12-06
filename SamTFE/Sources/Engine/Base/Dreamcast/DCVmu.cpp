@@ -306,22 +306,28 @@ static uint64_t MsSince(uint64_t tm, uint64_t tmNow) { return tmNow > tm ? tmNow
 // access waits for them first, and no screen update starts during it
 static int WaitLcdIdle(void);
 static int LcdAllIdle(void);
-static int _bVmuFileBusy = 0;
+static volatile int _bVmuFileBusy = 0;
 
-static int VmuWriteFile(const char *name, const char *descLong, int iIconKind,
-                        const unsigned char *data, int size)
+// "vmuwritesbehind" (DCOPTS.TXT, off by default): the level-start checkpoint
+// and the settings go to the VMU from a short-lived thread, so the game keeps
+// running during the ~0.75 s / ~1.4 s vmufs_write (it sleeps on the maple bus
+// most of that time). Screen updates and beeps pause while it writes, as they
+// do for a normal write. Quitting and reading the VMU wait for it first.
+extern "C" int dc_bOptVmuWritesBehind;
+int dc_bOptVmuWritesBehind = 0;
+
+// A whole VMS file (header, icons, payload) ready for vmufs_write. 'buf' is
+// malloc'd; NULL if it couldn't be built.
+static unsigned char *VmuBuildFile(const char *name, const char *descLong, int iIconKind,
+                                   const unsigned char *data, int size, int *pTotal)
 {
   const int ctIcons = iIconKind == VMU_ICON_CHECKPOINT ? VMS_ICON_FRAMES_CHECKPOINT : VMS_ICON_FRAMES_SETTINGS;
-  maple_device_t *dev = FindVmu();
-  if (dev == NULL) {
-    dbgio_printf("SSDC: VMU: no memory card found - %s not saved\n", name);
-    return 0;
-  }
   const int total = VMS_HEADER + ctIcons * VMS_ICON + size;
+  *pTotal = total;
   unsigned char *buf = (unsigned char *)calloc(1, total);
   if (buf == NULL) {
     dbgio_printf("SSDC: VMU: no RAM to build %s (%d B)\n", name, total);
-    return 0;
+    return NULL;
   }
   PadText(buf + 0x00, 16, DC_VMU_TITLE);
   PadText(buf + 0x10, 32, descLong);
@@ -337,6 +343,35 @@ static int VmuWriteFile(const char *name, const char *descLong, int iIconKind,
   }
   memcpy(buf + VMS_HEADER + ctIcons * VMS_ICON, data, size);
   PutLE16(buf + 0x46, VmsCrc(buf, total));
+  return buf;
+}
+
+static void LogWrite(maple_device_t *dev, const char *name, int total, int iResult, unsigned ms,
+                     const char *strHow)
+{
+  if (iResult < 0) {
+    dbgio_printf("SSDC: VMU: writing %s (%d blocks) failed; %d blocks free on %c%d\n",
+                 name, (total + 511) / 512, vmufs_free_blocks(dev), 'A' + dev->port, dev->unit);
+  } else {
+    dbgio_printf("SSDC: VMU: saved %s (%d blocks) on %c%d in %u ms%s\n", name, (total + 511) / 512,
+                 'A' + dev->port, dev->unit, ms, strHow);
+  }
+}
+
+static void VmuFinishWritesBehind(void);
+
+static int VmuWriteFile(const char *name, const char *descLong, int iIconKind,
+                        const unsigned char *data, int size)
+{
+  VmuFinishWritesBehind();
+  maple_device_t *dev = FindVmu();
+  if (dev == NULL) {
+    dbgio_printf("SSDC: VMU: no memory card found - %s not saved\n", name);
+    return 0;
+  }
+  int total = 0;
+  unsigned char *buf = VmuBuildFile(name, descLong, iIconKind, data, size, &total);
+  if (buf == NULL) return 0;
 
   if (!WaitLcdIdle()) {
     free(buf);
@@ -347,14 +382,116 @@ static int VmuWriteFile(const char *name, const char *descLong, int iIconKind,
   const int iResult = vmufs_write(dev, name, buf, total, VMUFS_OVERWRITE);
   _bVmuFileBusy = 0;
   free(buf);
-  if (iResult < 0) {
-    dbgio_printf("SSDC: VMU: writing %s (%d blocks) failed; %d blocks free on %c%d\n",
-                 name, (total + 511) / 512, vmufs_free_blocks(dev), 'A' + dev->port, dev->unit);
-    return 0;
+  LogWrite(dev, name, total, iResult, (unsigned)MsSince(tmStart, NowMs()), "");
+  return iResult >= 0;
+}
+
+// ---------------------------------------------------------------------------
+// Writes behind the game ("vmuwritesbehind")
+
+enum { JOB_NONE = 0, JOB_SETTINGS = 1, JOB_CHECKPOINT = 2 };
+struct VmuJob {
+  int iKind;                    // JOB_*
+  char strName[16];
+  unsigned char *buf;           // the whole file, malloc'd
+  int total;
+  unsigned long ulAdler, ulRaw; // settings: what the VMU has once written
+  DCCheckpoint cp;              // checkpoint: what the VMU has once written
+  maple_device_t *dev;
+  uint64_t tmStart;
+  volatile int bDone;           // set by the writer thread, last
+  volatile int iResult;
+};
+static VmuJob _jobRunning;      // iKind != JOB_NONE while a thread has it
+static VmuJob _jobSettings;     // settings built and waiting to be written
+static kthread_t *_pthdWriter = NULL;
+enum { WRITER_STACK = 16 * 1024 };
+
+static void *VmuWriterThread(void *pv)
+{
+  VmuJob *pjob = (VmuJob *)pv;
+  pjob->iResult = vmufs_write(pjob->dev, pjob->strName, pjob->buf, pjob->total, VMUFS_OVERWRITE);
+  pjob->bDone = 1;
+  return NULL;
+}
+
+static void JobDone(VmuJob *pjob);
+
+// Hand 'job' (its buffer now belongs to the writer) to a writer thread. Must
+// be called with no job running and every screen update answered. Writes it
+// here and now if no thread can be made.
+static void StartJob(VmuJob *pjob)
+{
+  _jobRunning = *pjob;
+  pjob->iKind = JOB_NONE;
+  pjob->buf = NULL;
+  VmuJob &job = _jobRunning;
+  job.bDone = 0;
+  job.tmStart = NowMs();
+  _bVmuFileBusy = 1;
+  kthread_attr_t attr;
+  memset(&attr, 0, sizeof(attr));
+  attr.create_detached = false;
+  attr.stack_size = WRITER_STACK;
+  attr.prio = PRIO_DEFAULT;
+  attr.label = "vmu writer";
+  _pthdWriter = thd_create_ex(&attr, VmuWriterThread, &job);
+  if (_pthdWriter == NULL) {
+    dbgio_printf("SSDC: VMU: no writer thread - writing %s now\n", job.strName);
+    VmuWriterThread(&job);
   }
-  dbgio_printf("SSDC: VMU: saved %s (%d blocks) on %c%d in %u ms\n", name, (total + 511) / 512,
-               'A' + dev->port, dev->unit, (unsigned)MsSince(tmStart, NowMs()));
-  return 1;
+}
+
+static void JobDone(VmuJob *pjob)
+{
+  if (_pthdWriter != NULL) {
+    thd_join(_pthdWriter, NULL);
+    _pthdWriter = NULL;
+  }
+  _bVmuFileBusy = 0;
+  LogWrite(pjob->dev, pjob->strName, pjob->total, pjob->iResult,
+           (unsigned)MsSince(pjob->tmStart, NowMs()), " (behind the game)");
+  free(pjob->buf);
+  pjob->buf = NULL;
+  const int iKind = pjob->iKind;
+  pjob->iKind = JOB_NONE;
+  if (pjob->iResult < 0) return;
+  if (iKind == JOB_SETTINGS) {
+    extern int _bSettingsKnown; extern unsigned long _ulSettingsAdler, _ulSettingsSize;
+    _bSettingsKnown = 1;
+    _ulSettingsAdler = pjob->ulAdler;
+    _ulSettingsSize = pjob->ulRaw;
+  } else if (iKind == JOB_CHECKPOINT) {
+    extern DCCheckpoint _cpWritten; extern int _bCheckpointWritten;
+    _cpWritten = pjob->cp;
+    _bCheckpointWritten = 1;
+  }
+}
+
+// 1 if a write behind the game is still going
+static int VmuWriteBehindBusy(void)
+{
+  if (_jobRunning.iKind == JOB_NONE) return 0;
+  if (!_jobRunning.bDone) return 1;
+  JobDone(&_jobRunning);
+  return 0;
+}
+
+// Before quitting or any other VMU file access: finish everything behind the
+// game, waiting for it here.
+static void StartQueuedJob(void);
+static void VmuFinishWritesBehind(void)
+{
+  for (;;) {
+    while (VmuWriteBehindBusy()) thd_sleep(10);
+    if (_jobSettings.iKind == JOB_NONE) {
+      extern int _bCheckpointDirty;
+      if (!_bCheckpointDirty || !dc_bOptVmuWritesBehind) return;
+    }
+    if (!WaitLcdIdle()) return;
+    StartQueuedJob();
+    if (_jobRunning.iKind == JOB_NONE) return;   // nothing could be started
+  }
 }
 
 // Returns the file's payload (after the VMS header, icons and eyecatch) in a
@@ -370,6 +507,7 @@ static int VmuReadFile(const char *name, unsigned char **ppData, int *pSize)
   }
   void *pvFile = NULL;
   int ctFile = 0;
+  VmuFinishWritesBehind();
   if (!WaitLcdIdle()) return 0;
   _bVmuFileBusy = 1;
   const int iRead = vmufs_read(dev, name, &pvFile, &ctFile);
@@ -484,9 +622,9 @@ static const char *_astrSettingsFiles[] = {
 };
 enum { CT_SETTINGS_FILES = sizeof(_astrSettingsFiles) / sizeof(_astrSettingsFiles[0]) };
 
-static int _bSettingsKnown = 0;              // the VMU's settings match these:
-static unsigned long _ulSettingsAdler = 0;
-static unsigned long _ulSettingsSize = 0;
+int _bSettingsKnown = 0;              // the VMU's settings match these:
+unsigned long _ulSettingsAdler = 0;
+unsigned long _ulSettingsSize = 0;
 
 extern "C" void DCVmu_RestoreSettings(void)
 {
@@ -588,6 +726,31 @@ extern "C" void DCVmu_SaveSettings(void)
   unsigned char *pPayload = (unsigned char *)malloc(PAYLOAD_HEADER + ulPacked);
   int bOK = pPayload != NULL && Deflate(pRaw, ulRaw, pPayload + PAYLOAD_HEADER, &ulPacked);
   free(pRaw);
+  if (bOK && dc_bOptVmuWritesBehind) {
+    // built now (the caller removes some of these files next), written later
+    PutPayloadHeader(pPayload, KIND_SETTINGS, ulRaw, ulAdler);
+    maple_device_t *dev = FindVmu();
+    int total = 0;
+    unsigned char *buf = dev == NULL ? NULL :
+      VmuBuildFile(_strVmuSettings, "Settings and controls", VMU_ICON_SETTINGS, pPayload,
+                   PAYLOAD_HEADER + ulPacked, &total);
+    free(pPayload);
+    if (dev == NULL) {
+      dbgio_printf("SSDC: VMU: no memory card found - %s not saved\n", _strVmuSettings);
+      return;
+    }
+    if (buf == NULL) return;
+    free(_jobSettings.buf);   // an older queued copy: this one replaces it
+    memset(&_jobSettings, 0, sizeof(_jobSettings));
+    _jobSettings.iKind = JOB_SETTINGS;
+    strncpy(_jobSettings.strName, _strVmuSettings, sizeof(_jobSettings.strName) - 1);
+    _jobSettings.buf = buf;
+    _jobSettings.total = total;
+    _jobSettings.ulAdler = ulAdler;
+    _jobSettings.ulRaw = ulRaw;
+    _jobSettings.dev = dev;
+    return;
+  }
   if (bOK) {
     PutPayloadHeader(pPayload, KIND_SETTINGS, ulRaw, ulAdler);
     bOK = VmuWriteFile(_strVmuSettings, "Settings and controls", VMU_ICON_SETTINGS, pPayload,
@@ -607,9 +770,9 @@ extern "C" void DCVmu_SaveSettings(void)
 // Level-start checkpoint
 
 static DCCheckpoint _cpToWrite;
-static int _bCheckpointDirty = 0;
-static DCCheckpoint _cpWritten;
-static int _bCheckpointWritten = 0;
+int _bCheckpointDirty = 0;
+DCCheckpoint _cpWritten;
+int _bCheckpointWritten = 0;
 static DCCheckpoint _cpPending;
 static int _bCheckpointPending = 0;
 
@@ -620,7 +783,7 @@ extern "C" void DCCheckpoint_Store(const DCCheckpoint *pcp)
   _bCheckpointDirty = 1;
 }
 
-static void WriteCheckpoint(const DCCheckpoint *pcp)
+static void WriteCheckpoint(const DCCheckpoint *pcp, int bBehind)
 {
   unsigned char aubPayload[PAYLOAD_HEADER + sizeof(DCCheckpoint)];
   memcpy(aubPayload + PAYLOAD_HEADER, pcp, sizeof(DCCheckpoint));
@@ -636,10 +799,48 @@ static void WriteCheckpoint(const DCCheckpoint *pcp)
   } else {
     snprintf(strDesc, sizeof(strDesc), "%s", strLevel);
   }
+  if (bBehind) {
+    maple_device_t *dev = FindVmu();
+    if (dev == NULL) {
+      dbgio_printf("SSDC: VMU: no memory card found - %s not saved\n", _strVmuCheckpoint);
+      return;
+    }
+    VmuJob job;
+    memset(&job, 0, sizeof(job));
+    job.buf = VmuBuildFile(_strVmuCheckpoint, strDesc, VMU_ICON_CHECKPOINT, aubPayload,
+                           sizeof(aubPayload), &job.total);
+    if (job.buf == NULL) return;
+    job.iKind = JOB_CHECKPOINT;
+    strncpy(job.strName, _strVmuCheckpoint, sizeof(job.strName) - 1);
+    job.cp = *pcp;
+    job.dev = dev;
+    StartJob(&job);
+    return;
+  }
   if (VmuWriteFile(_strVmuCheckpoint, strDesc, VMU_ICON_CHECKPOINT, aubPayload, sizeof(aubPayload))) {
     _cpWritten = *pcp;
     _bCheckpointWritten = 1;
   }
+}
+
+// With no write going and the screens answered: the checkpoint first (Continue
+// needs it), then queued settings.
+static void StartQueuedJob(void)
+{
+  if (_bCheckpointDirty) {
+    _bCheckpointDirty = 0;
+    DCCheckpoint cp = _cpToWrite;
+    WriteCheckpoint(&cp, 1);
+    if (_jobRunning.iKind != JOB_NONE) return;
+  }
+  if (_jobSettings.iKind != JOB_NONE) {
+    StartJob(&_jobSettings);
+  }
+}
+
+extern "C" void DCVmu_FinishWrites(void)
+{
+  VmuFinishWritesBehind();
 }
 
 // ---------------------------------------------------------------------------
@@ -1469,10 +1670,14 @@ extern "C" void DCVmu_Poll(void)
   CheckDevices(NowMs());
   // the checkpoint goes to the VMU once no screen update is in flight
   // (normally the next frame): no waiting in the game loop
-  if (_bCheckpointDirty && LcdAllIdle()) {
+  if (dc_bOptVmuWritesBehind) {
+    if (!VmuWriteBehindBusy() && (_bCheckpointDirty || _jobSettings.iKind != JOB_NONE) && LcdAllIdle()) {
+      StartQueuedJob();
+    }
+  } else if (_bCheckpointDirty && LcdAllIdle()) {
     _bCheckpointDirty = 0;
     DCCheckpoint cp = _cpToWrite;
-    WriteCheckpoint(&cp);
+    WriteCheckpoint(&cp, 0);
   }
   // A VMU takes one command at a time, so a beep and a picture can't both go
   // in the same frame. The beepers go first (their timing matters more),

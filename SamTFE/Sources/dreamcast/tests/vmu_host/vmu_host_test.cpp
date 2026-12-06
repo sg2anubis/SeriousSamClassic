@@ -99,6 +99,21 @@ int vmufs_write(maple_device_t *dev, const char *name, void *buf, int size, int 
   g_ctFileWrites++;
   return 0;
 }
+// the VMU writer thread: made, but it only runs when the test says so (the
+// write "takes" as long as the test likes), or when the game waits for it
+static kthread_t g_thd; static int g_ctThreads = 0, g_bNoThreads = 0;
+kthread_t *thd_create_ex(const kthread_attr_t *attr, void *(*routine)(void *), void *param)
+{
+  assert(attr->stack_size >= 8192 && !attr->create_detached);
+  if (g_bNoThreads) return NULL;
+  assert(g_ctThreads == 0 || g_thd.bRan);   // one writer at a time
+  g_thd.routine = routine; g_thd.param = param; g_thd.bRan = 0; g_ctThreads++;
+  return &g_thd;
+}
+static void RunWriter(void) { if (g_ctThreads && !g_thd.bRan) { g_thd.bRan = 1; g_thd.routine(g_thd.param); } }
+int thd_join(kthread_t *t, void **) { assert(t == &g_thd); RunWriter(); return 0; }
+static int g_ctSleeps = 0;
+void thd_sleep(unsigned ms) { g_ctSleeps++; Advance(ms); RunWriter(); }
 static int g_bReadBack = 0;
 int vmufs_read(maple_device_t *, const char *, void **ppv, int *pct)
 {
@@ -446,6 +461,77 @@ int main()
     IconPalette(pal, VMU_ICON_SETTINGS); fwrite(pal, 1, 32, pf);
     DrawIconFrame(icon, VMU_ICON_SETTINGS, 0); fwrite(icon, 1, 512, pf);
     fclose(pf);
+  }
+
+  // --- writes behind the game ("vmuwritesbehind")
+  {
+    dc_iVmuScreen = DC_VMU_SCREEN_STATUS;
+    dc_bOptVmuWritesBehind = 1;
+    DCVmuStatus st2 = Stat(100, 0, 50, 2);
+    DCVmu_SetStatus(&st2); Frame(300); Vblank(); Frame(16);
+    DCCheckpoint cp3; memset(&cp3, 0, sizeof(cp3));
+    strcpy(cp3.level, "Levels/12_Karnak.wld"); cp3.difficulty = 1;
+    int w0 = g_ctFileWrites;
+    DCCheckpoint_Store(&cp3);
+    Frame(16);                                  // thread made, nothing written yet
+    assert(g_ctThreads == 1 && !g_thd.bRan && g_ctFileWrites == w0 && _bVmuFileBusy);
+    assert(!_bCheckpointWritten || memcmp(&_cpWritten, &cp3, sizeof(cp3)) != 0);
+    int q0 = g_ctQueued;
+    for (int i = 0; i < 5; i++) { st2.health = 90 - i; DCVmu_SetStatus(&st2); Frame(100); }
+    assert(g_ctQueued == q0);                   // screens wait while it writes
+    printf("behind: game frames go on while the checkpoint writes, screens wait - ok\n");
+    RunWriter();                                // the write ends
+    assert(g_ctFileWrites == w0 + 1);
+    DCVmu_SetStatus(&st2); Frame(16);           // picked up, screens again
+    assert(!_bVmuFileBusy && _bCheckpointWritten && !memcmp(&_cpWritten, &cp3, sizeof(cp3)));
+    Vblank(); DCVmu_SetStatus(&st2); Frame(16);
+    assert(g_ctQueued > q0);
+    DCCheckpoint_Store(&cp3); Frame(16);        // same checkpoint again: not rewritten
+    assert(g_ctFileWrites == w0 + 1 && !_bVmuFileBusy);
+    printf("behind: checkpoint recorded when done, screens resume, no rewrite - ok\n");
+
+    // settings: built at the call, written later; the same settings again: nothing
+    _bSettingsKnown = 0;
+    int w1 = g_ctFileWrites;
+    DCVmu_SaveSettings();
+    assert(g_ctFileWrites == w1 && _jobSettings.iKind == JOB_SETTINGS);
+    Vblank(); Frame(16); RunWriter(); Frame(16);
+    assert(g_ctFileWrites == w1 + 1 && _bSettingsKnown && _jobSettings.iKind == JOB_NONE);
+    DCVmu_SaveSettings(); Vblank(); Frame(16); RunWriter(); Frame(16);
+    assert(g_ctFileWrites == w1 + 1);
+    printf("behind: settings queued, written, unchanged settings skipped - ok\n");
+
+    // both queued, then quitting: checkpoint first, then settings, all waited for
+    _bSettingsKnown = 0;
+    cp3.difficulty = 2; DCCheckpoint_Store(&cp3);
+    DCVmu_SaveSettings();
+    int w2 = g_ctFileWrites;
+    Vblank();
+    DCVmu_FinishWrites();
+    assert(g_ctFileWrites == w2 + 2 && !_bVmuFileBusy && !_bCheckpointDirty);
+    assert(_jobSettings.iKind == JOB_NONE && _jobRunning.iKind == JOB_NONE && _bSettingsKnown);
+    assert(!memcmp(g_vFile.data() + 0x30, "SERIOUSSAMDC", 12) && _cpWritten.difficulty == 2);
+    printf("behind: quitting waits for checkpoint and settings - ok\n");
+
+    // a read while a write is going waits for it, and reads what was written
+    cp3.difficulty = 3; DCCheckpoint_Store(&cp3); Vblank(); Frame(16);
+    assert(_bVmuFileBusy && !g_thd.bRan);
+    g_bReadBack = 1;
+    DCCheckpoint cpRead2;
+    assert(DCCheckpoint_Load(&cpRead2) && cpRead2.difficulty == 3 && !_bVmuFileBusy);
+    g_bReadBack = 0;
+    printf("behind: reading waits for the write in progress - ok\n");
+
+    // no thread to be had: written on the spot, as before
+    g_bNoThreads = 1;
+    int w3 = g_ctFileWrites;
+    cp3.difficulty = 0; DCCheckpoint_Store(&cp3); Vblank(); Frame(16);
+    assert(g_ctFileWrites == w3 + 1);
+    Frame(16);
+    assert(!_bVmuFileBusy && _cpWritten.difficulty == 0);
+    g_bNoThreads = 0;
+    printf("behind: no thread, written at once - ok\n");
+    dc_bOptVmuWritesBehind = 0;
   }
 
   // frame rate screen

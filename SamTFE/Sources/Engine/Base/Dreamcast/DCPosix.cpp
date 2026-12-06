@@ -155,6 +155,7 @@ extern "C" int dc_bOptStreamOpaque = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
 extern "C" int dc_bOptWeaponCachePressure = 0;
 extern "C" int dc_bOptKarnakFlatShadows = 0;
+extern "C" int dc_bOptVmuWritesBehind;   // DCVmu.cpp
 
 #include "DCBuildInfo.h"   // generated in the build folder (BuildInfo.cmake)
 
@@ -223,6 +224,7 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "streamopaque") == 0) dc_bOptStreamOpaque = 1;
     else if (strcmp(acLine, "weaponcachepressure") == 0) dc_bOptWeaponCachePressure = 1;
     else if (strcmp(acLine, "karnakflatshadows") == 0) dc_bOptKarnakFlatShadows = 1;
+    else if (strcmp(acLine, "vmuwritesbehind") == 0) dc_bOptVmuWritesBehind = 1;
     else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
     else if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;
     else bKnown = 0;

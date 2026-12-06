@@ -74,6 +74,9 @@ void DCVmu_SaveSettings(void);
 // Once per frame on the game thread: writes a stored checkpoint to the VMU
 // and updates the VMU screens.
 void DCVmu_Poll(void);
+// "vmuwritesbehind": finish any VMU write still going behind the game (and
+// queued ones), waiting here. Before quitting to the Dreamcast menu.
+void DCVmu_FinishWrites(void);
 
 // VMU screens. dc_iVmuScreen (a persistent shell variable, Options >
 // Advanced Options > VMU Screen) picks what they show during play; level

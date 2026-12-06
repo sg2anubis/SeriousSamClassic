@@ -1679,6 +1679,7 @@ int SubMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int 
   // on the first console run. Keep what the VMU should have first.
   _pGame->SavePlayersAndControls();   // settings, if they changed
   DCVmu_Poll();                       // a level-start checkpoint not yet written
+  DCVmu_FinishWrites();               // and anything still writing behind the game
   DCQuitToMenu();
 #endif
 

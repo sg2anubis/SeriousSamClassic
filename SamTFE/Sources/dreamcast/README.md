@@ -117,6 +117,7 @@ read at startup. Put one word per line:
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
+| `vmuwritesbehind` | Write the level-start checkpoint and settings to the VMU from a background thread, so the game doesn't freeze for the write (~0.75 s / ~1.4 s). The VMU screens pause during the write. Not yet tried on hardware |
 
 ### Per-level settings (`DCLEVELS.TXT`)
 
@@ -159,7 +160,9 @@ the Dreamcast port saves two small files on the first VMU it finds:
   with your difficulty, health, armor, weapons, ammo and score.
   **Single Player → Continue** restarts that level with them.
 
-Progress inside a level isn't kept after power-off. Details are in
+Each write stops the game for about 0.75 s (checkpoint) or 1.4 s (settings)
+while the VMU works; the `vmuwritesbehind` test switch moves them to a
+background thread. Progress inside a level isn't kept after power-off. Details are in
 [`PORT_NOTES.md`](PORT_NOTES.md).
 
 ### VMU screen
