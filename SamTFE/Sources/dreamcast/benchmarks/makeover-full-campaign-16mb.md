@@ -8,9 +8,9 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Hatshepsut | Completed via real exit | 3,964 KiB | (-21.0, 32.0, -414.8), VBlank 64097 |
 | Sand Canyon | Completed via real exit after VMU resume | 3,676 KiB | (−29.1, −12.5, 90.0) |
 | Tomb of Ramses | Completed via real exit after VMU resume | 2,032 KiB | (135.11, 62.01, −334.44), VBlank 49465 |
-| Valley of the Kings | Both Ankhs collected and east bank reached. Stopped on weapon-cycle OOM before the exit. | 112 KiB | East bank at (−257.92, −104.00, −603.54), VBlank 310899 |
-| Moon Mountains | Pending | — | — |
-| Oasis | Pending | — | — |
+| Valley of the Kings | Completed via the native Oasis exit with the live pressure-on setting | 228 KiB | East river bank during the rocket launcher cycle, renderer frame 52767 |
+| Moon Mountains | Pending. The main run followed Valley’s normal Oasis route. | — | — |
+| Oasis | In progress. Entered through Valley’s native bridge exit. | 228 KiB at entry | Allocator high-water carried over from Valley |
 | Dunes | Pending | — | — |
 | Suburbs | Pending | — | — |
 | Sewers | Pending | — | — |
@@ -65,3 +65,11 @@ At the same river bank observably reached through the authored teleporter, the n
 This used the **same CDI** and switched on only `dc_bLevelWeaponCachePressure` in the verified 16 MiB process before the lower Valley route. The guest logged 11 observed weapon-stock sweeps through the shotgun result. The largest release was **759,296 B (742 KiB)**. Summing sweeps can count the same reloaded assets more than once. The source change enables the existing option in Valley's `DCLEVELS.TXT` entry only, retaining `flatshadows`. Commit `5f61896`. A run from a disc built with that setting and a retail console retest are pending. Valley's actual exit has not been counted. No CDI built.
 
 Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt}`, `work/makeover-campaign-valley-pressure-option.log`, and `work/makeover-campaign-valley-pressure-final-fight.log`.
+
+## Valley completed through the normal Oasis exit
+
+The pressure-on 16 MiB run kept the same makeover CDI. Normal controller inputs reached and crossed the collapsing bridge far enough to trigger the authored sequence. The engine logged `transition world: Levels/06_Oasis.wld` at VBlank **248220**, then `campaign-world 251867 Levels/06_Oasis.wld`. The player reached Oasis gameplay with 200 health, the same 191 weapon ownership mask, and the Tommy Gun equipped. No guest allocation failure or ZIP error was logged through the transition. Valley's lowest sampled growth room was **228 KiB** at renderer frame **52767**, while cycling onward to the rocket launcher on the east bank. Oasis started with the same high-water mark and about 4,396 KiB free inside its heap.
+
+The normal route leads directly to Oasis. The optional secret route to Moon Mountains did not pass: the first shot released the rock but the controller missed the timing to board, and direct fire at the exposed platform produced less than 7 degrees of swing. Gameplay remained live. Moon Mountains remains pending and is not included in the completed-level count. A copy of the Valley VMU checkpoint was saved in `work/makeover-valley-checkpoint-before-bridge` for a separate attempt. The main run continues from Oasis without restarting either level.
+
+Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt,campaign-observer.txt}`, `work/makeover-campaign-valley-authored-bridge.log`, and `work/makeover-campaign-oasis-opening.log`.
