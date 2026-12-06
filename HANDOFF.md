@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Single Shotgun OOM on Valley’s east bank
+
+Valley reached the river through both Ankhs and the final encounter. The guest stopped during normal D-pad Up weapon cycling before firing at the pendulum. The exact disc's Single Shotgun AV17 frame block is the unique 134,568-byte model match. The page-rounded request exceeded the stock ceiling by 20 KiB, with 112 KiB of sampled growth room. Retest the existing per-level weapon cache pressure option and the shorter previous-weapon route. No new CDI. [Failure evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/cf3dcc8d9a6acc2bf05773deb8027830d9b149b0/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#valley-east-bank-weapon-cycle-oom).
+
+
 ### December 6 — Both Valley Ankhs collected
 
 The live 16 MiB run cleared the native heart ambush, used the Amon switch, and dived for the Stone Ankh. The lowest sampled gameplay growth room is now 340 KiB in the Amon corridor. The Valley exit is pending. No guest fault or new CDI. [Campaign evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/5c5770eea8e16cd8abd8274aff91f59de0a85129/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md).
