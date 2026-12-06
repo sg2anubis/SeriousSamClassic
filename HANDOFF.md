@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Verified short ZIP crash detail (2026-12-05)
+
+- Local commit `9afa534` on isolated `dreamcast-zip-crash-detail` from the tested makeover source puts the numeric zlib code and failed operation first in Dreamcast's `CZipHandle::ThrowZLIBError_t` fatal detail. The diagnostic retains the full archive/member and zlib text.
+- On 16 MiB Flycast the clean Sand Canyon spawn fixture passed. A test-only reserved DEFLATE block in `HealthLarge.wav` produced `Z_DATA_ERROR`. The captured screen shows `ZIP -3: Error reading from ZIP` in the first detail row. The original CDI was untouched, no new CDI was built, and the retail cause remains open. The diagnostic code is local pending integration. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/makeover-zip-crash-detail.md).
+
 ### Codex — Retail makeover CDI health pickup investigation (2026-12-05)
 
 - Verified the exact `SSTFEDC_16MB_Hatshepsut_Makeover.cdi` SHA-256 and all 2,267 `1_00c.gro` member CRCs. `HealthLarge.wav` has a valid Dreamcast ADPCM block and occupies CD LBAs 104577–104583. The retail stack and Sand Canyon world data point to the authored large-health spawn. The photo clips the precise zlib reason.
