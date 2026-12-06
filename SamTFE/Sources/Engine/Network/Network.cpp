@@ -73,6 +73,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/GameAgent/GameAgent.h>
 
+#ifdef PLATFORM_DREAMCAST
+#include <malloc.h>
+#include <kos/dbgio.h>
+extern "C" int dc_bOptTrimMenuMemory;
+extern "C" void DCGL_ReleaseFrameScratch(void);
+#endif
+
 
 // pointer to global instance of the only game object in the application
 CNetworkLibrary *_pNetwork= NULL;
@@ -1604,6 +1611,15 @@ void CNetworkLibrary::StopGame(void)
 
   ga_World.DeletePredictors();
   ga_World.Clear();
+#ifdef PLATFORM_DREAMCAST
+  if (dc_bOptTrimMenuMemory && !_bMultiPlayer) {
+    const long before = mallinfo().uordblks;
+    DCGL_ReleaseFrameScratch();
+    ClearRenderer();
+    const long released = before - mallinfo().uordblks;
+    dbgio_printf("SSDC: Stop Game renderer scratch release: %ld B\n", released);
+  }
+#endif
 
   // free default state if existing
   if (ga_pubDefaultState!=NULL) {
