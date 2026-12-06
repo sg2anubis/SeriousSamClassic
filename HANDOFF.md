@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — first Tomb stair cleared
+
+The live route cleared the first blocked stair on 16 MiB. The next controller stop was on Y ≈ 12 below the upper landing. Flycast kept producing frames for almost seven more minutes, then disappeared with 2,744 KiB of heap growth room. The VMU retry follows the west-side approach onto Y ≈ 16. [Benchmark and evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/97a3c5ccdb341cd65f6ae7dd229d4710327b6e92/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
+
 ### December 6 — Tomb ramp passed, host exit still open
 
 The 16 MiB makeover run cleared the early Tomb ramp using the corrected route. The controller then stopped on the lower side of the next stair. Flycast kept producing frames and later disappeared with 2,692 KiB of heap growth room and no guest crash logged. The next VMU retry follows the higher landing from the previous successful route. [Benchmark and evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/2c8ef503f22555fac110575de6ad5f115bc6f6fe/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
