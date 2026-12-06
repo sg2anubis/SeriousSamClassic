@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Valley Highlander defeated
+
+On the same 16 MiB makeover disc, the live route took the authored launcher pickup, defeated the Highlander with Colts, passed the gate, and reached the Gold Ankh room. The lowest sampled Valley gameplay growth room so far is 824 KiB. No guest fault was recorded. The native Valley exit remains pending. [Campaign evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/319a7bfcfaf9e0c25344ee9648e3a027763ebdee/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md).
+
+
 ### December 6 — Valley resumes from its own VMU
 
 The same 16 MiB run cleared Tomb and advanced the VMU to Valley. Flycast disappeared in Valley tape action 499 with 1,008 KiB of sampled growth room and no guest fault logged. The process had lasted longer under live observation and disappeared roughly ten minutes after the last live tool check. That timing is a lead, with the cause still open. The same disc resumed in Valley with live controller waypoints. [Host exit evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/f8771a370afcb33e775a66902cb0109cf3b82237/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
