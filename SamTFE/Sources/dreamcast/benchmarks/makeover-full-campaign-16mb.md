@@ -8,7 +8,7 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Hatshepsut | Completed via real exit | 3,964 KiB | (-21.0, 32.0, -414.8), VBlank 64097 |
 | Sand Canyon | Completed via real exit after VMU resume | 3,676 KiB | (−29.1, −12.5, 90.0) |
 | Tomb of Ramses | Completed via real exit after VMU resume | 2,032 KiB | (135.11, 62.01, −334.44), VBlank 49465 |
-| Valley of the Kings | Both Ankhs collected through normal gameplay. Exit pending. | 340 KiB so far | Amon switch corridor at (−69.24, −123.49, −535.17), VBlank 269666 |
+| Valley of the Kings | Both Ankhs collected and east bank reached. Stopped on weapon-cycle OOM before the exit. | 112 KiB | East bank at (−257.92, −104.00, −603.54), VBlank 310899 |
 | Moon Mountains | Pending | — | — |
 | Oasis | Pending | — | — |
 | Dunes | Pending | — | — |
@@ -48,3 +48,12 @@ Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-015053/be
 The same Valley session used both original switches from within the game’s two-meter use range, collected the Gold Ankh (`keys=4`), and passed the door that consumed it. The controller then recovered from two blocked hallway approaches and reached the lower hall near `(4.37, -119.49, -565.57)`. The exit remains pending. Controller evidence: `work/makeover-campaign-valley-left-switch.log` and `work/makeover-campaign-valley-lower-combat.log`.
 
 Valley’s heart ambush ran through its full counted enemy wave and opened the authored door. The controller activated the Amon switch via its brush relay from 1.83 m away, then dived to collect the Stone Ankh (`keys=2`). The latest observed gameplay minimum was **340 KiB** growth room in the Amon corridor. No guest fault was logged through the pickup. Evidence: `work/makeover-campaign-valley-heart-trap.log`, `work/makeover-campaign-valley-amon-close.log`, and `work/makeover-campaign-valley-stone-dive.log`.
+
+## Valley east-bank weapon-cycle OOM
+
+- **Build:** `SSTFEDC_16MB_Hatshepsut_Makeover.cdi`, SHA-256 `e7a941d13b6575b92afa41b67e1cc4bf556240dad4283bd90029f77d88c6558e`, stock 16 MiB Flycast, Normal with `please god`.
+- **Reproduction:** After the Stone Ankh and final Marsh Hopper/Kleer fight, follow the authored portal to the east river bank. From Colts with the rocket launcher owned, tap D-pad Up to cycle weapons. The second logged next-weapon command, input 3277, stopped the guest before a rocket was fired. Cycling was expected to equip the next owned weapon.
+- **Failure:** `new of 131 KB (134568 bytes) by 8c04ccc0`. The page-rounded request would move the heap break from `0x8cfd4000` to `0x8cff5000`, **20 KiB above** the stock `0x8cff0000` ceiling. Immediately before the failure, sampled growth room was **112 KiB** and the preceding periodic status showed **98 KiB** free inside the heap.
+- **Allocation:** The exact ELF puts the allocation call at `0x8c04ccbc` with return PC `0x8c04ccc0`. The linker shares this routine among several 8-byte array element types. A scan of all model archives in the verified disc found one matching frame block: `1_00c.gro/Models/Weapons/SingleShotgun/SingleShotgun.mdl`, AV17, 189 vertices × 89 frames × 8 bytes = 134,568 bytes. The failure occurred during the normal Single Shotgun equip on the way to the launcher.
+- **Status:** Confirmed guest allocation failure. Valley's exit remains uncompleted. The first retest will compare the existing per-level weapon-cache pressure option and the shorter previous-weapon route to the owned launcher. No new CDI.
+- **Evidence:** `work/flycast-runs/makeover-full-campaign-resume-16-20261206-015053/{bench.txt,guest-ring.txt}`, `work/makeover-campaign-valley-pendulum.log`, and `work/makeover-valley-allocation-model.log`. The exact build ELF is `work/karnak-werebull-build-v2/serioussam.elf`.
