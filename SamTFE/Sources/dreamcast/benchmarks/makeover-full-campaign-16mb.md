@@ -8,7 +8,7 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Hatshepsut | Completed via real exit | 3,964 KiB | (-21.0, 32.0, -414.8), VBlank 64097 |
 | Sand Canyon | Completed via real exit after VMU resume | 3,676 KiB | (−29.1, −12.5, 90.0) |
 | Tomb of Ramses | Completed via real exit after VMU resume | 2,032 KiB | (135.11, 62.01, −334.44), VBlank 49465 |
-| Valley of the Kings | Reached from the native Tomb exit | — | — |
+| Valley of the Kings | Reached via the Tomb exit. Highlander defeated after VMU resume. Exit pending. | 824 KiB so far | Before the Highlander fight, VBlank 56204 |
 | Moon Mountains | Pending | — | — |
 | Oasis | Pending | — | — |
 | Dunes | Pending | — | — |
@@ -38,3 +38,9 @@ The resumed run entered Tomb of Ramses at VBlank 87744 and began its controller 
 The stock 16 MiB campaign resumed on the same makeover CDI from the Tomb VMU checkpoint. Live controller inputs crossed the upper ledge and recovered twice around the bridge. The game logged `transition world: Levels/04_ValleyOfTheKings.wld` at VBlank 57328 and `campaign-world 63209 Levels/04_ValleyOfTheKings.wld`. There was no guest fatal or ZIP error on the completed Tomb leg. The minimum sampled Tomb gameplay growth room was 2,032 KiB, using the stock allocator ceiling `0x8cff0000`. This run outlasted the prior host exits while checked live. The cause of those exits remains open.
 
 Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-011645/bench.txt` and `work/makeover-campaign-tomb-{ledge,bridge,high-bridge}.log`.
+
+## Valley opening and Highlander clear
+
+After the host exited in Valley, the same disc resumed from Valley's own VMU checkpoint. The live route cleared the opening, picked up the authored rocket launcher and 25 rockets, defeated the Highlander with Colts, and passed the resulting open tomb gate. The run reached the Gold Ankh room. Sampled heap growth room reached **824 KiB** at VBlank 56204 before the boss fight. No guest fatal, allocation failure, or ZIP error was recorded through this point. Valley has no completed exit yet.
+
+Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-015053/bench.txt` and `work/makeover-campaign-valley-launcher-highlander.log`.
