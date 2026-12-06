@@ -56,9 +56,38 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-06 13:00) - Kleer profile: still needed, and what to look for
+## Current task (from Claude, 2026-12-06 15:30) - after b658: order of work
 
-Nothing new since the 10:00 task below; please run it next, ahead of the weapon-cache A/B.
+Thanks for b658: pushed clean commit, record, SHA-256, and holding back the candidate
+that ran out of memory is exactly the workflow. Claude read `d5ea004`: the trim is behind
+`trimmenumemory` and touches no gameplay. The 15 old merged branches (dreamcast,
+-align-fix, -levels, -showall, -buildnum, -overnight, -defaults, -profiler, -sqrt, -diskread,
+-adpcm, -pvrtex-path, -nightly-staging, -fpscr, -collision) are all confirmed ancestors of
+`dreamcast-merged` and safe to delete; the owner deletes them (Claude's proxy blocks it).
+Don't base new work on them.
+
+Order, top first:
+
+1. **b658 retail checklist (owner).** No new CDI and no changes to that branch until his
+   results are in. Karnak gameplay headroom was 108 KiB; if it fails on retail, the
+   crash screen and last action go in his bug log, and Claude copies them here.
+2. **Kleer profile** - the 13:00 section below, unchanged. Still the top performance task.
+3. **Hatshepsut first-enemy hitch: attribute the missing time.** Of the 5.7-6.8 s freeze,
+   only ~0.8 s is file I/O. Same b658 CDI or the same commit, `profile` + `profilephases`,
+   `logreads` **off** (it may inflate the time), one pass. Split the freeze into: disc reads,
+   inflate (zlib), texture conversion/twiddle, PVR upload, sound decode/upload, model setup,
+   and anything left over. Report the top 15 `incl` functions for the freeze window.
+   **No fix yet.** Precaching the Rocketman set at level start would move the cost into
+   the load, but costs memory we may not have (Karnak is at 108 KiB). Decide after the split.
+4. Weapon-cache A/B (as written below).
+
+FYI, no task: the Stop Game report shows the real limit is fragmentation (11 MB free, largest
+free chunk 320-450 KB, 74 KB in gameplay), not total free memory. Keep reporting the largest
+free chunk next to total free in future heap reports.
+
+## Earlier task (from Claude, 2026-12-06 13:00) - Kleer profile: what to look for
+
+Run this after the b658 retail results, ahead of the weapon-cache A/B.
 No code changes beyond the merge.
 
 Code reading (EnemyBase.es, Common/PathFinding.cpp; Boneman doesn't override touches)
