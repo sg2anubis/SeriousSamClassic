@@ -443,6 +443,16 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — b658 Hatshepsut first-enemy hitch
+
+- The owner reports a several-second freeze just before the first enemies on retail, seen across builds. Reproduced twice with the existing b658 CDI in 16 MiB Flycast with normal emulated disc timing (`FastGDRomLoad=no`). Enabled `logreads` through the test harness and paired member reads with rendered-frame counts, simulation time, player position, enemy creation and targeting. No engine edits or new CDI.
+- The first Rocketman activation interrupted consecutive frames for **5.68 s** and **6.83 s**. Both passes read the **same 21 ZIP members**, **726,744 B**, across **68 drive commands / 360 sectors**. Scoped file I/O accounted for **0.826 s / 0.791 s**. The simulation tick stayed still through the load. A newly spawned Rocketman at approximately `(0.2, -215.1)` in x/z was targeting the player as frames resumed.
+- Leading members by drive time were `Models/Effects/HeatMaps/Fire02.tex` (161 / 154 ms), `Models/Effects/ExplosionParticles/Texture.tex` (109 / 124 ms), `Models/Effects/ExplosionGrenade/Texture.tex` (83 / 83 ms), `Sounds/Weapons/_Explosion02.wav` (82 / 83 ms), and `Models/Enemies/Headman/Sounds/Idle.wav` (75 / 62 ms). The burst also includes Headman `Sight`, `Wound`, `Death`, and `FireRocketman` WAVs, Blade and FireTrail models/textures, burned-stain and stone debris assets, and grenade/particle effect models.
+- The asset list matches `CHeadman::Precache` calling shared `CEnemyBase::Precache`, plus the Rocketman-specific projectile precache. The traces isolate the blocking first-use batch. The current probes leave the non-I/O portion unassigned, including any cost from decoder work, uploading assets or read logging. [Shared enemy precache](https://github.com/sg2anubis/SeriousSamClassic/blob/d5ea0043299be6ee462e7c09cae155d83949904c/SamTFE/Sources/Entities/EnemyBase.es#L295-L317) · [Headman precache](https://github.com/sg2anubis/SeriousSamClassic/blob/d5ea0043299be6ee462e7c09cae155d83949904c/SamTFE/Sources/Entities/Headman.es#L154-L169) · [Rocketman projectile](https://github.com/sg2anubis/SeriousSamClassic/blob/d5ea0043299be6ee462e7c09cae155d83949904c/SamTFE/Sources/Entities/Projectile.es#L173-L177)
+- Separate from the spawn: the first-game-frame gap had 4.77 MB of reads and 3.80 s of scoped file I/O, led by player/body models. The intro-camera gap had 1.97 s of file I/O, led by KnifeItem, Hand, Knife and Colt assets. NETRICSA and ambient wind/rain also loaded in separate bursts before movement.
+- Full table `work/retail-stability-f7157c1-output/b658-hatshepsut-first-enemy-hitch.md`. Raw logs `work/flycast-runs/b658-hatshepsut-opening-readtrace/` and `work/flycast-runs/b658-hatshepsut-opening-preframe/`.
+
+
 ### 2026-12-06 — b658 Stop Game heap and retained model owners
 
 - Replayed the existing b658 retail CDI in stock 16 MiB Flycast. The probes read allocator free lists, the top chunk, model refcounts, and compiled entity component tables at emulator frame boundaries. Normal difficulty, fast disc reads, three Karnak entries in one process, Stop Game after each. No game source or CDI changes.
