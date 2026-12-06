@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Tomb Flycast host process exited again (2026-12-05)
+
+The resumed stock 16 MiB process stopped during Tomb tape action 54 at VBlank 9780 with 3,388 KiB of heap growth room. No game crash, ZIP error, normal exit message, or matching Windows crash event was captured. The 15-minute check relaunched the same verified CDI through the Tomb VMU checkpoint and verified Continue selected Tomb. The host exit remains unexplained. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
 ### Codex — Sand Canyon controller recovery (2026-12-05)
 
 - Resumed the original run’s VMU checkpoint via Continue into Sand Canyon, on the exact makeover CDI and stock 16 MiB Flycast. Normal and the original campaign test setup stayed in use. The trap-clear backtrack and adjusted approaches got past both gallery doors through controller input. Sand Canyon’s real exit fired at VBlank 83060, with 3,676 KiB minimum sampled heap growth room. No ZIP error was logged; the retail cause remains unverified.
