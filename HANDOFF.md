@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Both Valley Ankhs collected
+
+The live 16 MiB run cleared the native heart ambush, used the Amon switch, and dived for the Stone Ankh. The lowest sampled gameplay growth room is now 340 KiB in the Amon corridor. The Valley exit is pending. No guest fault or new CDI. [Campaign evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/5c5770eea8e16cd8abd8274aff91f59de0a85129/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md).
+
+
 ### December 6 — Valley Highlander defeated
 
 On the same 16 MiB makeover disc, the live route took the authored launcher pickup, defeated the Highlander with Colts, passed the gate, and reached the Gold Ankh room. The lowest sampled Valley gameplay growth room so far is 824 KiB. No guest fault was recorded. The native Valley exit remains pending. [Campaign evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/319a7bfcfaf9e0c25344ee9648e3a027763ebdee/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md).
