@@ -55,3 +55,9 @@ The same CDI was relaunched from the Tomb VMU checkpoint. The retry adds two way
 At 12:16:01 a.m. Eastern on December 6, the same stock 16 MiB run again lost the Flycast process in Tomb of Ramses. The corrected ramp approach had worked. The controller stopped at `(-44.97, 4.00, -80.34)` while targeting `(-55.5, -80.3)`. Flycast continued producing frames for several more minutes, ending at frame 7,713. The last heap break was `0x8cd4f000`, leaving **2,692 KiB** below the stock ceiling. No guest fatal, ZIP error, normal launcher exit, or matching Windows Application error event was found. The host exit remains open. Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-000257` and `work/makeover-campaign-tomb-ramp.log`.
 
 The previous successful Tomb route approached the stair from around `(-44.7, -91)` and reached the upper landing at Y ≈ 8 before heading west. The next VMU retry follows that approach. The game code and CDI are unchanged.
+
+## Upper stair passed
+
+At 12:30:01 a.m. Eastern on December 6, the same Flycast process disappeared again in Tomb. The live controller cleared the previously blocked stair using the upper landing, then stopped against the next floor change at `(-79.51, 12.00, -96.50)`. The guest continued updating frames for almost seven minutes after the controller stopped. The final allocator break was `0x8cd42000`, leaving **2,744 KiB** below the stock ceiling. No guest fault, ZIP error, level exit, or normal launcher exit was recorded. Preserved evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-001657` and `work/makeover-campaign-tomb-stair.log`.
+
+The next VMU retry follows the earlier successful route from the west side of this floor change, via `(-88.7, -96.7)` onto the Y ≈ 16 landing. No game code or CDI changed.
