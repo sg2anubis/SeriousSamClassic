@@ -5,7 +5,7 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Level | Campaign status | Minimum sampled gameplay heap growth room | Peak location |
 | --- | --- | ---: | --- |
 | Hatshepsut | Completed via real exit | 3,964 KiB | (-21.0, 32.0, -414.8), VBlank 64097 |
-| Sand Canyon | Pending | — | — |
+| Sand Canyon | Reached, exit pending | — | — |
 | Tomb of Ramses | Pending | — | — |
 | Valley of the Kings | Pending | — | — |
 | Moon Mountains | Pending | — | — |
