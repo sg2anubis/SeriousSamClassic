@@ -83,3 +83,9 @@ The process stayed alive through repeated live checks and past the earlier 13–
 ## Live-check comparison
 
 The Valley VMU retry `work/flycast-runs/makeover-full-campaign-resume-16-20261206-015053` stayed alive for over 59 minutes with frequent live checks and ordinary controller input. During that time it cleared the Highlander, Gold Ankh, and lower-hall door sequence. The unchanged disc and emulator passed the durations at which earlier sessions disappeared. This narrows the investigation toward the host session lifecycle. A controlled idle comparison and the actual termination cause are still outstanding.
+
+## Sewers recurrence and checkpoint recovery
+
+On December 6 around **5:52:37 a.m. Eastern**, Flycast PID 468 disappeared while idle at the first Sewers pool. Last position `(-2.49, -20.03, -103.48)`, renderer frame **138515**, and **228 KiB** of growth room below the stock allocator ceiling. The guest had just reported about **5,526 KiB** free inside the heap and continued drawing through the final samples. The last controller input was recorded at about **5:41:10 a.m.**, about 11.5 minutes earlier. There was no guest fault, failed allocation, or final `matrix-end` marker. The captured host stderr was empty. The Windows Application log query returned no matching record, and this run did not preserve a launcher exit code. The host termination cause remains open.
+
+The session had already completed Valley, Oasis, Dunes, and Suburbs via native exits. Its evidence remains under `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009`. The same CDI relaunched from the native Sewers VMU checkpoint on Normal in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508`. This is a level-start recovery. The submerged switch and pool route need to be repeated. No new CDI.
