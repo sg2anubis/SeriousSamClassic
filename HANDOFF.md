@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Oasis completed and Dunes playing
+
+The 16 MiB makeover campaign reached the Oasis native exit at VBlank 302712 and accepted movement in Dunes. Oasis completed with 228 KiB minimum sampled growth room (the same allocator break inherited from Valley), and about 3,361 KiB free inside the heap in the last periodic reports before its ending. No guest fault on this leg. Moon Mountains remains pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/4346e2b4c146bfe8dc0b5cf38ea09d53ce33b0fc/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#oasis-completed-through-the-native-dunes-exit).
+
 ### December 6 — Valley completed through the native Oasis exit
 
 The pressure-on 16 MiB makeover run crossed the normal collapsing bridge, recorded the native transition to Oasis at VBlank 248220, and reached Oasis gameplay with the carried player. The Valley minimum was 228 KiB of allocator growth room at the east bank while selecting the rocket launcher. The secret pendulum crossing did not pass, so Moon Mountains is still pending. A copy of the Valley VMU is in `work/makeover-valley-checkpoint-before-bridge` for a separate attempt. The main run is continuing through Oasis. No new CDI. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/99815693f6d40e81975ac830cd2ea1e7dc5a9ebd/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#valley-completed-through-the-normal-oasis-exit).
