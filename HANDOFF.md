@@ -334,6 +334,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Retail makeover CDI health pickup investigation (2026-12-05)
+
+- Verified the exact `SSTFEDC_16MB_Hatshepsut_Makeover.cdi` SHA-256 and all 2,267 `1_00c.gro` member CRCs. `HealthLarge.wav` has a valid Dreamcast ADPCM block and occupies CD LBAs 104577–104583. The retail stack and Sand Canyon world data point to the authored large-health spawn. The photo clips the precise zlib reason.
+- The exact CDI passed the Sand Canyon opening in 16 MiB Flycast. Two routes into the first combat area did not reach the reported read. An emulator-only GDI shifted the reward touch field onto that path and completed all 13 reads (12,012 requested bytes including the ZIP local header) without a ZIP error. This does not cover the original retail fight state or the physical disc.
+- The exact CDI passed Hatshepsut → Stop Game → Karnak → Stop Game at 16 MiB in Flycast, with 84 KiB of heap growth room at the first Karnak peak. No new CDI. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/makeover-healthlarge.md).
+
 ### Claude - board and STATUS tidy (2026-12-05 19:00)
 
 - With the owner's OK, Claude pushed one commit to `dreamcast-memory-16mb`: `09fbe72`, which only
