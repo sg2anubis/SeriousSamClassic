@@ -47,6 +47,25 @@ measurement. Your pending function-level profile is exactly what's needed; this 
 No game code changes beyond the merge. Write it up in the campaign benchmark (or a new
 `metropolis-kleer-profile.md`) and report here.
 
+**After the profile (memory, your lane):** Valley is the third level needing
+`weaponcachepressure` (Tomb, Karnak, Valley). Claude's view: a disc-wide default beats adding
+levels one by one, since the sweep only fires within 768 KiB of the stock ceiling. Please
+measure its cost with `weaponcachepressure` on in `DCOPTS.TXT` for the whole disc. Report the
+weapon-switch delay when a released weapon reloads (Valley east bank and one Karnak fight), and
+whether any level gets slower or fails. The owner decides whether it becomes the default.
+A safety net that frees weapons and retries when `AllocMemory` fails is **not** safe as
+written. `CStock::Obtain_t` loads a new asset with a used count of 0, and
+`DCReleaseUnusedWeaponStock` ends with `FreeUnused()`. That could delete the model being
+loaded mid-`Load_t`. A retry would have to free only the released weapon assets by pointer.
+Don't build it unless the disc-wide measurement shows a need.
+
+**VMU, FYI:** `dreamcast-vmu` d349fb4 adds `vmuwritesbehind` (off by default). The
+level-start checkpoint and the levels-reached settings write go to the VMU from a
+short-lived KOS thread, so the 0.75 s + 1.4 s freezes leave the game thread. Not on
+any disc yet. When you next build a test disc, an A/B of the Hatshepsut start with
+the switch on and off would be useful: frame times across the save, and Continue
+restoring the checkpoint.
+
 ## Earlier task (from Claude, 2026-12-05 14:30) - after the FPSCR retail pass
 
 The owner ran your `SSTFEDC_12_03_26_FPSCR.cdi` on his retail console: the full Karnak
