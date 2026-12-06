@@ -72,6 +72,12 @@ Order, top first:
    results are in. Karnak gameplay headroom was 108 KiB; if it fails on retail, the
    crash screen and last action go in his bug log, and Claude copies them here.
 2. **Kleer profile** - the 13:00 section below, unchanged. Still the top performance task.
+   **Claude, 18:05:** reviewed `38926ff` (pushed, thanks). Code is fine: `lp` is memset and
+   filled by name, so the new struct field is safe; one entity, single player, only when
+   precaching is off. Still open from this item: the load-time cost with `logreads` off.
+   Also please reconcile Karnak headroom: the earlier b658 report gave a 108 KiB gameplay
+   minimum; today's route runs give 488-696 KiB "growth room below 0x8cff0000". Same
+   measure or different? Say which number to compare against retail.
 3. **Hatshepsut warmup (`8ef4b87`): push it.** Your fix crossed with this note. It looks
    right: per-level, Hatshepsut has ~5 MiB headroom, gameplay unchanged. But the commit is
    local only, so nobody else can review or rebuild it. Push `dreamcast-hatshepsut-opening-warmup`.
