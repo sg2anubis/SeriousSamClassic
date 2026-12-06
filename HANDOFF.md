@@ -480,6 +480,21 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — b658 Karnak weapon route with Flycast fast disc reads off
+
+- Used the existing b658 CDI (`d5ea004`) for fresh Custom Level → Karnak starts on Normal in stock 16 MiB Flycast. Both new instances set `FastGDRomLoad = no`. The first retained Reios to match the earlier test. The second used the retail BIOS in Flycast with `UseReios = no`.
+- Both runs equipped Tommy Gun → grenade launcher → rocket launcher, moved forward with the rocket launcher, and equipped and fired the single shotgun near the first Werebull. Shell counts confirmed two shots in each run. There were no out-of-memory, ZIP, or bad-address errors and the FPU trap count stayed at zero. Observed 794 more rendered frames after equipping the shotgun in the Reios run and at least 601 in the retail-BIOS run.
+
+| Flycast configuration | Start session to post-NETRICSA gameplay | Shotgun equip distance | Input to shotgun equip | Minimum heap growth room during loading / gameplay before switch / from switch onward |
+| --- | ---: | ---: | ---: | ---: |
+| Reios, fast reads on (prior baseline) | 186.13 s | 62.17 map units | 0.45 s | 704 / 696 / 560 KiB |
+| Reios, fast reads off | 186.13 s | 61.09 map units | 0.45 s | 704 / 696 / 544 KiB |
+| Retail BIOS, fast reads off | 85.18 s | 66.55 map units | 0.40 s | 688 / 680 / 488 KiB |
+
+- Timing uses emulated vblanks. Heap growth room is measured below `0x8cff0000`. The two Reios runs hit the same gameplay and equip vblanks. Small differences in movement and combat leave the cause of the 16 KiB peak difference undetermined. The retail-BIOS run needed extra controller steering near the doorway, so its timing and memory differences include the BIOS path and a different approach. Upstream Flycast applies the fast-read option in its low-level GD-ROM DMA timing code. [Flycast source](https://github.com/flyinghead/flycast/blob/master/core/hw/gdrom/gdromv3.cpp#L1146-L1159)
+- The harness supplied ammo, restricted selectable weapons for the requested switches, and enabled invulnerability after the launcher sequence. Collision stayed enabled. The physical Dreamcast and CD-R test remains pending. No new CDI was made.
+- Local evidence: `work/flycast-runs/b658-karnak-launchers-werebull-shotgun-16-normal-disc/` and `work/flycast-runs/b658-karnak-launchers-werebull-shotgun-16-retail-bios/`. Action logs are under `work/retail-stability-f7157c1-output/`.
+
 ### 2026-12-06 — b658 Karnak weapon route on 16 MiB Flycast
 
 - Passed on the existing retail b658 CDI (`d5ea004`), from a fresh boot into Custom Level → Karnak on Normal. Controller inputs equipped Tommy Gun → grenade launcher → rocket launcher in that order, then moved forward with the rocket launcher equipped. Karnak's original `weaponcachepressure` setting was active.
