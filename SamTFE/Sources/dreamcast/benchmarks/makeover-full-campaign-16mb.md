@@ -124,6 +124,8 @@ At VBlank **247948**, the game logged 1.2 FPS and 31% game speed. The sampled br
 
 The subsequent native VMU replay revisited the bend at approximately `(549.00, 0.00, -31.68)` with fewer enemies close to the player in the live samples. Its nearest status samples at VBlanks 369540–371336 reported **8.1–10.5 FPS and 99–101% game speed**. As more Kleers crowded the player near `(552.55, 1.57, -36.20)`, the replay reproduced the severe slowdown at **1.5–1.6 FPS and 38–42% game speed**. The sampled break was `0x8cd7d000` (**2,508 KiB** of stock allocator growth room). The report at VBlank 374928 measured **551.9 ms game, 96.6 ms draw and 16.6 ms swap per frame**, about **83% game time**. No guest error was logged. The two observations were on the same route with different enemy timing. A function-level profile is still pending.
 
+On that replay the controller switched to the carried Rocket Launcher and spent nine rockets clearing the group at the bend. The player moved past `(574.17, 0.01, -62.66)`, and nearby status samples recovered to **8.1–11.4 FPS** at full game speed. Loading and using the weapon lowered stock growth room to **2,348 KiB**. The adjustment was to the test route and weapon choice. Evidence is in `work/makeover-metropolis-clustered-kleer-recovery.log` and the same run’s guest logs.
+
 Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt,verified-positions.txt}` and `work/makeover-metropolis-bull-pit.log`.
 
 ## Metropolis spike pit and native Continue recovery
