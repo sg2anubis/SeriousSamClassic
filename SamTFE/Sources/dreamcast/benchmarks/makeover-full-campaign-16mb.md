@@ -122,6 +122,8 @@ The same stock 16 MiB makeover CDI reached Metropolis through the native Sewers 
 
 At VBlank **247948**, the game logged 1.2 FPS and 31% game speed. The sampled break at VBlank 247980 was `0x8cd7c000`, leaving **2,512 KiB** below the stock allocator ceiling `0x8cff0000`. The on-screen RAM status used the physical end address and showed 2,576 KiB. The slowdown was observed once on this route. Cause, matched replay, retail verification, and any fix are pending. The campaign continued on the same CDI. With ordinary combat and movement the player reached `(646.59, 0.01, -57.03)` beyond the bend. The subsequent status samples recovered to **8.5–11.5 FPS at 100–103% game speed** with **2,492 KiB** of stock allocator growth room. This was recovery within the same playthrough.
 
+The subsequent native VMU replay revisited the bend at approximately `(549.00, 0.00, -31.68)` with fewer enemies close to the player in the live samples. Its nearest status samples at VBlanks 369540–371336 reported **8.1–10.5 FPS and 99–101% game speed**. The exact fight state was different and the 1.2 FPS minimum did not recur in that window. The crowd-dependent scenario still needs a matched replay.
+
 Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt,verified-positions.txt}` and `work/makeover-metropolis-bull-pit.log`.
 
 ## Metropolis spike pit and native Continue recovery
