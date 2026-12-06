@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Valley completed through the native Oasis exit
+
+The pressure-on 16 MiB makeover run crossed the normal collapsing bridge, recorded the native transition to Oasis at VBlank 248220, and reached Oasis gameplay with the carried player. The Valley minimum was 228 KiB of allocator growth room at the east bank while selecting the rocket launcher. The secret pendulum crossing did not pass, so Moon Mountains is still pending. A copy of the Valley VMU is in `work/makeover-valley-checkpoint-before-bridge` for a separate attempt. The main run is continuing through Oasis. No new CDI. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/99815693f6d40e81975ac830cd2ea1e7dc5a9ebd/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#valley-completed-through-the-normal-oasis-exit).
+
 ### December 6 — Valley Single Shotgun retest passed in Flycast
 
 At the east bank, the same stock 16 MiB makeover CDI equipped the Single Shotgun from dual Colts and continued running with 308 KiB of sampled growth room. The live test enabled the existing weapon-cache pressure option in Valley before the final route. The largest observed sweep freed 759,296 B. Commit `5f61896` enables the existing option in Valley's level settings on the memory branch. A fresh-disc and retail retest are pending. Continue through the actual Moon Mountains exit. No new CDI. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3d0337b47d52c5b9eca19a91d8cf7aa3a7991242/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#valley-east-bank-weapon-cache-pressure-retest).
