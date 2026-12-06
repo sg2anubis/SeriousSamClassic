@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Sand Canyon controller recovery (2026-12-05)
+
+- Resumed the original run’s VMU checkpoint via Continue into Sand Canyon, on the exact makeover CDI and stock 16 MiB Flycast. Normal and the original campaign test setup stayed in use. The trap-clear backtrack and adjusted approaches got past both gallery doors through controller input. Sand Canyon’s real exit fired at VBlank 83060, with 3,676 KiB minimum sampled heap growth room. No ZIP error was logged; the retail cause remains unverified.
+- The same resumed session began loading Tomb of Ramses. The 15-minute checks are active again. [Campaign checkpoint](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md).
+
 ### Codex — Tick-locked replay passes its timing control (2026-12-05)
 
 - A separate stock 16 MiB Karnak diagnostic records one decoded action per authoritative tick and replays it against the same game-stream sequence after restore. The capture, 5 µs delay replay, and repeat playback completed 720 ticks each, sequences 646–1365. No tape errors or checksum mismatches. The original reusebrushclip optimization remained off. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-tick-locked-replay.md).
