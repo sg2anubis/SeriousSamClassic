@@ -81,3 +81,11 @@ The same stock 16 MiB run continued from the waterfall landing, then cleared the
 Oasis stayed at **228 KiB** of growth room below the stock allocator ceiling throughout the sampled level. This reflected the high-water mark inherited from Valley, not new growth. The last Oasis periodic heap reports showed about **3,361 KiB** free inside the heap before the ending sequence. Moon Mountains remains pending as a separate native Valley exit branch. No new CDI.
 
 Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt,campaign-observer.txt}`, `work/makeover-campaign-oasis-inner-gate.log`, `work/makeover-campaign-oasis-last-overhead-hopper.log`, and `work/makeover-campaign-dunes-opening.log`.
+
+## Dunes full-health progression stall
+
+On the same stock 16 MiB makeover CDI, the Normal campaign reached the closed final-yard gate. The required Super Health remained on the ground at `(0, 0, -93)` as entity 4527 while the carried player was at 200 health under `please god`. The original template is entity 251. Its pickup calls trigger 161 to start the counted Kamikaze waves. `EntitiesMP/HealthItem.es` only sends the pickup event when `ReceiveItem` succeeds. `EntitiesMP/Player.es` returns success for health only when the rounded health value increases. This is a progression condition in the game's pickup logic, observed here with the test's invulnerability setting. The process and guest stayed live.
+
+For the retest, turn off the already enabled `please god` only long enough to fire one rocket into the ground with no active enemy nearby, then turn it back on. The shot left **183 HP**. Walking into the same pickup restored **200 HP** and immediately released the next live Kamikaze and Walker wave. The guest recorded `god: OFF` followed by `god: ON`. No source or disc change was needed. The run had **228 KiB** of sampled growth room and about **5.2 MiB** free inside the heap around the encounter. The Dunes exit remains pending at this checkpoint.
+
+Evidence: `work/makeover-campaign-dunes-full-health-pickup.log`, `work/makeover-campaign-dunes-kamikaze-wave.log`, and `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt}`.
