@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Rolling restore stalls in a fresh Flycast process (2026-12-05)
+
+Another Tomb process disappeared at tape action 288 with 3,108 KiB of sampled heap growth room and no guest crash. The prior rolling state at action 259 was copied with its tape index, but a fresh instance stopped advancing at VBlank 6704 during slot 9 restore. Preserved both sets of logs and the save state. Automatic restore is disabled, and the unchanged CDI was restarted using the Tomb VMU checkpoint. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
 ### Codex — Rolling checkpoint for the repeated Tomb host exit (2026-12-05)
 
 Flycast exited again during Tomb tape action 661 with 2,832 KiB of heap growth room and no guest failure marker. The same CDI resumed from its VMU checkpoint. The isolated launcher now captures a rolling Flycast state and matching controller tape index. It wrote its first verified state at VBlank 6704 and gameplay continued. Restore on the next host exit is pending verification. [Updated bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
