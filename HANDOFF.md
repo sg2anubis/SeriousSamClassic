@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Tomb process exit also occurs with live input
+
+The same stock 16 MiB makeover build in Tomb of Ramses lost Flycast again, after the live controller had stopped at the first ramp and while the guest was still producing frames. Latest heap growth room was 3,436 KiB. The guest logged no fatal or ZIP error. Relaunched from the same Tomb VMU and added two ramp approach waypoints from the earlier known route. Hatshepsut and Sand Canyon remain the only confirmed exits in this run. No game code or CDI change. [Benchmark and evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/ecf672bd9ff77bf74ccb9b46663f95d2fd467d92/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
+
 ### Codex — Tomb host isolation trial still exits (2026-12-05)
 
 The retry with threaded rendering and automatic states disabled still exited at Tomb controller action 645, despite 2,892 KiB of heap growth room. This happened at a different in-game position than the prior action-645 exit. No guest crash marker or normal host exit was logged. Relaunched the same VMU checkpoint and CDI, with live waypoint steering for Tomb in place of the archived tape. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
