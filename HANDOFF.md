@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Valley resumes from its own VMU
+
+The same 16 MiB run cleared Tomb and advanced the VMU to Valley. Flycast disappeared in Valley tape action 499 with 1,008 KiB of sampled growth room and no guest fault logged. The process had lasted longer under live observation and disappeared roughly ten minutes after the last live tool check. That timing is a lead, with the cause still open. The same disc resumed in Valley with live controller waypoints. [Host exit evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/f8771a370afcb33e775a66902cb0109cf3b82237/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
+
 ### December 6 — Tomb completed on 16 MiB
 
 The makeover run resumed from the Tomb VMU and cleared the native exit. The same process reached Valley of the Kings. Tomb’s minimum sampled gameplay growth room was 2,032 KiB. Live recovery cleared the upper ledge and bridge. No source or CDI changed. [Campaign benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/2be023f3ddeef4a16d7309ccad63c269dc4f5b73/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md).
