@@ -338,6 +338,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 The timed bridge and Minigun pickup passed on the stock makeover CDI. A later bull knocked the player into the spikes. With god mode disabled, the hazard killed the player normally. Stop Game and Single Player → Continue then restored Metropolis on Normal in the same 16 MiB Flycast process. Controller movement resumed with 2,240 KiB of stock allocator growth room. The native level exit and Karnak retail Stop Game case remain open. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/384da891897ed9ffb0d2785b77b745ca58f6bc66/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#metropolis-spike-pit-and-native-continue-recovery).
 
+### December 6 — Metropolis alley slowdown reproduced
+
+The native Stop Game and VMU Continue replay ran at 8–10 FPS in the bend until more Kleers converged. Near `(552.55, 1.57, -36.20)` it fell to 1.5–1.6 FPS with 2,508 KiB of allocator growth room. At VBlank 374928 the frame averaged 551.9 ms game, 96.6 ms draw and 16.6 ms swap. The process and controller continued. A function-level profile is pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/7970f96cb993057da17fa4cefc32583c6888cc92/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#metropolis-alley-performance-issue-on-the-stock-memory-route).
+
 ### December 6 — Metropolis alley slowdown observed
 
 The same stock 16 MiB makeover CDI cleared the four-scarab gate. Several Kleers bunched up near `(547.62, 0.00, -30.83)` in the following alley. Repeated status samples dropped to 1.2 FPS at 30–32% game speed with 2,512 KiB of heap growth room. The guest continued drawing and acknowledged controller input. No guest fault was logged. This is one observation, with a matched retest and profile pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3a773c73f47ff1a283540f99a59fa08acbb40b5d/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#metropolis-alley-performance-issue-on-the-stock-memory-route).
