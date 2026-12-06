@@ -137,3 +137,11 @@ I preserved the current 131,072-byte VMU image, used Stop Game and the native Si
 A second bridge attempt stepped out before the deck reached the near bank. The normal spike death and same-process Continue were repeated. The VMU read Metropolis at VBlank **400544**, and the session finished starting at VBlank **404828**. Movement resumed with **2,264 KiB** of stock allocator growth room at load completion. The live bridge deck spans from 0.5 m west of its origin to 15.5 m east, so the next controller waits for the measured deck edge before jumping. This corrects the test route. No game code or disc contents changed.
 
 Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt,guest-ring.txt}` and `work/makeover-metropolis-{regroup-bridge,after-bridge,spike-pit-recovery,spike-pit-native-retry,native-menu-continue,native-continue-replay}.log`.
+
+### Metropolis side-lane bridge crossing
+
+On the same stock 16 MiB makeover CDI, the controller approached the bridge from the side of the charging Werebull's path. The native platform moved from x 677.5 toward x 664.5. The player jumped from `(663.61, 0.00, -35.98)` at renderer frame **30882** and reached the far bank `(684.49, 0.01, -35.07)` at frame **30916**. The next heap sample at VBlank 166560 was `0x8cdaf000`, **2,308 KiB** below the stock allocator ceiling.
+
+The test controller then waited to hand off to its next route. During the wait the player was knocked back into the pit and a native level exit was still pending. Native Continue read the Metropolis VMU checkpoint on Normal at VBlank **170292** and resumed gameplay at **175016** in the same Flycast process. The next route keeps forward movement active after crossing and skips the backward pickup route once the player reaches x 699. This is a test controller change, with its far-bank retest pending. No game source or CDI changed.
+
+Evidence: `work/makeover-metropolis-seventh-native-stages.log`, `work/makeover-metropolis-eighth-retry.log`, and `work/flycast-runs/makeover-full-campaign-resume-16-20261206-094315/bench.txt`.
