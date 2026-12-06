@@ -380,6 +380,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — Metropolis manual handoff
+
+The owner took over in Metropolis. Automated controller inputs and the 15-minute check were stopped. Flycast remained live with the Metropolis VMU checkpoint intact. Eight levels completed through their native exits. Metropolis did not reach its exit. Input-active FPS averaged 16.7 across completed maps. Metropolis averaged 11.8 and dipped to 1.0 FPS at 27% game speed in the Kleer alley. The report includes all per-level FPS, heap headroom, transition timings, and failures. No fix or CDI change was made for the handoff. [Full report](https://github.com/sg2anubis/SeriousSamClassic/blob/285f11ab3cd5b501326100324cfa53858fff9bb9/SamTFE/Sources/dreamcast/benchmarks/makeover-campaign-handoff-2026-12-06.md)
+
+
 ### 2026-12-06 — Metropolis Kleer slowdown retest
 
 Another native VMU replay on the same stock 16 MiB CDI reproduced **1.2 FPS at 30% game speed** farther down the alley near `(574.5, 0.0, -62.8)`. The Rocket Launcher was already equipped, controller inputs were still acknowledged, and the allocator had **2,260 KiB** of growth room. This gives Claude a second spot to profile. No game code changed during the replay. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/004a041712d237f7223eadb6d4bc551e8892f81d/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#crowded-alley-slowdown-farther-along-the-same-route)
