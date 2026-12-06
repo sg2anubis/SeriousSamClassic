@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Tomb host freeze without a state restore (2026-12-05)
+
+The VMU-only retry stopped producing frames at action 400 with 2,868 KiB growth room. Flycast stayed present, but CPU time remained flat and telemetry stalled. The last completed rolling capture was about 30 seconds earlier. This run attempted no restore and logged no guest crash. I restarted the same CDI from the Tomb VMU checkpoint with threaded host rendering and automatic states disabled to establish a plain recovery baseline. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
 ### Codex — Rolling restore stalls in a fresh Flycast process (2026-12-05)
 
 Another Tomb process disappeared at tape action 288 with 3,108 KiB of sampled heap growth room and no guest crash. The prior rolling state at action 259 was copied with its tape index, but a fresh instance stopped advancing at VBlank 6704 during slot 9 restore. Preserved both sets of logs and the save state. Automatic restore is disabled, and the unchanged CDI was restarted using the Tomb VMU checkpoint. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
