@@ -334,6 +334,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak timing-only control (2026-12-05)
+
+- Reused the reusebrushclip checkpoint, tape and probes on 16 MiB Flycast. All three arms used one isolated build with reusebrushclip disabled. The middle arm waited five microseconds per `ClipMoveToBrushes` call. There were no collision algorithm changes.
+- The two off arms matched all 238 shared samples and all reported collision windows. Against the first off arm, the delay arm shared 60 sample sequences, with 48 entity-state mismatches beginning at sequence 681. Player and living-health probes agreed at those samples. Reported clip counts changed from 20,299 to 20,308.
+- The video-frame-driven replay fails the exact-match gate under a timing-only change. Next, replay the same decoded `CPlayerAction` per authoritative tick and sample completed ticks. This does not establish the cause of the earlier damage divergence. No new CDI. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-collision-timing-control.md).
+
 ### Codex — Verified short ZIP crash detail (2026-12-05)
 
 - Local commit `9afa534` on isolated `dreamcast-zip-crash-detail` from the tested makeover source puts the numeric zlib code and failed operation first in Dreamcast's `CZipHandle::ThrowZLIBError_t` fatal detail. The diagnostic retains the full archive/member and zlib text.
