@@ -486,6 +486,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — b658 retail Karnak cold boot passes, same-session reload fails
+
+- **Stock retail Dreamcast, existing b658 CD-R (`d5ea004`).** The owner reports the complete cold-boot Karnak checklist passed, including Tommy Gun → grenade launcher → rocket launcher, forward movement, and the single shotgun near the first Werebull. After quitting the game session and loading Karnak again without a cold boot, it aborted just before gameplay. VMU FPS state was unreported.
+- The photo shows a rejected `sbrk` request at `0x8cff0000` and `GLdc: cannot allocate 8224 B for a polygon block`. FPU traps and delay-slot traps are both zero. Using the exact b658 ELF, `0x8c1dca3c` resolves to `allocate_block` inlined into `polylist_append` (`polygon_list.c:58/104`), `0x8c1cdec4` to `packSubmission` (`draw.c:1348`), `0x8c1d2d76` to `submitVertices/glDrawArrays`, and `0x8c09efe8` to `dc_glDrawArrays_timed`. GLdc requested one contiguous **8,224-byte, 32-byte-aligned** heap allocation and aborted when it failed. The preceding minigun and effects lines report assets that were not precached. The screen does not identify which retained allocation or allocation pattern prevented the polygon block from fitting.
+- This is a **same-session reload blocker on retail**. The **108 KiB** in the earlier b658 Flycast reload report and the later **488–704 KiB** figures both measure possible heap growth below `0x8cff0000`, taken on different routes. Neither measures the largest free chunk already inside the heap. The Flycast Stop Game probes found fragmented free space on reload, but the photo does not measure retail fragmentation. The appropriate comparison is cold versus same-session reload at the same opening render checkpoint, collecting heap break, total free, largest free chunk, and per-list polygon blocks.
+- Original photo is the owner chat attachment `1000004060.jpg`. No code change or new CDI for this report.
+
 ### 2026-12-06 — b658 retail BIOS fast-read comparison at the Werebull
 
 - Reused the b658 CDI (`d5ea004`) and the retail BIOS in stock 16 MiB Flycast. With fast reads on, a fresh Karnak start reached post-NETRICSA gameplay in **69.20 s**, versus **85.18 s** in the previous fast-off run. The launcher sequence and forward movement passed. The single shotgun equipped **66.19 map units** from the Werebull (prior **66.55**), and two shots consumed shells. Gameplay advanced another **601 rendered frames** after the switch. Lowest headroom was **704 KiB** before the switch and **568 KiB** afterward, versus **680 / 488 KiB** in the prior fresh fast-off run.
