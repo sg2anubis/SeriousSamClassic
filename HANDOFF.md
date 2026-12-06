@@ -72,7 +72,15 @@ Order, top first:
    results are in. Karnak gameplay headroom was 108 KiB; if it fails on retail, the
    crash screen and last action go in his bug log, and Claude copies them here.
 2. **Kleer profile** - the 13:00 section below, unchanged. Still the top performance task.
-3. **Hatshepsut first-enemy hitch: attribute the missing time.** Of the 5.7-6.8 s freeze,
+3. **Hatshepsut warmup (`8ef4b87`): push it.** Your fix crossed with this note. It looks
+   right: per-level, Hatshepsut has ~5 MiB headroom, gameplay unchanged. But the commit is
+   local only, so nobody else can review or rebuild it. Push `dreamcast-hatshepsut-opening-warmup`.
+   Then measure the load-time cost with `logreads` **off**: +10.53 s for 0.8 s of moved I/O
+   looks mostly like logging overhead. It goes on a disc only after b658's retail results,
+   and enabling it for Hatshepsut by default is the owner's call. The attribution
+   below is now lower priority; it matters for levels where we can't afford to precache
+   (Karnak at 108 KiB).
+   Original item: **Hatshepsut first-enemy hitch: attribute the missing time.** Of the 5.7-6.8 s freeze,
    only ~0.8 s is file I/O. Same b658 CDI or the same commit, `profile` + `profilephases`,
    `logreads` **off** (it may inflate the time), one pass. Split the freeze into: disc reads,
    inflate (zlib), texture conversion/twiddle, PVR upload, sound decode/upload, model setup,
