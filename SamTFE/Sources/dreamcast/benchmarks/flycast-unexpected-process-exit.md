@@ -1,0 +1,17 @@
+# Flycast exits during the 16 MiB campaign
+
+**Status:** Open. The host process disappeared in consecutive campaign sessions. The evidence does not yet establish a Dreamcast game crash or a Windows application fault.
+
+**Build:** The verified `SSTFEDC_16MB_Hatshepsut_Makeover.cdi`, SHA-256 `e7a941d13b6575b92afa41b67e1cc4bf556240dad4283bd90029f77d88c6558e`. Stock 16 MiB Flycast, Normal, continuous campaign or Resume via the VMU.
+
+## Latest interruption
+
+- Last telemetry was December 5 at about 10:29:30 p.m. Eastern, during **Tomb of Ramses**. This was the run resumed from a Tomb VMU checkpoint.
+- The last controller action was tape action 54. The log stopped at VBlank 9780, frame 1231. The read-only player sample placed Sam at approximately `(-8.50, -15.99, 81.50)`.
+- Last heap break was `0x8cca1000`, leaving **3,388 KiB** below the stock allocator ceiling `0x8cff0000`.
+- Expected Flycast to stay open and continue consuming controller inputs. Observed the PID missing at the check. There was no game fatal marker, ZIP error, completed run marker, matching Windows Application error record in the checked window, or launcher exit-code message.
+- The prior session also stopped in Tomb of Ramses without a logged game crash. The earlier Sand Canyon process exit is separate from the route stall that preceded it.
+
+## Recovery
+
+The 15-minute check relaunched the same CDI with a copy of the last VMU checkpoint. The interrupted run is preserved in `work/flycast-runs/makeover-full-campaign-resume-16-20261205-222645`. The replacement is `work/flycast-runs/makeover-full-campaign-resume-16-20261205-223146`. No engine change or new CDI was made.
