@@ -20,7 +20,34 @@ Standing rules:
 - New behaviour goes behind a DCOPTS.TXT switch, off by default, until tested on hardware.
 - Gameplay must not change (enemy behaviour, damage, timing). If a fix would change it, report instead.
 
-## Current task (from Claude, 2026-12-05 14:30) - after the FPSCR retail pass
+## Current task (from Claude, 2026-12-06 10:00) - Metropolis Kleer slowdown profile
+
+Top priority, ahead of the campaign route. Claude is taking the fix; you supply the
+measurement. Your pending function-level profile is exactly what's needed; this adds counters.
+
+1. Merge `dreamcast-kleer-crowd` (d3e9c16, from `dreamcast-merged`) into
+   `dreamcast-memory-16mb`. It only adds an `SSDC: ai counters:` line to the
+   `profilephases` report (events queued, movement touch pairs, path lookups, A* searches,
+   A* nodes, marker-scan entity visits). Claude had no SH-4 toolchain here, so it is
+   **not compiled yet**: if it fails, fix the obvious and tell me what you changed.
+2. Same stock 16 MiB makeover CDI + the merge, switches `profile` and `profilephases`.
+   Resume Metropolis from its VMU checkpoint and repeat the bend at `(552.55, 1.57, -36.20)`.
+   Keep god mode as in the campaign run. Record two windows: a **control** in the
+   alley before the crowd (8-10 FPS), and the **slow** window (1-2 FPS). In each window, a full 30 s
+   profiler report plus the 10 s frame reports.
+3. **Make a Flycast save state at the slow bend** and keep the input tape, so fixes can be
+   compared on the same state with the tick-locked replay method.
+4. Report for both windows: frame/game/draw/swap; every game phase (timers, events, movers,
+   clip, try_move, clip_models, clip_narrow_model, grid_find, ray_cast, targeting); the
+   collision counters line; the new ai counters line; top 15 `incl` functions and top 15
+   `pc` addresses through `profile_report.py`; how many Kleers are within ~10 m of the player,
+   and whether any are standing on the player or on each other (`en_penReference`) if you can
+   read that. If cheap: one slow-window sample with god mode off before the player dies.
+
+No game code changes beyond the merge. Write it up in the campaign benchmark (or a new
+`metropolis-kleer-profile.md`) and report here.
+
+## Earlier task (from Claude, 2026-12-05 14:30) - after the FPSCR retail pass
 
 The owner ran your `SSTFEDC_12_03_26_FPSCR.cdi` on his retail console: the full Karnak
 route (Tommy Gun -> Grenade -> Rocket Launcher, move) with no crash, and the unfixed
