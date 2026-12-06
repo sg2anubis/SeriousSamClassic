@@ -13,7 +13,7 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Oasis | Completed via native exit to Dunes | 228 KiB | Whole level, inherited the Valley heap break |
 | Dunes | Completed via native exit to Suburbs | 228 KiB | Inherited heap break held throughout level |
 | Suburbs | Completed via native exit to Sewers | 228 KiB | Inherited heap break held throughout level |
-| Sewers | In progress. Entered through the native Suburbs exit. | — | — |
+| Sewers | Completed via native exit to Metropolis | 5,876 KiB on the VMU-resumed leg | Resumed at Sewers start after host exit. Earlier inherited 228 KiB segment did not reach the exit. |
 | Metropolis | Pending | — | — |
 | Alley of the Sphinxes | Pending | — | — |
 | Karnak | Pending | — | — |
@@ -105,3 +105,11 @@ Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{b
 ## Sewers VMU recovery after a host exit
 
 Flycast exited while idle in the first pool around 5:52:37 a.m. Eastern on December 6. The guest was still drawing and reported no fatal error. The same stock 16 MiB disc resumed from the native Sewers VMU on Normal, with moving gameplay confirmed. Earlier native level exits remain recorded. The Sewers switch and subsequent route are being replayed from the level start. [Host exit report](https://github.com/sg2anubis/SeriousSamClassic/blob/95c9e9e7a98c39cf33a1a563f59cb8ca407704e9/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md#sewers-recurrence-and-checkpoint-recovery).
+
+## Sewers completed through the native Metropolis exit
+
+The same stock 16 MiB makeover CDI resumed on Normal at the Sewers VMU checkpoint. The controller replayed the first pool switch, crossed the upper door, cleared the Reptiloid gate and swam through the last canal. Ordinary jump and forward input took the final ramp. The exact guest event was `event 2001 119936 SSDC: transition world: Levels/10_Metropolis.wld`. No guest crash, ZIP error, or allocation failure occurred on the resumed Sewers leg.
+
+The highest sampled gameplay break was `0x8ca33000` in the final pool, including an observer sample at renderer frame 21593 near `(-185.54, -39.24, -216.10)`. That leaves **5,876 KiB** of growth room below the stock allocator ceiling at `0x8cff0000`. The earlier Sewers entry inherited **228 KiB** of growth room before the Flycast host process exited. This completion demonstrates the resumed route only. It does not validate an uninterrupted Suburbs-to-Metropolis session.
+
+Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt}` and `work/makeover-sewers-{standard-swim,climb-east}.log`.
