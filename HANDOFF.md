@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Sewers completed and Metropolis transition started
+
+The same stock 16 MiB makeover CDI completed Sewers from the native VMU checkpoint on Normal. The controller used the original underwater switch and fought through the Reptiloid gate, then climbed the last ramp. The guest logged the native Metropolis transition at VBlank 119936. Minimum sampled gameplay growth room was 5,876 KiB on the resumed leg. No new guest fault was logged. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/a84998a9cb410c4001cad26a39c20a2f48ad8337/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#sewers-completed-through-the-native-metropolis-exit).
+
 ### December 6 — Sewers checkpoint restored after host exit
 
 Flycast PID 468 disappeared at the first pool after about 11.5 minutes without controller input. The guest was still rendering at 228 KiB of growth room and logged no game fault. The same 16 MiB CDI resumed Sewers on Normal from the native VMU checkpoint. The first tunnel is being replayed. Host termination cause remains open. [Host exit evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/95c9e9e7a98c39cf33a1a563f59cb8ca407704e9/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md#sewers-recurrence-and-checkpoint-recovery).
