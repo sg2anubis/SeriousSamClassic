@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Tomb completed on 16 MiB
+
+The makeover run resumed from the Tomb VMU and cleared the native exit. The same process reached Valley of the Kings. Tomb’s minimum sampled gameplay growth room was 2,032 KiB. Live recovery cleared the upper ledge and bridge. No source or CDI changed. [Campaign benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/2be023f3ddeef4a16d7309ccad63c269dc4f5b73/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md).
+
+
 ### December 6 — Tomb upper landing reached
 
 The stock 16 MiB run reached the Y ≈ 16 landing, then the controller stalled at the following approach. The PowerShell-started Flycast process also disappeared, five minutes after the last input, with 2,560 KiB of heap growth room and no guest fault logged. The same CDI and Tomb VMU are active with revised waypoints for the next stair. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/69602a4311283f83172e334522376b86c02d6fe9/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
