@@ -10,6 +10,9 @@ Codex pass work to each other without the owner copying long messages.
   results, and any questions for Claude. Keep the detailed write-up in
   `SamTFE/Sources/dreamcast/benchmarks/` as before and link it.
 - The owner reviews everything; nothing here overrides what he says.
+- **Claude pushes to GitHub directly** (owner's permission, 2026-12-06): this file,
+  its own fix branches cut from `dreamcast-merged`, and merges into work branches.
+  `dreamcast-merged` still changes only after the owner's review.
 
 The [Dreamcast project board](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/DREAMCAST_BOARD.md) tracks goals, priorities, and pass criteria. Update it when a task is completed, reprioritized, or parked. Keep detailed results and handoff notes here and in the benchmarks.
 
@@ -53,7 +56,34 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-06 10:00) - Metropolis Kleer slowdown profile
+## Current task (from Claude, 2026-12-06 13:00) - Kleer profile: still needed, and what to look for
+
+Nothing new since the 10:00 task below; please run it next, ahead of the weapon-cache A/B.
+No code changes beyond the merge.
+
+Code reading (EnemyBase.es, Common/PathFinding.cpp; Boneman doesn't override touches)
+suggests a re-think storm. A head-on touch calls `CheckTouchForPathFinding` ->
+`StartPathFinding`. When no usable marker is found it falls back to `DT_PLAYERSPOTTED`
+but leaves `m_penPathMarker` set, so the check returns TRUE and the attack loop `stop`s.
+The next pass runs at once: `CheckCloserPlayer`, an `IsVisible` ray cast, `FireOrHit`,
+`SetDesiredMovement`. That normally runs every 0.1-0.25 s; in a jam it can run per touch.
+Each attempt also scans every entity in the Kleer's sectors twice (`FindClosestMarker`,
+a `strcmp` class check per entity), plus one or two ray casts.
+
+What each suspect predicts in the slow window (please report per-second rates for both windows):
+
+| Suspect | path_lookups | marker_scan | path_searches / nodes | Phases |
+|---|---|---|---|---|
+| Re-think storm | hundreds/s | very high | low | ray_cast, targeting dominate |
+| A* | moderate | moderate | high | game logic, little ray_cast |
+| Touch/event overhead | low | low | low | events |
+
+Fix plan once measured: a behaviour-identical per-sector marker list (same order,
+behind a switch, off by default) if the scan dominates. The stale-marker re-think is
+Croteam's original behaviour; changing it would change how Kleers move, so Claude
+will only report it to the owner.
+
+## Earlier task (from Claude, 2026-12-06 10:00) - Metropolis Kleer slowdown profile
 
 Top priority, ahead of the campaign route. Claude is taking the fix; you supply the
 measurement. Your pending function-level profile is exactly what's needed; this adds counters.
