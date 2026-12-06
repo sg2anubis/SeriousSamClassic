@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — Flycast host exit in Metropolis
+
+Flycast PID 20196 disappeared near the third scarab at 10.8 FPS, full game speed, and 1,996 KiB below the stock heap ceiling. The controller route had stopped before the waypoint. The guest kept rendering until the host exit, with no guest fatal or allocation error. The same CDI relaunched and read the existing Metropolis VMU on Normal. A Windows process watcher is active to capture an exit code on any recurrence. Metropolis still needs its native exit. [Host exit report](https://github.com/sg2anubis/SeriousSamClassic/blob/fa2d56894d115ca64f5a5003e2dbf5d313030055/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md#metropolis-recurrence-near-the-third-scarab)
+
+
 ### December 6 — Metropolis Stop Game and VMU Continue passed in Flycast
 
 The timed bridge and Minigun pickup passed on the stock makeover CDI. A later bull knocked the player into the spikes. With god mode disabled, the hazard killed the player normally. Stop Game and Single Player → Continue then restored Metropolis on Normal in the same 16 MiB Flycast process. Controller movement resumed with 2,240 KiB of stock allocator growth room. The native level exit and Karnak retail Stop Game case remain open. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/384da891897ed9ffb0d2785b77b745ca58f6bc66/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#metropolis-spike-pit-and-native-continue-recovery).
