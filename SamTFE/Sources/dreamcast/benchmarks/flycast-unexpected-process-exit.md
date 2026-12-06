@@ -61,3 +61,9 @@ The previous successful Tomb route approached the stair from around `(-44.7, -91
 At 12:30:01 a.m. Eastern on December 6, the same Flycast process disappeared again in Tomb. The live controller cleared the previously blocked stair using the upper landing, then stopped against the next floor change at `(-79.51, 12.00, -96.50)`. The guest continued updating frames for almost seven minutes after the controller stopped. The final allocator break was `0x8cd42000`, leaving **2,744 KiB** below the stock ceiling. No guest fault, ZIP error, level exit, or normal launcher exit was recorded. Preserved evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-001657` and `work/makeover-campaign-tomb-stair.log`.
 
 The next VMU retry follows the earlier successful route from the west side of this floor change, via `(-88.7, -96.7)` onto the Y ≈ 16 landing. No game code or CDI changed.
+
+## Windows launcher comparison
+
+At 12:45:32 a.m. Eastern on December 6, the host exited again in Tomb, with the controller idle after failing to pass a corner at `(-33.50, 6.00, -75.00)`. The final allocator break was `0x8ccfe000`, leaving **3,080 KiB** below the ceiling. Frames continued for eight minutes after the last controller input. No guest crash, ZIP error, or level exit was recorded. Preserved evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-003144` and `work/makeover-campaign-tomb-upper.log`.
+
+The next retry starts the same checkpoint supervisor through Windows PowerShell's `Start-Process` and records its output separately. This changes how the host process is launched while keeping the same CDI and Flycast settings. Controller waypoints now follow the known floor-level path near `(-29.3, -79)`, which avoids the raised corner where the previous attempts stalled. The host exit remains open.
