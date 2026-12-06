@@ -21,7 +21,7 @@
 | Reduce load time | Compare the same Karnak load and first launcher switch with two disc layouts using the same game and assets. Record load time and switch delay on retail. |
 | Keep the Hatshepsut makeover as an optional trial | Compare the original and upgraded enemies at the same camera distance. Keep upgrades with a visible benefit and acceptable RAM and FPS costs on 16 MiB. |
 | Stable build candidate | One CDI (commit, switches and SHA-256 recorded) passes every Now item on retail. It becomes the reference build that later tests compare against. |
-| Replays tied to game ticks | The video-frame replay failed the timing-only control. Replay decoded player actions at the same authoritative simulation ticks, then require both control arms to produce matching states. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-collision-timing-control.md). |
+| Replays tied to game ticks | Passed the timing-only control on 16 MiB Flycast. The 5 µs-delay arm and the repeat baseline both matched all 720 authoritative CRCs. Use this method for the next parity check. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-tick-locked-replay.md). |
 
 ## After a stable build (fixing and looks)
 
