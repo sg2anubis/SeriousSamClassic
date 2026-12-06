@@ -67,3 +67,9 @@ The next VMU retry follows the earlier successful route from the west side of th
 At 12:45:32 a.m. Eastern on December 6, the host exited again in Tomb, with the controller idle after failing to pass a corner at `(-33.50, 6.00, -75.00)`. The final allocator break was `0x8ccfe000`, leaving **3,080 KiB** below the ceiling. Frames continued for eight minutes after the last controller input. No guest crash, ZIP error, or level exit was recorded. Preserved evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-003144` and `work/makeover-campaign-tomb-upper.log`.
 
 The next retry starts the same checkpoint supervisor through Windows PowerShell's `Start-Process` and records its output separately. This changes how the host process is launched while keeping the same CDI and Flycast settings. Controller waypoints now follow the known floor-level path near `(-29.3, -79)`, which avoids the raised corner where the previous attempts stalled. The host exit remains open.
+
+## Windows launcher trial also exited
+
+At 12:59:32 a.m. Eastern on December 6, Flycast exited again after being started through PowerShell. The corrected controller route reached the Y ≈ 16 landing, then stopped short of the next climb at `(-14.50, 16.00, -104.50)`. The guest continued running for five minutes after the last input. The last heap break was `0x8cd70000`, leaving **2,560 KiB** below the ceiling. No guest fatal, ZIP error, level exit, or launcher exit code was recorded. Logs: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-004655` and `work/makeover-campaign-tomb-turn.log`.
+
+The replacement still uses the same VMU checkpoint and disc. The controller follows the earlier successful path via `(-11.1, -104.32)` and `(-8.66, -106.79)` to the next stair. The host exit remains open.
