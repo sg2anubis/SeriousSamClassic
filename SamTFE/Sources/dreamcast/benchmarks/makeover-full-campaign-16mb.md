@@ -7,8 +7,8 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | --- | --- | ---: | --- |
 | Hatshepsut | Completed via real exit | 3,964 KiB | (-21.0, 32.0, -414.8), VBlank 64097 |
 | Sand Canyon | Completed via real exit after VMU resume | 3,676 KiB | (−29.1, −12.5, 90.0) |
-| Tomb of Ramses | Reached gameplay from Sand Canyon; exit pending | — | — |
-| Valley of the Kings | Pending | — | — |
+| Tomb of Ramses | Completed via real exit after VMU resume | 2,032 KiB | (135.11, 62.01, −334.44), VBlank 49465 |
+| Valley of the Kings | Reached from the native Tomb exit | — | — |
 | Moon Mountains | Pending | — | — |
 | Oasis | Pending | — | — |
 | Dunes | Pending | — | — |
@@ -32,3 +32,9 @@ The first Flycast process ended in Sand Canyon after the controller failed to re
 Controller input repeated the trap clear, crossed the first tomb doors that had blocked the first session, and approached the second gallery door from the side that triggered it in the earlier route. Sand Canyon sent the native Tomb of Ramses level change at resumed VBlank 83060. No crash or ZIP error was logged on the resumed Sand Canyon leg. This does not resolve the separate retail bug.
 
 The resumed run entered Tomb of Ramses at VBlank 87744 and began its controller tape at VBlank 88057. The 15-minute checks remain active.
+
+## Tomb of Ramses completed
+
+The stock 16 MiB campaign resumed on the same makeover CDI from the Tomb VMU checkpoint. Live controller inputs crossed the upper ledge and recovered twice around the bridge. The game logged `transition world: Levels/04_ValleyOfTheKings.wld` at VBlank 57328 and `campaign-world 63209 Levels/04_ValleyOfTheKings.wld`. There was no guest fatal or ZIP error on the completed Tomb leg. The minimum sampled Tomb gameplay growth room was 2,032 KiB, using the stock allocator ceiling `0x8cff0000`. This run outlasted the prior host exits while checked live. The cause of those exits remains open.
+
+Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-011645/bench.txt` and `work/makeover-campaign-tomb-{ledge,bridge,high-bridge}.log`.
