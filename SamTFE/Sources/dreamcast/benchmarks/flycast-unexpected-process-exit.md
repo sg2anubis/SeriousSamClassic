@@ -15,3 +15,7 @@
 ## Recovery
 
 The 15-minute check relaunched the same CDI with a copy of the last VMU checkpoint. The interrupted run is preserved in `work/flycast-runs/makeover-full-campaign-resume-16-20261205-222645`. The replacement is `work/flycast-runs/makeover-full-campaign-resume-16-20261205-223146`. No engine change or new CDI was made.
+
+## Further recurrence after the Tomb restart
+
+At 10:43:59 p.m. Eastern on December 5, the replacement run stopped during Tomb controller tape action 645 (VBlank 43877, last sampled frame 13268). The read-only observer last saw Sam at approximately (−23.88, −14.69, 110.69). The latest sampled heap break was `0x8cd2c000`, leaving 2,832 KiB to the 16 MiB allocator ceiling. No game fatal marker, ZIP error, or level exit was logged. The interrupted run is preserved at `work/flycast-runs/makeover-full-campaign-resume-16-20261205-223146`. The automated check relaunched the same CDI from the Tomb VMU checkpoint. The host exit cause is still open.
