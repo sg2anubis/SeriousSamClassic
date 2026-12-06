@@ -12,8 +12,8 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Moon Mountains | Pending. The main run followed Valley’s normal Oasis route. | — | — |
 | Oasis | Completed via native exit to Dunes | 228 KiB | Whole level, inherited the Valley heap break |
 | Dunes | Completed via native exit to Suburbs | 228 KiB | Inherited heap break held throughout level |
-| Suburbs | In progress. Loaded through the native Dunes exit. | — | — |
-| Sewers | Pending | — | — |
+| Suburbs | Completed via native exit to Sewers | 228 KiB | Inherited heap break held throughout level |
+| Sewers | In progress. Entered through the native Suburbs exit. | — | — |
 | Metropolis | Pending | — | — |
 | Alley of the Sphinxes | Pending | — | — |
 | Karnak | Pending | — | — |
@@ -95,3 +95,9 @@ Evidence: `work/makeover-campaign-dunes-full-health-pickup.log`, `work/makeover-
 After collecting the Super Health, the run cleared the counted Kamikaze and Walker waves. The earned ammo pack at `(4.5, 0, -124)` spawned the next encounter. The controller cleared that fight, which opened the final-yard door at `z=-208`. The game logged the native transition to `Levels/08_Suburbs.wld` at VBlank **385048** and loaded Suburbs at VBlank **387683**. Dunes retained **228 KiB** of sampled growth room against the stock ceiling throughout the leg. No guest crash, ZIP error, or allocation failure on this route. Same CDI, with no new build.
 
 Evidence: the active run's `bench.txt` and `guest-ring.txt`, and `work/makeover-campaign-dunes-{kamikaze-wave,normal-final-fight,final-yard,native-exit}.log`.
+
+## Suburbs completed through the native Sewers exit
+
+The stock 16 MiB campaign on the same makeover CDI opened both courtyard doors with normal Use inputs. It navigated the plaza and used the east and west statue switches at their original positions. The run then dropped into the sewer shaft and hit the native exit. The engine logged `transition world: Levels/09_Sewers.wld` at VBlank **429240**, then `campaign-world 431824 Levels/09_Sewers.wld`. Sewers reached gameplay and accepted movement. Suburbs held **228 KiB** of growth room below the stock allocator ceiling, reflecting the break inherited from Valley. No guest allocation failure, ZIP error, or crash was logged on the Suburbs leg.
+
+Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt,campaign-observer.txt}` and `work/makeover-campaign-suburbs-{courtyard-doors,east-statue-switch,west-statue-ray,sewer-shaft}.log`. The secret Moon Mountains branch is still pending.
