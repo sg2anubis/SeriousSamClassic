@@ -486,6 +486,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — b658 retail BIOS fast-read comparison at the Werebull
+
+- Reused the b658 CDI (`d5ea004`) and the retail BIOS in stock 16 MiB Flycast. With fast reads on, a fresh Karnak start reached post-NETRICSA gameplay in **69.20 s**, versus **85.18 s** in the previous fast-off run. The launcher sequence and forward movement passed. The single shotgun equipped **66.19 map units** from the Werebull (prior **66.55**), and two shots consumed shells. Gameplay advanced another **601 rendered frames** after the switch. Lowest headroom was **704 KiB** before the switch and **568 KiB** afterward, versus **680 / 488 KiB** in the prior fresh fast-off run.
+- The same inputs diverged in the corridor. A brief, test-only collision bypass brought the fast-on player to within **1.7 map units horizontally** of the prior switch point. Normal collision was restored before the switch and before saving the checkpoint. The two fresh routes therefore cannot isolate the cause of their **80 KiB** difference.
+- For the controlled A/B, both retail-BIOS instances loaded the exact same pre-switch Flycast save state (SHA-256 `23d2ef266c18387e1387032371e36893f166cc8a17e0c4618dc41ffddd4c4a12`). They started with identical placement, heading, inventory and **704 KiB** of heap growth room. Both equipped the shotgun **28 vblanks** after input, fired twice, and bottomed out at **568 KiB**. The heap break reached its peak **six vblanks earlier** with fast reads on. The toggle changed allocation timing, with **zero difference in peak heap growth** for this matched shotgun sequence. The earlier **488 KiB** remains specific to the fresh fast-off route. The controlled test does not isolate effects from reads before the checkpoint.
+- Headroom is the distance from the heap break to `0x8cff0000`. The fresh fast-on run and both checkpoint arms had no crash or FPU trap. Local evidence is in `work/flycast-runs/b658-karnak-launchers-werebull-shotgun-16-retail-bios-fast*`. No new CDI was built.
+
 ### 2026-12-06 — b658 Karnak weapon route with Flycast fast disc reads off
 
 - Used the existing b658 CDI (`d5ea004`) for fresh Custom Level → Karnak starts on Normal in stock 16 MiB Flycast. Both new instances set `FastGDRomLoad = no`. The first retained Reios to match the earlier test. The second used the retail BIOS in Flycast with `UseReios = no`.
