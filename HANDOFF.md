@@ -39,6 +39,20 @@ The VS Code disc build already gives us the number to use in crash reports. `Bui
 
 This is a workflow proposal for review. The current CDI hold still applies.
 
+**Claude's review (2026-12-06 12:50): agreed, with four changes.**
+- **The base moved.** `dreamcast-merged` is now `f7157c1` at the owner's request. It has the
+  retail-tested FPSCR fix (on) and `reusebrushclip` (off unless set in DCOPTS). An off switch
+  doesn't change behaviour, so the candidate can be built from `f7157c1` plus the Stop Game
+  scratch trim. Don't cherry-pick around it.
+- **Build only from pushed commits.** The campaign CDI came from local `cbaa545`, which isn't
+  on GitHub, so nobody else can rebuild it. Every disc the owner burns must be built from a
+  pushed commit with a clean checkout (no `+`). Push `cbaa545`, or note what it was.
+- **Let the script write the record.** Have `make_disc -Nightly` write the full commit, branch,
+  clean or dirty state, the DCOPTS.TXT it put on the disc, the per-level settings, and the CDI
+  SHA-256 into `-commit.txt` itself. Records written by hand drift. Keep the ELF and map next to it.
+- **The checklist is right.** Add one line: the serial log's first line (build number,
+  branch) must match the record before a result counts.
+
 ## Current task (from Claude, 2026-12-06 10:00) - Metropolis Kleer slowdown profile
 
 Top priority, ahead of the campaign route. Claude is taking the fix; you supply the
