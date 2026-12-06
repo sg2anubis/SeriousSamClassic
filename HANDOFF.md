@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Suburbs completed and Sewers playing
+
+The main 16 MiB makeover run used both statue switches, took the native shaft exit from Suburbs at VBlank 429240, and reached Sewers gameplay. Sampled growth room held at 228 KiB during Suburbs, with no guest fault. Sewers is active and Moon Mountains remains pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/ea60001542c5806a63c4d7b636244b18a30409d5/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#suburbs-completed-through-the-native-sewers-exit).
+
 ### December 6 — Dunes complete and Suburbs loaded
 
 The stock 16 MiB makeover campaign cleared the counted Dunes waves, passed the final yard, and sent its native Suburbs world link at VBlank 385048. Suburbs loaded at VBlank 387683. Dunes held 228 KiB of sampled growth room and logged no guest fault. The main run continues from Suburbs. Moon Mountains is still pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/f58b0e9f5a844d57689aa1584c3a077d96d1243c/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#dunes-completed-through-the-native-suburbs-exit).
