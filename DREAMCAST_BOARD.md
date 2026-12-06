@@ -27,7 +27,7 @@
 
 | Task | Owner | What counts as a pass |
 | --- | --- | --- |
-| Metropolis alley slowdown | Codex | Recreate the crowded bend on a stock 16 MiB run and profile the game and render threads. The campaign observed 1.2 FPS at 30–32% game speed with 2,512 KiB of allocator growth room and no guest crash. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3a773c73f47ff1a283540f99a59fa08acbb40b5d/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#metropolis-alley-performance-issue-on-the-stock-memory-route). |
+| Metropolis alley slowdown | Codex | Recreate the crowded bend on a stock 16 MiB run and profile the game and render threads. The campaign observed 1.2 FPS. The VMU replay reproduced 1.5–1.6 FPS with 2,508 KiB of allocator growth room. Game logic took 552 ms of a 665 ms frame. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/7970f96cb993057da17fa4cefc32583c6888cc92/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#metropolis-alley-performance-issue-on-the-stock-memory-route). |
 | Big-fight speed (collision) | Claude | After tick-tied replays exist: a measured FPS gain in the Karnak fights with identical gameplay. |
 | Controls for Alpha | Claude | Every NETRICSA message reachable on the pad; weapons picked from one D-pad button (controls plan on the roadmap whiteboard). Owner approves the layout. |
 | Enemy and weapon looks | Codex | Owner picks from side-by-side shots: Hatshepsut makeover, 64x64 VQ launcher textures, rounder rocket launcher. Each kept upgrade has its RAM and FPS cost recorded. |
