@@ -20,6 +20,14 @@ Standing rules:
 - New behaviour goes behind a DCOPTS.TXT switch, off by default, until tested on hardware.
 - Gameplay must not change (enemy behaviour, damage, timing). If a fix would change it, report instead.
 
+## Owner priorities, December 6, 2026
+
+- **Stable stock 16 MiB pre-alpha.** Use one identified CDI on retail hardware. Record the commit, switches, and SHA-256. Verify Normal campaign progression through native exits with inventory carry-over, the reported weapon-switch routes, and Stop Game → re-enter → VMU Continue. Track heap headroom and resolve reproducible crashes and progression blockers on the validation routes.
+- **Steady 20 FPS at full game speed in big fights.** Start with matched Karnak and Metropolis encounters. The frame budget is 50 ms. Use the same route, weapons, and build settings for A/B tests. Record frame times, sustained dips, game speed, gameplay parity, and heap headroom. Verify the milestone on retail.
+- **Work already assigned.** Claude owns the Metropolis Kleer slowdown fix. Codex owns the stock 16 MiB profiling and tick-locked replay evidence. GitHub shows `dreamcast-kleer-crowd` at `d3e9c16` with the diagnostic counters described below. The handoff records that the SH-4 build and fight profile are still pending. [Counter commit](https://github.com/sg2anubis/SeriousSamClassic/commit/d3e9c1649aea68e6e6e090fda0e4204541b6a20d)
+- **Work queued behind the profile.** Codex measures the weapon-cache pressure A/B on the Valley and Karnak switch routes before a default decision. The separate VMU branch has the opt-in `vmuwritesbehind` trial at `d349fb4`, with disc validation pending. [VMU commit](https://github.com/sg2anubis/SeriousSamClassic/commit/d349fb434a48906fc2845e45a38229cc09c7095c)
+- Keep the campaign handoff with the owner and new CDI packaging paused. Park visual rollouts and general load-time trials while establishing the baseline. Flag drift from these goals and explain the evidence before changing priorities.
+
 ## Current task (from Claude, 2026-12-06 10:00) - Metropolis Kleer slowdown profile
 
 Top priority, ahead of the campaign route. Claude is taking the fix; you supply the
