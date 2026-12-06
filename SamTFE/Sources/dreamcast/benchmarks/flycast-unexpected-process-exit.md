@@ -40,6 +40,6 @@ I ended only that verified frozen process and resumed from the Tomb VMU checkpoi
 
 ## Host isolation trial still exited
 
-At 11:44:31 p.m. Eastern on December 5, Flycast disappeared again during Tomb tape action 645, despite threaded rendering and automatic save states both being off. The last position was approximately (0.64, −0.46, 45.71), distinct from the previous action-645 exit. The latest sampled heap break was `0x8cd1d000`, leaving 2,872 KiB of growth room. The game recorded neither a fatal error nor a level exit. The launcher did not record a normal exit and stderr was empty. Preserved run: `work/flycast-runs/makeover-full-campaign-resume-16-20261205-233216`.
+At 11:44:31 p.m. Eastern on December 5, Flycast disappeared again during Tomb tape action 645, despite threaded rendering and automatic save states both being off. The last position was approximately (0.64, −0.46, 45.71), distinct from the previous action-645 exit. The latest sampled heap break was `0x8cd1d000`, leaving 2,892 KiB of growth room. The game recorded neither a fatal error nor a level exit. The launcher did not record a normal exit and stderr was empty. Preserved run: `work/flycast-runs/makeover-full-campaign-resume-16-20261205-233216`.
 
 The VMU retry still uses the same stock-memory CDI. This time Tomb uses live waypoint steering instead of the archived video-frame tape. Other levels' existing tape remains available. No new CDI was made. This comparison will help distinguish problems specific to the archived controller route from the repeated host exits.
