@@ -79,3 +79,7 @@ The replacement still uses the same VMU checkpoint and disc. The controller foll
 The continuously observed session cleared Tomb and played Valley of the Kings. At 1:47:03 a.m. Eastern on December 6, Flycast disappeared during Valley tape action 499 with **1,008 KiB** of sampled heap growth room. The last player sample was near `(-50.57, -89.99, 249.50)`, frame 29,057. No guest fault or level exit was logged in Valley. The in-game VMU checkpoint had already advanced to Valley, so the recovery resumed from Valley's opening with the same disc. The next session uses live controller waypoints because the tape had looped around the opening area. Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-011645`.
 
 The process stayed alive through repeated live checks and past the earlier 13–14 minute exits. On this run it disappeared after roughly ten minutes without a live tool check. That timing is a lead for isolating the host runner, with no confirmed cause yet.
+
+## Live-check comparison
+
+The Valley VMU retry `work/flycast-runs/makeover-full-campaign-resume-16-20261206-015053` stayed alive for over 59 minutes with frequent live checks and ordinary controller input. During that time it cleared the Highlander, Gold Ankh, and lower-hall door sequence. The unchanged disc and emulator passed the durations at which earlier sessions disappeared. This narrows the investigation toward the host session lifecycle. A controlled idle comparison and the actual termination cause are still outstanding.
