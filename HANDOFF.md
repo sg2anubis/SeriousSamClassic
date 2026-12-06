@@ -443,6 +443,26 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — b658 Stop Game heap and retained model owners
+
+- Replayed the existing b658 retail CDI in stock 16 MiB Flycast. The probes read allocator free lists, the top chunk, model refcounts, and compiled entity component tables at emulator frame boundaries. Normal difficulty, fast disc reads, three Karnak entries in one process, Stop Game after each. No game source or CDI changes.
+
+| Checkpoint | Largest free chunk | Total free inside heap | Free top chunk |
+| --- | ---: | ---: | ---: |
+| Hatshepsut Stop Game, main menu | 1,915,360 B | 6,349,072 B | 109,064 B |
+| Karnak Stop Game 1, difficulty menu before re-entry | 371,952 B | 11,281,808 B | 44,648 B |
+| Karnak Stop Game 2, difficulty menu before re-entry | 454,512 B | 11,403,256 B | 49,480 B |
+| Karnak Stop Game 3, main menu before selecting a level | 319,728 B | 11,397,432 B | 112,920 B |
+
+- These are raw allocator chunk sizes. The final main-menu heap break was `0x8cfd7000` with 100 KiB of growth room below the stock ceiling. The earlier acceptance replay left 108 KiB. During the third opening gameplay window in this run, the largest free chunk was only 73,696 B, with 1,061,376 B free in the heap. The menu and gameplay measurements show why total free bytes are a poor proxy for a large allocation.
+- The 11 extra models all had reference count 1 at the main menu, and a matching `ECT_MODEL` component accounted for every reference. The earlier acceptance log measured 87,047 B of additional model-stock data before dictionary preload.
+  - `CProjectile` (5): Boneman `Projectile.mdl`; Headman `FireTrail.mdl`, `Blade.mdl`, `FireCracker.mdl`, and `Bomb.mdl`.
+  - `CBasicEffect` (5): `BurnedStainOnTheWall.mdl`, `ExplosionGrenade.mdl`, `ExplosionGrenade3D.mdl`, `Particles.mdl`, and `Particles3D.mdl`.
+  - `CLight` (1): `Models/Editor/LightSource.mdl`.
+- `CProjectile` is kept alive by its own `CLASS_PROJECTILE` component. Its table also references `CBasicEffect`, `CLight`, and `CFlame`. `CFlame` holds the second reference to `CLight`. This graph accounts for the entire observed class refcount of each of those four classes at the final main menu. The existing stock purge leaves referenced entries in place. [Projectile component declarations](https://github.com/sg2anubis/SeriousSamClassic/blob/d5ea0043299be6ee462e7c09cae155d83949904c/SamTFE/Sources/Entities/Projectile.es#L332-L351) · [Flame component declaration](https://github.com/sg2anubis/SeriousSamClassic/blob/d5ea0043299be6ee462e7c09cae155d83949904c/SamTFE/Sources/Entities/Flame.es#L54-L55)
+- Local evidence `work/flycast-runs/retail-b658-stop-heap-stock/stop-probe.txt` and `work/retail-stability-f7157c1-output/b658-stop-game-heap-and-model-owners.md`.
+
+
 ### 2026-12-06 — Retail stability b658 staged and verified
 
 - Clean pushed source `d5ea0043299be6ee462e7c09cae155d83949904c` on `dreamcast-retail-stability-f7157c1`, directly on `f7157c1`. The two source files add the Stop Game renderer scratch trim. The disc enables `trimmenumemory`. The base FPSCR behavior and existing level settings are in effect. `reusebrushclip` and the visual trials are off. [Source commit](https://github.com/sg2anubis/SeriousSamClassic/commit/d5ea0043299be6ee462e7c09cae155d83949904c)
