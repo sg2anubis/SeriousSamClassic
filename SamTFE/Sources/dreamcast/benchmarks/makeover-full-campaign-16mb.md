@@ -115,3 +115,11 @@ The highest sampled gameplay break was `0x8ca33000` in the final pool, including
 Metropolis loaded at VBlank **124229** and reached playable renderer frame **31680** at its native Sewers entrance. The controller verified movement through the opening fight and onto the first ramp on the same Flycast process.
 
 Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt}` and `work/{makeover-sewers-standard-swim,makeover-sewers-climb-east,makeover-metropolis-native-opening}.log`.
+
+## Metropolis alley performance issue on the stock-memory route
+
+The same stock 16 MiB makeover CDI reached Metropolis through the native Sewers exit. The player cleared the first arena, collected all four scarabs, and crossed the scarab gate into the alley. On Normal with the existing campaign god-mode setting, the controller followed the alley from approximately `(500.35, 0.00, 4.30)` and paused to fight on normal controller inputs. In the crowded bend around `(547.62, 0.00, -30.83)`, several Kleers surrounded the player. Logs fell from approximately **8.7–11.7 FPS** in the preceding stretch to **1.2 FPS at 30–32% game speed** on repeated ten-second status samples near the bend. A usable controller response and steady game speed are expected. Frames and input acknowledgements continued at the slower rate. No guest fault, ZIP error, or allocation failure was logged in this window.
+
+At VBlank **247948**, the game logged 1.2 FPS and 31% game speed. The sampled break at VBlank 247980 was `0x8cd7c000`, leaving **2,512 KiB** below the stock allocator ceiling `0x8cff0000`. The on-screen RAM status used the physical end address and showed 2,576 KiB. The slowdown was observed once on this route. Cause, matched replay, retail verification, and any fix are pending. The campaign continued on the same CDI.
+
+Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt,verified-positions.txt}` and `work/makeover-metropolis-bull-pit.log`.
