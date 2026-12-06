@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Metropolis alley slowdown observed
+
+The same stock 16 MiB makeover CDI cleared the four-scarab gate. Several Kleers bunched up near `(547.62, 0.00, -30.83)` in the following alley. Repeated status samples dropped to 1.2 FPS at 30–32% game speed with 2,512 KiB of heap growth room. The guest continued drawing and acknowledged controller input. No guest fault was logged. This is one observation, with a matched retest and profile pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3a773c73f47ff1a283540f99a59fa08acbb40b5d/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#metropolis-alley-performance-issue-on-the-stock-memory-route).
+
 ### December 6 — Sewers completed and Metropolis transition started
 
 The same stock 16 MiB makeover CDI completed Sewers from the native VMU checkpoint on Normal. The controller used the original underwater switch and fought through the Reptiloid gate, then climbed the last ramp. The guest logged the native Metropolis transition at VBlank 119936. Minimum sampled gameplay growth room was 5,876 KiB on the resumed leg. No new guest fault was logged. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/a84998a9cb410c4001cad26a39c20a2f48ad8337/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#sewers-completed-through-the-native-metropolis-exit).
