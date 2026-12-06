@@ -11,8 +11,8 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Valley of the Kings | Completed via the native Oasis exit with the live pressure-on setting | 228 KiB | East river bank during the rocket launcher cycle, renderer frame 52767 |
 | Moon Mountains | Pending. The main run followed Valley’s normal Oasis route. | — | — |
 | Oasis | Completed via native exit to Dunes | 228 KiB | Whole level, inherited the Valley heap break |
-| Dunes | In progress. Entered through the native Oasis exit. | — | — |
-| Suburbs | Pending | — | — |
+| Dunes | Completed via native exit to Suburbs | 228 KiB | Inherited heap break held throughout level |
+| Suburbs | In progress. Loaded through the native Dunes exit. | — | — |
 | Sewers | Pending | — | — |
 | Metropolis | Pending | — | — |
 | Alley of the Sphinxes | Pending | — | — |
@@ -89,3 +89,9 @@ On the same stock 16 MiB makeover CDI, the Normal campaign reached the closed fi
 For the retest, turn off the already enabled `please god` only long enough to fire one rocket into the ground with no active enemy nearby, then turn it back on. The shot left **183 HP**. Walking into the same pickup restored **200 HP** and immediately released the next live Kamikaze and Walker wave. The guest recorded `god: OFF` followed by `god: ON`. No source or disc change was needed. The run had **228 KiB** of sampled growth room and about **5.2 MiB** free inside the heap around the encounter. The Dunes exit remains pending at this checkpoint.
 
 Evidence: `work/makeover-campaign-dunes-full-health-pickup.log`, `work/makeover-campaign-dunes-kamikaze-wave.log`, and `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt}`.
+
+## Dunes completed through the native Suburbs exit
+
+After collecting the Super Health, the run cleared the counted Kamikaze and Walker waves. The earned ammo pack at `(4.5, 0, -124)` spawned the next encounter. The controller cleared that fight, which opened the final-yard door at `z=-208`. The game logged the native transition to `Levels/08_Suburbs.wld` at VBlank **385048** and loaded Suburbs at VBlank **387683**. Dunes retained **228 KiB** of sampled growth room against the stock ceiling throughout the leg. No guest crash, ZIP error, or allocation failure on this route. Same CDI, with no new build.
+
+Evidence: the active run's `bench.txt` and `guest-ring.txt`, and `work/makeover-campaign-dunes-{kamikaze-wave,normal-final-fight,final-yard,native-exit}.log`.
