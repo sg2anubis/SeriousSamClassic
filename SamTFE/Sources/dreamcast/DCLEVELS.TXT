@@ -16,7 +16,7 @@
 # from Codex's Flycast runs (benchmarks/): first gameplay minute / lowest seen.
 
 03_TombOfRamses     weaponcachepressure  # reclaim inactive weapons before the exit camera
-04_ValleyOfTheKings  flatshadows          # reclaim baked shadow layers after the Tomb transition
+04_ValleyOfTheKings  flatshadows weaponcachepressure  # preserve heap room during late weapon swaps
 12_Karnak            flatshadows weaponcachepressure
 
 # Untested suggestions: give quality back where there is room. Uncomment one,
