@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Tomb host exit recurred later in the tape (2026-12-05)
+
+The next Flycast instance stopped during Tomb tape action 645 with 2,832 KiB of sampled heap growth room. There was no guest crash or normal end marker. The scheduled check restarted the unchanged CDI from the Tomb VMU checkpoint. [Updated bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
 ### Codex — Tomb Flycast host process exited again (2026-12-05)
 
 The resumed stock 16 MiB process stopped during Tomb tape action 54 at VBlank 9780 with 3,388 KiB of heap growth room. No game crash, ZIP error, normal exit message, or matching Windows crash event was captured. The 15-minute check relaunched the same verified CDI through the Tomb VMU checkpoint and verified Continue selected Tomb. The host exit remains unexplained. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
