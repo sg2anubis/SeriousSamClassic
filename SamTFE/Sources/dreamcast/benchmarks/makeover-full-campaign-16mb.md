@@ -145,3 +145,9 @@ On the same stock 16 MiB makeover CDI, the controller approached the bridge from
 The test controller then waited to hand off to its next route. During the wait the player was knocked back into the pit and a native level exit was still pending. Native Continue read the Metropolis VMU checkpoint on Normal at VBlank **170292** and resumed gameplay at **175016** in the same Flycast process. The next route keeps forward movement active after crossing and skips the backward pickup route once the player reaches x 699. This is a test controller change, with its far-bank retest pending. No game source or CDI changed.
 
 Evidence: `work/makeover-metropolis-seventh-native-stages.log`, `work/makeover-metropolis-eighth-retry.log`, and `work/flycast-runs/makeover-full-campaign-resume-16-20261206-094315/bench.txt`.
+
+### Crowded alley slowdown farther along the same route
+
+On the same stock 16 MiB CDI and Flycast process, another native Metropolis VMU replay reached approximately `(574.5, 0.0, -62.8)`. A group of Kleers blocked the next waypoint while the player had the Rocket Launcher equipped. The guest reported **1.2 FPS at 30% game speed** at VBlank **322764**, with gameplay frames and controller acknowledgements still advancing. The sampled heap break was `0x8cdbb000`, **2,260 KiB** below the stock ceiling. No guest fault or failed allocation was logged. The slowdown can recur farther down the same alley, including with the Rocket Launcher already equipped. This is another route observation with different enemy timing. No function-level profile or game code change was made.
+
+Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-094315/bench.txt` and `work/makeover-metropolis-ninth-stages.log`.
