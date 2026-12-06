@@ -11,7 +11,7 @@
 | Karnak launcher crash | FPSCR test passed on retail | On the next candidate build, repeat Tommy Gun → Grenade Launcher → Rocket Launcher → move forward. |
 | Stop Game and re-enter Karnak | Exact makeover CDI passed Hatshepsut → Karnak → Stop Game on 16 MiB Flycast, with 84 KiB of heap growth room. Retail pending. | Start Hatshepsut, choose Stop Game, then load Karnak from Custom Level. Reach gameplay, record remaining RAM, then choose Stop Game from Karnak and confirm the menu returns. |
 | Karnak Werebull and single shotgun | Switch passed in Flycast with the combined makeover build. Retail check pending. | On retail, approach the first Werebull and switch to the single shotgun. Record the build used and capture the full crash screen if it fails. |
-| Second-level retail ZIP crash | Exact makeover CDI and all 2,267 archive CRCs passed. The isolated large-health spawn completed all 13 reads on 16 MiB Flycast. Retail cause remains open. | Confirm the full post-wave route and capture the ZIP reason if the original disc fails again. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/makeover-healthlarge.md). |
+| Second-level retail ZIP crash | Exact makeover CDI and all 2,267 archive CRCs passed. The isolated large-health spawn completed all 13 reads on 16 MiB Flycast. A short ZIP error display passed an emulator test. Retail cause remains open. | Confirm the full post-wave route and capture the ZIP reason if the original disc fails again. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/makeover-healthlarge.md). |
 
 ## Next
 
