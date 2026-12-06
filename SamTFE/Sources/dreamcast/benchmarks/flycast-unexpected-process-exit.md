@@ -73,3 +73,9 @@ The next retry starts the same checkpoint supervisor through Windows PowerShell'
 At 12:59:32 a.m. Eastern on December 6, Flycast exited again after being started through PowerShell. The corrected controller route reached the Y ≈ 16 landing, then stopped short of the next climb at `(-14.50, 16.00, -104.50)`. The guest continued running for five minutes after the last input. The last heap break was `0x8cd70000`, leaving **2,560 KiB** below the ceiling. No guest fatal, ZIP error, level exit, or launcher exit code was recorded. Logs: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-004655` and `work/makeover-campaign-tomb-turn.log`.
 
 The replacement still uses the same VMU checkpoint and disc. The controller follows the earlier successful path via `(-11.1, -104.32)` and `(-8.66, -106.79)` to the next stair. The host exit remains open.
+
+## First Valley host exit after the real Tomb transition
+
+The continuously observed session cleared Tomb and played Valley of the Kings. At 1:47:03 a.m. Eastern on December 6, Flycast disappeared during Valley tape action 499 with **1,008 KiB** of sampled heap growth room. The last player sample was near `(-50.57, -89.99, 249.50)`, frame 29,057. No guest fault or level exit was logged in Valley. The in-game VMU checkpoint had already advanced to Valley, so the recovery resumed from Valley's opening with the same disc. The next session uses live controller waypoints because the tape had looped around the opening area. Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-011645`.
+
+The process stayed alive through repeated live checks and past the earlier 13–14 minute exits. On this run it disappeared after roughly ten minutes without a live tool check. That timing is a lead for isolating the host runner, with no confirmed cause yet.
