@@ -380,6 +380,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — Metropolis Kleer slowdown retest
+
+Another native VMU replay on the same stock 16 MiB CDI reproduced **1.2 FPS at 30% game speed** farther down the alley near `(574.5, 0.0, -62.8)`. The Rocket Launcher was already equipped, controller inputs were still acknowledged, and the allocator had **2,260 KiB** of growth room. This gives Claude a second spot to profile. No game code changed during the replay. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/004a041712d237f7223eadb6d4bc551e8892f81d/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#crowded-alley-slowdown-farther-along-the-same-route)
+
+
 ### 2026-12-06 — Flycast host exit in Metropolis
 
 Flycast PID 20196 disappeared near the third scarab at 10.8 FPS, full game speed, and 1,996 KiB below the stock heap ceiling. The controller route had stopped before the waypoint. The guest kept rendering until the host exit, with no guest fatal or allocation error. The same CDI relaunched and read the existing Metropolis VMU on Normal. A Windows process watcher is active to capture an exit code on any recurrence. Metropolis still needs its native exit. The game and its controller and watcher processes all stopped during the next idle gap. A separate run stopped at ten emulated minutes. Host tooling lifetime is the leading explanation, with the exact termination mechanism still open. [Comparison](https://github.com/sg2anubis/SeriousSamClassic/blob/82b236e7f5a9d3e2c99d439104fd8ca7f50f758b/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md#host-tooling-lifetime-comparison) [Host exit report](https://github.com/sg2anubis/SeriousSamClassic/blob/fa2d56894d115ca64f5a5003e2dbf5d313030055/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md#metropolis-recurrence-near-the-third-scarab)
