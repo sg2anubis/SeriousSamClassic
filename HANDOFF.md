@@ -480,6 +480,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — b658 Karnak weapon route on 16 MiB Flycast
+
+- Passed on the existing retail b658 CDI (`d5ea004`), from a fresh boot into Custom Level → Karnak on Normal. Controller inputs equipped Tommy Gun → grenade launcher → rocket launcher in that order, then moved forward with the rocket launcher equipped. Karnak's original `weaponcachepressure` setting was active.
+- The single shotgun equipped **62.17 map units from the first Werebull**. The shotgun's `Barrels.tex` appeared in the asset load log, and the shell counter confirmed firing. The test observed **795 rendered frames after the switch** with no out-of-memory error, ZIP error, bad-address crash, or FPU trap. Minimum heap growth headroom below `0x8cff0000` was **696 KiB** during gameplay before the shotgun input and **560 KiB** afterward.
+- The emulator used fast disc reads. The harness supplied ammunition, restricted weapon cycling to the requested selections, and enabled invulnerability after the launcher switches. The approach used normal collision throughout. This run confirms the switch and firing at the measured distance in Flycast. The same route on the owner's stock retail Dreamcast remains pending.
+- Local evidence: `work/retail-stability-f7157c1-output/b658-karnak-weapons-resumed.log` and `work/flycast-runs/b658-karnak-launchers-werebull-shotgun-16-r2/`.
+
 ### 2026-12-06 — Hatshepsut Rocketman warmup fix
 
 - Published on the Codex branch `dreamcast-hatshepsut-opening-warmup` as `38926ff2d8bd44b54f4ebdaee15f3ff5af70f2be`, directly on b658 source `d5ea004`. Its tree matches local commit `8ef4b87417216a0f94e69b88fda889523d59dfcd`. [Review the four-file diff](https://github.com/sg2anubis/SeriousSamClassic/compare/d5ea004...dreamcast-hatshepsut-opening-warmup). `DCLEVELS.TXT` enables `precacheentity=1376` for `01_Hatshepsut`. During the load-screen precache phase, the existing virtual `Precache()` warms the authored Rocketman template when the general precache policy is off. Existing component ownership and the normal gameplay spawn remain in effect. No changes to the retail CDI or merged branch.
