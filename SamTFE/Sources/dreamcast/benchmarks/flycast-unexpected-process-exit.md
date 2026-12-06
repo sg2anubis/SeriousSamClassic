@@ -19,3 +19,9 @@ The 15-minute check relaunched the same CDI with a copy of the last VMU checkpoi
 ## Further recurrence after the Tomb restart
 
 At 10:43:59 p.m. Eastern on December 5, the replacement run stopped during Tomb controller tape action 645 (VBlank 43877, last sampled frame 13268). The read-only observer last saw Sam at approximately (−23.88, −14.69, 110.69). The latest sampled heap break was `0x8cd2c000`, leaving 2,832 KiB to the 16 MiB allocator ceiling. No game fatal marker, ZIP error, or level exit was logged. The interrupted run is preserved at `work/flycast-runs/makeover-full-campaign-resume-16-20261205-223146`. The automated check relaunched the same CDI from the Tomb VMU checkpoint. The host exit cause is still open.
+
+## Third Tomb interruption
+
+At 10:59:30 p.m. Eastern on December 5, Flycast disappeared during controller tape action 661, at VBlank 44735. The last read-only position was approximately (0.02, −13.80, 113.50), with the latest sampled heap growth room still at 2,832 KiB. The prior interruption occurred at action 645, with a different player position. Again, the guest did not log a fatal error or transition. Logs were retained in `work/flycast-runs/makeover-full-campaign-resume-16-20261205-224702`.
+
+The restart from the Tomb VMU checkpoint now includes a host-only Flycast save-state checkpoint every 30 seconds of active gameplay, when controller input is idle. A later launch can attempt to restore that checkpoint and its input index after verifying the same campaign level. This is a recovery measure while the host exit remains unexplained. No game code or CDI changed.
