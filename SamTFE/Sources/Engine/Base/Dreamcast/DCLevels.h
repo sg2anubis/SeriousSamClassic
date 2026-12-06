@@ -18,6 +18,7 @@ typedef struct DCLevelProfile {
   int iModelPolygons;    // model detail limit (0 = full models); -1: disc-wide value
   int iNoModelPreload;   // 1 skip, 0 preload; -1: disc-wide value
   int iPrecache;         // gam_iPrecachePolicy 0..3; -1: disc-wide value
+  unsigned long ulPrecacheEntity;  // warm one authored entity during loading (0 disables)
   int bFlatShadows;      // bake static shadows to one colour per polygon
   int bWeaponCachePressure;  // reclaim inactive weapon assets under heap pressure
 } DCLevelProfile;

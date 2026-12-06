@@ -5,6 +5,7 @@
 #   lowrammodelmips=N   model detail limit for this level (0 = full models)
 #   nomodelpreload      load models when first used / modelpreload: load them up front
 #   precache=N          0 none, 1 smart, 2 all (gam_iPrecachePolicy)
+#   precacheentity=N    warm one authored entity when full precaching is off (0 disables)
 #   flatshadows         bake static shadows to one colour per polygon (frees ~0.9 MB on Karnak)
 #   weaponcachepressure reclaim inactive weapon assets when the heap is nearly full
 #
@@ -15,6 +16,7 @@
 # Spare RAM on a stock 16 MB console with the disc-wide campaign settings,
 # from Codex's Flycast runs (benchmarks/): first gameplay minute / lowest seen.
 
+01_Hatshepsut       precacheentity=1376  # first Rocketman template
 03_TombOfRamses     weaponcachepressure  # reclaim inactive weapons before the exit camera
 04_ValleyOfTheKings  flatshadows          # reclaim baked shadow layers after the Tomb transition
 12_Karnak            flatshadows weaponcachepressure

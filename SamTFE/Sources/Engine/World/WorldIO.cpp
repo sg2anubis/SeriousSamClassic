@@ -467,6 +467,17 @@ void CWorld::ReadState_t( CTStream *istr) // throw char *
     PrecacheEntities_t();
   }
 #ifdef PLATFORM_DREAMCAST
+  else if (gam_iPrecachePolicy == PRECACHE_NONE && this == &_pNetwork->ga_World && !_bMultiPlayer) {
+    const DCLevelProfile *profile = DCFindLevelProfile(wo_fnmFileName);
+    if (profile && profile->ulPrecacheEntity) {
+      CEntity *entity = EntityFromID(profile->ulPrecacheEntity);
+      if (entity) {
+        // Use the same component ownership and dependencies as the normal spawn.
+        dbgio_printf("SSDC: precaching opening entity %lu\n", profile->ulPrecacheEntity);
+        entity->Precache();
+      }
+    }
+  }
   DCReportWorldModelMemory("after entity precache");
 #ifdef DC_ALLOC_TRACE
   DCReportClassOnlyAssets("after entity precache");

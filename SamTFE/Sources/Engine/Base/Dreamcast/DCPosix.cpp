@@ -302,6 +302,7 @@ static void DCReadSwitches(void)
 //   lowrammodelmips=N  model detail limit for this level (0 = full models)
 //   nomodelpreload / modelpreload
 //   precache=N         0 none, 1 smart, 2 all, 3 paranoia (gam_iPrecachePolicy)
+//   precacheentity=N   warm one authored entity when full precaching is off
 //   flatshadows        bake static shadows to one colour per polygon
 // "#" starts a comment. A setting a level's line doesn't mention keeps the
 // disc-wide value from DCOPTS.TXT (or the startup script, for precaching).
@@ -371,6 +372,13 @@ static void DCReadLevelProfiles(void)
           } else if (strncmp(strSetting, "precache=", 9) == 0) {
             const long policy = strtol(strSetting + 9, &pEnd, 10);
             if (*pEnd == '\0' && policy >= 0 && policy <= 3) { lp.iPrecache = (int)policy; continue; }
+          } else if (strncmp(strSetting, "precacheentity=", 15) == 0) {
+            const char *strID = strSetting + 15;
+            if (*strID >= '0' && *strID <= '9') {
+              errno = 0;
+              const unsigned long id = strtoul(strID, &pEnd, 10);
+              if (*pEnd == '\0' && errno != ERANGE) { lp.ulPrecacheEntity = id; continue; }
+            }
           } else if (strcmp(strSetting, "nomodelpreload") == 0) {
             lp.iNoModelPreload = 1;
             continue;
