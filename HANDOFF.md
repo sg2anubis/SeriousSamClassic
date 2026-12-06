@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Valley Single Shotgun retest passed in Flycast
+
+At the east bank, the same stock 16 MiB makeover CDI equipped the Single Shotgun from dual Colts and continued running with 308 KiB of sampled growth room. The live test enabled the existing weapon-cache pressure option in Valley before the final route. The largest observed sweep freed 759,296 B. Commit `5f61896` enables the existing option in Valley's level settings on the memory branch. A fresh-disc and retail retest are pending. Continue through the actual Moon Mountains exit. No new CDI. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3d0337b47d52c5b9eca19a91d8cf7aa3a7991242/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#valley-east-bank-weapon-cache-pressure-retest).
+
 ### December 6 — Single Shotgun OOM on Valley’s east bank
 
 Valley reached the river through both Ankhs and the final encounter. The guest stopped during normal D-pad Up weapon cycling before firing at the pendulum. The exact disc's Single Shotgun AV17 frame block is the unique 134,568-byte model match. The page-rounded request exceeded the stock ceiling by 20 KiB, with 112 KiB of sampled growth room. Retest the existing per-level weapon cache pressure option and the shorter previous-weapon route. No new CDI. [Failure evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/cf3dcc8d9a6acc2bf05773deb8027830d9b149b0/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#valley-east-bank-weapon-cycle-oom).
