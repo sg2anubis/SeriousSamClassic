@@ -10,8 +10,8 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 | Tomb of Ramses | Completed via real exit after VMU resume | 2,032 KiB | (135.11, 62.01, −334.44), VBlank 49465 |
 | Valley of the Kings | Completed via the native Oasis exit with the live pressure-on setting | 228 KiB | East river bank during the rocket launcher cycle, renderer frame 52767 |
 | Moon Mountains | Pending. The main run followed Valley’s normal Oasis route. | — | — |
-| Oasis | In progress. Entered through Valley’s native bridge exit. | 228 KiB at entry | Allocator high-water carried over from Valley |
-| Dunes | Pending | — | — |
+| Oasis | Completed via native exit to Dunes | 228 KiB | Whole level, inherited the Valley heap break |
+| Dunes | In progress. Entered through the native Oasis exit. | — | — |
 | Suburbs | Pending | — | — |
 | Sewers | Pending | — | — |
 | Metropolis | Pending | — | — |
@@ -73,3 +73,11 @@ The pressure-on 16 MiB run kept the same makeover CDI. Normal controller inputs 
 The normal route leads directly to Oasis. The optional secret route to Moon Mountains did not pass: the first shot released the rock but the controller missed the timing to board, and direct fire at the exposed platform produced less than 7 degrees of swing. Gameplay remained live. Moon Mountains remains pending and is not included in the completed-level count. A copy of the Valley VMU checkpoint was saved in `work/makeover-valley-checkpoint-before-bridge` for a separate attempt. The main run continues from Oasis without restarting either level.
 
 Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt,campaign-observer.txt}`, `work/makeover-campaign-valley-authored-bridge.log`, and `work/makeover-campaign-oasis-opening.log`.
+
+## Oasis completed through the native Dunes exit
+
+The same stock 16 MiB run continued from the waterfall landing, then cleared the inner gate and fought through the last arena. The engine logged `transition world: Levels/07_Dunes.wld` at VBlank **302712**. Dunes reached gameplay and accepted ordinary controller inputs. No guest fatal, ZIP error, or allocation failure was recorded on the Oasis leg.
+
+Oasis stayed at **228 KiB** of growth room below the stock allocator ceiling throughout the sampled level. This reflected the high-water mark inherited from Valley, not new growth. The last Oasis periodic heap reports showed about **3,361 KiB** free inside the heap before the ending sequence. Moon Mountains remains pending as a separate native Valley exit branch. No new CDI.
+
+Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-032009/{bench.txt,guest-ring.txt,campaign-observer.txt}`, `work/makeover-campaign-oasis-inner-gate.log`, `work/makeover-campaign-oasis-last-overhead-hopper.log`, and `work/makeover-campaign-dunes-opening.log`.
