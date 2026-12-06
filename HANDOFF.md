@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Tick-locked replay passes its timing control (2026-12-05)
+
+- A separate stock 16 MiB Karnak diagnostic records one decoded action per authoritative tick and replays it against the same game-stream sequence after restore. The capture, 5 µs delay replay, and repeat playback completed 720 ticks each, sequences 646–1365. No tape errors or checksum mismatches. The original reusebrushclip optimization remained off. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-tick-locked-replay.md).
+- The continuous Normal campaign is on the exact original makeover CDI with `please god`. The tick diagnostic is a separate build. The retail Sand Canyon ZIP report is filed with the archive checks and the limits of the emulator evidence. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/sand-canyon-retail-zip-bug.md). No new CDI.
+
 ### Codex — Karnak timing-only control (2026-12-05)
 
 - Reused the reusebrushclip checkpoint, tape and probes on 16 MiB Flycast. All three arms used one isolated build with reusebrushclip disabled. The middle arm waited five microseconds per `ClipMoveToBrushes` call. There were no collision algorithm changes.
