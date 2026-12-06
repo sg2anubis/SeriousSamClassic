@@ -112,4 +112,6 @@ The same stock 16 MiB makeover CDI resumed on Normal at the Sewers VMU checkpoin
 
 The highest sampled gameplay break was `0x8ca33000` in the final pool, including an observer sample at renderer frame 21593 near `(-185.54, -39.24, -216.10)`. That leaves **5,876 KiB** of growth room below the stock allocator ceiling at `0x8cff0000`. The earlier Sewers entry inherited **228 KiB** of growth room before the Flycast host process exited. This completion demonstrates the resumed route only. It does not validate an uninterrupted Suburbs-to-Metropolis session.
 
-Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt}` and `work/makeover-sewers-{standard-swim,climb-east}.log`.
+Metropolis loaded at VBlank **124229** and reached playable renderer frame **31680** at its native Sewers entrance. The controller verified movement through the opening fight and onto the first ramp on the same Flycast process.
+
+Evidence is in `work/flycast-runs/makeover-full-campaign-resume-16-20261206-055508/{bench.txt,campaign-observer.txt}` and `work/{makeover-sewers-standard-swim,makeover-sewers-climb-east,makeover-metropolis-native-opening}.log`.
