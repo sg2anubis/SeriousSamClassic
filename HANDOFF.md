@@ -334,6 +334,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Tomb upper landing reached
+
+The stock 16 MiB run reached the Y ≈ 16 landing, then the controller stalled at the following approach. The PowerShell-started Flycast process also disappeared, five minutes after the last input, with 2,560 KiB of heap growth room and no guest fault logged. The same CDI and Tomb VMU are active with revised waypoints for the next stair. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/69602a4311283f83172e334522376b86c02d6fe9/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
+
 ### December 6 — first Tomb stair cleared
 
 The live route cleared the first blocked stair on 16 MiB. The next controller stop was on Y ≈ 12 below the upper landing. Flycast kept producing frames for almost seven more minutes, then disappeared with 2,744 KiB of heap growth room. The VMU retry follows the west-side approach onto Y ≈ 16. [Benchmark and evidence](https://github.com/sg2anubis/SeriousSamClassic/blob/97a3c5ccdb341cd65f6ae7dd229d4710327b6e92/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
