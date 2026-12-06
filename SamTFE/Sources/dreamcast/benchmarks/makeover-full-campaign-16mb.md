@@ -44,3 +44,5 @@ Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-011645/be
 After the host exited in Valley, the same disc resumed from Valley's own VMU checkpoint. The live route cleared the opening, picked up the authored rocket launcher and 25 rockets, defeated the Highlander with Colts, and passed the resulting open tomb gate. The run reached the Gold Ankh room. Sampled heap growth room reached **824 KiB** at VBlank 56204 before the boss fight. No guest fatal, allocation failure, or ZIP error was recorded through this point. Valley has no completed exit yet.
 
 Evidence: `work/flycast-runs/makeover-full-campaign-resume-16-20261206-015053/bench.txt` and `work/makeover-campaign-valley-launcher-highlander.log`.
+
+The same Valley session used both original switches from within the game’s two-meter use range, collected the Gold Ankh (`keys=4`), and passed the door that consumed it. The controller then recovered from two blocked hallway approaches and reached the lower hall near `(4.37, -119.49, -565.57)`. The exit remains pending. Controller evidence: `work/makeover-campaign-valley-left-switch.log` and `work/makeover-campaign-valley-lower-combat.log`.
