@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Dunes complete and Suburbs loaded
+
+The stock 16 MiB makeover campaign cleared the counted Dunes waves, passed the final yard, and sent its native Suburbs world link at VBlank 385048. Suburbs loaded at VBlank 387683. Dunes held 228 KiB of sampled growth room and logged no guest fault. The main run continues from Suburbs. Moon Mountains is still pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/f58b0e9f5a844d57689aa1584c3a077d96d1243c/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#dunes-completed-through-the-native-suburbs-exit).
+
 ### December 6 — Dunes health pickup progression recovered
 
 The required Super Health at (0, 0, -93) could not be collected with 200 HP and god mode active, so the final arena had no counted Kamikaze wave to clear. In the live 16 MiB run, temporarily toggling off the existing god command for one ground splash lowered health to 183. After restoring god mode, the pickup returned health to 200 and triggered the next wave. No crash or source change. Continue through the counted Dunes fight and native exit. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3b191c84017c6b70c3b26fe275b9ba27bce48bd6/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#dunes-full-health-progression-stall).
