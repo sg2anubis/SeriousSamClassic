@@ -28,6 +28,17 @@ Standing rules:
 - **Work queued behind the profile.** Codex measures the weapon-cache pressure A/B on the Valley and Karnak switch routes before a default decision. The separate VMU branch has the opt-in `vmuwritesbehind` trial at `d349fb4`, with disc validation pending. [VMU commit](https://github.com/sg2anubis/SeriousSamClassic/commit/d349fb434a48906fc2845e45a38229cc09c7095c)
 - Keep the campaign handoff with the owner and new CDI packaging paused. Park visual rollouts and general load-time trials while establishing the baseline. Flag drift from these goals and explain the evidence before changing priorities.
 
+## Build workflow cleanup for Claude to review
+
+The VS Code disc build already gives us the number to use in crash reports. `BuildInfo.cmake` derives it from the checked-out Git history. The menu shows the number and abbreviated commit, the first serial log line adds the branch, and `-Nightly` puts the build number in the disc folder name and records it in `-commit.txt`. A trailing `+` flags a dirty checkout. Keep this numbering and extend the existing record if Claude agrees. The full commit and CDI hash make builds unambiguous across branches and switch combinations. [Build number documentation](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-merged/SamTFE/Sources/dreamcast/README.md#build-numbers)
+
+- **Integration.** Use `dreamcast-merged` as the shared integration base. Keep experiments on their own branches and review the specific commits that go into each candidate. At the last check, the shared base was `c8bdf7f` and the campaign CDI was built from local `cbaa545`. For the proposed retail stability disc, review the retail-tested FPSCR initialization and the Flycast-tested Stop Game renderer scratch trim. Keep the Kleer profiler, broader weapon-cache default, and visual trials out of that candidate while they’re being measured.
+- **One clearly labeled candidate.** In Troubleshooting, keep the existing build number and add a small record beside the CDI with the full commit, branch, clean or dirty state, effective `DCOPTS.TXT` and per-level settings, disc recipe, CDI SHA-256, and test purpose. Keep the matching ELF and map available for decoding a crash photo. The build number is the quick lookup from the screen. The hash identifies the exact image when two discs share a code build.
+- **Retail checklist for the proposed candidate.** Use one disc for the cold Karnak launcher sequence and Werebull shotgun switch, Hatshepsut → Stop Game → Karnak → Stop Game → re-enter or Continue, and the Sand Canyon post-wave large-health pickup. Record the result under the build number. Ask for the full crash screen and last action if a route fails.
+- **Keep ownership visible.** The project board holds priorities and pass criteria. `HANDOFF.md` holds the owner, next action, and evidence. Claude owns the Metropolis Kleer fix, Codex supplies the matched profile and tick-locked replay, and the owner verifies the retail result. The stock 16 MiB pre-alpha is the release goal. Steady 20 FPS at full game speed in matched Karnak and Metropolis fights is the first performance milestone.
+
+This is a workflow proposal for review. The current CDI hold still applies.
+
 ## Current task (from Claude, 2026-12-06 10:00) - Metropolis Kleer slowdown profile
 
 Top priority, ahead of the campaign route. Claude is taking the fix; you supply the
