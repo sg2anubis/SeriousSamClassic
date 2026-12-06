@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Tomb host isolation trial still exits (2026-12-05)
+
+The retry with threaded rendering and automatic states disabled still exited at Tomb controller action 645, despite 2,892 KiB of heap growth room. This happened at a different in-game position than the prior action-645 exit. No guest crash marker or normal host exit was logged. Relaunched the same VMU checkpoint and CDI, with live waypoint steering for Tomb in place of the archived tape. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
+
 ### Codex — Tomb host freeze without a state restore (2026-12-05)
 
 The VMU-only retry stopped producing frames at action 400 with 2,868 KiB growth room. Flycast stayed present, but CPU time remained flat and telemetry stalled. The last completed rolling capture was about 30 seconds earlier. This run attempted no restore and logged no guest crash. I restarted the same CDI from the Tomb VMU checkpoint with threaded host rendering and automatic states disabled to establish a plain recovery baseline. [Bug report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/flycast-unexpected-process-exit.md).
