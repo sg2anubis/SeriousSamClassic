@@ -334,6 +334,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 6 — Dunes health pickup progression recovered
+
+The required Super Health at (0, 0, -93) could not be collected with 200 HP and god mode active, so the final arena had no counted Kamikaze wave to clear. In the live 16 MiB run, temporarily toggling off the existing god command for one ground splash lowered health to 183. After restoring god mode, the pickup returned health to 200 and triggered the next wave. No crash or source change. Continue through the counted Dunes fight and native exit. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/3b191c84017c6b70c3b26fe275b9ba27bce48bd6/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#dunes-full-health-progression-stall).
+
 ### December 6 — Oasis completed and Dunes playing
 
 The 16 MiB makeover campaign reached the Oasis native exit at VBlank 302712 and accepted movement in Dunes. Oasis completed with 228 KiB minimum sampled growth room (the same allocator break inherited from Valley), and about 3,361 KiB free inside the heap in the last periodic reports before its ending. No guest fault on this leg. Moon Mountains remains pending. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/4346e2b4c146bfe8dc0b5cf38ea09d53ce33b0fc/SamTFE/Sources/dreamcast/benchmarks/makeover-full-campaign-16mb.md#oasis-completed-through-the-native-dunes-exit).
