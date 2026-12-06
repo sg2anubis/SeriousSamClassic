@@ -1081,6 +1081,9 @@ functions:
   // send touch event to this entity and touched entity
   void SendTouchEvent(const CClipMove &cmMove)
   {
+#ifdef PLATFORM_DREAMCAST
+    DCCountMove(DC_MOVE_TOUCHES);
+#endif
     ETouch etouchThis;
     ETouch etouchOther;
     etouchThis.penOther = cmMove.cm_penHit;
