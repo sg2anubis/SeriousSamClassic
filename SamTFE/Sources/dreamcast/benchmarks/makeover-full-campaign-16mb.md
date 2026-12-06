@@ -24,3 +24,7 @@ One verified retail CDI in Flycast. New Game on Normal with please god. The orig
 ## Failure evidence
 
 No crash logged as of this checkpoint.
+
+## Restart from the in-game VMU checkpoint
+
+The first Flycast process ended in Sand Canyon after the controller failed to reach the upper-gallery waypoint. The game log has no fatal error. The next 16 MiB session uses the same verified makeover CDI and a copy of the previous VMU. Continue reported `VMU: checkpoint for Levels/02_SandCanyon.wld, difficulty 1` and re-entered the level. Hatshepsut's completion belongs to the first session. This segment resumes campaign progress using the game's checkpoint, with Sand Canyon restarted from its opening. The resumed logs are in `work/flycast-runs/makeover-full-campaign-resume-16`.
