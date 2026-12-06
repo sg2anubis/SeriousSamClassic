@@ -22,6 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <arch/timer.h>
 #include <malloc.h>
 extern "C" uint64_t DCGL_usGame;   // DCGLBridge.c timing line: game logic time
+extern "C" void DCReadTrace_GameplayFrame(void);
 extern "C" void DCReadOptions(void);  // DCPosix.cpp: test switches from DCOPTS.TXT
 extern "C" int dc_bOptNoSound;
 extern "C" int dc_bOptWeaponCachePressure;
@@ -1058,6 +1059,9 @@ void DoGame(void)
   // and the frame rate to the VMU screens
   DCVmu_SetGameOn(_pGame->gm_bGameOn);
   DCVmu_Poll();
+  // the first time a level is reached, save it for Custom Level with the
+  // settings (SSAMTFE.CFG keeps the list of levels reached)
+  if (DCVmu_TakeProgressChanged()) _pGame->SavePlayersAndControls();
   static uint64_t nextWeaponSweep = 0;
   constexpr uintptr_t stockHeapLimit = 0x8cff0000u;
   if ((dc_bOptWeaponCachePressure || dc_bLevelWeaponCachePressure) &&
@@ -1166,6 +1170,10 @@ void DoGame(void)
     }
     // show
     pvpViewPort->SwapBuffers();
+#ifdef PLATFORM_DREAMCAST
+    if (!bMenuActive && (_gmRunningGameMode == GM_SINGLE_PLAYER || _gmRunningGameMode == GM_NETWORK))
+      DCReadTrace_GameplayFrame();
+#endif
   }
 }
 
@@ -1909,10 +1917,15 @@ static int DCStackUnusedKB(kthread_t *pthd)
 }
 
 
+extern "C" int dc_bOptProfile;     // DCPosix.cpp: "profile" in DCOPTS.TXT
+extern "C" void DCProfile_Start(kthread_t *pthd);   // DCProfile.c
+
 static void *DCGameThread(void *pParam)
 {
   DCPaintStack();
   DCReadOptions();
+  // "profile" in DCOPTS.TXT: sample this thread from now on (DCProfile.c)
+  if (dc_bOptProfile) DCProfile_Start(thd_get_current());
   _dc_iResult = SamMain(_dc_argc, _dc_argv);
   return NULL;
 }

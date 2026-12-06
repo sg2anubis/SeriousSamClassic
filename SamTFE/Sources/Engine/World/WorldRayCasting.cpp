@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/StdH.h>
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Base/Console.h>
 #include <Engine/World/World.h>
 #include <Engine/Rendering/Render.h>
@@ -194,6 +198,9 @@ void CCastRay::TestModelSimple(CEntity *penModel, CModelObject &mo)
 
 void CCastRay::TestModelCollisionBox(CEntity *penModel)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcModelBox(DC_PHASE_RAY_MODEL_BOX);
+#endif
   // if no collision box
   CCollisionInfo *pci = penModel->en_pciCollisionInfo;
   if (pci==NULL) {
@@ -795,6 +802,9 @@ void CCastRay::TestThroughSectors(void)
  */
 void CCastRay::Cast(CWorld *pwoWorld)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcCast(DC_PHASE_RAY_CAST);
+#endif
   // setup stat timers
   const BOOL bMainLoopTimer = _sfStats.CheckTimer(CStatForm::STI_MAINLOOP);
   if( bMainLoopTimer) _sfStats.StopTimer(CStatForm::STI_MAINLOOP);

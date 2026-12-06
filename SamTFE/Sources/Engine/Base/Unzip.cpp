@@ -17,6 +17,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 //
 
 #include "Engine/StdH.h"
+
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptDiscSectors;
+extern "C" int dc_bOptLogReads;
+extern "C" void DCReadTrace_ArchiveMember(int fd, const char *member);
+#endif
 #include <Engine/Base/Stream.h>
 #include <Engine/Base/FileName.h>
 #include <Engine/Base/Translation.h>
@@ -151,7 +157,16 @@ public:
   CZipEntry zh_zeEntry;   // the entry itself
   z_stream zh_zstream;    // zlib filestream for decompression
   FILE *zh_fFile;         // open handle of the archive
+#ifdef PLATFORM_DREAMCAST
+  // Dreamcast: KallistiOS's ISO9660 reader fetches one 2 KB sector per
+  // drive command unless a read is a run of whole sectors into a 32-byte
+  // aligned buffer (then one command reads them all, see DCPosix.cpp's
+  // fs_read wrapper). So the compressed input is read in up to 16 KB.
+#define BUF_SIZE  zh_slBufSize
+  SLONG zh_slBufSize;     // size of zh_pubBufIn
+#else
 #define BUF_SIZE  1024
+#endif
   UBYTE *zh_pubBufIn;     // input buffer
 
   CZipHandle(void);
@@ -203,7 +218,11 @@ void CZipHandle::Clear(void)
 
   // free buffers
   if (zh_pubBufIn!=NULL) {
+#ifdef PLATFORM_DREAMCAST
+    FreeMemoryAligned(zh_pubBufIn);
+#else
     FreeMemory(zh_pubBufIn);
+#endif
     zh_pubBufIn = NULL;
   }
   // close the zip archive file
@@ -656,6 +675,14 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
 
   // open zip archive for reading
   zh.zh_fFile = fopen(*pze->ze_pfnmArchive, "rb");
+#ifdef PLATFORM_DREAMCAST
+  // no stdio buffer: newlib would split every read into 1 KB fs_read calls,
+  // i.e. one drive command per sector; reads go straight to fs_read instead
+  if (zh.zh_fFile != NULL) {
+    if (dc_bOptDiscSectors) setvbuf(zh.zh_fFile, NULL, _IONBF, 0);
+    if (dc_bOptLogReads) DCReadTrace_ArchiveMember(fileno(zh.zh_fFile), (const char *)pze->ze_fnm);
+  }
+#endif
   // if failed to open it
   if (zh.zh_fFile==NULL) {
     // clear the handle
@@ -704,7 +731,16 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
 #endif
 
   // allocate buffers
+#ifdef PLATFORM_DREAMCAST
+  // whole sectors, no more than the entry needs (+1 sector for a start
+  // that isn't on a sector boundary), at most 16 KB
+  zh.zh_slBufSize = dc_bOptDiscSectors
+    ? Min(SLONG(16*1024), SLONG((zh.zh_zeEntry.ze_slCompressedSize + 2*2048 - 1) & ~2047))
+    : 1024;
+  zh.zh_pubBufIn  = (UBYTE*)AllocMemoryAligned(zh.zh_slBufSize, 32);
+#else
   zh.zh_pubBufIn  = (UBYTE*)AllocMemory(BUF_SIZE);
+#endif
 
   // initialize zlib stream
   CTSingleLock slZip(&zip_csLock, TRUE);
@@ -718,7 +754,11 @@ INDEX UNZIPOpen_t(const CTFileName &fnm)
   // if failed
   if (err!=Z_OK) {
     // clean up what is possible
+#ifdef PLATFORM_DREAMCAST
+    FreeMemoryAligned(zh.zh_pubBufIn );
+#else
     FreeMemory(zh.zh_pubBufIn );
+#endif
     zh.zh_pubBufIn  = NULL;
     fclose(zh.zh_fFile);
     zh.zh_fFile = NULL;
@@ -756,6 +796,12 @@ BOOL UNZIPIsStored(INDEX iHandle)
   ASSERT(iHandle >= 0 && iHandle < _azhHandles.Count() && _azhHandles[iHandle].zh_bOpen);
   return _azhHandles[iHandle].zh_zeEntry.ze_bStored;
 }
+
+SLONG UNZIPGetDataOffset(INDEX iHandle)
+{
+  ASSERT(iHandle >= 0 && iHandle < _azhHandles.Count() && _azhHandles[iHandle].zh_bOpen);
+  return _azhHandles[iHandle].zh_zeEntry.ze_slDataOffset;
+}
 #endif
 
 // get CRC of a file
@@ -775,6 +821,24 @@ ULONG UNZIPGetCRC(INDEX iHandle)
   }
 
   return zh.zh_zeEntry.ze_ulCRC;
+}
+
+// refill a handle's compressed input buffer from the archive
+static SLONG ZipFillInput(CZipHandle &zh)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (!dc_bOptDiscSectors)
+    return (SLONG)fread(zh.zh_pubBufIn, 1, Min(SLONG(1024), zh.zh_slBufSize), zh.zh_fFile);
+  // Stop the first read at a sector boundary; after that every read starts
+  // on one and fills the aligned buffer with whole sectors, which the CD
+  // reads with one command instead of one per sector.
+  const long slPos = ftell(zh.zh_fFile);
+  SLONG slWant = zh.zh_slBufSize;
+  if (slPos >= 0 && (slPos % 2048) != 0) slWant = Min(slWant, SLONG(2048 - slPos % 2048));
+  return (SLONG)fread(zh.zh_pubBufIn, 1, slWant, zh.zh_fFile);
+#else
+  return (SLONG)fread(zh.zh_pubBufIn, 1, BUF_SIZE, zh.zh_fFile);
+#endif
 }
 
 // read a block from zip file
@@ -828,7 +892,7 @@ void UNZIPReadBlock_t(INDEX iHandle, UBYTE *pub, SLONG slStart, SLONG slLen)
     // if zlib has no more input
     while(zh.zh_zstream.avail_in==0) {
       // read more to it
-      SLONG slRead = fread(zh.zh_pubBufIn, 1, BUF_SIZE, zh.zh_fFile);
+      SLONG slRead = ZipFillInput(zh);
       if (slRead<=0) {
         return; // !!!!
       }
@@ -866,7 +930,7 @@ void UNZIPReadBlock_t(INDEX iHandle, UBYTE *pub, SLONG slStart, SLONG slLen)
     // if zlib has no more input
     while(zh.zh_zstream.avail_in==0) {
       // read more to it
-      SLONG slRead = fread(zh.zh_pubBufIn, 1, BUF_SIZE, zh.zh_fFile);
+      SLONG slRead = ZipFillInput(zh);
       if (slRead<=0) {
         return; // !!!!
       }

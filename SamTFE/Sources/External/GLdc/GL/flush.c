@@ -84,6 +84,32 @@ void APIENTRY glKosReleaseFrameScratch(void) {
 
 #if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
 static bool OPAQUE_STREAM_OPEN = false;
+#ifdef GLDC_BRUSH_TRIAL
+static bool DIRECT_OPAQUE_HEADER;
+
+bool _glBeginDirectOpaque(bool *header) {
+    if(!SCENE_ACTIVE) return false;
+    const uint32_t count = polylist_size(&OP_LIST);
+    if(OPAQUE_STREAM_OPEN) {
+        SceneListResume();
+    } else {
+        SceneListBegin(OP_LIST.list_type);
+        OPAQUE_STREAM_OPEN = true;
+    }
+    if(count) {
+        SceneListSubmitBlocks(OP_LIST.first, count);
+        polylist_clear(&OP_LIST);
+        DIRECT_OPAQUE_HEADER = false;
+    }
+    *header = !DIRECT_OPAQUE_HEADER;
+    return true;
+}
+
+void _glEndDirectOpaque(void) {
+    SceneListSuspend();
+    DIRECT_OPAQUE_HEADER = true;
+}
+#endif
 
 void _glStreamOpaqueIfReady(PolyList* list) {
     /* Only run after a complete GL draw. The clipper may look ahead
@@ -101,6 +127,9 @@ void _glStreamOpaqueIfReady(PolyList* list) {
     }
     SceneListSubmitBlocks(list->first, count);
     SceneListSuspend();
+#ifdef GLDC_BRUSH_TRIAL
+    DIRECT_OPAQUE_HEADER = false;
+#endif
     polylist_clear(list);
 }
 #endif
@@ -209,6 +238,9 @@ void _glSubmitQueuedScene(void) {
         SceneListSubmitBlocks(OP_LIST.first, polylist_size(&OP_LIST));
         SceneListFinish();
         OPAQUE_STREAM_OPEN = false;
+#ifdef GLDC_BRUSH_TRIAL
+        DIRECT_OPAQUE_HEADER = false;
+#endif
     } else
 #endif
     {

@@ -7,8 +7,12 @@ from pathlib import Path
 import re
 from shutil import copyfileobj
 from struct import pack, pack_into, unpack_from
+from subprocess import run
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, ZipFile
 from zlib import crc32
+
+from adpcm_sounds import convert as adpcm_convert
 
 
 PROJECTILE = 'models/enemies/headman/projectile/texture.tex'
@@ -123,8 +127,217 @@ def preconvert_model_frames(data, normals, name):
             b'AFVX' + pack('<I', len(converted)) + converted + tail)
 
 
+# Select stock Karnak brush materials from the shipped world, independently of
+# file-name case and archive order. The trial targets Dreamcast.ini's area cap.
+KARNAK_TEXTURE_PATH = re.compile(
+    rb'Textures[\\/](?:Levels|Ages|Test[\\/]BetterQuality)[\\/][a-z0-9 _+()./\\-]+?\.tex',
+    re.IGNORECASE,
+)
+STOCK_TEXTURE_AREA = 64 * 64
+PVR_TEXTURE_FLAGS = 0xFE000000
+NON_MATERIAL_TEXTURE_DIRS = (
+    'textures/background/', 'textures/computer/', 'textures/detail/',
+    'textures/effects/', 'textures/interface/', 'textures/stains/',
+)
+
+
+def read_native_texture_source(data):
+    if data[:12] != b'TVER\x04\0\0\0TDAT' or data[36:40] != b'FRMS':
+        return None
+    flags, mex_w, mex_h, _, first, frames = unpack_from('<6I', data, 12)
+    if flags & ~2 or first > 20 or frames != 1:
+        return None
+    width, height = mex_w >> first, mex_h >> first
+    if any(n < 8 or n > 1024 or n & (n - 1) for n in (width, height)):
+        return None
+    end = 40 + width * height * 3
+    # The selected stocks have one animation with one frame. Keep its exact
+    # metadata and the original RGB frame for static or incompatible loads.
+    if len(data) != end + 56 or data[end:end + 12] != b'ANIMADAT\x01\0\0\0':
+        return None
+    if data[-8:] != b'\x01\0\0\0\0\0\0\0':
+        return None
+    return width, height, end
+
+
+def box_downsample(pixels, width, height):
+    step = 1
+    while width * height > STOCK_TEXTURE_AREA:
+        width //= 2
+        height //= 2
+        step *= 2
+    if step == 1:
+        return pixels, width, height
+    source_stride = width * step * 3
+    output = bytearray(width * height * 3)
+    samples = step * step
+    for y in range(height):
+        for x in range(width):
+            start = (y * source_stride + x * 3) * step
+            for channel in range(3):
+                total = sum(sum(pixels[start + row * source_stride + channel:
+                                       start + row * source_stride + channel + step * 3:3])
+                            for row in range(step))
+                output[(y * width + x) * 3 + channel] = (total + samples // 2) // samples
+    return output, width, height
+
+
+def sharpen_stock_texture(pixels, width, height):
+    # FilterBitmap(-2): clamp edges, center 24, four neighbors -2,
+    # normalization 16 and the engine's seven-unit rounding bias.
+    result = bytearray(len(pixels))
+    for y in range(height):
+        for x in range(width):
+            center = (y * width + x) * 3
+            left = center - 3 if x else center
+            right = center + 3 if x + 1 < width else center
+            top = center - width * 3 if y else center
+            bottom = center + width * 3 if y + 1 < height else center
+            for c in range(3):
+                neighbors = pixels[left+c] + pixels[right+c] + pixels[top+c] + pixels[bottom+c]
+                result[center+c] = min(255, max(0, (24*pixels[center+c] - 2*neighbors + 7) // 16))
+    return result
+
+
+def encode_native_texture(data, source_info, mode, pvrtex):
+    width, height, end = source_info
+    pixels, width, height = box_downsample(data[40:end], width, height)
+    pixels = sharpen_stock_texture(pixels, width, height)
+    # Top-origin 24-bit TGA. pvrtex reads BGR on disk and emits PowerVR bytes.
+    tga = bytearray(18 + len(pixels))
+    pack_into('<BBB9xHHBB', tga, 0, 0, 0, 2, width, height, 24, 0x20)
+    tga[18::3] = pixels[2::3]
+    tga[19::3] = pixels[1::3]
+    tga[20::3] = pixels[0::3]
+    with TemporaryDirectory(prefix='sam-pvrtex-') as directory:
+        image = Path(directory) / 'source.tga'
+        texture = Path(directory) / 'native.tex'
+        image.write_bytes(tga)
+        options = ['-f', 'RGB565', '-c', '256'] if mode == 'vq' else ['-f', 'PAL8BPP']
+        result = run([str(pvrtex), '-i', str(image), '-o', str(texture), *options],
+                     capture_output=True, text=True, timeout=120)
+        if result.returncode == 0xC0000135:
+            raise ValueError('pvrtex could not start: a DLL it needs is missing (0xC0000135). '
+                             "Put DreamSDK's mingw64\\bin / usr\\bin on PATH, or use make_disc.cmd, "
+                             'which does that.')
+        if result.returncode or not texture.exists():
+            raise ValueError(f'pvrtex failed ({result.returncode}): {result.stdout} {result.stderr}')
+        encoded = texture.read_bytes()
+        kind = 1 if mode == 'vq' else 2
+        flags = ((1 << 30) | (1 << 27)) if mode == 'vq' else (6 << 27)
+        if (encoded[:4] != b'DTEX' or len(encoded) < 16 or
+                unpack_from('<2H', encoded, 4) != (width, height)):
+            raise ValueError('Unexpected pvrtex DTEX header')
+        size = (2048 + (width * height) // 4 if mode == 'vq' else width * height)
+        size = (size + 31) & ~31
+        # Older Windows pvrtex builds open output using the CRT's text mode.
+        # Reverse its newline expansion only if the declared binary size differs.
+        if len(encoded) != 16 + size:
+            encoded = encoded.replace(b'\r\n', b'\n')
+        actual_flags, declared_size = unpack_from('<2I', encoded, 8)
+        if actual_flags & PVR_TEXTURE_FLAGS != flags or len(encoded) != 16 + size or declared_size != size:
+            raise ValueError('Unexpected pvrtex DTEX layout')
+        payload = encoded[16:]
+        if mode == 'palette':
+            palette = texture.with_suffix('.tex.pal').read_bytes()
+            # Palette count occupies the same little-endian header.
+            colors, = unpack_from('<I', palette, 4)
+            if len(palette) != 8 + 4 * colors:
+                palette = palette.replace(b'\r\n', b'\n')
+                colors, = unpack_from('<I', palette, 4)
+            if palette[:4] != b'DPAL' or not 1 <= colors <= 256 or len(palette) != 8 + 4 * colors:
+                raise ValueError('Unexpected pvrtex palette layout')
+            bgra = palette[8:]
+            rgba = bytearray(1024)
+            rgba[0:4*colors:4] = bgra[2::4]
+            rgba[1:4*colors:4] = bgra[1::4]
+            rgba[2:4*colors:4] = bgra[0::4]
+            rgba[3::4] = b'\xff' * 256
+            payload = bytes(rgba) + payload
+    # Keep the original pixel frame last so a native upload can close the
+    # entry immediately, without inflating the fallback RGB frame.
+    header = b'DCPV' + pack('<4I', width, height, kind, len(payload))
+    return data[:36] + data[end:] + header + payload + data[36:end], size, width, height
+
+
+def world_material_references(world):
+    # CTFileName writes DFNM, then a length-prefixed filename. A world
+    # dictionary uses the same representation when it writes its members.
+    data = world.read_bytes()
+    if world.suffix.lower() != '.wld' or data[:4] != b'BUIV' or data[8:12] != b'WRLD':
+        raise ValueError(f'Expected a Serious Engine world file: {world}')
+    names = set()
+    for match in re.finditer(rb'DFNM', data):
+        offset = match.end()
+        if offset + 4 > len(data):
+            continue
+        size, = unpack_from('<I', data, offset)
+        start = offset + 4
+        if size < 14 or size > len(data) - start:
+            continue
+        if data[start:start + 9].lower() not in (b'textures/', b'textures\\'):
+            continue
+        raw = data[start:start + size]
+        if b'\0' in raw:
+            continue
+        name = normalized(raw.decode('latin-1'))
+        if name.endswith('.tex') and not name.startswith(NON_MATERIAL_TEXTURE_DIRS):
+            names.add(name)
+    return names
+
+
+def select_native_textures(original, referenced):
+    large, small = [], []
+    for entry in original.infolist():
+        name = normalized(entry.filename)
+        if name not in referenced:
+            continue
+        data = original.read(entry)
+        source = read_native_texture_source(data)
+        if source is None:
+            continue
+        width, height, _ = source
+        item = (width * height, name, entry, source)
+        if min(width, height) >= 128:
+            large.append(item)
+        elif max(width, height) <= 64:
+            small.append(item)
+    return sorted(large, key=lambda item: (-item[0], item[1])), sorted(small)
+
+
+def prepare_native_textures(original, worlds, pvrtex, legacy_karnak=False):
+    encoded = {}
+    for world in worlds:
+        if legacy_karnak:
+            if world.name.lower() != '12_karnak.wld':
+                raise ValueError('Pass the stock 12_Karnak.wld for the Karnak texture trial')
+            referenced = {normalized(path.decode('ascii')) for path in
+                          KARNAK_TEXTURE_PATH.findall(world.read_bytes())}
+        else:
+            referenced = world_material_references(world)
+        large, small = select_native_textures(original, referenced)
+        if legacy_karnak and (len(large) < 20 or not 1 <= len(small) <= 4):
+            raise ValueError(f'Expected 20 large opaque textures and 1–4 palette textures, '
+                             f'got {len(large)} and {len(small)}')
+        count = stock_bytes = native_bytes = palettes = 0
+        for mode, items in [('vq', large[:20]), ('palette', small[:4])]:
+            for _, name, entry, source in items:
+                if entry not in encoded:
+                    encoded[entry] = encode_native_texture(original.read(entry), source, mode, pvrtex)
+                _, size, width, height = encoded[entry]
+                print(f'{world.stem} {mode} {width}x{height}, {size} B native payload: {name}')
+                count += 1
+                stock_bytes += width * height * 2
+                native_bytes += size
+                palettes += mode == 'palette'
+        print(f'{world.stem}: {count} textures, {stock_bytes - native_bytes} B base-level VRAM saved '
+              f'({stock_bytes} B RGB565 -> {native_bytes} B native, {palettes} PAL8 palettes)')
+    return {entry: result[0] for entry, result in encoded.items()}
+
+
 def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False,
-            karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False):
+            karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False,
+            karnak_world=None, pvrtex=None, adpcm_sounds=False, native_worlds=()):
     normals = None
     converted_models = {}
     if model_frames_8bit:
@@ -153,7 +366,10 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
             fire02 = fire02_matches[0]
         changed = matches[0] if matches else None
         pixels = current_projectile(original.read(changed)) if changed else None
+        worlds = (karnak_world,) if karnak_world else native_worlds
+        textures = prepare_native_textures(original, worlds, pvrtex, bool(karnak_world))
         stored = 0
+        adpcm_count = 0
         created = False
         try:
             with ZipFile(output, 'x') as result:
@@ -171,6 +387,16 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                     if entry is changed:
                         result.writestr(info, pixels)
                         continue
+                    if entry in textures:
+                        result.writestr(info, textures[entry])
+                        continue
+                    if adpcm_sounds and name.endswith('.wav'):
+                        converted = adpcm_convert(original.read(entry))
+                        if converted is not None:
+                            result.writestr(info, converted)
+                            converted_models[entry] = (len(converted), crc32(converted))
+                            adpcm_count += 1
+                            continue
                     if normals is not None and name.endswith('.mdl') and 'weapons' not in name:
                         converted = preconvert_model_frames(original.read(entry), normals, name)
                         if converted is not None:
@@ -194,6 +420,9 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                     if before is changed:
                         if result.read(after) != pixels:
                             raise ValueError('Projectile texture verification failed')
+                    elif before in textures:
+                        if result.read(after) != textures[before]:
+                            raise ValueError(f'Native texture verification failed: {before.filename}')
                     elif (after.file_size, after.CRC) != converted_models.get(
                             before, (before.file_size, before.CRC)):
                         raise ValueError(f'Archive entry changed: {before.filename}')
@@ -201,6 +430,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
             if created:
                 output.unlink(missing_ok=True)
             raise
+        if adpcm_sounds:
+            print(f'Pre-encoded {adpcm_count} sounds to ADPCM in {output}')
         if model_frames_8bit:
             print(f'Preconverted {len(converted_models)} model frame arrays in {output}')
         return stored
@@ -221,9 +452,21 @@ def main():
                         help='Store the grenade launcher and rocket blast assets used in Karnak without ZIP compression')
     parser.add_argument('--model-frames-8bit', action='store_true',
                         help='Convert current-format non-weapon model frames to Dreamcast 8-bit data on disc')
+    native_group = parser.add_mutually_exclusive_group()
+    native_group.add_argument('--karnak-textures', type=Path, metavar='12_KARNAK.WLD',
+                              help='Bake an experimental PowerVR payload into selected Karnak world textures')
+    native_group.add_argument('--native-textures', type=Path, nargs='+', metavar='LEVEL.WLD',
+                              help='Bake native PowerVR payloads for one or more worlds')
+    parser.add_argument('--adpcm-sounds', action='store_true',
+                        help='Store WAV sounds already encoded to the AICA ADPCM the console would make')
+    parser.add_argument('--pvrtex', type=Path, help='Path to the KallistiOS pvrtex executable')
     args = parser.parse_args()
+    if bool(args.karnak_textures or args.native_textures) != bool(args.pvrtex):
+        parser.error('--pvrtex requires --karnak-textures or --native-textures, and vice versa')
     count = prepare(args.source, args.output, args.projectile_v4, args.metropolis_assets, args.tomb_fire02,
-                    args.karnak_assets, args.karnak_combat_assets, args.model_frames_8bit)
+                    args.karnak_assets, args.karnak_combat_assets, args.model_frames_8bit,
+                    args.karnak_textures, args.pvrtex.resolve() if args.pvrtex else None,
+                    args.adpcm_sounds, args.native_textures or ())
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 

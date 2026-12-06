@@ -1047,8 +1047,10 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
       }
 #ifdef DC_HW_SOUND
       if (dc_bOptStreamAica) {
-        if (ext != NULL && stricmp(ext, ".wav") == 0) {
-          // The streaming PCM reader consumes a WAV sequentially in small blocks.
+        if (ext != NULL && stricmp(ext, ".wav") == 0 && !UNZIPIsStored(fstrm_iZipHandle)) {
+          // The streaming PCM reader consumes a WAV sequentially in small
+          // blocks. (A stored WAV keeps the 16 KB window: each refill is then
+          // one disc command instead of two or three for 4 KB.)
           fstrm_slWindowCapacity = 4*1024;
         }
       }
@@ -1071,6 +1073,12 @@ void CTFileStream::Open_t(const CTFileName &fnFileName, CTStream::OpenMode om/*=
     } else if (iFile==EFP_FILE) {
       // open file in read only mode
       fstrm_pFile = fopen(fnmFullFileName, "rb");
+#ifdef PLATFORM_DREAMCAST
+      // (No bigger stdio buffer here: world files seek constantly, and a
+      // 16 KB buffer refilled after every seek made Karnak's brush loading
+      // several times slower - benchmarks/flycast-prepared-loads-3cc44a8.md.
+      // newlib's default buffer stays.)
+#endif
     }
     fstrm_bReadOnly = TRUE;
   
@@ -1227,9 +1235,17 @@ void CTFileStream::Read_t(void *pvBuffer, SLONG slSize)
           fstrm_iZipLocation += slSize;
           return;
         } else {
-          // move the window here
-          fstrm_slWindowStart = (SLONG)fstrm_iZipLocation;
-          fstrm_slWindowLen = Min(fstrm_slWindowCapacity, (SLONG)(fstrm_slZipSize - (SLONG)fstrm_iZipLocation));
+          // move the window here. For a stored entry, start it where a
+          // disc sector starts, so the refill reads whole sectors: one
+          // command, instead of extra one-sector reads for the partial
+          // sectors at each end.
+          SLONG slStart = (SLONG)fstrm_iZipLocation;
+          if (UNZIPIsStored(fstrm_iZipHandle)) {
+            const SLONG slMisaligned = (UNZIPGetDataOffset(fstrm_iZipHandle) + slStart) & 2047;
+            if (slMisaligned <= slStart) slStart -= slMisaligned;
+          }
+          fstrm_slWindowStart = slStart;
+          fstrm_slWindowLen = Min(fstrm_slWindowCapacity, (SLONG)(fstrm_slZipSize - slStart));
           UNZIPReadBlock_t(fstrm_iZipHandle, fstrm_pubZipBuffer, fstrm_slWindowStart, fstrm_slWindowLen);
         }
       }

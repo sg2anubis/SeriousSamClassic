@@ -24,6 +24,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Templates/StaticStackArray.cpp>
 
+// The stream is walked byte by byte, so 4-byte values are often misaligned:
+// the SH-4 (Dreamcast) faults on a misaligned load, so copy them out.
+static inline ULONG PeekULONG(const UBYTE *pub) { ULONG ul; memcpy(&ul, pub, sizeof(ul)); return ul; }
+static inline SLONG PeekSLONG(const UBYTE *pub) { SLONG sl; memcpy(&sl, pub, sizeof(sl)); return sl; }
+
 #define DIFF_OLD  0   // copy from old file
 #define DIFF_NEW  1   // copy from new file
 #define DIFF_XOR  2   // xor between an old block and a new block
@@ -93,7 +98,7 @@ void MakeInfos(CStaticStackArray<EntityBlockInfo> &aebi,
   UBYTE *pub = pubFirst;
   while (pub<pubBlock+slSize) {
     // if no more entities
-    if (*(ULONG*)pub != ENT4) {
+    if (PeekULONG(pub) != ENT4) {
       pubEnd = pub;
       // stop
       return;
@@ -104,11 +109,11 @@ void MakeInfos(CStaticStackArray<EntityBlockInfo> &aebi,
     pub+=sizeof(ULONG);
 
     // get id and size
-    ULONG ulID = *(ULONG*)pub;
+    ULONG ulID = PeekULONG(pub);
     ebi.ebi_ulID     = ulID;
     pub+=sizeof(ULONG);
 
-    SLONG slSizeChunk = *(SLONG*)pub;
+    SLONG slSizeChunk = PeekSLONG(pub);
     pub+=sizeof(ULONG);
     ebi.ebi_slSize   = slSizeChunk+sizeof(SLONG)*3;
 
@@ -121,14 +126,14 @@ UBYTE *FindFirstEntity(UBYTE *pubBlock, SLONG slSize)
 {
   UBYTE *pub = pubBlock;
   while (pub<pubBlock+slSize) {
-    if (*(ULONG*)pub == ENT4) {
+    if (PeekULONG(pub) == ENT4) {
       UBYTE *pubTmp = pub;
       pubTmp+=sizeof(ULONG);
-      //ULONG ulID = *(ULONG*)pubTmp;
+      //ULONG ulID = PeekULONG(pubTmp);
       pubTmp+=sizeof(ULONG);
-      SLONG slSizeChunk = *(SLONG*)pubTmp;
+      SLONG slSizeChunk = PeekSLONG(pubTmp);
       pubTmp+=sizeof(ULONG);
-      if (*(ULONG*)(pubTmp+slSizeChunk) == ENT4) {
+      if (PeekULONG(pubTmp+slSizeChunk) == ENT4) {
         return pub;
       }
     }
@@ -226,13 +231,13 @@ void UnDiff_t(void)
   SLONG slSizeOldStream = 0;
   //SLONG slSizeOutStream = 0;
   // get header with size of files
-  if (*(SLONG*)pubNew!=DIFF) {
+  if (PeekSLONG(pubNew)!=DIFF) {
     ThrowF_t(TRANS("Not a DIFF stream!"));
   }
   pubNew+=sizeof(SLONG);
-  slSizeOldStream = *(SLONG*)pubNew; pubNew+=sizeof(SLONG);
-  /* slSizeOutStream = *(SLONG*)pubNew; */ pubNew+=sizeof(SLONG);
-  ULONG ulCRC =  *(ULONG*)pubNew; pubNew+=sizeof(ULONG);
+  slSizeOldStream = PeekSLONG(pubNew); pubNew+=sizeof(SLONG);
+  /* slSizeOutStream = PeekSLONG(pubNew); */ pubNew+=sizeof(SLONG);
+  ULONG ulCRC =  PeekULONG(pubNew); pubNew+=sizeof(ULONG);
 
   CRC_Start(_ulCRC);
 
@@ -247,8 +252,8 @@ void UnDiff_t(void)
     // if block type is 'copy from old file'
     case DIFF_OLD: {
       // get data offset and size
-      SLONG slOffsetOld = *(SLONG*)pubNew;  pubNew+=sizeof(SLONG);
-      SLONG slSizeOld = *(SLONG*)pubNew;    pubNew+=sizeof(SLONG);
+      SLONG slOffsetOld = PeekSLONG(pubNew);  pubNew+=sizeof(SLONG);
+      SLONG slSizeOld = PeekSLONG(pubNew);    pubNew+=sizeof(SLONG);
       // copy it from there
       (*_pstrmOut).Write_t(_pubOld+slOffsetOld, slSizeOld);
       CRC_AddBlock(_ulCRC, _pubOld+slOffsetOld, slSizeOld);
@@ -256,7 +261,7 @@ void UnDiff_t(void)
     // if block type is 'copy from new file'
     case DIFF_NEW: {
       // get data size
-      SLONG slSizeNew = *(SLONG*)pubNew;    pubNew+=sizeof(SLONG);
+      SLONG slSizeNew = PeekSLONG(pubNew);    pubNew+=sizeof(SLONG);
       // copy it from there
       (*_pstrmOut).Write_t(pubNew, slSizeNew);
       CRC_AddBlock(_ulCRC, pubNew, slSizeNew);
@@ -265,9 +270,9 @@ void UnDiff_t(void)
     // if block type is 'xor between an old block and a new block'
     case DIFF_XOR: {
       // get data offset and sizes
-      SLONG slOffsetOld = *(SLONG*)pubNew;  pubNew+=sizeof(SLONG);
-      SLONG slSizeOld = *(SLONG*)pubNew;    pubNew+=sizeof(SLONG);
-      SLONG slSizeNew = *(SLONG*)pubNew;    pubNew+=sizeof(SLONG);
+      SLONG slOffsetOld = PeekSLONG(pubNew);  pubNew+=sizeof(SLONG);
+      SLONG slSizeOld = PeekSLONG(pubNew);    pubNew+=sizeof(SLONG);
+      SLONG slSizeNew = PeekSLONG(pubNew);    pubNew+=sizeof(SLONG);
 
       // xor it
       SLONG slSizeXor = Min(slSizeOld, slSizeNew);

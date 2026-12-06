@@ -19,6 +19,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Graphics/Texture.h>
 
 #include <Engine/Base/Stream.h>
@@ -765,6 +769,93 @@ static void DCReadShrunkFrame_t( CTStream *inFile, ULONG *pulDst, PIX pixW, PIX 
   FreeMemory( pubStrip);
 }
 
+// Optional PowerVR payload prepared by prepare_stock_ram_gro.py.
+// These GL_KOS formats are absent from the engine's common GL declarations.
+static const GLenum DC_VQ_RGB565 = (GLenum)0xEEE8; // GL_COMPRESSED_RGB_565_VQ_TWID_KOS
+static const GLenum DC_PAL8 = (GLenum)0xEF46; // GL_COLOR_INDEX8_TWID_KOS
+static const ULONG DC_NATIVE_TEXTURE = 1UL << 29;
+extern "C" void glCompressedTexImage2DARB(GLenum target, GLint level,
+    GLenum format, GLsizei width, GLsizei height, GLint border, GLsizei size, const GLvoid *data);
+extern "C" void glColorTableEXT(GLenum target, GLenum internalFormat, GLsizei width,
+    GLenum format, GLenum type, const GLvoid *data);
+extern "C" void glTexImage2D(GLenum target, GLint level, GLint internalFormat,
+    GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const GLvoid *data);
+
+static BOOL DCReadNativeTexture_t(CTStream *input, CTextureData &texture, BOOL useNative)
+{
+  INDEX width, height, kind, size;
+  *input >> width >> height >> kind >> size;
+  const SLONG start = input->GetPos_t();
+  if (size < 0 || size > input->GetStreamSize() - start - 4) {
+    ThrowF_t(TRANS("Invalid Dreamcast texture payload in \"%s\"."),
+             (const char *)input->GetDescription());
+  }
+
+  extern INDEX tex_bColorizeMipmaps;
+  const PIX sourceW = texture.GetPixWidth(), sourceH = texture.GetPixHeight();
+  const INDEX skip = ClampTextureSize(TS.ts_pixNormSize, _pGfx->gl_pixMaxTextureDimension,
+                                      sourceW, sourceH);
+  const BOOL vq = kind == 1;
+  const INDEX paletteSize = vq ? 0 : 256 * 4;
+
+  // The trial encodes only the current stock base level. Preserve the normal
+  // frame read for settings that require different dimensions or CPU pixels.
+  if (!useNative || texture.td_ctFrames != 1 ||
+      (texture.td_ulFlags & (TEX_STATIC | TEX_CONSTANT | TEX_ALPHACHANNEL)) ||
+      _slTexSaturation != 256 || _slTexHueShift != 0 ||
+      tex_iFiltering != -2 || tex_bColorizeMipmaps ||
+      width != (sourceW >> skip) || height != (sourceH >> skip) ||
+      width < 8 || height < 8 || width > 512 || height > 512 ||
+      (width & (width - 1)) || (height & (height - 1)) ||
+      (kind != 1 && kind != 2)) {
+    input->SetPos_t(start + size);
+    return FALSE;
+  }
+
+  const INDEX area = width * height;
+  const INDEX nativeSize = vq ? 2048 + area / 4 : area;
+  if (size != paletteSize + ((nativeSize + 31) & ~31)) {
+    input->SetPos_t(start + size);
+    return FALSE;
+  }
+
+  CStaticArray<UBYTE> bytes;
+  bytes.New(size);
+  input->Read_t(&bytes[0], size);
+  gfxGenerateTexture(texture.td_ulObject);
+  texture.td_tpLocal.tp_bSingleMipmap = TRUE;
+  gfxSetTexture(texture.td_ulObject, texture.td_tpLocal);
+  pglGetError(); // isolate errors from this upload
+  if (vq) {
+    glCompressedTexImage2DARB(GL_TEXTURE_2D, 0, DC_VQ_RGB565,
+                             width, height, 0, nativeSize, &bytes[0]);
+  } else {
+    glColorTableEXT(GL_TEXTURE_2D, GL_RGBA8, 256, GL_RGBA, GL_UNSIGNED_BYTE, &bytes[0]);
+    if (pglGetError() != GL_NO_ERROR) {
+      texture.Unbind();
+      texture.td_tpLocal.Clear();
+      return FALSE;
+    }
+    glTexImage2D(GL_TEXTURE_2D, 0, DC_PAL8, width, height, 0,
+                 DC_PAL8, GL_UNSIGNED_BYTE, &bytes[paletteSize]);
+  }
+  if (pglGetError() != GL_NO_ERROR) {
+    texture.Unbind();
+    texture.td_tpLocal.Clear();
+    return FALSE;
+  }
+  texture.td_iFirstMipLevel += skip;
+  texture.td_ctFineMipLevels = Max((INDEX)1, texture.td_ctFineMipLevels - skip);
+  texture.td_slFrameSize = GetMipmapOffset(15, width, height) * BYTES_PER_TEXEL;
+  texture.td_ulInternalFormat = GL_RGB5; // existing bind and statistics policy
+  texture.td_ulFlags |= DC_NATIVE_TEXTURE | TEX_SINGLEMIPMAP | TEX_FILTERED;
+  if (skip) texture.td_ulFlags |= TEX_DISPOSED;
+  dbgio_printf("SSDC: native texture %s: %s %dx%d, %d B VRAM payload\n",
+               (const char *)input->GetDescription(), vq ? "VQ" : "PAL8",
+               int(width), int(height), int(nativeSize));
+  return TRUE;
+}
+
 static BOOL DCStreamOpaqueAnimation_t(CTStream *input, CTextureData &texture)
 {
   extern INDEX tex_bColorizeMipmaps;
@@ -896,6 +987,17 @@ void CTextureData::Read_t( CTStream *inFile)
       if( iVersion==4) td_slFrameSize = GetMipmapOffset( 15, GetPixWidth(), GetPixHeight())
                                       * BYTES_PER_TEXEL;
     }
+#ifdef PLATFORM_DREAMCAST
+    else if (idChunk == CChunkID("DCPV")) {
+      if (DCReadNativeTexture_t(inFile, *this, iVersion == 4 && !_bExport &&
+                               bHasContext && eAPI == GAT_OGL)) {
+        // The animation metadata precedes the native chunk, and the RGB
+        // fallback follows it. No raw frame data is needed for this bind.
+        inFile->ExpectID_t("FRMS");
+        return;
+      }
+    }
+#endif
     // if this is chunk containing raw frames
     else if( idChunk == CChunkID("FRMS")) 
     { 
@@ -1406,10 +1508,22 @@ void CTextureData::Force( ULONG ulTexFlags)
 // set texture to be as current for accelerator and eventually upload it to accelerator's memory
 void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE*/)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcModelTexture(DC_PHASE_MODEL_TEXTURE);
+#endif
   // check API
   const GfxAPIType eAPI = _pGfx->gl_eCurrentAPI;
   ASSERT(GfxValidApi(eAPI));
   ASSERT( iFrameNo<td_ctFrames);
+#ifdef PLATFORM_DREAMCAST
+  if (td_ulFlags & DC_NATIVE_TEXTURE) {
+    if (td_ulObject == NONE) {
+      Reload();
+      return;
+    }
+    bForceUpload = FALSE; // immutable native data is already on the GPU
+  }
+#endif
   BOOL bNeedUpload = bForceUpload;
   BOOL bNoDiscard  = TRUE;
   PIX  pixWidth  = GetPixWidth();
@@ -1480,6 +1594,9 @@ void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE
 
     // if not calculated for this tick (must be != to test for time rewinding)
     if( td_ptegEffect->teg_updTexture.LastUpdateTime() != _pTimer->CurrentTick()) {
+#ifdef PLATFORM_DREAMCAST
+      DCPhaseScope dcModelEffectUpdate(DC_PHASE_MODEL_EFFECT_UPDATE);
+#endif
       // discard eventual cached frame and calculate new frame
       MarkChanged();
       td_ptegEffect->Animate();
@@ -1533,8 +1650,27 @@ void CTextureData::SetAsCurrent( INDEX iFrameNo/*=0*/, BOOL bForceUpload/*=FALSE
 
   // effect texture might need dynamic mipmaps creation
   if( bNeedUpload && td_ptegEffect!=NULL) {
+#ifdef PLATFORM_DREAMCAST
+    DCPhaseScope dcEffect(DC_PHASE_EFFECT_MIPS);
+    DCPhaseScope dcModelEffectMips(DC_PHASE_MODEL_EFFECT_MIPS);
+#endif
     _sfStats.StartTimer(CStatForm::STI_EFFECTRENDER);
     const INDEX iTexFilter = td_ptegEffect->IsWater() ? NONE : tex_iEffectFiltering;  // don't filter water textures
+#ifdef PLATFORM_DREAMCAST
+    if ((dc_bOptProfilePhases || DCPhaseEnabled(DC_PHASE_MODEL_EFFECT_MIPS)) && iTexFilter != NONE) {
+      static const CTextureData *reported[16];
+      for (const CTextureData *&texture : reported) {
+        if (texture == this) break;
+        if (texture == NULL) {
+          texture = this;
+          dbgio_printf("SSDC: effect filter %ld %ldx%ld mipmaps=%d %s\n", (long)iTexFilter,
+                       (long)pixWidth, (long)pixHeight, !td_tpLocal.tp_bSingleMipmap,
+                       (const char *)GetName());
+          break;
+        }
+      }
+    }
+#endif
     if( td_tpLocal.tp_bSingleMipmap) { // no mipmaps?
       if( iTexFilter!=NONE) FilterBitmap( iTexFilter, td_pulFrames, td_pulFrames, pixWidth, pixHeight);
     } else { // mipmaps!
@@ -1941,7 +2077,7 @@ void CTextureObject::SetData_t(const CTFileName &fnmTexture) // throw char *
 
 
 // get filename of texture or empty string if no texture
-const CTFileName &CTextureObject::GetName(void)
+const CTFileName &CTextureObject::GetName(void) const
 {
   static const CTFileName strDummy(CTString(""));
   // if there is some texture

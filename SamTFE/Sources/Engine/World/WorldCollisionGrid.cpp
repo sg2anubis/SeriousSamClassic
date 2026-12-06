@@ -14,6 +14,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <Engine/StdH.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
 //#pragma GCC optimize 0
 #include <Engine/World/World.h>
 #include <Engine/World/PhysicsProfile.h>
@@ -168,10 +171,30 @@ public:
 };
 #endif
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptReuseGridQueries;
+
+struct DCGridQueryCache {
+  static constexpr INDEX MaxCandidates = 32;
+  INDEX minX, maxX, minZ, maxZ;
+  INDEX count;
+  bool valid = false;
+  CEntity *entities[MaxCandidates];
+
+  bool Matches(INDEX x0, INDEX x1, INDEX z0, INDEX z1) const
+  {
+    return valid && minX == x0 && maxX == x1 && minZ == z0 && maxZ == z1;
+  }
+};
+
+#endif
+
 class CCollisionGrid {
 public:
   CStaticArray<INDEX> cg_aiFirstCells;     // first cell for each hash entry
 #ifdef PLATFORM_DREAMCAST
+  // The slot belongs to this grid and is invalidated by every membership change.
+  DCGridQueryCache cg_queryCache;
   CGridAllocationArray<CGridCell, &CGridCell::gc_iNextCell> cg_agcCells;
   CGridAllocationArray<CGridEntry, &CGridEntry::ge_iNextEntry> cg_ageEntries;
 #else
@@ -209,6 +232,9 @@ CCollisionGrid::~CCollisionGrid(void)
 
 void CCollisionGrid::Clear(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  cg_queryCache.valid = false;
+#endif
   cg_aiFirstCells.Clear();
   cg_agcCells.Clear();
   cg_ageEntries.Clear();
@@ -308,6 +334,9 @@ INDEX CCollisionGrid::FindCell(INDEX iX, INDEX iZ, BOOL bCreate)
 // add entry to a given cell
 void CCollisionGrid::AddEntry(INDEX igc, CEntity *pen)
 {
+#ifdef PLATFORM_DREAMCAST
+  cg_queryCache.valid = false;
+#endif
   // find an empty entry
   INDEX ige = cg_ageEntries.Allocate();
   CGridEntry &ge = cg_ageEntries[ige];
@@ -322,6 +351,9 @@ void CCollisionGrid::AddEntry(INDEX igc, CEntity *pen)
 // remove entry from a given cell
 void CCollisionGrid::RemoveEntry(INDEX igc, CEntity *pen)
 {
+#ifdef PLATFORM_DREAMCAST
+  cg_queryCache.valid = false;
+#endif
   CGridCell &gc = cg_agcCells[igc];
 
   // find the entry's index pointer
@@ -415,6 +447,9 @@ void CWorld::MoveEntityInCollisionGrid(CEntity *pen,
   const FLOATaabbox3D &boxOld, const FLOATaabbox3D &boxNew)
 {
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_MOVEENTITYINGRID);
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcGrid(DC_PHASE_GRID_MOVE);
+#endif
 
   // find grid coordinates
   INDEX iOldMinX, iOldMaxX, iOldMinZ, iOldMaxZ;
@@ -456,14 +491,17 @@ void CWorld::MoveEntityInCollisionGrid(CEntity *pen,
 
 
 /* Find all entities in collision grid near given box. */
-void CWorld::FindEntitiesNearBox(const FLOATaabbox3D &boxNear,
-  CStaticStackArray<CEntity*> &apenNearEntities)
+static void FindGridCandidates(CWorld &world, const FLOATaabbox3D &boxNear,
+  CStaticStackArray<CEntity*> &apenNearEntities, bool clipQuery)
 {
+#ifndef PLATFORM_DREAMCAST
+  (void)clipQuery;
+#endif
 
 #if DEBUG_COLLIDEWITHALL
   apenNearEntities.PopAll();
   // for each entity
-  {FOREACHINDYNAMICCONTAINER(wo_cenEntities, CEntity, iten) {
+  {FOREACHINDYNAMICCONTAINER(world.wo_cenEntities, CEntity, iten) {
     CEntity &en = *iten;
     if (en.GetRenderType()==CEntity::RT_MODEL && en.en_pciCollisionInfo!=NULL) {
       apenNearEntities.Push() = &en;
@@ -474,6 +512,9 @@ void CWorld::FindEntitiesNearBox(const FLOATaabbox3D &boxNear,
 #endif
 
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_FINDENTITIESNEARBOX);
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcGrid(DC_PHASE_GRID_FIND);
+#endif
   _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_FINDINGNEARENTITIES);
 
   // find grid coordinates
@@ -481,12 +522,27 @@ void CWorld::FindEntitiesNearBox(const FLOATaabbox3D &boxNear,
   BoxToGrid(boxNear, iMinX, iMaxX, iMinZ, iMaxZ);
   apenNearEntities.PopAll();
 
+#ifdef PLATFORM_DREAMCAST
+  DCGridQueryCache &cache = world.wo_pcgCollisionGrid->cg_queryCache;
+  const bool reuse = clipQuery && dc_bOptReuseGridQueries;
+  // The normal query sets and clears a scratch flag within one synchronous call.
+  // A hit replays the completed list, in its original cell and entry order.
+  if (reuse && cache.Matches(iMinX, iMaxX, iMinZ, iMaxZ)) {
+    for (INDEX i = 0; i < cache.count; ++i) {
+      apenNearEntities.Push() = cache.entities[i];
+    }
+    _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_NEARENTITIESFOUND, cache.count);
+    _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_FINDENTITIESNEARBOX);
+    return;
+  }
+#endif
+
   // for each cell spanned by the box
   {for(INDEX iX=iMinX; iX<=iMaxX; iX++) {
     for(INDEX iZ=iMinZ; iZ<=iMaxZ; iZ++) {
       _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_NEARCELLSFOUND);
       // find that cell
-      INDEX igc = wo_pcgCollisionGrid->FindCell(iX, iZ, FALSE);
+      INDEX igc = world.wo_pcgCollisionGrid->FindCell(iX, iZ, FALSE);
       // if the cell is empty
       if (igc<0) {
         // skip it
@@ -494,10 +550,10 @@ void CWorld::FindEntitiesNearBox(const FLOATaabbox3D &boxNear,
       }
       _pfPhysicsProfile.IncrementCounter(CPhysicsProfile::PCI_NEAROCCUPIEDCELLSFOUND);
       // for each entity in the cell
-      for(INDEX iEntry = wo_pcgCollisionGrid->cg_agcCells[igc].gc_iFirstEntry;
+      for(INDEX iEntry = world.wo_pcgCollisionGrid->cg_agcCells[igc].gc_iFirstEntry;
           iEntry>=0;
-          iEntry = wo_pcgCollisionGrid->cg_ageEntries[iEntry].ge_iNextEntry) {
-        CEntity *penEntity = wo_pcgCollisionGrid->cg_ageEntries[iEntry].ge_penEntity;
+          iEntry = world.wo_pcgCollisionGrid->cg_ageEntries[iEntry].ge_iNextEntry) {
+        CEntity *penEntity = world.wo_pcgCollisionGrid->cg_ageEntries[iEntry].ge_penEntity;
         // if it is not already found
         if (!(penEntity->en_ulFlags&ENF_FOUNDINGRIDSEARCH)) {
           // add it
@@ -517,10 +573,39 @@ void CWorld::FindEntitiesNearBox(const FLOATaabbox3D &boxNear,
     // clear found flag
     apenNearEntities[ienFound]->en_ulFlags&=~ENF_FOUNDINGRIDSEARCH;
   }
+#ifdef PLATFORM_DREAMCAST
+  if (reuse) {
+    cache.count = apenNearEntities.Count();
+    cache.valid = cache.count <= DCGridQueryCache::MaxCandidates;
+    if (cache.valid) {
+      cache.minX = iMinX;
+      cache.maxX = iMaxX;
+      cache.minZ = iMinZ;
+      cache.maxZ = iMaxZ;
+      for (INDEX i = 0; i < cache.count; ++i) {
+        cache.entities[i] = apenNearEntities[i];
+      }
+    }
+  }
+#endif
   _pfPhysicsProfile.StopTimer(CPhysicsProfile::PTI_FINDENTITIESNEARBOX);
 }
 
 
+
+void CWorld::FindEntitiesNearBox(const FLOATaabbox3D &boxNear,
+  CStaticStackArray<CEntity*> &apenNearEntities)
+{
+  FindGridCandidates(*this, boxNear, apenNearEntities, false);
+}
+
+#ifdef PLATFORM_DREAMCAST
+void DCFindClipEntitiesNearBox(CWorld &world, const FLOATaabbox3D &boxNear,
+  CStaticStackArray<CEntity*> &apenNearEntities)
+{
+  FindGridCandidates(world, boxNear, apenNearEntities, true);
+}
+#endif
 
 // get amount of memory used by this object
 extern SLONG GetCollisionGridMemory( CCollisionGrid *pcg)

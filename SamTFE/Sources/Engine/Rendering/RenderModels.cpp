@@ -12,6 +12,10 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License along
 with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 
 
 extern INDEX mdl_iShadowQuality;
@@ -68,6 +72,10 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
                                  COLOR &colLight, COLOR &colAmbient, FLOAT &fTotalShadowIntensity,
                                  FLOAT3D &vTotalLightDirection, FLOATplane3D &plFloorPlane)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_SHADOWS);
+  DCPhaseScope dcLights(DC_PHASE_MODEL_LIGHTS);
+#endif
   // find shading info if not already cached
 #ifdef PLATFORM_DREAMCAST
   if (en.en_ulFlags & ENF_NOSHADINGINFO) {
@@ -347,6 +355,9 @@ BOOL CRenderer::FindModelLights( CEntity &en, const CPlacement3D &plModel,
 void CRenderer::RenderOneModel( CEntity &en, CModelObject &moModel, const CPlacement3D &plModel,
                                 const FLOAT fDistanceFactor, BOOL bRenderShadow, ULONG ulDMFlags)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcEntity(DC_PHASE_MODEL_ENTITY);
+#endif
   // skip invisible models
   if( moModel.mo_Stretch == FLOAT3D(0,0,0)) return;
 
@@ -474,6 +485,9 @@ void CRenderer::RenderOneModel( CEntity &en, CModelObject &moModel, const CPlace
 void CRenderer::RenderOneSkaModel( CEntity &en, const CPlacement3D &plModel,
                                   const FLOAT fDistanceFactor, BOOL bRenderShadow, ULONG ulDMFlags)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcEntity(DC_PHASE_MODEL_ENTITY);
+#endif
   // skip invisible models
   if( en.GetModelInstance()->mi_vStretch == FLOAT3D(0,0,0)) return;
 
@@ -600,14 +614,23 @@ void CRenderer::RenderOneSkaModel( CEntity &en, const CPlacement3D &plModel,
  */
 void CRenderer::RenderModels( BOOL bBackground)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_MODELS);
+#endif
   if( _bMultiPlayer) gfx_bRenderModels = 1; // must render in multiplayer mode!
   if( !gfx_bRenderModels && !re_bRenderingShadows) return;
 
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_RENDERMODELS);
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcSort(DC_PHASE_MODEL_SORT);
+#endif
   // sort all the delayed models by distance
   qsort(re_admDelayedModels.GetArrayOfPointers(), re_admDelayedModels.Count(),
       sizeof(CDelayedModel *), qsort_CompareDelayedModels);
+#ifdef PLATFORM_DREAMCAST
+  dcSort.Stop();
+#endif
 
   CAnyProjection3D *papr;
   if( bBackground) {
@@ -756,6 +779,9 @@ static void DCPart_Add(const char *strClass, uint64_t us, int ctDrawn)
 /* Render particles for models that were kept for delayed rendering. */
 void CRenderer::RenderParticles(BOOL bBackground)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_PARTICLES);
+#endif
   if( _bMultiPlayer) gfx_bRenderParticles = 1; // must render in multiplayer mode!
   if( re_bRenderingShadows || !gfx_bRenderParticles) return;
 

@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Base/Statistics_Internal.h>
 #include <Engine/Base/Console.h>
 #include <Engine/Models/ModelObject.h>
@@ -903,6 +907,9 @@ static void SetRenderingParameters( SurfaceTranslucencyType stt, BOOL bHasBump)
 // render one side of a surface (return TRUE if any type of translucent surface has been rendered)
 static void RenderOneSide( CRenderModel &rm, BOOL bBackSide, ULONG ulLayerFlags)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcSurface(DC_PHASE_MODEL_SURFACES);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_ONESIDE);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_ONESIDE);
   _icol = 0;
@@ -1126,6 +1133,9 @@ static void AttenuateColor( const UBYTE *pshdMip, const INDEX ctVertices)
 // unpack vertices (and eventually normals) of one frame
 static void UnpackFrame( CRenderModel &rm, BOOL bKeepNormals)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcUnpack(DC_PHASE_MODEL_UNPACK);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_UNPACK);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_UNPACK, _ctAllMipVx);
 
@@ -1789,9 +1799,34 @@ colEnd:
 // BEGIN MODEL RENDERING *******************************************************************************
 
 
+#ifdef PLATFORM_DREAMCAST
+extern "C" int dc_bOptFuseModelPack;
+
+// The UV and colour arrays are independent and are submitted after this loop.
+template<bool fullbright>
+static void PackModelDiffuseSurface(
+    INDEX count, const FLOAT2D *texCoords, FLOAT uScale, FLOAT vScale,
+    const GFXColor &surfaceColor, const UWORD *surfaceToMip,
+    const GFXColor *mipColors, GFXTexCoord *outUV, GFXColor *outColor)
+{
+  for (INDEX i = 0; i < count; ++i) {
+    outUV[i].st.s = texCoords[i](1) * uScale;
+    outUV[i].st.t = texCoords[i](2) * vScale;
+    if (fullbright) {
+      outColor[i] = surfaceColor;
+    } else {
+      outColor[i].MultiplyRGBCopyA1(surfaceColor, mipColors[surfaceToMip[i]]);
+    }
+  }
+}
+#endif
+
 #pragma warning(disable: 4731)
 void CModelObject::RenderModel_View( CRenderModel &rm)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcView(DC_PHASE_MODEL_VIEW);
+#endif
   // cache API
   _eAPI = _pGfx->gl_eCurrentAPI;
   ASSERT( GfxValidApi(_eAPI) );
@@ -2029,6 +2064,9 @@ void CModelObject::RenderModel_View( CRenderModel &rm)
   // PREPARE SURFACE VERTICES ------------------------------------------------------------------------
   
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcVertices(DC_PHASE_MODEL_PACK);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_VERTICES);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_VERTICES, _ctAllSrfVx);
 
@@ -2104,6 +2142,9 @@ srfVtxLoop:
 
   // model surface vertices prepared
   _pfModelProfile.StopTimer( CModelProfile::PTI_VIEW_INIT_VERTICES);
+#ifdef PLATFORM_DREAMCAST
+  dcVertices.Stop();
+#endif
 
 
   // RENDER BUMP LAYER -----------------------------------------------------------------------------
@@ -2219,6 +2260,9 @@ srfVtxLoop:
 
   // RENDER DIFFUSE LAYER -------------------------------------------------------------------
 
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcDiffuse(DC_PHASE_MODEL_PACK);
+#endif
   _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_DIFF_SURF);
   _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_DIFF_SURF, _ctAllSrfVx);
 
@@ -2256,6 +2300,22 @@ srfVtxLoop:
     const COLOR colD = AdjustColor( ms.ms_colDiffuse, _slTexHueShift, _slTexSaturation);
     colSrfDiff.MultiplyRGBA( colD, colMdlDiff);
 
+#ifdef PLATFORM_DREAMCAST
+    if (dc_bOptFuseModelPack) {
+      if (ms.ms_sstShadingType == SST_FULLBRIGHT) {
+        if (bOverbright) {
+          colSrfDiff.ub.r >>= 1;
+          colSrfDiff.ub.g >>= 1;
+          colSrfDiff.ub.b >>= 1;
+        }
+        PackModelDiffuseSurface<true>(ctSrfVx, pvTexCoord, fTexCorrU, fTexCorrV,
+            colSrfDiff, puwSrfToMip, pcolMipBase, ptexSrfBase, pcolSrfBase);
+      } else {
+        PackModelDiffuseSurface<false>(ctSrfVx, pvTexCoord, fTexCorrU, fTexCorrV,
+            colSrfDiff, puwSrfToMip, pcolMipBase, ptexSrfBase, pcolSrfBase);
+      }
+    } else {
+#endif
 #if (defined __MSVC_INLINE__)
     // setup texcoord array
     __asm {
@@ -2386,6 +2446,9 @@ diffColLoop:
       }
 #endif
     }
+#ifdef PLATFORM_DREAMCAST
+    }
+#endif
     // eventually attenuate color in case of fog or haze
     if( (ms.ms_ulRenderingFlags&SRF_OPAQUE) && !_bForceTranslucency) continue;
     // eventually do some haze and/or fog attenuation of alpha channel in surface
@@ -2400,6 +2463,9 @@ diffColLoop:
   }}
   // done with diffuse surfaces setup
   _pfModelProfile.StopTimer( CModelProfile::PTI_VIEW_INIT_DIFF_SURF);
+#ifdef PLATFORM_DREAMCAST
+  dcDiffuse.Stop();
+#endif
 
   // if no texture mode is active
   if( !bTexMode && _eAPI==GAT_OGL) { 
@@ -2932,6 +2998,9 @@ specMipLoop:
   // if this model has haze and some opaque surfaces
   if( (rm.rm_ulFlags&RMF_HAZE) && !(_ulMipLayerFlags&MMI_TRANSLUCENT))
   {
+#ifdef PLATFORM_DREAMCAST
+    DCPhaseScope dcFogHaze(DC_PHASE_MODEL_FOG_HAZE);
+#endif
     _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_HAZE_SURF);
     _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_HAZE_SURF, _ctAllSrfVx);
     // unpack haze color
@@ -2990,6 +3059,9 @@ specMipLoop:
   // if this model has fog and some opaque surfaces
   if( (rm.rm_ulFlags&RMF_FOG) && !(_ulMipLayerFlags&MMI_TRANSLUCENT))
   {
+#ifdef PLATFORM_DREAMCAST
+    DCPhaseScope dcFogHaze(DC_PHASE_MODEL_FOG_HAZE);
+#endif
     _pfModelProfile.StartTimer( CModelProfile::PTI_VIEW_INIT_FOG_SURF);
     _pfModelProfile.IncrementTimerAveragingCounter( CModelProfile::PTI_VIEW_INIT_FOG_SURF, _ctAllSrfVx);
     // unpack fog color
@@ -3500,6 +3572,9 @@ void CModelObject::AddSimpleShadow_View( CRenderModel &rm, const FLOAT fIntensit
 // render several simple model shadows
 void RenderBatchedSimpleShadows_View(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcShadow(DC_PHASE_MODEL_SHADOW);
+#endif
   const INDEX ctVertices = _avtxCommon.Count();
   if( ctVertices<=0) return;
   // safety checks

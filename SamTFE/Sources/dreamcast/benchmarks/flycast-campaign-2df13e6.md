@@ -228,8 +228,33 @@ released 587,200 B. Valley reached its first gameplay frame at VBlank
 of sampled heap growth margin during the load. After the briefing,
 the first minute kept 1,388 KiB of sampled gameplay headroom, with the
 minimum near `x=-43.5, y=-88.0, z=232.5` in the opening. The earlier
-53-model carry state and the continuous Valley exit remain unverified
-in this run.
+53-model carry state remains unverified in this run.
+
+The same session completed Valley's ankh objectives and final fight.
+The lowest sampled gameplay headroom was 416 KiB during the failed
+pendulum crossing near `x=-267.3, y=-110.8, z=-612.4`. The fall started
+the river camera at VBlank 556,276 and opened the statistics screen at
+556,413. Renderer cleanup released 535,944 B of live allocations.
+The statistics phase reached `0x8cfb1000`, with 252 KiB of heap growth
+remaining, and the real Oasis link fired at VBlank 557,392 on stock RAM.
+This clears the continuous campaign's river statistics checkpoint.
+The fall took the normal Oasis exit and bypassed Moon Mountains.
+Oasis reached gameplay at VBlank 574,909, 292.0 emulated seconds after
+the link. The first minute after its briefing kept 252 KiB of sampled
+heap growth margin while the player swam out and moved inland.
+Oasis reached the real Dunes link at VBlank 626,544. All 2,288 sampled
+gameplay readings, from the initial pool through the last arena, were
+at the same heap break of `0x8cfb1000` (252 KiB below the stock ceiling).
+
+Dunes reached gameplay at VBlank 641,977, 257.2 emulated seconds after
+the link. The campaign is paused in Dunes' final courtyard at
+`x=57.3, y=0.0, z=-248.8`, facing the raised Beast on the east wall.
+The first courtyard gate and its preceding fight were cleared. At the
+pause, the second gate was still locked. The lowest sampled headroom
+through this checkpoint was 252 KiB. The Flycast process is suspended
+in place on the same disc so the route can resume. Moon Mountains was
+attempted separately from a staged stock 16 MiB Valley session and its
+physical exit was not reached.
 
 A separate Valley route rehearsal on the same disc collected the rocket
 launcher and approached the pendulum after using the built-in starting

@@ -91,6 +91,10 @@ endif()
 add_compile_options(
   -fms-extensions
   -fno-strict-aliasing
+  # sqrt() etc. never set errno, so GCC can use the SH-4's fsqrt instruction
+  # instead of calling newlib's software __ieee754_sqrt (5% of a Karnak fight
+  # in the profile, benchmarks/flycast-karnak-profile-82dccde.md)
+  -fno-math-errno
   # Warn wherever a pointer is cast to a type needing stricter alignment.
   # A real SH-4 faults on misaligned 2/4-byte access (Flycast allows it):
   # that crashed the first console run (chunk IDs, packet headers).
@@ -192,7 +196,9 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Base/Dreamcast/DCInput.cpp          # controllers as joysticks for gameplay
   ${SRC}/Engine/Base/Dreamcast/DCTimer.cpp
   ${SRC}/Engine/Base/Dreamcast/DCLog.c            # serial log written by a background thread
+  ${SRC}/Engine/Base/Dreamcast/DCReadTrace.cpp    # opt-in post-load file and sector timings
   ${SRC}/Engine/Base/Dreamcast/DCCrashScreen.c    # crash report on the TV (no serial cable needed)
+  ${SRC}/Engine/Base/Dreamcast/DCProfile.c        # sampling profiler ("profile" in DCOPTS.TXT)
   ${SRC}/Engine/Sound/Dreamcast/DCAicaSound.c     # sounds in sound RAM as ADPCM, AICA channels
   ${SRC}/Engine/Sound/Dreamcast/DCVoices.cpp      # playing sounds -> AICA channels (no mixer)
   ${SRC}/Engine/Base/Dreamcast/DCPosix.cpp          # access() - missing from KOS
@@ -248,7 +254,7 @@ if(DC_OWN_GLDC)
     target_sources(GLdc PRIVATE ${GLDC_DIR}/GL/polygon_list.c)
     target_compile_definitions(GLdc PRIVATE GLDC_SEGMENTED_LISTS)
     if(DC_GLDC_COMPACT_VERTICES)
-      target_compile_definitions(GLdc PRIVATE GLDC_COMPACT_VERTICES)
+      target_compile_definitions(GLdc PRIVATE GLDC_COMPACT_VERTICES GLDC_BRUSH_TRIAL)
     endif()
   endif()
   # same as GLdc's own release build: -ffast-math, and -O2 (not the -Os the
@@ -303,6 +309,9 @@ if(DC_OWN_GLDC)
   # our GLdc's headers before kos-ports' copy (same revision, but keep them
   # matched to the library we link)
   target_include_directories(Engine BEFORE PRIVATE ${SRC}/External/GLdc/include)
+  if(DC_GLDC_SEGMENTED_LISTS AND DC_GLDC_COMPACT_VERTICES)
+    target_compile_definitions(Engine PRIVATE DC_GLDC_BRUSH_TRIAL)
+  endif()
 endif()
 # Code is most of the program image (sh-elf-size: 3.5 MB of text), and the
 # whole image sits in the 16 MB of RAM. Optimize the engine and game for size
@@ -407,8 +416,9 @@ endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives
 # reference each other, so let the linker rescan them as a group.
-# fs_read is wrapped for the "nocddma" test switch (DCPosix.cpp)
-target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read)
+# File IO switches and post-load timing (DCPosix.cpp and DCReadTrace.cpp).
+target_link_options(serioussam PRIVATE -Wl,--wrap=fs_read -Wl,--wrap=fs_open
+    -Wl,--wrap=fs_close -Wl,--wrap=cdrom_read_sectors_ex)
 # 64 KB: the watchdog shows the game thread never uses more than ~20 KB of
 # its stack, and Codex's 16 MB runs used 64. Old build folders cached 128;
 # that old default is moved to 64 (set another value to keep your own).

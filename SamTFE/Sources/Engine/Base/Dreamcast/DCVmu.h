@@ -77,6 +77,9 @@ void DCVmu_Poll(void);
 // "vmuwritesbehind": finish any VMU write still going behind the game (and
 // queued ones), waiting here. Before quitting to the Dreamcast menu.
 void DCVmu_FinishWrites(void);
+// 1 once after a level is reached for the first time: the caller saves the
+// settings (SavePlayersAndControls), which keep the levels reached for Custom Level
+int  DCVmu_TakeProgressChanged(void);
 
 // VMU screens. dc_iVmuScreen (a persistent shell variable, Options >
 // Advanced Options > VMU Screen) picks what they show during play; level

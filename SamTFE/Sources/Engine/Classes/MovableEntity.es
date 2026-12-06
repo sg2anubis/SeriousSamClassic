@@ -19,6 +19,13 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 1
 %{
 #include <Engine/StdH.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#define MEASURE_TRY_MOVE(retry) DCPhaseScope dcTryMove(DC_PHASE_TRY_MOVE); \
+  DCCountMove(DC_MOVE_ATTEMPTS); if (retry) DCCountMove(DC_MOVE_RETRIES)
+#else
+#define MEASURE_TRY_MOVE(retry) ((void)0)
+#endif
 #include <Engine/Entities/InternalClasses.h>
 #include <Engine/World/PhysicsProfile.h>
 #include <Engine/Math/Geometry.inl>
@@ -1570,6 +1577,7 @@ out:;
   /* Try to translate the entity. Slide, climb or push others if needed. */
   BOOL TryToMove(CMovableEntity *penPusher, BOOL bTranslate, BOOL bRotate)
   {
+    MEASURE_TRY_MOVE(_ctTryToMoveCheckCounter < MAXCOLLISIONRETRIES);
     //CPrintF("TryToMove(%d)\n", _ctTryToMoveCheckCounter);
     // decrement the recursion counter
     if (penPusher!=NULL) {

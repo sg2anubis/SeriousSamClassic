@@ -3110,6 +3110,35 @@ CTFileName CGame::GetQuickSaveName(BOOL bSave)
 }
 
 
+#ifdef PLATFORM_DREAMCAST
+// After dying in single player: restart the level from the start saved on the
+// VMU (health, weapons and ammo as Sam arrived), or from scratch when the VMU
+// has no checkpoint for this level.
+void CGame::DCRestartLevel(void)
+{
+  const CTFileName fnmWorld = _pNetwork->ga_World.wo_fnmFileName;
+  if (!gm_bGameOn || fnmWorld == "" || GetSP()->sp_ctMaxPlayers != 1) {
+    CPrintF("SSDC: quickload ignored - no single player level is running\n");
+    return;
+  }
+  DCCheckpoint cp;
+  const BOOL bCheckpoint = DCCheckpoint_Load(&cp) &&
+    stricmp(cp.level, (const char *)fnmWorld) == 0;
+  CPrintF("SSDC: restarting %s from %s\n", (const char *)fnmWorld,
+          bCheckpoint ? "the VMU checkpoint" : "the beginning");
+  // the difficulty Sam is playing on now (or the checkpoint's, the same)
+  _pShell->SetINDEX("gam_iStartDifficulty",
+                    bCheckpoint ? cp.difficulty
+                    : GetSP()->sp_bMental ? 4 : (INDEX)GetSP()->sp_gdGameDifficulty);
+  if (bCheckpoint) DCCheckpoint_SetPending(&cp);
+  CUniversalSessionProperties sp;
+  SetSinglePlayerSession(sp);
+  if (!NewGame(fnmWorld, fnmWorld, sp)) {
+    DCCheckpoint_ClearPending();
+  }
+}
+#endif
+
 void CGame::GameMainLoop(void)
 {
   if (gam_bQuickSave && GetSP()->sp_gmGameMode!=CSessionProperties::GM_FLYOVER) {
@@ -3127,8 +3156,15 @@ void CGame::GameMainLoop(void)
     gam_bQuickLoad = FALSE;
     // if no game active, or this computer is server
     if (!gm_bGameOn || _pNetwork->IsServer()) {
+#ifdef PLATFORM_DREAMCAST
+      // No quicksaves on the Dreamcast (Player.es skips them): pressing fire
+      // after dying restarts the level from its VMU checkpoint, the same as
+      // CONTINUE, or from the beginning if there is none.
+      DCRestartLevel();
+#else
       // do a quickload
       LoadGame(GetQuickSaveName(FALSE));
+#endif
     // otherwise
     } else {
       // rejoin current section

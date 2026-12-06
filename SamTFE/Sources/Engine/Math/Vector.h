@@ -152,7 +152,16 @@ __forceinline Vector<Type, iDimensions>::Vector(Type x1, Type x2, Type x3, Type 
  */
 template<> __forceinline FLOAT Vector<FLOAT,3>::Length(void) const
 {
+#ifdef PLATFORM_DREAMCAST
+  // The SH-4's fsqrt instruction instead of newlib's software double sqrt
+  // (3-5% of a Karnak fight). Same result to the bit: the sum is a float,
+  // and a correctly rounded single sqrt equals the double sqrt rounded to
+  // float (double has more than twice float's precision); the FPU already
+  // flushed any denormal to zero while summing.
+  return sqrtf((*this)(1)*(*this)(1) + (*this)(2)*(*this)(2) + (*this)(3)*(*this)(3));
+#else
   return (FLOAT)sqrt( (DOUBLE)((*this)(1)*(*this)(1) + (*this)(2)*(*this)(2) + (*this)(3)*(*this)(3)));
+#endif
 }
 
 template<> __forceinline DOUBLE Vector<DOUBLE,3>::Length(void) const

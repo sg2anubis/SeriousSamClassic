@@ -15,6 +15,38 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "Engine/StdH.h"
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+extern "C" int dc_bOptPackedBitmapBlur;
+
+// Filter +4 weighs each corner by 1, each edge by 2 and the center by 3.
+// The sum fits in 12 bits per channel, so neither lane carries into the
+// other. The original add of 7 and reciprocal ceil(65536 / 15) are exact.
+static inline ULONG BlurInteriorPair(ULONG corners, ULONG edges, ULONG center)
+{
+  const ULONG sum = corners + 2 * edges + 3 * center + 0x00070007u;
+  return (((sum & 0xffffu) * 4370u) >> 16) |
+         (((sum >> 16) * 4370u) & 0xffff0000u);
+}
+
+static inline ULONG BlurInteriorPixel(const ULONG *src, PIX stride)
+{
+  const ULONG mask = 0x00ff00ffu;
+  const ULONG topLeft = src[-stride-1], top = src[-stride], topRight = src[-stride+1];
+  const ULONG left = src[-1], center = src[0], right = src[1];
+  const ULONG bottomLeft = src[stride-1], bottom = src[stride], bottomRight = src[stride+1];
+  const ULONG cornerEven = (topLeft & mask) + (topRight & mask)
+                         + (bottomLeft & mask) + (bottomRight & mask);
+  const ULONG cornerOdd = ((topLeft >> 8) & mask) + ((topRight >> 8) & mask)
+                        + ((bottomLeft >> 8) & mask) + ((bottomRight >> 8) & mask);
+  const ULONG edgeEven = (top & mask) + (left & mask) + (right & mask) + (bottom & mask);
+  const ULONG edgeOdd = ((top >> 8) & mask) + ((left >> 8) & mask)
+                      + ((right >> 8) & mask) + ((bottom >> 8) & mask);
+  return BlurInteriorPair(cornerEven, edgeEven, center & mask) |
+        (BlurInteriorPair(cornerOdd, edgeOdd, (center >> 8) & mask) << 8);
+}
+#endif
+
 #include <Engine/Base/Statistics_Internal.h>
 #include <Engine/Graphics/GfxLibrary.h>
 #include <Engine/Graphics/RenderPoly.h>
@@ -1345,6 +1377,9 @@ static inline void extpix_mulhi(ExtPix &p1, const ExtPix &p2)
 void FilterBitmap( INDEX iFilter, ULONG *pulSrc, ULONG *pulDst, PIX pixWidth, PIX pixHeight,
                    PIX pixCanvasWidth, PIX pixCanvasHeight)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcFilter(DC_PHASE_FILTER_BITMAP);
+#endif
   _pfGfxProfile.StartTimer( CGfxProfile::PTI_FILTERBITMAP);
   ASSERT( iFilter>=-6 && iFilter<=+6);
 
@@ -2402,6 +2437,17 @@ lowerLoop:
         dst++;
 
         // for each pixel in current row
+#ifdef PLATFORM_DREAMCAST
+        if (dc_bOptPackedBitmapBlur && iFilter == 4) {
+            for (size_t j = pixWidth-2; j != 0; --j) {
+                const ULONG pixel = BlurInteriorPixel(src, pixCanvasWidth);
+                dst[-pixCanvasWidth] = *rowptr;
+                *(rowptr++) = pixel;
+                ++src;
+                ++dst;
+            }
+        } else
+#endif
         for (size_t j = pixWidth-2; j != 0; j--)  // pixLoop
         {
             // prepare upper convolution row

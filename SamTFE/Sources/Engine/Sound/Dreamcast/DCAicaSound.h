@@ -50,6 +50,14 @@ int  DCAica_BeginUpload(DCAicaUpload *upload, int frames, int channels, int rate
 void DCAica_AppendSample(void *upload, int16_t sample);
 int  DCAica_FinishUpload(DCAicaUpload *upload, DCAicaSample *sample);
 void DCAica_AbortUpload(DCAicaUpload *upload);
+
+/* A sound already encoded when the disc was made (dreamcast/adpcm_sounds.py):
+   Begin takes its length, rate and ADPCM byte count (whole 32-byte blocks),
+   the caller copies the bytes in through upload->block in pieces of up to
+   sizeof(block) with AppendEncoded, then Finish (or Abort). */
+int  DCAica_BeginEncoded(DCAicaUpload *upload, uint32_t samples, uint32_t rate, uint32_t bytes);
+void DCAica_AppendEncoded(DCAicaUpload *upload, uint32_t bytes);
+int  DCAica_FinishEncoded(DCAicaUpload *upload, DCAicaSample *sample);
 void DCAica_Free(DCAicaSample *ps);
 
 /* channel control: volume 0-255, pan 0 (left) - 128 (centre) - 255 (right),

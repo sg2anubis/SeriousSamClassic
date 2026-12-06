@@ -1,0 +1,594 @@
+level	path	decision	stock_vram_bytes	native_vram_bytes
+01_Hatshepsut.wld	textures/gradient/blackgray.tex	unsupported source layout or animation metadata	NA	NA
+01_Hatshepsut.wld	textures/levels/amoncomplex/doors03.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/amoncomplex/eyeofra.tex	unsupported texture flags 0x1	NA	NA
+01_Hatshepsut.wld	textures/levels/amoncomplex/pillar02vertical.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/amoncomplex/wall01.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/amoncomplex/wall06.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/amoncomplex/wallframe01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+01_Hatshepsut.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/baseconcrete.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/hatshepsut/border03.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/border04.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/border06.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/boxcollumn01.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/boxcollumn02.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/brick01.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/brick02.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/brick03.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/brick04.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/brick05.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/column01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/columnartwork01.tex	unsupported texture flags 0x1	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/floor1.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar01.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar02.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar03.tex	ineligible dimensions for VQ or PAL8	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar03horizontal.tex	ineligible dimensions for VQ or PAL8	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar04.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar05.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar06.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar07.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/pillar08.tex	ineligible dimensions for VQ or PAL8	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/pyramidend.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/rainmap.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/rocks01.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/hatshepsut/sealing03.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/sealing04.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/sealing05.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/sealing07.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/stormytopmap.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/hatshepsut/sunnytopmap.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/hatshepsut/tallcolumn02.tex	ineligible dimensions for VQ or PAL8	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/tallcolumn03.tex	ineligible dimensions for VQ or PAL8	NA	NA
+01_Hatshepsut.wld	textures/levels/hatshepsut/topmap.tex	VQ	8192	3072
+01_Hatshepsut.wld	textures/levels/hatshepsut/wall01.tex	VQ	4096	2560
+01_Hatshepsut.wld	textures/levels/hatshepsut/wall03.tex	per-world selection budget	NA	NA
+01_Hatshepsut.wld	textures/levels/karnakaproaching/doors002.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+02_SandCanyon.wld	textures/gradient/blackwhite.tex	unsupported source layout or animation metadata	NA	NA
+02_SandCanyon.wld	textures/levels/amoncomplex/wallframe01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+02_SandCanyon.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+02_SandCanyon.wld	textures/levels/chambersofhorus/eyeofra02.tex	unsupported texture flags 0x1	NA	NA
+02_SandCanyon.wld	textures/levels/hatshepsut/columnartwork01.tex	unsupported texture flags 0x1	NA	NA
+02_SandCanyon.wld	textures/levels/hatshepsut/rocks01.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/karnakentercomplex/rafigure01.tex	unsupported texture flags 0x1	NA	NA
+02_SandCanyon.wld	textures/levels/thebesniceyards/floor01.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/__wall03.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/_wall04.tex	VQ	4096	2560
+02_SandCanyon.wld	textures/levels/yellowterrain/_wall05.tex	per-world selection budget	NA	NA
+02_SandCanyon.wld	textures/levels/yellowterrain/_wall08.tex	ineligible dimensions for VQ or PAL8	NA	NA
+02_SandCanyon.wld	textures/levels/yellowterrain/brickwall01.tex	per-world selection budget	NA	NA
+02_SandCanyon.wld	textures/levels/yellowterrain/brickwall02.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/collumnsmall01.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/column02yellow.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/column03yellow.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/dooredge01.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/doors01.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/doors02.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/floor01.tex	VQ	4096	2560
+02_SandCanyon.wld	textures/levels/yellowterrain/floor02.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/spikes01.tex	unsupported texture flags 0x1	NA	NA
+02_SandCanyon.wld	textures/levels/yellowterrain/wall01.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/wall02.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/wall03.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/wall04yellow.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/wall05yellow.tex	per-world selection budget	NA	NA
+02_SandCanyon.wld	textures/levels/yellowterrain/wall06yellow.tex	per-world selection budget	NA	NA
+02_SandCanyon.wld	textures/levels/yellowterrain/wall07.tex	VQ	4096	2560
+02_SandCanyon.wld	textures/levels/yellowterrain/wall08.tex	VQ	4096	2560
+02_SandCanyon.wld	textures/levels/yellowterrain/wall09.tex	per-world selection budget	NA	NA
+02_SandCanyon.wld	textures/levels/yellowterrain/wallcombo01.tex	VQ	8192	3072
+02_SandCanyon.wld	textures/levels/yellowterrain/walledgeyellow01.tex	per-world selection budget	NA	NA
+02_SandCanyon.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+03_TombOfRamses.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+03_TombOfRamses.wld	textures/gradient/blackgray.tex	unsupported source layout or animation metadata	NA	NA
+03_TombOfRamses.wld	textures/levels/amoncomplex/eyeofra.tex	unsupported texture flags 0x1	NA	NA
+03_TombOfRamses.wld	textures/levels/amoncomplex/wall01.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/amoncomplex/wall12.tex	unsupported texture flags 0x1	NA	NA
+03_TombOfRamses.wld	textures/levels/hatshepsut/columnartwork01.tex	unsupported texture flags 0x1	NA	NA
+03_TombOfRamses.wld	textures/levels/oasis/doors02.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/richyards/wallpainting01.tex	unsupported texture flags 0x1	NA	NA
+03_TombOfRamses.wld	textures/levels/thebessewers/bird01.tex	unsupported texture flags 0x1	NA	NA
+03_TombOfRamses.wld	textures/levels/tomboframses/column01.tex	VQ	4096	2560
+03_TombOfRamses.wld	textures/levels/tomboframses/column02.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/column02side.tex	ineligible dimensions for VQ or PAL8	NA	NA
+03_TombOfRamses.wld	textures/levels/tomboframses/column03.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/column03side.tex	ineligible dimensions for VQ or PAL8	NA	NA
+03_TombOfRamses.wld	textures/levels/tomboframses/column04.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/floor01.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/picture01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+03_TombOfRamses.wld	textures/levels/tomboframses/sealing01.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/wall02.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/wall03.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/wall04.tex	VQ	4096	2560
+03_TombOfRamses.wld	textures/levels/tomboframses/wall05.tex	VQ	4096	2560
+03_TombOfRamses.wld	textures/levels/tomboframses/wall06.tex	VQ	4096	2560
+03_TombOfRamses.wld	textures/levels/tomboframses/wall07.tex	VQ	4096	2560
+03_TombOfRamses.wld	textures/levels/tomboframses/wall08.tex	ineligible dimensions for VQ or PAL8	NA	NA
+03_TombOfRamses.wld	textures/levels/tomboframses/wall09.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/tomboframses/wall10.tex	VQ	4096	2560
+03_TombOfRamses.wld	textures/levels/tomboframses/wall11.tex	VQ	4096	2560
+03_TombOfRamses.wld	textures/levels/tomboframses/wallrusted02.tex	VQ	8192	3072
+03_TombOfRamses.wld	textures/levels/yellowterrain/doors02.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/general/bars/bars01.tex	unsupported format or effect texture	NA	NA
+04_ValleyOfTheKings.wld	textures/general/grass/grass06.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/general/stones/stones05.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/general/wood/wood01.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/gradient/blackgray.tex	unsupported source layout or animation metadata	NA	NA
+04_ValleyOfTheKings.wld	textures/gradient/blackwhite.tex	unsupported source layout or animation metadata	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/doors01.tex	VQ	4096	2560
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/doors03vertical.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/eyeofra02.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar01vertical.tex	ineligible dimensions for VQ or PAL8	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar02vertical copy.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar03vertical.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar04vertical.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar05vertical.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar06vertical.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar07vertical.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/pillar08vertical.tex	VQ	4096	2560
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/wall01.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/wall01pylon.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/wall01pylonside.tex	ineligible dimensions for VQ or PAL8	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/wall02.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/wall03.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/wall04brick.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/wall05.tex	VQ	4096	2560
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge01.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge03.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge05.tex	ineligible dimensions for VQ or PAL8	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge06.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge07.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge08.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge09.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walledge7.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/chambersofhorus/walloval01.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/greatpyramid/floorpyramod01.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/greatpyramid/woman01.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/hatshepsut/columnartwork01.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/karnakaproaching/doors002.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/levels/karnakentercomplex/pillar01vertical copy.tex	VQ	4096	2560
+04_ValleyOfTheKings.wld	textures/levels/karnakentercomplex/rafigure01.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/karnakentercomplex/scarabfigure01.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/oasis/doors02.tex	per-world selection budget	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/richyards/wallpainting01.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/tomboframses/wall08.tex	ineligible dimensions for VQ or PAL8	NA	NA
+04_ValleyOfTheKings.wld	textures/levels/valleyofkings/rocks01.tex	VQ	8192	3072
+04_ValleyOfTheKings.wld	textures/logo/tbc-text.tex	unsupported texture flags 0x1	NA	NA
+04_ValleyOfTheKings.wld	textures/test/betterquality/obelisk01des.tex	VQ	4096	2560
+04_ValleyOfTheKings.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+05_MoonMountains.wld	textures/general/grass/grass06.tex	unsupported texture flags 0x1	NA	NA
+05_MoonMountains.wld	textures/general/grass/grass09.tex	unsupported texture flags 0x1	NA	NA
+05_MoonMountains.wld	textures/general/rock/rock01.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/general/rock/rock05.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/general/rock/rock14.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/general/stones/stones05.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/general/stones/stones08.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/general/wall/wall08.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/general/wood/wood01.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/levels/dreamwaterfalls/grass.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/levels/dreamwaterfalls/pretender01.tex	PAL8	4096	2048
+05_MoonMountains.wld	textures/levels/dreamwaterfalls/pretender02.tex	PAL8	8192	4096
+05_MoonMountains.wld	textures/levels/dreamwaterfalls/rocks.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/levels/dreamwaterfalls/topmapislands.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/levels/oasis/doors02.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/terrains/terrain01.tex	VQ	8192	3072
+05_MoonMountains.wld	textures/terrains/terrain02.tex	VQ	8192	3072
+06_Oasis.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+06_Oasis.wld	textures/general/rock/rock14.tex	VQ	8192	3072
+06_Oasis.wld	textures/general/rock/rock15.tex	VQ	8192	3072
+06_Oasis.wld	textures/general/stones/stones08.tex	VQ	8192	3072
+06_Oasis.wld	textures/gradient/blackgray.tex	unsupported source layout or animation metadata	NA	NA
+06_Oasis.wld	textures/gradient/blackwhite.tex	unsupported source layout or animation metadata	NA	NA
+06_Oasis.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+06_Oasis.wld	textures/levels/chambersofhorus/eyeofra02.tex	unsupported texture flags 0x1	NA	NA
+06_Oasis.wld	textures/levels/hatshepsut/columnartwork01.tex	unsupported texture flags 0x1	NA	NA
+06_Oasis.wld	textures/levels/karnakentercomplex/scarabfigure01.tex	unsupported texture flags 0x1	NA	NA
+06_Oasis.wld	textures/levels/oasis/block01.tex	per-world selection budget	NA	NA
+06_Oasis.wld	textures/levels/oasis/border01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+06_Oasis.wld	textures/levels/oasis/border02.tex	VQ	4096	2560
+06_Oasis.wld	textures/levels/oasis/border04.tex	VQ	4096	2560
+06_Oasis.wld	textures/levels/oasis/border06.tex	per-world selection budget	NA	NA
+06_Oasis.wld	textures/levels/oasis/column01.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/column02.tex	ineligible dimensions for VQ or PAL8	NA	NA
+06_Oasis.wld	textures/levels/oasis/column03.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/column04.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/column05.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/doors01.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/doors02.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/enterroomfloor.tex	unsupported texture flags 0x1	NA	NA
+06_Oasis.wld	textures/levels/oasis/floor02.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/topmap.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/wall01.tex	per-world selection budget	NA	NA
+06_Oasis.wld	textures/levels/oasis/wall02.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/wall03_1.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/wall04_3.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/wall06.tex	VQ	4096	2560
+06_Oasis.wld	textures/levels/oasis/walledge01.tex	per-world selection budget	NA	NA
+06_Oasis.wld	textures/levels/oasis/walledge02.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/wallhole01.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/wallproba03.tex	VQ	8192	3072
+06_Oasis.wld	textures/levels/oasis/wallstamp01.tex	unsupported texture flags 0x1	NA	NA
+07_Dunes.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+07_Dunes.wld	textures/levels/amoncomplex/wall09.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/amoncomplex/wall13.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/amoncomplex/walledge07.tex	per-world selection budget	NA	NA
+07_Dunes.wld	textures/levels/amoncomplex/wingy04.tex	unsupported texture flags 0x1	NA	NA
+07_Dunes.wld	textures/levels/dunes/boxcollumn02.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/dunes/boxcollumn03.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/boxcollumn04.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/dunes/floor01.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/pyramid02.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/sealing01.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/sliderside.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/tower01.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/wall03.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/wall04.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/dunes/wall05.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/wall06.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/dunes/wall07.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/dunes/wall08.tex	per-world selection budget	NA	NA
+07_Dunes.wld	textures/levels/richyards/wallpainting01.tex	unsupported texture flags 0x1	NA	NA
+07_Dunes.wld	textures/levels/thebessuburbs/border01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+07_Dunes.wld	textures/levels/thebessuburbs/boxcollumn01.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/thebessuburbs/column01.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/thebessuburbs/column02.tex	VQ	8192	3072
+07_Dunes.wld	textures/levels/thebessuburbs/doors01.tex	VQ	4096	2560
+07_Dunes.wld	textures/levels/thebessuburbs/pyramid.tex	per-world selection budget	NA	NA
+07_Dunes.wld	textures/levels/thebessuburbs/wall06.tex	per-world selection budget	NA	NA
+07_Dunes.wld	textures/test/betterquality/obelisk01des.tex	VQ	4096	2560
+07_Dunes.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+07_Dunes.wld	textures/test/betterquality/white.tex	PAL8	128	64
+08_Suburbs.wld	textures/editor/default.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/general/grass/grass06.tex	unsupported texture flags 0x1	NA	NA
+08_Suburbs.wld	textures/levels/amoncomplex/wall13.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/dunes/wall07.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/karnakentercomplex/walledge02.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/karnakentercomplex/walledge03.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/border01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/boxcollumn01.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/column01.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/column02.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/doors01.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/doors02.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall01_1.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall01_2.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall02_1.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall02_2.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall02_3.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall03_1.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall03_2.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall04_1.tex	VQ	8192	3072
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall04_2.tex	VQ	8192	3072
+08_Suburbs.wld	textures/levels/thebessuburbs/housewall05_1.tex	VQ	8192	3072
+08_Suburbs.wld	textures/levels/thebessuburbs/pyramid.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/roof02.tex	PAL8	8192	4096
+08_Suburbs.wld	textures/levels/thebessuburbs/wall01.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/wall03.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/wall04.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/wall05.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/wall06.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/wall07.tex	VQ	4096	2560
+08_Suburbs.wld	textures/levels/thebessuburbs/wall08.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/thebessuburbs/wallruined02.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/tomboframses/floor01.tex	VQ	8192	3072
+08_Suburbs.wld	textures/levels/tomboframses/wall03.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/levels/tomboframses/wall07.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/test/betterquality/buttonspinx01.tex	unsupported texture flags 0x1	NA	NA
+08_Suburbs.wld	textures/test/betterquality/floorws08.tex	VQ	8192	3072
+08_Suburbs.wld	textures/test/betterquality/obelisk01des.tex	per-world selection budget	NA	NA
+08_Suburbs.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+08_Suburbs.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+09_Sewers.wld	textures/general/grass/grass06.tex	unsupported texture flags 0x1	NA	NA
+09_Sewers.wld	textures/gradient/blackgray.tex	unsupported source layout or animation metadata	NA	NA
+09_Sewers.wld	textures/levels/karnakentercomplex/walledge03.tex	VQ	4096	2560
+09_Sewers.wld	textures/levels/thebessewers/bigstain.tex	unsupported texture flags 0x1	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/bird01.tex	unsupported texture flags 0x1	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/column01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/column02.tex	ineligible dimensions for VQ or PAL8	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/column03.tex	ineligible dimensions for VQ or PAL8	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/column04.tex	ineligible dimensions for VQ or PAL8	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/column05.tex	VQ	4096	2560
+09_Sewers.wld	textures/levels/thebessewers/column06.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/column07.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/doors.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/floor01.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/flooredge.tex	ineligible dimensions for VQ or PAL8	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/pushbox02.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/sealing.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/stairsedge01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+09_Sewers.wld	textures/levels/thebessewers/stairsprofile.tex	VQ	4096	2560
+09_Sewers.wld	textures/levels/thebessewers/wallruined01.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/wallside01.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/wallside02.tex	VQ	8192	3072
+09_Sewers.wld	textures/levels/thebessewers/wallside03.tex	VQ	4096	2560
+09_Sewers.wld	textures/levels/thebessewers/wallside04.tex	VQ	8192	3072
+09_Sewers.wld	textures/test/betterquality/buttonspinx01.tex	unsupported texture flags 0x1	NA	NA
+10_Metropolis.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+10_Metropolis.wld	textures/editor/default.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/gradient/blackgray.tex	unsupported source layout or animation metadata	NA	NA
+10_Metropolis.wld	textures/gradient/blackwhite.tex	unsupported source layout or animation metadata	NA	NA
+10_Metropolis.wld	textures/levels/amoncomplex/wall01.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/amoncomplex/wall12.tex	unsupported texture flags 0x1	NA	NA
+10_Metropolis.wld	textures/levels/amoncomplex/wingy04.tex	unsupported texture flags 0x1	NA	NA
+10_Metropolis.wld	textures/levels/chambersofhorus/pillar06vertical.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/chambersofhorus/pillar07vertical.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/dunes/boxcollumn02.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/dunes/boxcollumn04.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/doors001.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/finalobeliskhigh.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/finalobelisklow.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/floor01.tex	VQ	8192	3072
+10_Metropolis.wld	textures/levels/thebesniceyards/housewall01_1.tex	VQ	8192	3072
+10_Metropolis.wld	textures/levels/thebesniceyards/housewall01_2.tex	VQ	8192	3072
+10_Metropolis.wld	textures/levels/thebesniceyards/housewall02_1.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/housewall03_1.tex	VQ	8192	3072
+10_Metropolis.wld	textures/levels/thebesniceyards/housewall04_1.tex	VQ	8192	3072
+10_Metropolis.wld	textures/levels/thebesniceyards/housewall04_2.tex	VQ	8192	3072
+10_Metropolis.wld	textures/levels/thebesniceyards/housewall05_1.tex	VQ	8192	3072
+10_Metropolis.wld	textures/levels/thebesniceyards/pillar01.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/pillar02.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/pyramidalroof01.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall01.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/wall011.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall018.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall019.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall04.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/wall05.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall06.tex	ineligible dimensions for VQ or PAL8	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall07.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall08.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/wall09.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall10.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall12.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wall14.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/wall15.tex	VQ	4096	2560
+10_Metropolis.wld	textures/levels/thebesniceyards/wall20.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebesniceyards/wallpattern01.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/thebessuburbs/border01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+10_Metropolis.wld	textures/levels/thebessuburbs/boxcollumn01.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/yellowterrain/__wall05.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/yellowterrain/_wall03.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/levels/yellowterrain/_walledge03.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/test/betterquality/collumn03_d.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/test/betterquality/floorws08.tex	VQ	8192	3072
+10_Metropolis.wld	textures/test/betterquality/obelisk01des.tex	per-world selection budget	NA	NA
+10_Metropolis.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+10_Metropolis.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/amoncomplex/eyeofra.tex	unsupported texture flags 0x1	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/amoncomplex/pillar06vertical.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/amoncomplex/wall12.tex	unsupported texture flags 0x1	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/amoncomplex/walledge03.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/amoncomplex/walledge05.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/amoncomplex/walledge07.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/chambersofhorus/walledge03.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/hatshepsut/columnartwork01.tex	unsupported texture flags 0x1	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/basewall01_256.tex	VQ	8192	3072
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/doors001.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/doors002.tex	VQ	8192	3072
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/doors002side.tex	VQ	8192	3072
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/gateside01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/pillar01vertical.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/pillar02vertical.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/pillar03vertical.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/pillar04vertical.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/redsunsetbcg/frame0001.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/redsunsetbcg/frame0002.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/redsunsetbcg/frame0003.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/redsunsetbcg/frame0004.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/redsunsetbcg/frame0005.tex	VQ	8192	3072
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/wall01.tex	VQ	8192	3072
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/wall02.tex	VQ	8192	3072
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/wall03.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/wall05.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/walledge02.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/walledge04.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/karnakaproaching/walledge05.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/karnakentercomplex/walledge02.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/karnakentercomplex/walledge03.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/levels/richyards/wall03.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/test/betterquality/collumn03_d.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/test/betterquality/floorws08.tex	VQ	8192	3072
+11_AlleyOfSphinxes.wld	textures/test/betterquality/gate02.tex	per-world selection budget	NA	NA
+11_AlleyOfSphinxes.wld	textures/test/betterquality/obelisk01des.tex	VQ	4096	2560
+11_AlleyOfSphinxes.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+11_AlleyOfSphinxes.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/ages/egypt/walls/pyramidvalley/wall01.tex	VQ	8192	3072
+12_Karnak.wld	textures/ages/oasis/doors02.tex	VQ	8192	3072
+12_Karnak.wld	textures/gradient/blackwhite.tex	unsupported source layout or animation metadata	NA	NA
+12_Karnak.wld	textures/levels/amoncomplex/eyeofra.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/levels/amoncomplex/wall06.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/amoncomplex/wall12.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/levels/amoncomplex/walledge03.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/amoncomplex/walledge05.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/levels/chambersofhorus/walledge07.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/hatshepsut/columnartwork01.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/levels/karnakaproaching/basewall01_256.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakaproaching/doors001.tex	VQ	4096	2560
+12_Karnak.wld	textures/levels/karnakaproaching/doors002side.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakaproaching/pillar03vertical.tex	VQ	4096	2560
+12_Karnak.wld	textures/levels/karnakentercomplex/doors01blank.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakentercomplex/pillar01vertical copy.tex	VQ	4096	2560
+12_Karnak.wld	textures/levels/karnakentercomplex/pillar02vertical.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakentercomplex/poolwall02.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakentercomplex/rafigure01.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/levels/karnakentercomplex/scarabfigure01.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/levels/karnakentercomplex/sliderprofil01.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakentercomplex/wall01.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakentercomplex/wall02.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/karnakentercomplex/wall07.tex	VQ	4096	2560
+12_Karnak.wld	textures/levels/karnakentercomplex/walledge01.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/karnakentercomplex/walledge02.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/karnakentercomplex/walledge03.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/karnakentercomplex/walledge07.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/levels/oasis/doors02.tex	VQ	8192	3072
+12_Karnak.wld	textures/levels/richyards/wall03.tex	VQ	4096	2560
+12_Karnak.wld	textures/test/betterquality/collumn03_d.tex	VQ	8192	3072
+12_Karnak.wld	textures/test/betterquality/collumn05.tex	VQ	8192	3072
+12_Karnak.wld	textures/test/betterquality/floorws01bri.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/test/betterquality/floorws08.tex	VQ	8192	3072
+12_Karnak.wld	textures/test/betterquality/gate02.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/test/betterquality/gateside02.tex	ineligible dimensions for VQ or PAL8	NA	NA
+12_Karnak.wld	textures/test/betterquality/obelisk01des.tex	VQ	4096	2560
+12_Karnak.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+12_Karnak.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/test/betterquality/wall00.tex	PAL8	512	256
+12_Karnak.wld	textures/test/betterquality/wall07.tex	per-world selection budget	NA	NA
+12_Karnak.wld	textures/test/betterquality/white.tex	PAL8	128	64
+13_Luxor.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+13_Luxor.wld	textures/ages/future/walls/plate21.tex	unsupported format or effect texture	NA	NA
+13_Luxor.wld	textures/editor/default.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/general/bars/bars01.tex	unsupported format or effect texture	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/boxcollumn01.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/boxcollumn03.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/boxcollumn04.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/doors01.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/doors04.tex	VQ	8192	3072
+13_Luxor.wld	textures/levels/amoncomplex/downhilltriamgle01.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/eyeofra.tex	unsupported texture flags 0x1	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/lightbluesunset/frame0001.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/lightbluesunset/frame0002.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/lightbluesunset/frame0003.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/lightbluesunset/frame0004.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/lightbluesunset/frame0005.tex	VQ	8192	3072
+13_Luxor.wld	textures/levels/amoncomplex/pillar01horizontal.tex	ineligible dimensions for VQ or PAL8	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/pillar02vertical.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/pillar04vertical.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/pillar05vertical.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/pillar06vertical.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/pillar07vertical.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/wall01.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/wall03.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/wall04.tex	VQ	8192	3072
+13_Luxor.wld	textures/levels/amoncomplex/wall05.tex	VQ	8192	3072
+13_Luxor.wld	textures/levels/amoncomplex/wall06.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/wall07.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/wall08.tex	VQ	4096	2560
+13_Luxor.wld	textures/levels/amoncomplex/wall10.tex	VQ	8192	3072
+13_Luxor.wld	textures/levels/amoncomplex/wall11.tex	VQ	8192	3072
+13_Luxor.wld	textures/levels/amoncomplex/wall14.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge01.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge02.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge03.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge04.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge05.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge06.tex	ineligible dimensions for VQ or PAL8	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge07.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge08.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge09.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge10.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/walledge11.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/wallframe01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+13_Luxor.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+13_Luxor.wld	textures/levels/chambersofhorus/pillar05vertical.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/chambersofhorus/pillar06vertical.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/chambersofhorus/walledge7.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/karnakentercomplex/scarabfigure01.tex	unsupported texture flags 0x1	NA	NA
+13_Luxor.wld	textures/levels/karnakentercomplex/walledge03.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/oasis/doors02.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/levels/thebessewers/bird01.tex	unsupported texture flags 0x1	NA	NA
+13_Luxor.wld	textures/test/betterquality/floorws08.tex	VQ	8192	3072
+13_Luxor.wld	textures/test/betterquality/obelisk01des.tex	VQ	4096	2560
+13_Luxor.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+13_Luxor.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+13_Luxor.wld	textures/test/betterquality/white.tex	PAL8	128	64
+14_SacredYards.wld	textures/ages/oasis/doors02.tex	VQ	8192	3072
+14_SacredYards.wld	textures/editor/default.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/gradient/blackgray.tex	unsupported source layout or animation metadata	NA	NA
+14_SacredYards.wld	textures/levels/amoncomplex/eyeofra.tex	unsupported texture flags 0x1	NA	NA
+14_SacredYards.wld	textures/levels/amoncomplex/pillar07vertical.tex	VQ	4096	2560
+14_SacredYards.wld	textures/levels/amoncomplex/wall05.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+14_SacredYards.wld	textures/levels/deserttemple/boxcollumn01.tex	VQ	4096	2560
+14_SacredYards.wld	textures/levels/deserttemple/walledge02.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/levels/karnakaproaching/basewall01_256.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/karnakaproaching/doors002.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/karnakaproaching/doors002side.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/karnakentercomplex/walledge01.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/levels/karnakentercomplex/walledge02.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/levels/karnakentercomplex/walledge03.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/levels/karnakentercomplex/walledge07.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/levels/richyards/doors01.tex	VQ	4096	2560
+14_SacredYards.wld	textures/levels/richyards/pillar01_1vertical.tex	VQ	4096	2560
+14_SacredYards.wld	textures/levels/richyards/pillar02vertical.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/richyards/pushbox01.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/richyards/wall01.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/richyards/wall02.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/richyards/wall03.tex	VQ	4096	2560
+14_SacredYards.wld	textures/levels/richyards/wall04.tex	unsupported texture flags 0x1	NA	NA
+14_SacredYards.wld	textures/levels/richyards/wall05.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/richyards/wall06.tex	VQ	8192	3072
+14_SacredYards.wld	textures/levels/richyards/walledge02.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/levels/richyards/walledge03.tex	ineligible dimensions for VQ or PAL8	NA	NA
+14_SacredYards.wld	textures/levels/richyards/walledge04.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/levels/richyards/wallpainting01.tex	unsupported texture flags 0x1	NA	NA
+14_SacredYards.wld	textures/test/betterquality/collumn03_d.tex	VQ	8192	3072
+14_SacredYards.wld	textures/test/betterquality/floorws01bri.tex	VQ	8192	3072
+14_SacredYards.wld	textures/test/betterquality/floorws08.tex	VQ	8192	3072
+14_SacredYards.wld	textures/test/betterquality/gate02.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/test/betterquality/gateside02.tex	ineligible dimensions for VQ or PAL8	NA	NA
+14_SacredYards.wld	textures/test/betterquality/obelisk01des.tex	VQ	4096	2560
+14_SacredYards.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+14_SacredYards.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/test/betterquality/wall07_b.tex	per-world selection budget	NA	NA
+14_SacredYards.wld	textures/test/betterquality/white.tex	PAL8	128	64
+15_TheGreatPyramid.wld	textures/ages/egypt/patterns/glyphs02.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/amoncomplex/eyeofra.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/amoncomplex/wingy02.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/deserttemple/boxcollumn01.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/levels/deserttemple/boxcollumn02.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/levels/deserttemple/wall02.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatobelisk/wall02.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/afterlights01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/corner01.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/doors01.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/doors02.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/doors03.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/enterance.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/enteranceside.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/fakepyramidfloorshadows.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/firstroompretender.tex	PAL8	8192	4096
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/floorpyramod01.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/jumperpyramid01.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/jumperpyramid01flares.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/liftfloorpretender.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/liftholders03.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/liftroad.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/metalfloor01.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/morphroomdoors.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/movingflare.tex	ineligible dimensions for VQ or PAL8	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/pyramidedge01.tex	ineligible dimensions for VQ or PAL8	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/pyramidedge01light.tex	ineligible dimensions for VQ or PAL8	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/pyramidtop.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/pyramidtop02.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/pyramidtopflare.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/wall01.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/wall01futuristic.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/wall02.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/wall02futuristic.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/wall02pylon.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/wall02pylonside.tex	ineligible dimensions for VQ or PAL8	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/wall03base.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/walledge01.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/walledge01light.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/walledge02.tex	ineligible dimensions for VQ or PAL8	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/walledgefuturistic01.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/greatpyramid/woman01.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/levels/karnakaproaching/basewall01_256.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/levels/karnakaproaching/doors002.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/levels/karnakentercomplex/pillar01vertical copy.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/levels/richyards/wall03.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/logo/croteam256a.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/logo/tbc-text.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/test/betterquality/floorws08.tex	VQ	8192	3072
+15_TheGreatPyramid.wld	textures/test/betterquality/obelisk01des.tex	VQ	4096	2560
+15_TheGreatPyramid.wld	textures/test/betterquality/obelisk02light.tex	unsupported texture flags 0x1	NA	NA
+15_TheGreatPyramid.wld	textures/test/betterquality/sandws05.tex	per-world selection budget	NA	NA
+15_TheGreatPyramid.wld	textures/test/betterquality/wall07_b.tex	per-world selection budget	NA	NA

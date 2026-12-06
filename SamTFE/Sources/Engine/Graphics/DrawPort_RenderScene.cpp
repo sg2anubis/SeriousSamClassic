@@ -104,6 +104,9 @@ static FLOAT _fFogMul;
 static COLOR _colSelection;
 static INDEX _ctUsableTexUnits;
 static BOOL  _bTranslucentPass;      // rendering translucent polygons
+#if defined(DC_GLDC_BRUSH_TRIAL)
+static BOOL _bDirectBrushGroup;
+#endif
 
 static ULONG _ulLastFlags[MAXTEXUNITS];
 static ULONG _ulLastBlends[MAXTEXUNITS];
@@ -126,7 +129,12 @@ static void FlushElements(void)
   _pfGfxProfile.IncrementCounter( CGfxProfile::PCI_RS_TRIANGLEPASSESOPT, ctTris);
   _sfStats.IncrementCounter( CStatForm::SCI_SCENE_TRIANGLEPASSES, ctTris);
   _pGfx->gl_ctWorldTriangles += ctTris; 
+#if defined(DC_GLDC_BRUSH_TRIAL)
+  extern void gfxDrawBrushElements(INDEX ctElem, INDEX_T *pidx, BOOL bDirect);
+  gfxDrawBrushElements(ctElements, &_aiElements[0], _bDirectBrushGroup);
+#else
   gfxDrawElements( ctElements, &_aiElements[0]);
+#endif
   _pfGfxProfile.StopTimer( CGfxProfile::PTI_RS_DRAWELEMENTS);
   // reset
   _aiElements.PopAll();
@@ -1585,6 +1593,9 @@ void RSRenderGroup( ScenePolygon *pspoGroup, ULONG ulGroupFlags, ULONG ulTestedF
 // internal group rendering routine
 void RSRenderGroupInternal( ScenePolygon *pspoGroup, ULONG ulGroupFlags)
 {
+#if defined(DC_GLDC_BRUSH_TRIAL)
+  _bDirectBrushGroup = !_bTranslucentPass && !(ulGroupFlags & (GF_FOG | GF_HAZE));
+#endif
   _pfGfxProfile.StartTimer( CGfxProfile::PTI_RS_RENDERGROUPINTERNAL);
   _pfGfxProfile.IncrementCounter( CGfxProfile::PCI_RS_POLYGONGROUPS);
 
@@ -1817,6 +1828,9 @@ void RSRenderGroupInternal( ScenePolygon *pspoGroup, ULONG ulGroupFlags)
 
   // all done
   gfxUnlockArrays();
+#if defined(DC_GLDC_BRUSH_TRIAL)
+  _bDirectBrushGroup = FALSE;
+#endif
   _pfGfxProfile.StopTimer( CGfxProfile::PTI_RS_RENDERGROUPINTERNAL);
 }
 

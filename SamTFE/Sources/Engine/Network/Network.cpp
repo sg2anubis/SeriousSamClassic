@@ -198,7 +198,14 @@ __extern INDEX _precache_NONE      = PRECACHE_NONE;
 __extern INDEX _precache_SMART     = PRECACHE_SMART;
 __extern INDEX _precache_ALL       = PRECACHE_ALL;
 __extern INDEX _precache_PARANOIA  = PRECACHE_PARANOIA;
+#ifdef PLATFORM_DREAMCAST
+// Dreamcast: load models and sounds when they're first used, not all at the
+// level start - "smart" precaching holds more than a stock 16 MB console has.
+// DCLEVELS.TXT can still set it per level.
+__extern INDEX gam_iPrecachePolicy = _precache_NONE;
+#else
 __extern INDEX gam_iPrecachePolicy = _precache_SMART;
+#endif
 __extern INDEX _precache_bNowPrecaching = FALSE;
 
 __extern INDEX dbg_bBreak = FALSE;

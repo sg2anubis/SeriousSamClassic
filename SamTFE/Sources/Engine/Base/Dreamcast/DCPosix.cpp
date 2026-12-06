@@ -102,6 +102,8 @@ static void DCInstallCrashHandlers(void)
 //               world's background colour shows instead (Render.cpp)
 //   showfps   - show the frame rate in the corner during play (hud_iStats)
 //   showalllevels - list every level in Custom Level, not only visited ones
+//   profile   - sample where the game thread spends its time and write the
+//               busiest addresses to the log every 30 s (DCProfile.c)
 //               (for test discs; not saved to the VMU)
 //   nomodelpreload - load world-state models on first reference
 //   fullmodelvertices - retain all animation vertices for comparison
@@ -128,6 +130,8 @@ static void DCInstallCrashHandlers(void)
 #include <stdio.h>
 #include <string.h>
 #include <kos/fs.h>
+#include <stdint.h>
+#include <malloc.h>
 
 extern "C" int dc_bOptNoSound = 0;
 // loading details in the serial log (every file and allocation over 64 KB,
@@ -137,6 +141,23 @@ extern "C" int dc_bOptNoCDDMA = 0;
 extern "C" int dc_bOptNoSky = 0;
 extern "C" int dc_bOptShowFPS = 0;
 extern "C" int dc_bOptShowAllLevels = 0;
+extern "C" int dc_bOptProfile = 0;
+extern "C" int dc_bOptProfilePhases = 0;
+extern "C" int dc_iModelBudgetMode = 0;
+extern "C" int dc_bOptPackedBitmapBlur = 0;
+extern "C" int dc_bOptInlineBrushBounds = 0;
+extern "C" int dc_bOptSnapshotBrushBounds = 0;
+extern "C" int dc_bOptInlineZoningBounds = 0;
+extern "C" int dc_bOptReuseGridQueries = 0;
+extern "C" int dc_bOptLogReads = 0;
+extern "C" int dc_bOptDiscSectors = 1;
+#if defined(DC_GLDC_BRUSH_TRIAL)
+extern "C" int dc_bOptReuseIndexedDefaults = 0;
+extern "C" int dc_bOptFuseModelPack = 0;
+extern "C" int dc_bOptBatchScanCounters = 0;
+extern "C" int dc_bOptBrushStrips = 0;
+extern "C" int dc_bOptDirectBrushes = 0;
+#endif
 extern "C" int dc_iOptCrashTest = 0;   // "crashtest": 1 CPU exception, 2 abort()
 extern "C" int dc_bOptNoModelPreload = 0;
 extern "C" int dc_bOptFullModelVertices = 0;
@@ -180,7 +201,7 @@ static void DCReadSwitches(void)
   // Windows editors save in several ways: drop a UTF-8 or UTF-16 byte order
   // mark and the zero bytes of UTF-16; any spaces, tabs or line breaks
   // separate the switches; upper or lower case
-  char achFile[2048];
+  char achFile[4096];   // room for comments
   size_t ctRead = fread(achFile, 1, sizeof(achFile) - 1, f);
   fclose(f);
   size_t ctText = 0;
@@ -190,6 +211,11 @@ static void DCReadSwitches(void)
     achFile[ctText++] = (char)c;
   }
   achFile[ctText] = '\0';
+  // '#' starts a comment that runs to the end of the line
+  for (char *pch = achFile; *pch; pch++) {
+    if (*pch == '#') while (*pch && *pch != '\n') *pch++ = ' ';
+    if (!*pch) break;
+  }
   char acSwitches[512] = "";
   // one switch per word: one per line, or several on a line
   for (char *acLine = strtok(achFile, " \t\r\n"); acLine != NULL; acLine = strtok(NULL, " \t\r\n")) {
@@ -201,6 +227,24 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "nosky") == 0) dc_bOptNoSky = 1;
     else if (strcmp(acLine, "showfps") == 0) dc_bOptShowFPS = 1;
     else if (strcmp(acLine, "showalllevels") == 0) dc_bOptShowAllLevels = 1;
+    else if (strcmp(acLine, "profile") == 0) dc_bOptProfile = 1;
+    else if (strcmp(acLine, "profilephases") == 0) dc_bOptProfilePhases = 1;
+    else if (strcmp(acLine, "packedbitmapblur") == 0) dc_bOptPackedBitmapBlur = 1;
+#if defined(DC_GLDC_BRUSH_TRIAL)
+    else if (strcmp(acLine, "reuseindexeddefaults") == 0) dc_bOptReuseIndexedDefaults = 1;
+    else if (strcmp(acLine, "fusemodelpack") == 0) dc_bOptFuseModelPack = 1;
+    else if (strcmp(acLine, "batchscancounters") == 0) dc_bOptBatchScanCounters = 1;
+    else if (strcmp(acLine, "profilemodeltotal") == 0) dc_iModelBudgetMode = 1;
+    else if (strcmp(acLine, "profilemodelbudget") == 0) dc_iModelBudgetMode = 2;
+    else if (strcmp(acLine, "brushstrips") == 0) dc_bOptBrushStrips = 1;
+    else if (strcmp(acLine, "directbrushes") == 0) dc_bOptDirectBrushes = 1;
+#endif
+    else if (strcmp(acLine, "inlinebrushbounds") == 0) dc_bOptInlineBrushBounds = 1;
+    else if (strcmp(acLine, "snapshotbrushbounds") == 0) dc_bOptSnapshotBrushBounds = 1;
+    else if (strcmp(acLine, "inlinezoningbounds") == 0) dc_bOptInlineZoningBounds = 1;
+    else if (strcmp(acLine, "reusegridqueries") == 0) dc_bOptReuseGridQueries = 1;
+    else if (strcmp(acLine, "logreads") == 0) dc_bOptLogReads = 1;
+    else if (strcmp(acLine, "nodiscsectors") == 0) dc_bOptDiscSectors = 0;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
     else if (strcmp(acLine, "fullmodelvertices") == 0) dc_bOptFullModelVertices = 1;
     else if (strcmp(acLine, "lowrammodelmips") == 0) dc_iOptWorldModelPolygons = 220;
@@ -399,10 +443,87 @@ extern "C" ssize_t __real_fs_read(file_t hnd, void *buffer, size_t cnt);
 // keeps reading files, a stuck game doesn't
 extern "C" volatile unsigned int DC_ctFileReads = 0;
 
-extern "C" ssize_t __wrap_fs_read(file_t hnd, void *buffer, size_t cnt)
+// KallistiOS's ISO9660 reader (fs_iso9660.c, iso_read) reads a run of whole
+// sectors with one drive command only when the file position is on a 2 KB
+// sector boundary and the buffer is 32-byte aligned. Anything else goes
+// through its 16-sector cache one sector, one command, at a time, and each
+// command waits for the drive (cdrom_poll was 60% of a Karnak load in the
+// profile). So a big read from the disc is split here: the part up to the
+// next sector boundary through the cache, the whole sectors in one command
+// (straight into the caller's buffer if it is aligned, else through an
+// aligned bounce buffer), and the last part sector through the cache again.
+#define DC_CD_BOUNCE (16*1024)   // allocated once, at the first big read
+static unsigned char *_pubCDBounce = NULL;
+static volatile int _bCDBounceBusy = 0;
+
+static int IsDiscFile(file_t hnd)
+{
+  vfs_handler_t *pvfs = fs_get_handler(hnd);
+  return pvfs != NULL && strcmp(pvfs->nmmgr.pathname, "/cd") == 0;
+}
+
+static ssize_t ReadDiscSectors(file_t hnd, unsigned char *pub, size_t cnt)
+{
+  size_t ctDone = 0;
+  // up to the next sector boundary (one cached sector)
+  off_t slPos = fs_tell(hnd);
+  if (slPos < 0) return __real_fs_read(hnd, pub, cnt);
+  if (slPos % 2048) {
+    const size_t ctHead = 2048 - (size_t)(slPos % 2048);
+    const ssize_t ct = __real_fs_read(hnd, pub, ctHead < cnt ? ctHead : cnt);
+    if (ct <= 0) return ct;
+    ctDone += (size_t)ct;
+    if ((size_t)ct < ctHead) return (ssize_t)ctDone;   // end of file
+  }
+  // whole sectors, as few commands as possible
+  while (cnt - ctDone >= 2048) {
+    unsigned char *pubDst = pub + ctDone;
+    const size_t ctWhole = (cnt - ctDone) & ~(size_t)2047;
+    ssize_t ct;
+    if (((uintptr_t)pubDst & 31) == 0) {
+      ct = __real_fs_read(hnd, pubDst, ctWhole);
+      if (ct <= 0) return ctDone > 0 ? (ssize_t)ctDone : ct;
+      ctDone += (size_t)ct;
+      if ((size_t)ct < ctWhole) return (ssize_t)ctDone;
+    } else {
+      const size_t ctPart = ctWhole < DC_CD_BOUNCE ? ctWhole : DC_CD_BOUNCE;
+      ct = __real_fs_read(hnd, _pubCDBounce, ctPart);
+      if (ct <= 0) return ctDone > 0 ? (ssize_t)ctDone : ct;
+      memcpy(pubDst, _pubCDBounce, (size_t)ct);
+      ctDone += (size_t)ct;
+      if ((size_t)ct < ctPart) return (ssize_t)ctDone;
+    }
+  }
+  // the last part sector (cached)
+  if (ctDone < cnt) {
+    const ssize_t ct = __real_fs_read(hnd, pub + ctDone, cnt - ctDone);
+    if (ct > 0) ctDone += (size_t)ct;
+  }
+  return (ssize_t)ctDone;
+}
+
+ssize_t DCReadFile(file_t hnd, void *buffer, size_t cnt)
 {
   DC_ctFileReads++;
-  if (!dc_bOptNoCDDMA || cnt < 2048) {
+  if (!dc_bOptNoCDDMA) {
+    // only worth it for reads that span whole sectors
+    if (!dc_bOptDiscSectors || cnt < 4096 || !IsDiscFile(hnd))
+      return __real_fs_read(hnd, buffer, cnt);
+    if (_pubCDBounce == NULL) {
+      _pubCDBounce = (unsigned char *)memalign(32, DC_CD_BOUNCE);
+      if (_pubCDBounce == NULL) return __real_fs_read(hnd, buffer, cnt);
+    }
+    // one reader at a time (the bounce buffer is shared)
+    const irq_mask_t iOld = irq_disable();
+    const int bBusy = _bCDBounceBusy;
+    _bCDBounceBusy = 1;
+    irq_restore(iOld);
+    if (bBusy) return __real_fs_read(hnd, buffer, cnt);
+    const ssize_t ct = ReadDiscSectors(hnd, (unsigned char *)buffer, cnt);
+    _bCDBounceBusy = 0;
+    return ct;
+  }
+  if (cnt < 2048) {
     return __real_fs_read(hnd, buffer, cnt);
   }
   size_t ctDone = 0;

@@ -87,6 +87,28 @@ the same script in DreamSDK's shell for you:
 `-Name` keeps each disc with its `.elf` and a note of the commit, which is
 what a crash screen needs. `-DreamSDK` and `-DiskDir` change the other folders.
 
+### Profiling
+
+Put `profile` in `DCOPTS.TXT` to find out where the frame time goes. A small
+thread samples the game thread about 500 times a second, and every 30 seconds
+the log gets how much of the time the game was running or waiting (for the
+PowerVR, the disc, ...) and its busiest code addresses. Play the part you want
+to measure for a minute or two, save the log, then name the addresses with the
+`.elf` from the same build:
+
+```
+python SamTFE\Sources\dreamcast\profile_report.py SeriousSam.log D:\DCprojects\disk\SSTFEDC_nightly_b240\SSTFEDC_nightly_b240.elf
+```
+
+It prints the busiest functions with their share of the time, what the game
+waited on and which part of the game called the wait (for slow loads), and `--each`
+adds a table per 30-second window (one for loading, one for a fight...).
+It also splits the running time by area of the engine: game logic (entity
+thinking/AI, movement, collision), rendering (models, particles, shadows),
+GLdc, sound and file reading. Those are "inclusive" times, a function plus
+everything it calls, so they overlap. The switch costs about 32 KB of RAM and a percent or two of speed, so leave it
+off on discs that aren't for measuring.
+
 ### Build numbers
 
 Every build gets a number: the count of commits on the checked-out branch, so
@@ -103,8 +125,12 @@ number on it can be matched to its `.elf`.
 
 ### Test switches (DCOPTS.TXT)
 
-An optional `DCOPTS.TXT` in your data folder is copied onto the disc and
-read at startup. Put one word per line:
+`DCOPTS.TXT` is read from the disc at startup. `make_disc` copies the one in
+your data folder if there is one, otherwise `dreamcast/DCOPTS.TXT` from this
+repository, which has the memory settings the stock 16 MB campaign was tested
+with. Words can be on separate lines or together; `#` starts a comment. The
+Dreamcast build also defaults to no entity precaching (`gam_iPrecachePolicy`
+0), so `Game_startup.ini` needs no local edit:
 
 | Word | Effect |
 |---|---|
@@ -114,10 +140,32 @@ read at startup. Put one word per line:
 | `nosky` | Don't draw the level's sky (for speed tests) |
 | `showfps` | Show the frame rate in the corner during play |
 | `showalllevels` | List every level in Custom Level, not only ones you've reached (test discs; not saved to the VMU) |
+| `profile` | Every 30 s, log where the game spends its time (see "Profiling" below) |
+| `profilephases` | Report elapsed gameplay and drawing phase timers alongside the frame budget |
+| `profilemodeltotal` | Time delayed model rendering with only its enclosing phase probe |
+| `profilemodelbudget` | Break down delayed model time, including texture updates and submissions |
+| `packedbitmapblur` | Trial bit-identical packed-channel processing for the interior of the +4 bitmap filter |
+| `logreads` | Log file opens, reads, and GD-ROM sector timings after the first gameplay frame |
+| `nodiscsectors` | Use the original disc read sizes and buffering for comparison with whole-sector reads |
+| `brushstrips` | Trial paired triangles in opaque brush batches with vendored compact GLdc |
+| `directbrushes` | Trial direct PowerVR submission for eligible opaque brush strips with vendored compact GLdc |
+| `reuseindexeddefaults` | Trial packing disabled indexed GLdc attributes once per draw |
+| `fusemodelpack` | Trial packing diffuse model UVs and colors in one surface traversal |
+| `batchscancounters` | Trial updating visibility edge-transition statistics once per scanline attempt |
+| `inlinebrushbounds` | Trial inlined movement bounds checks for non-zoning brush polygons |
+| `snapshotbrushbounds` | Trial keeping an independent copy of the movement bounds during the non-zoning brush scan |
+| `inlinezoningbounds` | Trial inline contact checks with fixed movement bounds in zoning-sector scans |
+| `reusegridqueries` | Trial reuse of ordered model collision candidates for repeated grid ranges with unchanged membership |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
 | `vmuwritesbehind` | Write the level-start checkpoint and settings to the VMU from a background thread, so the game doesn't freeze for the write (~0.75 s / ~1.4 s). The VMU screens pause during the write. Not yet tried on hardware |
+
+`logreads` is off by default. Its read records show the requested and
+returned bytes, file-system call duration, and time spent inside GD-ROM
+sector calls, all measured before writing the log. An archive member
+appears after its `.gro` path. The sector time is included in the
+file-system duration and includes polling, transfer and scheduling.
 
 ### Per-level settings (`DCLEVELS.TXT`)
 
@@ -154,11 +202,14 @@ real BIOS; with Flycast's built-in BIOS it may just stop.
 A Serious Engine save holds the whole level and is far bigger than a VMU, so
 the Dreamcast port saves two small files on the first VMU it finds:
 
-- `SSAMTFE.CFG` (about 12 blocks): settings, player profile and controls.
-  They come back at startup and are saved when you leave Options.
+- `SSAMTFE.CFG` (about 12 blocks): settings, player profile, controls and
+  the levels you have reached (the ones **Custom Level** lists). They come
+  back at startup and are saved when you leave Options, when you quit, and
+  the first time you reach a new level.
 - `SSAMTFE.SAV` (4 blocks): the start of the last campaign level you reached,
   with your difficulty, health, armor, weapons, ammo and score.
-  **Single Player → Continue** restarts that level with them.
+  **Single Player → Continue** restarts that level with them, and so does
+  pressing fire after you die.
 
 Each write stops the game for about 0.75 s (checkpoint) or 1.4 s (settings)
 while the VMU works; the `vmuwritesbehind` test switch moves them to a
@@ -1227,6 +1278,30 @@ Per-level model limits and the selection of retained vertices still run
 when the level loads. The Karnak Flycast test loaded about 65 seconds
 earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
 [load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
+
+Add `--adpcm-sounds` as well to store the WAV sounds already encoded to
+the AICA's 4-bit ADPCM. The console then copies them straight into sound
+RAM instead of reading 16-bit PCM and encoding it while the level loads, so
+it reads about a quarter of the sound bytes. They sound the same: the
+converter (`adpcm_sounds.py`) makes exactly the bytes the console would, and
+`test_adpcm_sounds.sh` checks that against the console's own encoder.
+Sounds above 44,100 Hz or not plain PCM stay as WAV and load as before.
+
+To prepare native PowerVR textures for several levels, pass their world
+files to the same archive tool:
+
+```sh
+python3 prepare_stock_ram_gro.py stock/1_00c.gro prepared/1_00c.gro \
+  --native-textures stock/Levels/01_Hatshepsut.wld stock/Levels/02_SandCanyon.wld \
+  --pvrtex /path/to/pvrtex
+```
+
+The tool reads each world's serialized texture dependencies and selects
+up to 20 large opaque single-frame textures for VQ and up to four small
+ones for PAL8. It encodes shared selections once. The VRAM estimate
+covers the selected base-level payloads at stock Dreamcast dimensions.
+The original RGB data remains available for the loader's fallback.
+The `--karnak-textures` option retains the original Karnak selection.
 
 The optional `weaponcachepressure` disc switch also frees inactive
 weapon models and textures when stock RAM is nearly full. Karnak reclaimed

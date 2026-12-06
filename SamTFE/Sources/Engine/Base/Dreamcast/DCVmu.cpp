@@ -12,6 +12,7 @@ the Free Software Foundation. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <dirent.h>
 #include <dc/maple.h>
 #include <dc/maple/vmu.h>
 #include <dc/vmufs.h>
@@ -396,6 +397,7 @@ struct VmuJob {
   unsigned char *buf;           // the whole file, malloc'd
   int total;
   unsigned long ulAdler, ulRaw; // settings: what the VMU has once written
+  int ctVisited;                //   and how many levels reached it lists
   DCCheckpoint cp;              // checkpoint: what the VMU has once written
   maple_device_t *dev;
   uint64_t tmStart;
@@ -461,6 +463,8 @@ static void JobDone(VmuJob *pjob)
     _bSettingsKnown = 1;
     _ulSettingsAdler = pjob->ulAdler;
     _ulSettingsSize = pjob->ulRaw;
+    extern int _ctVisitedSaved;
+    _ctVisitedSaved = pjob->ctVisited;
   } else if (iKind == JOB_CHECKPOINT) {
     extern DCCheckpoint _cpWritten; extern int _bCheckpointWritten;
     _cpWritten = pjob->cp;
@@ -626,6 +630,42 @@ int _bSettingsKnown = 0;              // the VMU's settings match these:
 unsigned long _ulSettingsAdler = 0;
 unsigned long _ulSettingsSize = 0;
 
+// Custom Level lists the levels reached so far: the game marks each one with
+// an empty "Levels/<name>.vis" file. They go into the settings bundle too, so
+// the list survives turning the console off.
+enum { CT_MAX_VISITED = 64, CT_SETTINGS_MAX = CT_SETTINGS_FILES + CT_MAX_VISITED };
+int _ctVisitedSaved = -1;          // .vis files in the VMU's bundle (-1: unknown)
+static int _bProgressChanged = 0;  // a level was reached that the VMU doesn't list
+
+static int IsVisitedMarker(const char *strName)
+{
+  const size_t ct = strlen(strName);
+  return ct > 4 && strcasecmp(strName + ct - 4, ".vis") == 0;
+}
+
+// The .vis markers on the RAM disk, as logical names ("Levels/01_Hatshepsut.vis").
+// With astrNames NULL, only counts them.
+static int ListVisitedMarkers(char (*astrNames)[256], int ctMax)
+{
+  DIR *pdir = opendir("/ram");
+  if (pdir == NULL) return 0;
+  int ct = 0;
+  struct dirent *pde;
+  while ((pde = readdir(pdir)) != NULL && ct < ctMax) {
+    if (!IsVisitedMarker(pde->d_name)) continue;
+    if (astrNames != NULL) {
+      int n = 0;
+      for (; pde->d_name[n] != '\0' && n < 255; n++) {
+        astrNames[ct][n] = pde->d_name[n] == DC_RAMDISK_DIRSEP ? '/' : pde->d_name[n];
+      }
+      astrNames[ct][n] = '\0';
+    }
+    ct++;
+  }
+  closedir(pdir);
+  return ct;
+}
+
 extern "C" void DCVmu_RestoreSettings(void)
 {
   unsigned char *pPayload = NULL;
@@ -649,7 +689,7 @@ extern "C" void DCVmu_RestoreSettings(void)
   }
 
   // entries: name length (1 byte), name, size (4 bytes), data; a zero length ends
-  int ctRestored = 0;
+  int ctRestored = 0, ctVisited = 0;
   unsigned long i = 0;
   while (i < ulRaw) {
     const unsigned ctName = pRaw[i++];
@@ -664,6 +704,7 @@ extern "C" void DCVmu_RestoreSettings(void)
     char strPath[DC_RAMDISK_DIR_LEN + 256];
     if (WriteWholeFile(RamUserPath(strName, strPath, sizeof(strPath)), pRaw + i, ulSize)) {
       ctRestored++;
+      if (IsVisitedMarker(strName)) ctVisited++;
     } else {
       dbgio_printf("SSDC: VMU: could not write %s to the RAM disk\n", strPath);
     }
@@ -673,34 +714,44 @@ extern "C" void DCVmu_RestoreSettings(void)
   _bSettingsKnown = 1;
   _ulSettingsAdler = ulAdler;
   _ulSettingsSize = ulRaw;
-  dbgio_printf("SSDC: VMU: restored %d settings files from %s\n", ctRestored, _strVmuSettings);
+  _ctVisitedSaved = ctVisited;
+  dbgio_printf("SSDC: VMU: restored %d settings files from %s (%d levels reached)\n",
+               ctRestored - ctVisited, _strVmuSettings, ctVisited);
 }
 
 extern "C" void DCVmu_SaveSettings(void)
 {
-  // collect the files
-  unsigned char *apData[CT_SETTINGS_FILES];
-  long actData[CT_SETTINGS_FILES];
+  // the files: settings, player, controls, then the levels reached
+  static char astrVisited[CT_MAX_VISITED][256];
+  const int ctVisited = ListVisitedMarkers(astrVisited, CT_MAX_VISITED);
+  const char *astrFiles[CT_SETTINGS_MAX];
+  int ctFiles = 0;
+  for (int iFile = 0; iFile < CT_SETTINGS_FILES; iFile++) astrFiles[ctFiles++] = _astrSettingsFiles[iFile];
+  for (int iVis = 0; iVis < ctVisited; iVis++) astrFiles[ctFiles++] = astrVisited[iVis];
+
+  // collect them
+  unsigned char *apData[CT_SETTINGS_MAX];
+  long actData[CT_SETTINGS_MAX];
   unsigned long ulRaw = 1;   // the end marker
-  for (int iFile = 0; iFile < CT_SETTINGS_FILES; iFile++) {
+  for (int iFile = 0; iFile < ctFiles; iFile++) {
     char strPath[DC_RAMDISK_DIR_LEN + 256];
-    if (!ReadWholeFile(RamUserPath(_astrSettingsFiles[iFile], strPath, sizeof(strPath)),
+    if (!ReadWholeFile(RamUserPath(astrFiles[iFile], strPath, sizeof(strPath)),
                        &apData[iFile], &actData[iFile])) {
       apData[iFile] = NULL;
       actData[iFile] = 0;
       continue;
     }
-    ulRaw += 1 + strlen(_astrSettingsFiles[iFile]) + 4 + actData[iFile];
+    ulRaw += 1 + strlen(astrFiles[iFile]) + 4 + actData[iFile];
   }
 
   unsigned char *pRaw = (unsigned char *)malloc(ulRaw);
   unsigned long i = 0;
   if (pRaw != NULL) {
-    for (int iFile = 0; iFile < CT_SETTINGS_FILES; iFile++) {
+    for (int iFile = 0; iFile < ctFiles; iFile++) {
       if (apData[iFile] == NULL) continue;
-      const unsigned ctName = (unsigned)strlen(_astrSettingsFiles[iFile]);
+      const unsigned ctName = (unsigned)strlen(astrFiles[iFile]);
       pRaw[i++] = (unsigned char)ctName;
-      memcpy(pRaw + i, _astrSettingsFiles[iFile], ctName);
+      memcpy(pRaw + i, astrFiles[iFile], ctName);
       i += ctName;
       PutLE32(pRaw + i, actData[iFile]);
       i += 4;
@@ -709,7 +760,7 @@ extern "C" void DCVmu_SaveSettings(void)
     }
     pRaw[i++] = 0;
   }
-  for (int iFile = 0; iFile < CT_SETTINGS_FILES; iFile++) free(apData[iFile]);
+  for (int iFile = 0; iFile < ctFiles; iFile++) free(apData[iFile]);
   if (pRaw == NULL) {
     dbgio_printf("SSDC: VMU: no RAM to collect the settings\n");
     return;
@@ -719,6 +770,7 @@ extern "C" void DCVmu_SaveSettings(void)
   const unsigned long ulAdler = adler32(adler32(0L, Z_NULL, 0), pRaw, ulRaw);
   if (_bSettingsKnown && ulAdler == _ulSettingsAdler && ulRaw == _ulSettingsSize) {
     free(pRaw);
+    _ctVisitedSaved = ctVisited;
     return;
   }
 
@@ -748,6 +800,7 @@ extern "C" void DCVmu_SaveSettings(void)
     _jobSettings.total = total;
     _jobSettings.ulAdler = ulAdler;
     _jobSettings.ulRaw = ulRaw;
+    _jobSettings.ctVisited = ctVisited;
     _jobSettings.dev = dev;
     return;
   }
@@ -763,6 +816,7 @@ extern "C" void DCVmu_SaveSettings(void)
     _bSettingsKnown = 1;
     _ulSettingsAdler = ulAdler;
     _ulSettingsSize = ulRaw;
+    _ctVisitedSaved = ctVisited;
   }
 }
 
@@ -823,6 +877,17 @@ static void WriteCheckpoint(const DCCheckpoint *pcp, int bBehind)
   }
 }
 
+// After a level-start checkpoint: flag a level reached that the VMU's
+// settings don't list yet (or aren't already on their way to it)
+static void CheckProgress(void)
+{
+  const int ctVisited = ListVisitedMarkers(NULL, CT_MAX_VISITED);
+  if (ctVisited == _ctVisitedSaved) return;
+  if (_jobSettings.iKind == JOB_SETTINGS && _jobSettings.ctVisited == ctVisited) return;
+  if (_jobRunning.iKind == JOB_SETTINGS && _jobRunning.ctVisited == ctVisited) return;
+  _bProgressChanged = 1;
+}
+
 // With no write going and the screens answered: the checkpoint first (Continue
 // needs it), then queued settings.
 static void StartQueuedJob(void)
@@ -831,6 +896,7 @@ static void StartQueuedJob(void)
     _bCheckpointDirty = 0;
     DCCheckpoint cp = _cpToWrite;
     WriteCheckpoint(&cp, 1);
+    CheckProgress();
     if (_jobRunning.iKind != JOB_NONE) return;
   }
   if (_jobSettings.iKind != JOB_NONE) {
@@ -1614,6 +1680,13 @@ static void UpdateScreens(void)
   ShowPicture(aubImage);
 }
 
+extern "C" int DCVmu_TakeProgressChanged(void)
+{
+  const int b = _bProgressChanged;
+  _bProgressChanged = 0;
+  return b;
+}
+
 // --- which VMUs are plugged in
 //
 // Each VMU (or VMU replacement: VM2, VMU Pro...) that appears in a controller
@@ -1678,6 +1751,8 @@ extern "C" void DCVmu_Poll(void)
     _bCheckpointDirty = 0;
     DCCheckpoint cp = _cpToWrite;
     WriteCheckpoint(&cp, 0);
+    // a level start is also when a new level is first reached (.vis)
+    CheckProgress();
   }
   // A VMU takes one command at a time, so a beep and a picture can't both go
   // in the same frame. The beepers go first (their timing matters more),

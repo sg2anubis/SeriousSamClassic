@@ -15,6 +15,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/StdH.h>
 
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#endif
+
 #include <Engine/Brushes/Brush.h>
 #include <Engine/Brushes/BrushTransformed.h>
 #include <Engine/Rendering/Render.h>
@@ -405,6 +409,9 @@ static INDEX CountActive(CListHead &lh) {
 
 void CRenderer::AddInitialSectors(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_VISIBILITY);
+#endif
   _pfRenderProfile.StartTimer(CRenderProfile::PTI_ADDINITIAL);
 #if defined(PLATFORM_DREAMCAST) && defined(DC_PROFILE)
   uint64_t usDCStart = timer_us_gettime64();
@@ -570,6 +577,9 @@ void CRenderer::AddInitialSectors(void)
 // scan through portals for other sectors
 void CRenderer::ScanForOtherSectors(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  DCPhaseScope dcPhase(DC_PHASE_VISIBILITY);
+#endif
   ChangeStatsMode(CStatForm::STI_WORLDVISIBILITY);
   // if shadows or polygons should be drawn
   if (re_bRenderingShadows
