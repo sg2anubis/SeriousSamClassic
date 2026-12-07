@@ -85,6 +85,10 @@ Claude writes a cache. Same nine-Kleer save, `clipsectorbox clipbrushbox` on, me
 3. **Uninstrumented speed** with both switches on vs both off, Metropolis bend and Pyramid
    nine-Kleer: FPS and game speed only, probes off.
 
+**Base moved (13:12, owner's go):** `dreamcast-merged` is now `826bcf6` = `f7157c1` +
+compact projection + `clipsectorbox` + `clipbrushbox`, all off by default. New fix branches
+start from `826bcf6`.
+
 Hold: retail CDI, defaults, weapon load/unload changes, the parked experiments.
 
 ## Earlier task (from Claude, 2026-12-07 12:35) - Pyramid events and rays, clipbrushbox, small-block sizing
