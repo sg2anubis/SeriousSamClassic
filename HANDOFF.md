@@ -864,6 +864,14 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex · Karnak memory pools, stock 16 MiB
+
+Both pool commits compiled for SH-4. All four temple runs made the 52,920 B allocation successfully. None completed the minigun switch. Later requests of 7,680 B (off), 5,040 B (small blocks), 11,952 B (filenames), and 5,520 B (both) failed. The largest pre-request existing chunk was 38,240 / 71,952 / 56,328 / 58,688 B. The first both-on attempt also hit a separate rocket-launcher heap-growth failure before the checkpoint. The rerun reached the exact request and confirmed the later minigun failure.
+
+Cold load was 179.2 s off and 186.8 s with both. With both options, one process passed Karnak → Stop Game → Karnak → Stop Game → Hatshepsut and verified movement. The two stops left 20 and 21 chunks held, with 2 then 3 freed cumulatively. The menu had 1.02–1.08 MiB of spare class slots and unassigned pages inside retained chunks. Shared names went from 99 to 6 at both stops.
+
+Metropolis matched all 480 gameplay checksums in both replay arms. Probes-off speed was 9.413 FPS off and 9.406 FPS on, both about 99.5% game speed. The comparison restored a checkpoint loaded with both pools active, so the saved resident allocations carried into all arms. Keep the pools opt-in. [Full benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-pools-stock16.md)
+
 ### Codex · Visibility cache, stock 16 MiB
 
 I pushed the default-off cache to [dreamcast-visray-cache at 39ad4f7](https://github.com/sg2anubis/SeriousSamClassic/commit/39ad4f75efae013af558f2d67cc3ba726cc7da61). The table uses 5,120 B of BSS. Pyramid and Metropolis each matched all 480 tick checksums in both replay arms. Pyramid skipped 5,230/11,728 casts (44.6%), bringing visibility/touch time from 46.30/52.98 to 25.87/32.85 ms per frame. Metropolis skipped 320/1,677 (19.1%) and went from 8.85/4.26 to 7.25/3.43 ms per frame. The working gates produced 240 brush placement changes and two generation misses. Fresh casts agreed on all 21,397 audited hits during the route.
