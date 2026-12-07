@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include "Engine/StdH.h"
+#include <Engine/Base/Dreamcast/DCVisRayCache.h>
 
 #include <Engine/Brushes/Brush.h>
 #include <Engine/Brushes/BrushArchive.h>
@@ -114,6 +115,7 @@ void CBrushArchive::MakeIndices(void)
 /* Create links between portals and sectors on their other side. */
 void CBrushArchive::LinkPortalsAndSectors(void)
 {
+  DC_VISRAY_WORLD_CHANGED();
   _pfWorldEditingProfile.StartTimer(CWorldEditingProfile::PTI_LINKPORTALSANDSECTORS);
   ASSERT(GetFPUPrecision()==FPT_53BIT);
 
@@ -262,6 +264,7 @@ void CBrushArchive::CacheAllShadowmaps(void)
 
 void CBrushArchive::ReadPortalSectorLinks_t( CTStream &strm)  // throw char *
 {
+  DC_VISRAY_WORLD_CHANGED();
   // links are not ok if they fail loading
   _bPortalSectorLinksPreLoaded = FALSE;
 
@@ -328,6 +331,7 @@ void CBrushArchive::ReadPortalSectorLinks_t( CTStream &strm)  // throw char *
 
 void CBrushArchive::ReadEntitySectorLinks_t( CTStream &strm)  // throw char *
 {
+  DC_VISRAY_WORLD_CHANGED();
   // links are not ok if they fail loading
   _bEntitySectorLinksPreLoaded = FALSE;
 

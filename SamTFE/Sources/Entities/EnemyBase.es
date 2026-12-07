@@ -16,6 +16,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 310
 %{
 #include "Entities/StdH/StdH.h"
+#include <Engine/Base/Dreamcast/DCVisRayCache.h>
 #include "Entities/Common/PathFinding.h"
 #include "Entities/NavigationMarker.h"
 extern void JumpFromBouncer(CEntity *penToBounce, CEntity *penBouncer);
@@ -428,6 +429,7 @@ functions:
     // get ray source and target
     FLOAT3D vSource, vTarget;
     GetPositionCastRay(this, penEntity, vSource, vTarget);
+    DC_VISRAY_IF_ENABLED(*this, *penEntity, vSource, vTarget);
 
     // cast the ray
     CCastRay crRay(this, vSource, vTarget);

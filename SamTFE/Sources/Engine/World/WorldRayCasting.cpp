@@ -14,9 +14,11 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <Engine/StdH.h>
+#include <Engine/Base/Dreamcast/DCVisRayCache.h>
 
 #ifdef PLATFORM_DREAMCAST
 #include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#include <kos/dbgio.h>
 #endif
 
 #include <Engine/Base/Console.h>
@@ -35,6 +37,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Network/Network.h>
 #include <Engine/Ska/Render.h>
 #include <Engine/Terrain/Terrain.h>
+#include <Engine/Terrain/TerrainArchive.h>
 #include <Engine/Terrain/TerrainRayCasting.h>
 
 #include <Engine/Base/Statistics_Internal.h>
@@ -864,6 +867,158 @@ void CCastRay::ContinueCast(CWorld *pwoWorld)
 /*
  * Cast a ray and see what it hits.
  */
+
+#ifdef PLATFORM_DREAMCAST
+extern "C" {
+ULONG dc_ulRayWorldGen = 1;
+ULONG dc_aulVisRayStats[DC_VISRAY_STAT_COUNT] = {};
+}
+
+extern INDEX wld_bRenderDetailPolygons;
+
+namespace {
+
+constexpr unsigned dcVisRaySlots = 64;
+constexpr unsigned dcVisRaySectors = 4;
+static_assert(sizeof(FLOAT3D) == 3 * sizeof(FLOAT), "visibility key needs packed float words");
+
+struct DCVisRayEntry {
+  const CEntity *caster;
+  const CEntity *target;
+  ULONG casterId;
+  ULONG targetId;
+  const CWorld *world;
+  TIME tick;
+  ULONG generation;
+  FLOAT mipFactor;
+  FLOAT3D source;
+  FLOAT3D destination;
+  CBrushSector *sectors[dcVisRaySectors];
+  unsigned char sectorCount;
+  bool detailPolygons;
+  BOOL visible;
+};
+DCVisRayEntry dcVisRays[dcVisRaySlots];
+
+unsigned VisRaySectors(const CEntity &caster, CBrushSector **sectors)
+{
+  // The ray seeds its search from this ordered list. A relink with the
+  // same source coordinates must still miss. Unusually long lists bypass.
+  const CRelationDst &links = caster.en_rdSectors;
+  unsigned count = 0;
+  {FOREACHSRCOFDST(const_cast<CRelationDst &>(links), CBrushSector, bsc_rsEntities, sector)
+    if (count == dcVisRaySectors) return count + 1;
+    sectors[count++] = sector;
+  ENDFOR}
+  return count;
+}
+
+BOOL UncachedBrushVisibility(const CEntity &caster, const FLOAT3D &source,
+                             const FLOAT3D &destination)
+{
+  CCastRay ray(const_cast<CEntity *>(&caster), source, destination);
+  ray.cr_ttHitModels = CCastRay::TT_NONE;
+  ray.cr_bHitTranslucentPortals = FALSE;
+  caster.en_pwoWorld->CastRay(ray);
+  return ray.cr_penHit == NULL;
+}
+
+} // namespace
+
+void DCVisRayWorldChanged()
+{
+  // Prevent an old entry from becoming valid again on counter wrap.
+  if (++dc_ulRayWorldGen == 0) {
+    for (DCVisRayEntry &entry : dcVisRays) entry.caster = NULL;
+    dc_ulRayWorldGen = 1;
+  }
+}
+
+extern "C" void DCVisRayReport(void)
+{
+  if (!dc_bOptVisRayCache || !dc_bOptProfilePhases) return;
+  const ULONG *stats = dc_aulVisRayStats;
+  dbgio_printf("SSDC: visraycache casts=%lu hits=%lu entry=%lu tick=%lu endpoints=%lu generation=%lu sectors=%lu bypass=%lu worldgen=%lu\n",
+               stats[DC_VISRAY_CASTS], stats[DC_VISRAY_HITS], stats[DC_VISRAY_MISS_ENTRY],
+               stats[DC_VISRAY_MISS_TICK], stats[DC_VISRAY_MISS_ENDPOINTS],
+               stats[DC_VISRAY_MISS_GENERATION], stats[DC_VISRAY_MISS_SECTORS],
+               stats[DC_VISRAY_MISS_BYPASS], dc_ulRayWorldGen);
+}
+
+BOOL DCBrushVisibility(const CEntity &caster, const CEntity &target,
+                       const FLOAT3D &source, const FLOAT3D &destination)
+{
+  const bool count = dc_bOptProfilePhases != 0;
+  const CWorld *world = caster.en_pwoWorld;
+  CBrushSector *sectors[dcVisRaySectors];
+  // TT_NONE still tests terrain. Keep terrain worlds on the original path
+  // so in-place heightmap edits cannot make a cached answer stale.
+  if (world->wo_taTerrains.ta_atrTerrains.Count() != 0) {
+    if (count) {
+      ++dc_aulVisRayStats[DC_VISRAY_CASTS];
+      ++dc_aulVisRayStats[DC_VISRAY_MISS_BYPASS];
+    }
+    return UncachedBrushVisibility(caster, source, destination);
+  }
+  const unsigned sectorCount = VisRaySectors(caster, sectors);
+  if (sectorCount > dcVisRaySectors) {
+    if (count) {
+      ++dc_aulVisRayStats[DC_VISRAY_CASTS];
+      ++dc_aulVisRayStats[DC_VISRAY_MISS_BYPASS];
+    }
+    return UncachedBrushVisibility(caster, source, destination);
+  }
+
+  // A collision in the fixed table causes a harmless miss. There is only
+  // one previous result per retained caster and no per-entity allocation.
+  DCVisRayEntry &entry = dcVisRays[caster.en_ulID & (dcVisRaySlots - 1)];
+  const TIME tick = _pTimer->CurrentTick();
+  const ULONG generation = dc_ulRayWorldGen;
+  const FLOAT mipFactor = _wrpWorldRenderPrefs.GetManualMipBrushingFactor();
+  const bool detailPolygons = wld_bRenderDetailPolygons != 0;
+  DCVisRayStat miss;
+  if (entry.caster != &caster || entry.casterId != caster.en_ulID || entry.world != world) {
+    miss = DC_VISRAY_MISS_ENTRY;
+  } else if (entry.tick != tick) {
+    miss = DC_VISRAY_MISS_TICK;
+  } else if (entry.generation != generation || entry.mipFactor != mipFactor
+          || entry.detailPolygons != detailPolygons) {
+    miss = DC_VISRAY_MISS_GENERATION;
+  } else if (entry.target != &target || entry.targetId != target.en_ulID
+          || memcmp(&entry.source, &source, sizeof(source)) != 0
+          || memcmp(&entry.destination, &destination, sizeof(destination)) != 0) {
+    miss = DC_VISRAY_MISS_ENDPOINTS;
+  } else if (entry.sectorCount != sectorCount
+          || memcmp(entry.sectors, sectors, sectorCount * sizeof(sectors[0])) != 0) {
+    miss = DC_VISRAY_MISS_SECTORS;
+  } else {
+    if (count) ++dc_aulVisRayStats[DC_VISRAY_HITS];
+    return entry.visible;
+  }
+
+  if (count) {
+    ++dc_aulVisRayStats[DC_VISRAY_CASTS];
+    ++dc_aulVisRayStats[miss];
+  }
+  const BOOL visible = UncachedBrushVisibility(caster, source, destination);
+  entry.caster = &caster;
+  entry.target = &target;
+  entry.casterId = caster.en_ulID;
+  entry.targetId = target.en_ulID;
+  entry.world = world;
+  entry.tick = tick;
+  entry.generation = generation;
+  entry.mipFactor = mipFactor;
+  entry.source = source;
+  entry.destination = destination;
+  memcpy(entry.sectors, sectors, sectorCount * sizeof(sectors[0]));
+  entry.sectorCount = static_cast<unsigned char>(sectorCount);
+  entry.detailPolygons = detailPolygons;
+  entry.visible = visible;
+  return visible;
+}
+#endif
+
 void CWorld::CastRay(CCastRay &crRay)
 {
   crRay.Cast(this);
