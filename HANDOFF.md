@@ -486,6 +486,25 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — Karnak Stop Game component-stock fix passes the b658 reload replay
+
+- Published on `dreamcast-karnak-stop-stock` at `3800fce4032f92986f5be2d83c62e7470b583ac6`, one source file directly on b658 (`d5ea004`). The published source blob matches local commit `017acd8`. The Release ELF was compiled from the same source change before the local commit, so its startup stamp shows `d5ea004+`. [Review the fix](https://github.com/sg2anubis/SeriousSamClassic/compare/d5ea004...dreamcast-karnak-stop-stock)
+- Projectile/effect class links can keep the class tables alive across Stop Game. Their loaded component slots retain models, textures, and sounds after the world is cleared. Under the existing single-player `trimmenumemory` setting, Stop Game now releases those asset slots after world, renderer, and session cleanup and runs the usual unused-stock sweep. Class links stay intact. Assets held by other owners retain their references, and the normal lookup reloads component data when needed.
+- Strict replay measured **2,595,024 B** of live heap released by the component-stock cleanup after renderer cleanup, with used model stock falling from **64 to 0**. This is the gross cleanup at that point, and includes the existing unused-stock sweep. Before the warm dictionary preload, the control still had **22 models / 148,373 B** of model-stock data. The fix had **zero**. After Stop Game, the largest free chunk was **228,984 B** on control and **885,224 B** in the strict fix run.
+
+| Checkpoint | b658 control | Fixed, strict replay |
+| --- | ---: | ---: |
+| Cold, first observed world swap, heap growth room | 1,272 KiB | 1,276 KiB |
+| Warm, first observed world swap, heap growth room | 352 KiB | 508 KiB |
+| Warm, first observed world swap, GLdc O/P/T payload | 16 / 8 / 32 KiB | 16 / 8 / 32 KiB |
+| Warm, opening gameplay after NETRICSA, heap growth room | 96 KiB | 260 KiB |
+| Warm, opening gameplay, GLdc O/P/T payload | 16 / 8 / 160 KiB | 16 / 8 / 160 KiB |
+| Lowest warm gameplay growth room | 4 KiB, failed | 44 KiB, passed |
+
+- Both versions booted as emulator-only GDIs with identical retail staging data and options. Flycast confirmed 16 MiB, Reios, fast reads off. The locally generated GDI did not progress through the retail BIOS boot, so these results cover Reios. Both cold runs passed. Control ran out of contiguous memory at the first warm Tommy Gun switch, with **913,104 B** free inside the heap, a largest chunk of **8,832 B**, and a rejected **16 KiB** heap extension. The corrected fixed replay passed Tommy Gun → grenade launcher → rocket launcher, moved forward, equipped the single shotgun at **55.05 map units** from the Werebull on reload, fired twice, and rendered **378** more frames after the switch. Ammo and invulnerability were replay fixtures. Collision stayed enabled, and the routes diverged slightly.
+- The initial fixed replay survived Tommy Gun. An asynchronous give-all fixture then let it select the double shotgun out of sequence and hit an out-of-memory on a **134,568 B** allocation. The strict replay waits for ammo and the correct selection mask before cycling. That alternate weapon route remains a stress failure. The strict route has limited margin and the physical-console reload still needs verification. No new CDI was built.
+- Local raw traces: `work/flycast-runs/b658-karnak-stop-stock-gdi-control-reios/` and `work/flycast-runs/b658-karnak-stop-stock-gdi-fix-strict/`.
+
 ### 2026-12-06 — b658 Karnak reload pressure reproduced on Flycast
 
 - Two fresh starts of the existing b658 CDI (`d5ea004`) in Flycast with **16 MiB, retail BIOS, and fast reads off**. Both completed the cold launcher sequence and fired the single shotgun near the Werebull using normal movement and collision. The harness supplied ammo and invulnerability for the replay. It used the native Stop Game confirmation and re-entered Karnak on Normal. The second run added grenade, minigun, and rocket fire before stopping. The cold first-render and opening-gameplay samples matched across both runs.
