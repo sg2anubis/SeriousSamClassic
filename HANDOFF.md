@@ -655,6 +655,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — residual Metropolis cost and Great Pyramid opening
+
+- In the profiled Metropolis bend with the sector switch on, the sampled fight averaged 84.2 ms game logic and 79.3 ms draw. The largest inclusive gameplay phase was movers at 74.2 ms, including 51.8 ms collision. Model drawing was the largest measured draw phase at 36.5 ms. The benchmark has the 15 exclusive entries for each area and identifies shared timing overhead separately.
+- The same-save stock 16 MiB Pyramid comparison began at the native opening doorway with nine active floor-level Kleers. The switch improved 2.49 to 3.38 FPS and game speed from 50.3% to 63.5%. The repeated-off arm reproduced the first result. This was a smaller starting crowd than the older pileup. [Post-fix Metropolis and Pyramid benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/metropolis-postclip-and-pyramid-opening.md)
+
 ### Codex — Karnak filename duplication
 
 Karnak held **5,399 live filename buffers for 2,291 unique byte-for-byte names**. A single copy of each string has 91,286 B of payload, saving 109,656 B (54.6%) before pool bookkeeping. The snapshot matched 2,435 copies directly to entity filename fields, led by ModelHolder2 with 2,314 copies and 80,943 B. Nine entity classes had direct matches. [Filename allocation census](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-filename-duplication.md)
