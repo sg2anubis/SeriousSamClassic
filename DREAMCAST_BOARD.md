@@ -20,7 +20,7 @@
 
 | Task | Owner | Evidence and pass criteria |
 | --- | --- | --- |
-| Metropolis Kleer slowdown | **Opt-in trial measured on stock 16 MiB Flycast.** With probes disabled at the same bend save, `clipsectorbox` improved 2.79 → 5.92 FPS and game speed 70.6% → 100.8%. The 480-tick action tape checksums and sampled enemy health matched. | Keep the switch opt-in for retail review. The 20 FPS milestone remains open. [Matched performance and parity benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/metropolis-clip-sector-box.md) |
+| Metropolis Kleer slowdown | **Opt-in trial measured on stock 16 MiB Flycast.** With probes disabled at the same bend save, `clipsectorbox` improved 2.79 → 5.92 FPS and game speed 70.6% → 100.8%. The 480-tick action tape checksums and sampled enemy health matched. | **Next retail candidate pass criterion.** With `clipsectorbox` enabled, repeat the Metropolis bend on an unmodified 16 MiB Dreamcast. Confirm movement and enemy damage match the control and the fight holds full game speed. A retail pass clears the switch to become the default. The separate 20 FPS milestone remains open. [Matched performance and parity benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/metropolis-clip-sector-box.md) |
 | Karnak comparison | Codex measures. Coordinate any collision changes with Claude. | Use the tick-locked route for matched comparisons and check gameplay parity. Confirm steady 20 FPS at full game speed on retail for the chosen Karnak and Metropolis fights. |
 
 ## Next
