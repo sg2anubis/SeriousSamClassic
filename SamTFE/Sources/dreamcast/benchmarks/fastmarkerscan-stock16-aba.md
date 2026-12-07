@@ -16,8 +16,20 @@ The capture was at (0.36, 0.00, -223.00) with nine active Kleers. The live count
 
 All three rendered 97 frames and dispatched 26,498 Kleer touches during the measured arms. The two replay sequences matched **480 of 480** control checksums with zero tape errors. Final observed player placement and health matched. The host frame boundary observed one additional simulation tick outside the checked range in every arm.
 
-The change saved **43.70 ms/frame in marker scans (74.0%)** and **43.86 ms/frame in the inclusive touch handlers**. The one-pass path halved the number of scans. FPS and simulation speed rose by about **6.4%**. The optimized arm retained the same visibility-ray counts and results during the 360-tick repeat probe, including 3,805 immediately preceding repeats.
+The change saved **43.70 ms/frame in marker scans (74.0%)** and **43.86 ms/frame in the inclusive touch handlers**. The one-pass path halved the number of scans. FPS and simulation speed rose by about **6.4%**. The 360-tick ray probe recorded the same counts in every arm, including 3,805 immediately preceding repeats and zero within-arm visibility disagreements.
 
 ## Metropolis bend
 
-The same stock-RAM A/B/A is in progress. The isolated native route is advancing through the level to recreate the bend checkpoint, after recovering onto the stairs from the opening pit. No Metropolis timing result is included yet.
+The recreated route passed through the four-scarab gate and reached the bend at about (551.34, 0.00, -33.93). The game saved one new encounter checkpoint there, with god mode used as a route fixture. The control recorded the next 480 inputs. Both later arms restored the same checkpoint and replayed those inputs by tick, including movement and fire. The camera and initial enemy arrangement differ from the earlier bend save.
+
+| Arm | FPS | Game speed | Kleer touch ms/frame | Marker scan ms/frame inside touches | Marker scans inside touches |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Off | 2.009 | 50.758% | 1.401 | 0.564 | 276 |
+| On | 2.011 | 50.794% | 0.962 | 0.144 | 138 |
+| Off again | 2.009 | 50.758% | 1.385 | 0.560 | 276 |
+
+All three arms rendered 95 frames and dispatched 545 Kleer touches. Both replays matched **480 of 480** control checksums and the sampled final position and health. Total marker-phase times from the complete phase reports, including marker calls outside Kleer touches, were **0.878 → 0.225 → 0.873 ms/frame**. The switch saved about **0.42 ms/frame** in marker scans inside touches. Whole-arm FPS was effectively unchanged in this encounter. The two controls were identical at 2,837 VBlanks, and the optimized arm took 2,835.
+
+The auxiliary ray counters recorded 129 same-caster repeats across the first 360 bend ticks in each arm. **127** matched the caster's immediately preceding call and two required an older entry. The probe recorded zero disagreement and zero overflow. See [the visibility-input audit](pyramid-visibility-last-cast.md).
+
+The switches retain their existing defaults. Retail performance and uninstrumented marker timing were outside this run.
