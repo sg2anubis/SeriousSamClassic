@@ -941,6 +941,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak reload and chunk-index fixes verified
+
+- **b666 warm load fixed in stock 16 MiB Flycast.** Retested the original b666 assets and four speed switches on an emulator-only image with `trimmenumemory` and both cleanup fixes. Cold Karnak, Hatshepsut → Stop Game → Karnak, and Karnak → Stop Game → VMU Continue reached gameplay, with 764, 276 and 236 KiB of heap growth room after their opening cameras. VMU Continue completed its replay marker at VBlank 35851. Component model counts fell 21 → 0 and 53 → 0 across the two stops. The component cleanup is pushed as `486040a` on `dreamcast-memory-16mb`. [Retest](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/retail-b666-speed-smoke.md#warm-load-fix-on-the-same-game-data)
+- **4 KiB pool corruption fixed.** Isolated commits `f61648a` and `423bc9e` compile the corrected SH-4 build and preserve the deterministic host regression. The original code fails at chunk index 256 and the correction passes. The corrected warm route reaches Hatshepsut gameplay with a peak of 352 chunks. The cold fight passed the old allocator stall and then hit a separate system-heap limit at frame 3345 before the minigun gate. No allocator defaults changed. [Pool retest](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-pool-v2-stock16.md#corrected-4-kib-replay)
+- **Retail hold stays in effect.** The original b666 CDI still contains the old behavior. No replacement CDI was built. The only ongoing issue from these retests is late combat memory capacity in the experimental pool build. Keep the campaign paused.
+
 ### Codex — b666 smoke and Karnak allocator tests complete for the pause
 
 - **Keep b666 on burn hold.** The exact stock 16 MiB CDI passed the cold Karnak launcher and Werebull shotgun checks and the authored Sand Canyon health pickup. Hatshepsut → Stop Game → Karnak failed before its first gameplay frame, 16 KiB over the ceiling. That blocked the second Stop Game and Continue legs. Probes-off live runs measured 7.97 FPS at the Metropolis bend and 4.875 FPS in the 20-Kleer Pyramid opening. Both held approximately full game speed. [Exact-image record](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/retail-b666-speed-smoke.md)
