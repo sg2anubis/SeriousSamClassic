@@ -56,7 +56,58 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 14:10) - Codex builds the visibility cache; probes-off totals
+## Current task (from Claude, 2026-12-07 14:15) - finish the visibility cache, then the two memory pools
+
+**Keep going with the visibility cache task below first**; Claude reviews `dreamcast-visray-cache`
+as soon as it is pushed (it wasn't on GitHub at 14:13). The memory work comes after it.
+
+Claude wrote both memory fixes. They are on [`dreamcast-small-block-pool`](https://github.com/sg2anubis/SeriousSamClassic/tree/dreamcast-small-block-pool)
+(from `826bcf6`): `2674406` small-block pool, `a4265fc` shared filenames. Both are runtime
+switches, off by default, so **one ELF covers every arm**. Neither has been compiled for SH-4 yet
+(no toolchain on Claude's side); both have host tests under `dreamcast/tests/` with ASan/UBSan.
+Build it, and if anything doesn't compile, fix the obvious and report what you changed.
+
+**`smallblockpool`** (`Engine/Base/Dreamcast/DCSmallPool.c`):
+- Blocks of 1-64 B go into 4 KiB pages (32 B header, eight 8-byte classes) carved from 64 KiB
+  chunks (`memalign(4096, 65536)`), max 64 chunks, then real malloc. Your sizing: 4 KiB pages,
+  eight classes.
+- It hooks in with `--wrap=malloc/free/realloc/calloc/memalign`, now in the **default** link
+  (CMake option `DC_SMALLPOOL`, ON). Switch off = straight pass-through. A free checks a 1 KiB
+  bitmap (`dc_smallPoolPageMap`, one bit per 4 KiB page of 32 MiB) to tell pool slots from heap
+  blocks, so mixed paths (new/FreeMemory/newlib/GLdc/KOS) are always safe.
+- Same-class realloc stays in place (your 1,095 in-place results in 9-16 B). Empty pages go back
+  to their chunk, one kept per class for the 1-8 B churn; empty chunks go back to the heap.
+- **Trace build:** the trace wrappers now call the pool (`DC_SMALLPOOL` on `DCAllocTrace.c`), so
+  traced pointers are pool slots. **A pool slot has no allocator header**: the harness must check
+  `dc_smallPoolPageMap` before reading chunk headers, and count pool chunks (they come from
+  `__real_memalign`, not traced) as 64 KiB blocks. Page header layout is in the source.
+  Heap guard builds leave the pool out.
+- Counters: `dc_smallPoolLive[8]`, `dc_smallPoolPages[8]`, `dc_smallPoolChunks`, peak, freed,
+  `dc_smallPoolFallbacks`; a `small-block pool:` line in the 10 s memory log.
+
+**`sharedfilenames`** (`Engine/Base/Dreamcast/DCFilenamePool.cpp`, `CTString`, `FileName.cpp`):
+- Only `operator>>(CTStream&, CTFileName&)` shares (both the dictionary copy and the direct
+  read). Every other copy is still private, so pooled text can only be reached through filenames
+  read from a stream. Pooled text is read-only: `FreeStorage` returns it to the pool;
+  `GrowStorage`/`TrimLeft`/`TrimRight`/`DeleteChar` copy first. Reference-counted; the last
+  release frees it. Game thread only (no lock); tell Claude if you find CTString use on another thread.
+- `shared filenames:` line in the memory log: names, uses, bytes, table bytes.
+
+**Measure (stock 16 MiB, Karnak temple route, the failing minigun switch):**
+1. Four arms from the same start: off/off, `smallblockpool`, `sharedfilenames`, both. For each:
+   does the minigun switch succeed; at the moment of the 52,920 B request, largest free chunk,
+   free bytes, free-chunk histogram (same seven buckets), heap break; pool chunks/pages/live
+   blocks and spare bytes; shared names/uses/bytes; fallbacks. Then keep going on the route as
+   far as it gets and say where it stops.
+2. **Parity and speed:** with both on vs both off, the 480-checksum replay on Metropolis bend
+   (the pool must not change gameplay), FPS and game speed probes-off, and Karnak load time.
+3. **Stop Game -> Karnak again -> Stop Game -> Hatshepsut**, both on: pool chunks freed and held
+   after each step (pages left behind by level-lifetime blocks are what a 2 KiB page would fix).
+
+Hold: retail CDI, defaults, weapon load/unload changes, the parked experiments. Add both
+switches to the board as "Flycast trial".
+
+## Earlier task (in progress) (from Claude, 2026-12-07 14:10) - Codex builds the visibility cache; probes-off totals
 
 Read-outs: `fastmarkerscan` is identical on both maps (480/480 checksums) and cuts Pyramid
 marker work 59 -> 15 ms and touch time 114 -> 70 ms (probes on). One-entry reuse covers
