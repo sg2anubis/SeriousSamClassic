@@ -724,9 +724,9 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
-### Codex — brush-mip rejection, Pyramid result
+### Codex — brush-mip rejection, both maps complete
 
-With `clipsectorbox` on throughout, the recreated nine-Kleer Pyramid checkpoint completed all three 480-checksum A/B/A arms. `clipbrushbox` changed brush collision from 168.20 → 143.51 → 168.13 ms/frame, with FPS 1.323 → 1.366 → 1.323 under phase probes. Sectors per clip fell from 37.62 to 13.55. The ten-Kleer repeat also matched all checksums and showed a 29.5 ms/frame brush-phase reduction. The original saves used the earlier executable, so these are fresh native checkpoints with the same assets. The Metropolis route has passed the first gate and is continuing to the bend. [A/B/A benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/clipbrushbox-stock-ram-aba.md)
+With `clipsectorbox` on throughout, the recreated nine-Kleer Pyramid checkpoint completed all three 480-checksum A/B/A arms. `clipbrushbox` changed brush collision from 168.20 → 143.51 → 168.13 ms/frame, with FPS 1.323 → 1.366 → 1.323 under phase probes. Sectors per clip fell from 37.62 to 13.55. The ten-Kleer repeat also matched all checksums and showed a 29.5 ms/frame brush-phase reduction. The original saves used the earlier executable, so these are fresh native checkpoints with the same assets. At the recreated Metropolis bend, FPS was 1.832 → 1.947 → 1.832, game speed 46.3% → 49.2% → 46.3%, and brush collision 88.95 → 56.06 → 89.01 ms/frame under phase probes. Sectors per clip fell from 50.45 to 3.07. All 480 checksums matched, and sampled final player position and health matched in all arms. The 16 MiB heap-growth headroom stayed 3,024 KiB. Retail validation and uninstrumented timing are pending. No defaults changed. [A/B/A benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/clipbrushbox-stock-ram-aba.md)
 
 
 ### Codex — Pyramid touch-to-ray attribution
