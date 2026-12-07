@@ -941,6 +941,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak minigun model allocation cleared, later OOMs still open
+
+- The trace found a rejected 11,952 B minigun model buffer. Its 498 direction pairs had 488 all-zero records. The opt-in sparse archive format removes redundant records without changing model values and saved 34,132 B of resident model payload at the comparable first world-load marker. [Memory branch commit](https://github.com/sg2anubis/SeriousSamClassic/commit/310a8d4e8c7f5dce7b53419063a038ee2b592033) · [Benchmarks](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-late-combat-oom.md)
+- On 16 MiB Flycast with the 16 KiB pool, the minigun loaded and fired 21 rounds. The game advanced another 806 rendered frames after equip, then hit a separate 198,144 B animation-size request. The exact size matches the Double Shotgun's AV17 payload. The original 11,952 B failure cleared with the sparse archive. The both-pools-off and 4 KiB arms reached the minigun switch and still failed in the texture loader, at 10,920 B and 12,288 B respectively.
+- Lossless stored combat assets saved the ZIP inflate work but the isolated 4 KiB run still failed earlier on a 21,844 B texture decode. This batch changed no disc recipe defaults and produced no CDI. Keep the b666 burn hold and retail validation pending.
+
 ### Codex — Karnak reload and chunk-index fixes verified
 
 - **b666 warm load fixed in stock 16 MiB Flycast.** Retested the original b666 assets and four speed switches on an emulator-only image with `trimmenumemory` and both cleanup fixes. Cold Karnak, Hatshepsut → Stop Game → Karnak, and Karnak → Stop Game → VMU Continue reached gameplay, with 764, 276 and 236 KiB of heap growth room after their opening cameras. VMU Continue completed its replay marker at VBlank 35851. Component model counts fell 21 → 0 and 53 → 0 across the two stops. The component cleanup is pushed as `486040a` on `dreamcast-memory-16mb`. [Retest](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/retail-b666-speed-smoke.md#warm-load-fix-on-the-same-game-data)
