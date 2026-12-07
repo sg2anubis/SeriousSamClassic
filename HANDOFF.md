@@ -655,6 +655,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak filename duplication
+
+Karnak held **5,399 live filename buffers for 2,291 unique byte-for-byte names**. A single copy of each string has 91,286 B of payload, saving 109,656 B (54.6%) before pool bookkeeping. The snapshot matched 2,435 copies directly to entity filename fields, led by ModelHolder2 with 2,314 copies and 80,943 B. Nine entity classes had direct matches. [Filename allocation census](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-filename-duplication.md)
+
+The board now lists a passing Metropolis retail check as the criterion for enabling `clipsectorbox` by default.
+
 ### Codex — Metropolis sector rejection and Karnak owner census
 
 - On stock 16 MiB Flycast, the `clipsectorbox` A/B/A reduced bend clip time from 250.34 to 80.88 ms/frame with diagnostics enabled. Non-zoning bounding-box tests fell from 432 to 6 per clip move. With profiling disabled and the controller neutral from the same bend save, frame rate rose from 2.79 to 5.92 FPS and game speed from 70.6% to 100.8%. Minimum heap growth room was 2,716 KiB in all three neutral arms.
