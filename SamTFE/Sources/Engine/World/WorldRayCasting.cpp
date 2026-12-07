@@ -874,6 +874,8 @@ ULONG dc_ulRayWorldGen = 1;
 ULONG dc_aulVisRayStats[DC_VISRAY_STAT_COUNT] = {};
 }
 
+extern INDEX wld_bRenderDetailPolygons;
+
 namespace {
 
 constexpr unsigned dcVisRaySlots = 64;
@@ -892,7 +894,8 @@ struct DCVisRayEntry {
   FLOAT3D source;
   FLOAT3D destination;
   CBrushSector *sectors[dcVisRaySectors];
-  unsigned sectorCount;
+  unsigned char sectorCount;
+  bool detailPolygons;
   BOOL visible;
 };
 DCVisRayEntry dcVisRays[dcVisRaySlots];
@@ -972,12 +975,14 @@ BOOL DCBrushVisibility(const CEntity &caster, const CEntity &target,
   const TIME tick = _pTimer->CurrentTick();
   const ULONG generation = dc_ulRayWorldGen;
   const FLOAT mipFactor = _wrpWorldRenderPrefs.GetManualMipBrushingFactor();
+  const bool detailPolygons = wld_bRenderDetailPolygons != 0;
   DCVisRayStat miss;
   if (entry.caster != &caster || entry.casterId != caster.en_ulID || entry.world != world) {
     miss = DC_VISRAY_MISS_ENTRY;
   } else if (entry.tick != tick) {
     miss = DC_VISRAY_MISS_TICK;
-  } else if (entry.generation != generation || entry.mipFactor != mipFactor) {
+  } else if (entry.generation != generation || entry.mipFactor != mipFactor
+          || entry.detailPolygons != detailPolygons) {
     miss = DC_VISRAY_MISS_GENERATION;
   } else if (entry.target != &target || entry.targetId != target.en_ulID
           || memcmp(&entry.source, &source, sizeof(source)) != 0
@@ -1007,7 +1012,8 @@ BOOL DCBrushVisibility(const CEntity &caster, const CEntity &target,
   entry.source = source;
   entry.destination = destination;
   memcpy(entry.sectors, sectors, sectorCount * sizeof(sectors[0]));
-  entry.sectorCount = sectorCount;
+  entry.sectorCount = static_cast<unsigned char>(sectorCount);
+  entry.detailPolygons = detailPolygons;
   entry.visible = visible;
   return visible;
 }
