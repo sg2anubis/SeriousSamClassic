@@ -941,6 +941,10 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Owner decision — keep the tested pools enabled for Karnak
+
+Use `smallblockpool=16` and `sharedfilenames` for the next Karnak test candidate, alongside `pagedmodelframes` and `boundedtexscratch` and the same sparse-bump archive and level settings as the passing Flycast run. This uses the 16 KiB pool chunk size on a stock 16 MiB console. Use the corrected pool source when integrating the candidate. Retail verification and the full temple route remain open. The b666 burn hold is unchanged. [Passing configuration and route limits](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-bounded-combat-allocations.md)
+
 ### Codex — stock Karnak weapon replay progress
 
 - **Opt-in 16 KiB pool arm passed both firearm checks in stock 16 MiB Flycast.** With `pagedmodelframes`, `boundedtexscratch` and shared filenames, the release-like executable fired 30 minigun rounds and four Double Shotgun shells. It kept playing for another 1,001 rendered frames after the shotgun shots. The route later met a doorway obstruction and stopped while the guest was still active. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-bounded-combat-allocations.md)
