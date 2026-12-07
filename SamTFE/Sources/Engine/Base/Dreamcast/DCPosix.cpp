@@ -120,6 +120,8 @@ static void DCInstallCrashHandlers(void)
 //   coldmodelspu - store model coordinates used only for asset writing in spare sound RAM
 //   streamopaque - submit completed opaque draw batches during the scene
 //   streamtexframes - upload eligible animated textures one frame at a time
+//   smallblockpool - keep blocks of 64 bytes or less packed in their own pages
+//               so they don't split the heap's big holes (DCSmallPool.c)
 //   weaponcachepressure - discard inactive weapon assets when stock RAM is nearly full
 //   karnakflatshadows - bake eligible Karnak static shadows to one color per polygon
 //   kosfpscr - leave the game thread with KallistiOS 2.2.2's FPSCR of 0 (DN
@@ -183,6 +185,7 @@ extern "C" int dc_bOptStreamOpaque = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
 extern "C" int dc_bOptWeaponCachePressure = 0;
 extern "C" int dc_bOptKarnakFlatShadows = 0;
+extern "C" int dc_bOptSmallBlockPool = 0;   // "smallblockpool" (DCSmallPool.c)
 
 #include "DCBuildInfo.h"   // generated in the build folder (BuildInfo.cmake)
 
@@ -281,6 +284,9 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "streamopaque") == 0) dc_bOptStreamOpaque = 1;
     else if (strcmp(acLine, "weaponcachepressure") == 0) dc_bOptWeaponCachePressure = 1;
     else if (strcmp(acLine, "karnakflatshadows") == 0) dc_bOptKarnakFlatShadows = 1;
+#if defined(DC_SMALLPOOL)
+    else if (strcmp(acLine, "smallblockpool") == 0) dc_bOptSmallBlockPool = 1;
+#endif
     else if (strcmp(acLine, "kosfpscr") == 0) dc_bOptKosFpscr = 1;
     else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;
     else if (strcmp(acLine, "crashtest=halt") == 0) dc_iOptCrashTest = 2;

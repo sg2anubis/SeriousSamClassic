@@ -795,6 +795,24 @@ static void DCGL_MemoryReport(void)
                dc_slShadowCacheBytes / 1024, dc_slSoundBytes / 1024, dc_slSoundSpuBytes / 1024,
                DCGL_ctLiveTextures, DCGL_MAX_TEXTURE_NAMES,
                _ctRefusedTextures > 0 ? " - RAN OUT" : "");
+#if defined(DC_SMALLPOOL)
+  {
+    /* small-block pool (DCSmallPool.c): mallinfo counts its chunks as in use */
+    extern int dc_bOptSmallBlockPool;
+    extern volatile uint32_t dc_smallPoolLive[8], dc_smallPoolChunks,
+        dc_smallPoolPeakChunks, dc_smallPoolChunksFreed, dc_smallPoolFallbacks;
+    extern size_t DCPoolFreeBytes(void);
+    if (dc_bOptSmallBlockPool) {
+      unsigned long ctLive = 0;
+      for (int i = 0; i < 8; i++) ctLive += dc_smallPoolLive[i];
+      dbgio_printf("SSDC: small-block pool: %lu blocks, %lu KB in %lu chunks (peak %lu, %lu freed), "
+                   "%lu KB spare inside, %lu fallbacks\n",
+                   ctLive, (unsigned long)dc_smallPoolChunks * 64, (unsigned long)dc_smallPoolChunks,
+                   (unsigned long)dc_smallPoolPeakChunks, (unsigned long)dc_smallPoolChunksFreed,
+                   (unsigned long)(DCPoolFreeBytes() / 1024), (unsigned long)dc_smallPoolFallbacks);
+    }
+  }
+#endif
   if (dc_bVerboseLog) DCTexture_ReportMainMemory();
 }
 
