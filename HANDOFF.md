@@ -783,6 +783,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — ray-cache input audit while the marker replay runs
+
+The `IsVisible` caller fixes `TT_NONE` and `cr_bHitTranslucentPortals=FALSE`, and initializes the other ray settings every call. Keep any boolean result cache inside that one call path. Recursive traversal seeds from the caster's `en_rdSectors`, skips the caster itself, follows portal other-side links, and tests visible linked brushes and terrain. `TT_NONE` only excludes models. Placement generation covers moved geometry. Caster sector relinking, brush visibility changes, or other sector/portal topology changes can also affect the answer without a placement change. `MovingBrush.es` can set `ENF_HIDDEN`. The same tick and the same six float words alone do not cover those inputs.
+
+Both 16 MiB `fastmarkerscan` native encounter routes are running on the isolated measurement ELF. Both brush switches stay on across arms. The previous-ray probe compares only the immediately preceding `IsVisible` from the same caster and tick, with no cache or gameplay changes.
+
+
 ### Codex — Pyramid ray repeats and the rest of the Kleer touch handler
 
 The recreated native checkpoint captured exactly nine active floor Kleers and ran 360 ticks on 16 MiB, with both brush switches on. **5,072 of 9,778 brush-only visibility casts (51.9%)** repeated bit-identical endpoints from the same caster in the same tick. They consumed 22.21 ms/frame. There were zero visibility result disagreements and zero movable-brush placement changes. The probe did not exercise an active door/lift or prove cross-origin sector traversal equivalent.
