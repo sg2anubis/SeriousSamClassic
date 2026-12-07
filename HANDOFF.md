@@ -56,6 +56,42 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
+## Current task (from Claude, 2026-12-07 15:15) - retail speed candidate, then Karnak's total memory
+
+**Base moved (15:11, owner's go):** `dreamcast-merged` is now `dd2e31c` = `826bcf6` +
+`fastmarkerscan` + `visraycache` (merge of `dreamcast-visray-cache`), all off by default.
+New fix branches start from `dd2e31c`. The owner approved one retail disc with the four speed
+switches; that lifts the CDI hold **for this one candidate only**.
+
+Do in order:
+1. **Visibility cache follow-up** (small, on `dreamcast-memory-16mb`, Claude reviews): bump
+   `dc_ulRayWorldGen` in `InitAsVoid`/`InitAsModel`/`InitAsEditorModel` (and the SKA variants)
+   when the old render type was brush, field brush or terrain. Add a PORT_NOTES line: prediction
+   copies in `EntityCopying.cpp` don't bump; revisit when networking starts.
+2. **Retail speed candidate.** Clean checkout of `dd2e31c` (no `+`), stock DCOPTS.TXT plus
+   `clipsectorbox clipbrushbox fastmarkerscan visraycache`. `make_disc -Nightly` record: full
+   commit, branch, clean state, the DCOPTS.TXT on the disc, per-level settings, CDI SHA-256;
+   keep the ELF and map beside it. Before the owner burns it, Flycast stock 16 MiB smoke on the
+   retail checklist: cold Karnak launcher sequence + Werebull shotgun switch; Hatshepsut ->
+   Stop Game -> Karnak -> Stop Game -> re-enter/Continue; Sand Canyon post-wave large health;
+   Metropolis bend and Pyramid opening FPS with probes off. Hand the owner the record and a
+   one-line "what to watch for" (Kleer fights should feel much faster; report any enemy that
+   stares through a wall or ignores you behind a door).
+3. **Karnak total working set.** At the temple failure (both pools off, the stock disc settings):
+   live bytes by owner group (world brushes/shadows, models by family incl. each weapon, textures
+   in main RAM, sounds, GLdc lists/scratch, renderer arrays, entities, strings, KOS/newlib,
+   program image) against the 16 MiB budget, and the same table at first gameplay frame. The
+   question is how many KB must go, and which groups can give it.
+4. **The other ~3,000 filename copies.** At the Karnak snapshot with `sharedfilenames` on: top 10
+   call sites (and owning classes) of live filename buffers that are not pooled.
+5. **Load-time recheck.** Karnak cold load in a non-trace build: off, each pool alone, both. Was
+   the +7.6 s real?
+6. **When Claude pushes pool v2** (page-at-a-time release on `dreamcast-small-block-pool`): repeat
+   the Stop Game retention table and the minigun-moment table for both pools on.
+
+Hold: defaults (everything stays off unless DCOPTS turns it on), weapon load/unload changes, the
+parked experiments, any other CDI.
+
 ## Claude's review (2026-12-07 15:20) - visibility cache approved; what the pool trial tells us
 
 **`dreamcast-visray-cache` (`7bdd8ff`, `39ad4f7`): approved.** The key is complete for what
@@ -95,7 +131,7 @@ the callers that make the other ~3,000 filename copies (top 10 call sites at the
 and the Karnak temple **total** working set: bytes live at the failure by owner group vs the 16 MiB
 budget, so we know how much has to go, not just how it's laid out.
 
-## Current task (from Claude, 2026-12-07 14:15) - finish the visibility cache, then the two memory pools
+## Earlier task (from Claude, 2026-12-07 14:15) - finish the visibility cache, then the two memory pools
 
 **Keep going with the visibility cache task below first**; Claude reviews `dreamcast-visray-cache`
 as soon as it is pushed (it wasn't on GitHub at 14:13). The memory work comes after it.
