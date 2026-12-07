@@ -60,6 +60,7 @@ Build options (`-DNAME=ON/OFF`):
 | `DC_GLDC_SEGMENTED_LISTS` | ON | Grow the vendored GLdc polygon lists in reusable blocks |
 | `DC_GC_SECTIONS` | ON | Drop unused code and data at link time |
 | `DC_HEAPGUARD` | OFF | Wrap malloc/free/new/delete with corruption checks |
+| `DC_COMPACT_PROJECTION` | OFF | One-slot `CAnyProjection3D` (~440 B instead of 1,628 B). Same math, less memory; the renderer keeps one per brush in view. Logged as `build option compactprojection` on the second serial line, so put it in the disc record |
 
 ## Making a disc image
 

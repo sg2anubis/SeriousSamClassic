@@ -193,6 +193,10 @@ static void DCReadSwitches(void)
   // memory budget: everything below 'end' is the program itself (code, data,
   // uninitialized globals); the heap grows from there to the 16 MB mark
   dbgio_printf("SSDC: Serious Sam Dreamcast %s\n", DC_BUILD_STRING);
+#if defined(DC_COMPACT_PROJECTION)
+  // build-time option (not a DCOPTS switch): put it in the disc record
+  dbgio_printf("SSDC: build option compactprojection\n");
+#endif
   dbgio_printf("SSDC: program image %lu KB (code+data+globals), heap starts at %lu KB\n",
                (unsigned long)((uintptr_t)&end - (uintptr_t)&_executable_start) / 1024,
                (unsigned long)((uintptr_t)&end - 0x8c000000u) / 1024);
