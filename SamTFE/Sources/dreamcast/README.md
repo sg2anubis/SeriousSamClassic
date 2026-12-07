@@ -157,6 +157,8 @@ Dreamcast build also defaults to no entity precaching (`gam_iPrecachePolicy`
 | `snapshotbrushbounds` | Trial keeping an independent copy of the movement bounds during the non-zoning brush scan |
 | `inlinezoningbounds` | Trial inline contact checks with fixed movement bounds in zoning-sector scans |
 | `reusebrushclip` | Trial: within one world clip, reuse the projections for a static brush across its sectors, and read the near polygons' sectors once instead of once per zoning sector (bit-identical results) |
+| `clipsectorbox` | Trial: in collision, skip a static non-zoning brush sector whose bounding box misses the movement path (no projections, no polygon scan). Its box is the union of its polygons' boxes, so no polygon could have clipped: bit-identical results |
+| `clipbrushbox` | Trial, use with `clipsectorbox`: test a static non-zoning brush's whole box before its sectors are listed for collision. The brush box is the union of its sector boxes, so a miss means none of them could clip: bit-identical results |
 | `reusegridqueries` | Trial reuse of ordered model collision candidates for repeated grid ranges with unchanged membership |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |

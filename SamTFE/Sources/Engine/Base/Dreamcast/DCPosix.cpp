@@ -152,6 +152,8 @@ extern "C" int dc_bOptInlineBrushBounds = 0;
 extern "C" int dc_bOptSnapshotBrushBounds = 0;
 extern "C" int dc_bOptInlineZoningBounds = 0;
 extern "C" int dc_bOptReuseBrushClip = 0;   // "reusebrushclip" (WorldCollision.cpp)
+extern "C" int dc_bOptClipSectorBox = 0;    // "clipsectorbox" (WorldCollision.cpp)
+extern "C" int dc_bOptClipBrushBox = 0;     // "clipbrushbox" (WorldCollision.cpp)
 extern "C" int dc_bOptReuseGridQueries = 0;
 extern "C" int dc_bOptLogReads = 0;
 extern "C" int dc_bOptDiscSectors = 1;
@@ -251,6 +253,8 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "snapshotbrushbounds") == 0) dc_bOptSnapshotBrushBounds = 1;
     else if (strcmp(acLine, "inlinezoningbounds") == 0) dc_bOptInlineZoningBounds = 1;
     else if (strcmp(acLine, "reusebrushclip") == 0) dc_bOptReuseBrushClip = 1;
+    else if (strcmp(acLine, "clipsectorbox") == 0) dc_bOptClipSectorBox = 1;
+    else if (strcmp(acLine, "clipbrushbox") == 0) dc_bOptClipBrushBox = 1;
     else if (strcmp(acLine, "reusegridqueries") == 0) dc_bOptReuseGridQueries = 1;
     else if (strcmp(acLine, "logreads") == 0) dc_bOptLogReads = 1;
     else if (strcmp(acLine, "nodiscsectors") == 0) dc_bOptDiscSectors = 0;

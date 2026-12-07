@@ -925,6 +925,8 @@ extern "C" int dc_bOptInlineBrushBounds;
 extern "C" int dc_bOptSnapshotBrushBounds;
 extern "C" int dc_bOptInlineZoningBounds;
 extern "C" int dc_bOptReuseBrushClip;
+extern "C" int dc_bOptClipSectorBox;
+extern "C" int dc_bOptClipBrushBox;
 
 // "reusebrushclip": the sector of each near polygon, read once per clip so
 // each zoning sector scan compares these instead of loading every polygon.
@@ -1219,6 +1221,19 @@ void CClipMove::ClipMoveToBrushes(void)
       _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_CLIPMOVETOBRUSHES_ADDNONZONING);
       // get first mip
       CBrushMip *pbm = pen->en_pbrBrush->GetFirstMip();
+#ifdef PLATFORM_DREAMCAST
+      // "clipbrushbox": the first mip's box is the exact union of its sector
+      // boxes (CBrushMip::CalculateBoundingBoxes). If a static non-zoning
+      // brush's whole box misses the movement path, every one of its sectors
+      // would miss too and clip nothing, so don't add them at all. Entities
+      // link only to zoning sectors, so these sectors add nothing else.
+      // Identical results; saves building, walking and unlinking the list.
+      if (dc_bOptClipBrushBox && pbm!=NULL
+       && !(pen->en_ulFlags&ENF_ZONING) && !(pen->en_ulPhysicsFlags&EPF_MOVABLE)
+       && !BrushBoundsHaveContact(pbm->bm_boxBoundingBox, cm_boxMovementPath)) {
+        pbm = NULL;
+      }
+#endif
       // if brush mip exists for that mip factor
       if (pbm!=NULL) {
         // for each sector in the mip
@@ -1240,6 +1255,20 @@ void CClipMove::ClipMoveToBrushes(void)
     ASSERT(pbrBrush!=NULL);
     CEntity *penBrush = pbrBrush->br_penEntity;
     ASSERT(penBrush!=NULL);
+#ifdef PLATFORM_DREAMCAST
+    // "clipsectorbox": a static non-zoning sector whose box misses the
+    // movement path can't clip it. Its box is the union of its polygons'
+    // boxes (CBrushSector, same absolute space), and ClipToNonZoningSector
+    // only clips polygons whose box touches the path with this same strict
+    // test, so none of them would. Skips the projections and the polygon scan;
+    // the result is identical. Movable brushes keep the full path because
+    // their boxes are updated as they move.
+    if (dc_bOptClipSectorBox && !(penBrush->en_ulFlags&ENF_ZONING)
+     && !(penBrush->en_ulPhysicsFlags&EPF_MOVABLE)
+     && !BrushBoundsHaveContact(itbsc->bsc_boxBoundingBox, cm_boxMovementPath)) {
+      continue;
+    }
+#endif
 
     // remember currently tested entity
     cm_penTested = penBrush;
