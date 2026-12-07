@@ -25,7 +25,14 @@ enum DCFramePhase {
 
 enum DCMoverCounter {
   DC_MOVE_PASSES, DC_MOVE_ENTITIES, DC_MOVE_ATTEMPTS, DC_MOVE_RETRIES,
-  DC_MOVE_WORLD_CLIPS, DC_MOVE_COUNTER_COUNT
+  DC_MOVE_WORLD_CLIPS,
+  // AI and event counters (profilephases only; for crowd slowdowns such as
+  // the Metropolis Kleer alley): events queued, touch pairs sent by movement,
+  // pathfinding marker lookups, A* searches and nodes taken from the open list,
+  // entities visited while looking for the closest marker.
+  DC_MOVE_EVENTS, DC_MOVE_TOUCHES, DC_MOVE_PATH_LOOKUPS, DC_MOVE_PATH_SEARCHES,
+  DC_MOVE_PATH_NODES, DC_MOVE_MARKER_SCAN,
+  DC_MOVE_COUNTER_COUNT
 };
 
 #ifdef __cplusplus

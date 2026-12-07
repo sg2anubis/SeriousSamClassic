@@ -23,8 +23,10 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Dreamcast/DCPhaseTiming.h>
 #define MEASURE_TRY_MOVE(retry) DCPhaseScope dcTryMove(DC_PHASE_TRY_MOVE); \
   DCCountMove(DC_MOVE_ATTEMPTS); if (retry) DCCountMove(DC_MOVE_RETRIES)
+#define COUNT_MOVE_TOUCH() DCCountMove(DC_MOVE_TOUCHES)
 #else
 #define MEASURE_TRY_MOVE(retry) ((void)0)
+#define COUNT_MOVE_TOUCH() ((void)0)
 #endif
 #include <Engine/Entities/InternalClasses.h>
 #include <Engine/World/PhysicsProfile.h>
@@ -1081,6 +1083,7 @@ functions:
   // send touch event to this entity and touched entity
   void SendTouchEvent(const CClipMove &cmMove)
   {
+    COUNT_MOVE_TOUCH();
     ETouch etouchThis;
     ETouch etouchOther;
     etouchThis.penOther = cmMove.cm_penHit;

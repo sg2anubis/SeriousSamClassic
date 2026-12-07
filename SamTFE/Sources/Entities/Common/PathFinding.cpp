@@ -16,6 +16,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "../StdH/StdH.h"
 #include "Entities/Common/PathFinding.h"
 #include "Entities/NavigationMarker.h"
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCPhaseTiming.h>
+#define DC_PATH_COUNT(c) DCCountMove(c)
+#else
+#define DC_PATH_COUNT(c) ((void)0)
+#endif
 
 #define PRINTOUT(_dummy)
 //#define PRINTOUT(something) something
@@ -101,6 +107,7 @@ static BOOL FindPath(CNavigationMarker *pnmSrc, CNavigationMarker *pnmDst)
 {
 
   ASSERT(pnmSrc!=pnmDst);
+  DC_PATH_COUNT(DC_MOVE_PATH_SEARCHES);
   CPathNode *ppnSrc = pnmSrc->GetPathNode();
   CPathNode *ppnDst = pnmDst->GetPathNode();
 
@@ -123,6 +130,7 @@ static BOOL FindPath(CNavigationMarker *pnmSrc, CNavigationMarker *pnmDst)
     // get the first node from open list (that is, the one with lowest F)
     CPathNode *ppnNode = LIST_HEAD(_lhOpen, CPathNode, pn_lnInOpen);
     ppnNode->pn_lnInOpen.Remove();
+    DC_PATH_COUNT(DC_MOVE_PATH_NODES);
       _lhClosed.AddTail(ppnNode->pn_lnInClosed);
     PRINTOUT(CPrintF("Node: %s - moved from OPEN to CLOSED\n", (const char *)ppnNode->GetName()));
 
@@ -200,6 +208,7 @@ static void FindClosestMarker(
   {FOREACHSRCOFDST(penThis->en_rdSectors, CBrushSector, bsc_rsEntities, pbsc)
     // for each navigation marker in that sector
     {FOREACHDSTOFSRC(pbsc->bsc_rsEntities, CEntity, en_rdSectors, pen)
+      DC_PATH_COUNT(DC_MOVE_MARKER_SCAN);
       if (!IsOfClass(pen, "NavigationMarker")) {
         continue;
       }
@@ -232,6 +241,7 @@ static void FindClosestMarker(
 // find first marker for path navigation
 void PATH_FindFirstMarker(CEntity *penThis, const FLOAT3D &vSrc, const FLOAT3D &vDst, CEntity *&penMarker, FLOAT3D &vPath)
 {
+  DC_PATH_COUNT(DC_MOVE_PATH_LOOKUPS);
   // find closest markers to source and destination positions
   CNavigationMarker *pnmSrc;
   FLOAT3D vSrcPath;
@@ -256,6 +266,7 @@ void PATH_FindFirstMarker(CEntity *penThis, const FLOAT3D &vSrc, const FLOAT3D &
 // find next marker for path navigation
 void PATH_FindNextMarker(CEntity *penThis, const FLOAT3D &vSrc, const FLOAT3D &vDst, CEntity *&penMarker, FLOAT3D &vPath)
 {
+  DC_PATH_COUNT(DC_MOVE_PATH_LOOKUPS);
   // find closest marker to destination position
   CNavigationMarker *pnmDst;
   FLOAT3D vDstPath;
