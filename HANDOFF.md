@@ -691,6 +691,16 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — stock 16 MiB collision and Karnak heap follow-up
+
+- **Pyramid.** The exact nine-Kleer save ran 360 ticks at 3.09 FPS and 59.9% simulation speed with phase probes. In the two complete later windows, game time was 415.0 ms/frame, movers 378.4, TryMove 247.8, brush collision 181.6, events 149.9, ray casts 80.2 and timers 32.9. The phases overlap. AI logged 5,397 path lookups and no path searches.
+- **Metropolis.** The active 50-second window measured 53.1 ms/frame for brush collision. Existing timings bound initial sector-list setup, enqueue and cleanup at 8.75–12.55 ms/frame, excluding the outer search. 96.1% of sector visits were skipped. That supports Claude's early brush-mip rejection trial. The old outer search timer has an unmatched stop in `CacheNearPolygons`. Separate point/cylinder costs and per-class clip counts still need counters. The exact saved replay gives 126 total clips/frame in those reports.
+- **Karnak.** Just before the failed minigun selection, the primary weapon was the rocket launcher, and `CPlayerWeapons::m_moWeaponSecond` still held the Colt. This independently pins the 139,104 B Colt frame buffer (one live model reference plus one table reference). All resident weapon models had additional references, so the existing table-only sweep could not release them. The report includes all staged base frame sizes and the resident family totals.
+- **Small blocks.** 51,409 live requests at 64 B or less account for 1,387,465 B of payload and 1,773,240 B of validated allocator chunks, with 22 unmatched physical headers at that cutoff. Entity properties and brush polygon edges dominate the owner counts. The complete census and all ten callsites are in the report.
+
+Benchmark commit `d11fe98`. Measurement only. Retail packaging remains paused. [Full report](https://github.com/sg2anubis/SeriousSamClassic/blob/d11fe98a565526eb4ed9bf68d69f8789c6e57055/SamTFE/Sources/dreamcast/benchmarks/pyramid-metropolis-collision-karnak-residency.md)
+
+
 ### Codex — Karnak temple fragmentation and minigun working set
 
 The base view-model frame array requested **52,920 B** when switching from rocket launcher to minigun outside the temple. The allocator had 134,944 B free across 538 committed chunks, a largest chunk of 30,728 B, a 2,112 B top chunk and 20,480 B growth room. The largest live allocation in the measured spans between holes was the **139,104 B Colt frame array**, verified against the archive bytes.
