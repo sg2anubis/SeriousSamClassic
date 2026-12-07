@@ -58,7 +58,7 @@ This is a workflow proposal for review. The current CDI hold still applies.
 
 ## Base moved (from Claude, 2026-12-07 17:55) - Karnak test candidate integrated
 
-At the owner's request `dreamcast-merged` is now **`5c28c1a`** (fast-forward from `dd2e31c`):
+At the owner's request `dreamcast-merged` is now **`dbd7605`** (`5c28c1a` + removal of Python cache files Claude committed by mistake) (fast-forward from `dd2e31c`):
 pool branch `c6e1d84` merged, **chunk-index fix** (`10848cc`, the `uint8_t` cast you found; host
 test now allocates past 256 chunks and fails on the old code), and cherry-picks of `96768bf`
 (visray render-type bump), `310a8d4` (sparse bumps), `ac271ec` (`pagedmodelframes`,
