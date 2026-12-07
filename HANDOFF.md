@@ -486,6 +486,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex · Dec 6 · Native Alley → Karnak load ran out of stock RAM
+
+- The same 16 MiB Makeover run placed all four Alley runes, fought the 10,000 HP Lava Golem and triggered the authored Karnak transition at vblank `410020`. The transition reached `loading entities` (25%) and then failed at `416108`, before first playable Karnak. The VMU still points at Alley.
+- An **8,192 B** allocation at `0x8c1b7740` maps to `CTFileStream::Open_t` (`Stream.cpp:1063` near the callsite, using the image-matched ELF). The break was `0x8cfef000`, 4 KiB below the `0x8cff0000` stock limit. The requested break was `0x8cff1000`, 4 KiB over. The last allocator status reported **67 KiB free inside the heap** in fragmented or otherwise unsuitable blocks. No guest-side exception like the retail R8 crash was observed.
+- A cold Karnak start on the exact same disc is under way in an isolated VMU profile. Any later exits on the cold route cover those maps separately from the broken Alley transition. This is the Makeover image, which predates the latest Stop Game work. No new CDI or code from this test.
+
 ### Codex · Dec 6 · Overnight campaign reached Alley of the Sphinxes
 
 - Resumed the owner's Normal VMU checkpoint on the existing Hatshepsut Makeover CDI, SHA-256 `e7a941d13b6575b92afa41b67e1cc4bf556240dad4283bd90029f77d88c6558e`, under stock 16 MiB Flycast. Native Metropolis exit logged at vblank `291800`; native Alley gameplay followed. The campaign is still running.
