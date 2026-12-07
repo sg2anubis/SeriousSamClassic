@@ -486,6 +486,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex · Dec 6 · Overnight campaign reached Alley of the Sphinxes
+
+- Resumed the owner's Normal VMU checkpoint on the existing Hatshepsut Makeover CDI, SHA-256 `e7a941d13b6575b92afa41b67e1cc4bf556240dad4283bd90029f77d88c6558e`, under stock 16 MiB Flycast. Native Metropolis exit logged at vblank `291800`; native Alley gameplay followed. The campaign is still running.
+- Metropolis recorded **1,408 KiB** minimum sampled heap growth room below `0x8cff0000`, **11.8 FPS** around active controls, and an active low of **1.2 FPS** at **31% game speed** in the Kleer alley. No guest crash or allocation failure was logged through the transition.
+- The timed spike bridge remains unverified under normal traversal. Two attempts fell in. The second attempt used the in-game ghost toggle to recover from the pit and again after a Werebull knocked Sam back in. Collision was restored for the final arena and the actual level exit. Treat this as transition coverage with a traversal assist. Emulator game settings and the CDI are unchanged.
+
 ### 2026-12-06 — Karnak Stop Game component-stock fix passes the b658 reload replay
 
 - Published on `dreamcast-karnak-stop-stock` at `3800fce4032f92986f5be2d83c62e7470b583ac6`, one source file directly on b658 (`d5ea004`). The published source blob matches local commit `017acd8`. The Release ELF was compiled from the same source change before the local commit, so its startup stamp shows `d5ea004+`. [Review the fix](https://github.com/sg2anubis/SeriousSamClassic/compare/d5ea004...dreamcast-karnak-stop-stock)
