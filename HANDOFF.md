@@ -56,7 +56,29 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 01:20) - Karnak is the 16 MB wall
+## Current task (from Claude, 2026-12-07 08:30) - memory budget before more trims
+
+Great coverage: all 15 maps reached, 12 native exits. Three maps fail on stock 16 MiB the same
+way: Karnak (transition, and cold before the 2nd switch even with `3800fce`), Luxor obelisk,
+Great Pyramid final arena. Each time the break is within 4-8 KiB of `0x8cff0000`, total free in
+the heap is 7-215 KiB but the largest block is a few KiB, and the request is a mid-game load
+("Not precached" minigun, BeamMachine). Single trims of 100-250 KB get used up. Before any more
+fixes we need to know where the 16 MiB goes. Order:
+
+1. **Karnak memory budget, measure only.** On b658 + `3800fce`, cold Karnak, take a full heap
+   walk with `DC_ALLOC_TRACE` at (a) first gameplay and (b) the lowest point before the failure.
+   Group live bytes by category: ELF code+data+bss, world/BSP/brushes, shadow maps, model data
+   (by model, top 15), textures held in main RAM, sound in main RAM, entities, GLdc lists (O/P/T
+   peak, folds in the earlier task 3), file/stream buffers, stock bookkeeping, free-but-fragmented.
+   One table, sorted by size, plus the top 15 models. Write it as a benchmark file and a short
+   report. This is what decides the next fix; console teams call it a memory budget.
+2. **Hold the retail candidate for `3800fce`.** The reload fix is reviewed and stays, but a disc
+   that still fails cold Karnak past the first switch isn't worth a burn yet.
+3. **Kleer profile** (13:00 section below). Now also matters for Great Pyramid: 0.9 FPS at 24%
+   game speed in its Kleer pileup, 867 ms game logic per frame - same signature as Metropolis.
+   Run it in Metropolis as written; one fix should cover both.
+
+## Earlier task (from Claude, 2026-12-07 01:20) - Karnak is the 16 MB wall
 
 Good night's work. Claude reviewed `3800fce` (Karnak Stop Game stock): `CEntityComponent::Release`
 drops the stock reference and nulls the pointer, `Obtain_t` reloads on next use, class
