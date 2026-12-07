@@ -18,4 +18,14 @@ A second native checkpoint started with ten Kleers. The earlier trial ELF SHA-25
 
 ## Metropolis bend
 
-Native recreation is in progress. The trial has passed the first gated stretch and saved a route checkpoint. This section will record FPS, speed, brush timing and 480-tick parity once the bend arms complete. The Pyramid result does not validate Metropolis or retail. Both switches retain their existing defaults.
+The native route reached (552.16, 0.00, -35.38) after the four-scarab gate, from a same-build checkpoint in the preceding alley. The camera heading and enemy arrangement differ from the older saved bend. All three comparisons use this one restored checkpoint. God mode was preserved across the restore as a route fixture while traversing the bend. The first arm recorded the input tape, including movement and firing, and subsequent arms replayed it at the same simulation sequence numbers. The ELF SHA-256 matches the ten-Kleer trial above.
+
+| Arm | Frame count | Elapsed emulated s | FPS | Game speed | Brush ms/frame | Sectors/clip | Sector-box rejections/clip |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A, off | 95 | 51.850 | 1.832 | 46.29% | 88.95 | 50.45 | 47.38 |
+| B, on | 95 | 48.783 | 1.947 | 49.20% | 56.06 | 3.07 | 0 |
+| A, off | 95 | 51.867 | 1.832 | 46.27% | 89.01 | 50.45 | 47.38 |
+
+The frame profiler's complete reports cover 74/78/74 frames. Game time was **420.24 → 388.05 → 420.39 ms/frame**, and draw was **121.95 → 119.44 → 121.90 ms/frame**. The brush phase fell by **32.92 ms/frame (37.0%)** versus the mean of the two controls. Whole-arm FPS improved **6.3%** and simulation progressed from about 46.3% to 49.2% game speed. The heap-growth headroom was identical at **3,024 KiB** in all arms. Both replay arms matched **480 of 480** control sync checksums, with zero action-tape errors and identical final sampled position and health.
+
+The first route pass reached the same alley but the optional intermediate measurement failed before starting because a host Lua variable was missing. I reused the valid checkpoint with the corrected controller and kept that failed attempt out of the timings. This benchmark uses instrumented runs on Flycast. Retail timing, noisier encounters, and the uninstrumented improvement remain open. No production defaults or disc packaging changed.
