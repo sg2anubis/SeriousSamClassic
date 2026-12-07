@@ -514,6 +514,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 16 MiB overnight campaign — Luxor obelisk allocation failure
+
+Cold Luxor on the existing makeover CDI reached the obelisk courtyard after collecting and using the Gold Heart, Feather of Truth, and Gold Ankh. Test inputs used god, one giveall when reserve ammunition ran out, and ghost recovery from ledge falls and the spike pit. Collision was restored for combat and the authored key pickups. Luxor averaged 11.88 FPS around active controller input and logged a low of 4.4 FPS at 100% game speed.
+
+At vblank 307872, combat on the far side of the spike pit triggered an allocator growth rejection. The break was `0x8cfee000` with 8 KiB left to the stock ceiling and 54 KiB recently reported free inside the heap. The requested growth was 36,864 B to `0x8cff7000`, 28 KiB beyond the stock application ceiling. The runner stops after a rejected growth, so this is an allocation failure. The guest rendered more frames before the runner stopped it and there is no verified fatal callsite. The final Luxor arena and exit remain unverified. Began an isolated Great Pyramid run on the same disc. No game-code or disc changes in this run.
+
 ### Codex · Dec 7 · Cold Karnak passes load, hits a separate cutscene OOM
 
 - Same Makeover CDI and stock 16 MiB. A fresh Karnak start reached gameplay at vblank `10930`. At entity-load 25%, the cold load reported 2,852 KiB to physical RAM versus 384 KiB after the Alley exit, a 2,468 KiB difference. The native transition logged 87 models / 2,646,036 B after releasing unused stock, before another 1,616,304 B of weapon stock and 460,568 B of GLdc scratch were released. These counters describe those stages, not a retained-model breakdown at failure.
