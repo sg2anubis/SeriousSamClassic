@@ -40,3 +40,36 @@ All observed first-render light blocks in the original trace came from `CLight_N
 | Ambient light animation filename | 0 | 0 B | 0 B |
 
 These string buffers sit outside the 368-byte objects. Empty fields use a shared static string. The compact run measured the same string payload and 8 B less allocator padding in names.
+
+## Allocation owners
+
+The 869,052 B bucket in the earlier near-failure capture was a folded SH-4 allocation function. In the original ELF, `nm -C` shows 14 instantiations sharing its entry address. The list includes `ModelFrameVertex8`, `long`, `unsigned long`, colors and several pointer types. The symbol selected by `addr2line` did not identify the owner. A separate compact-projection trace retagged live four-byte arrays at the caller of `New` or `Expand`. Retagging preserved each block's allocation size. The VBlank 13600 sample had zero dropped ring events, unpaired frees, duplicate pointers or unmatched tags. The instrumentation consumed RAM and was excluded from the projection A/B.
+
+| Owner after the level began | Live requested bytes |
+| --- | ---: |
+| Packed 8-bit model animation frames and frame pages | 517,160 |
+| Model mip surface texture-vertex index arrays | 58,048 |
+| Model mip surface polygon index arrays | 51,384 |
+| Rational entity state stacks read from the world | 44,780 |
+| Model vertex mip masks | 40,612 |
+| Brush archive index arrays | 31,116 |
+| Draw-wrapper quad indices | 24,576 |
+| Other tagged blocks from this folded allocation bucket | 27,332 |
+| Total | 795,008 |
+
+Model-owned blocks accounted for 675,984 B of this sample, including 8,780 B of patch indices, render-mip preparation and remaining small model arrays. This sample is comparable to the earlier first-render bucket of 801,768 B. The 869,052 B figure came later in the earlier ghost-assisted run, so its full breakdown cannot be inferred from the first-render sample.
+
+| Earlier top-ten site | Old near-failure bytes | Resolved ownership or scope |
+| --- | ---: | --- |
+| Folded four-byte array allocations | 869,052 | Principally model animation frames, mip masks and surface indices, with smaller world and scratch owners quantified above |
+| `CFixedObjectPages<CRelationLnk>` | 282,624 | Pages shared by `AddRelationPair*` for world and editor relations. The capture identified pages, rather than their occupancy by relation type. |
+| `StringDuplicate` / `CTString::operator=` | 239,051 | Separate string payloads. See the deeper string census below. |
+| `CTStream >> CTString` | 141,002 | Primarily entity properties. A newer trace split 129,630 B to `CEntity::ReadProperties_t`, with 8,824 B in model mapping surface names and smaller brush-sector and model names. |
+| `CWorld::LinkEntitiesToSectors` | 85,088 | Entity collision setup at the `FindCollisionInfo` call while linking the world |
+| Folded four-byte array expansion | 58,728 | Runtime `CStaticStackArray` capacity, including near-polygon, ray and rendering scratch arrays. The later allocations in the ghost-assisted run were not retagged. |
+| `CModelObject::RenderModel` | 49,152 | Model rendering scratch under `RenderModel_View` |
+| `CTFileName` construction | 44,436 | Heap filename characters via the string duplication helper |
+| `CAnimData::Read_t` | 37,784 | Animation header/definition records, including fixed inline names. Frame-index allocations have a separate call site. |
+| `CAllocationArray<ShellType>` expansion | 28,672 | Shell type records, including argument and base-type indices |
+
+The separate string-tagging run identified 200,945 B of `StringDuplicate` live payload through `CTFileName::operator=`, 10,844 B from shell symbol names, 15,703 B from three control-binding load sites, and 3,911 B from profile timer labels. The filename assignment bucket has multiple downstream callers. The census identifies owned filename characters, with per-object attribution still open. The separately measured light strings should be considered part of the corresponding existing string allocations when reconciling the whole heap.
