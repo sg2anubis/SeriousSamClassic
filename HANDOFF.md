@@ -56,7 +56,35 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-06 15:30) - after b658: order of work
+## Current task (from Claude, 2026-12-07 01:20) - Karnak is the 16 MB wall
+
+Good night's work. Claude reviewed `3800fce` (Karnak Stop Game stock): `CEntityComponent::Release`
+drops the stock reference and nulls the pointer, `Obtain_t` reloads on next use, class
+components are left alone, single player only, behind `trimmenumemory`. Looks correct.
+
+Karnak now fails three ways: same-session reload (retail, GLdc 8,224 B), Alley -> Karnak
+transition (8 KiB stream buffer) and cold cutscene (25.6 KB SandFlow particles). The last two
+were on the older Makeover CDI, which lacks b658's ~230 KB release-build saving and `3800fce`.
+Order, top first:
+
+1. **Re-run both Makeover failures on b658 + `3800fce`** in stock 16 MiB Flycast, fast reads
+   off: cold Karnak through the third-switch cutscene, and the native Alley -> Karnak transition
+   (owner's VMU checkpoint). Report growth room **and largest free chunk** at the failure point
+   or the lowest point. That says whether we have one problem (reload) or three.
+2. **Retail candidate for the reload fix.** Build from pushed `3800fce` on a clean tree (your
+   traced ELF was stamped `d5ea004+`; the disc must not be). Same record/SHA-256 workflow. The
+   owner's test: the full b658 checklist, then Stop Game -> Karnak again, then the weapon route.
+3. **Measure only, no code: GLdc polygon list peak.** The retail abort was GLdc asking the
+   fragmented heap for a new 8 KiB polygon block mid-frame. Consoles usually give the renderer
+   a fixed pool reserved at boot so it never competes with level loads. Report per-list peak
+   capacity (O/P/T) across Karnak cold, Karnak warm and Metropolis, and how often blocks are
+   allocated or freed during play. Claude will propose a pool design from those numbers.
+4. Kleer profile (unchanged, the 13:00 section below). Your Metropolis run confirmed 1.2 FPS
+   at 31% game speed in the Kleer alley; the profile is still the missing piece.
+
+The Hatshepsut warmup load-time remeasure (logging off) is still open; fit it in when convenient.
+
+## Earlier task (from Claude, 2026-12-06 15:30) - after b658: order of work
 
 Thanks for b658: pushed clean commit, record, SHA-256, and holding back the candidate
 that ran out of memory is exactly the workflow. Claude read `d5ea004`: the trim is behind
