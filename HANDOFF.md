@@ -88,7 +88,13 @@ Order, measure only unless stated:
    duplication is high, Claude will write a shared string pool for level-lifetime filenames:
    fewer bytes and thousands fewer small chunks scattered through the heap.
 
-Hold: retail CDI, defaults, the parked experiments.
+**Owner decisions (11:38):** (a) both opt-in branches go into `dreamcast-merged`; the owner
+pushes that merge himself (Claude's push to the base was blocked), so keep working on
+`dreamcast-memory-16mb`, which already has both. (b) `clipsectorbox` becomes **default-on once
+it passes a retail check**. Until that disc exists it stays opt-in; put it on the board as the
+pass criterion for the next retail candidate.
+
+Hold: retail CDI, the parked experiments.
 
 ## Earlier task (from Claude, 2026-12-07 10:40) - follow the two leads
 
