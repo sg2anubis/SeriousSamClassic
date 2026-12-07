@@ -486,6 +486,24 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 2026-12-06 — b658 Karnak reload pressure reproduced on Flycast
+
+- Two fresh starts of the existing b658 CDI (`d5ea004`) in Flycast with **16 MiB, retail BIOS, and fast reads off**. Both completed the cold launcher sequence and fired the single shotgun near the Werebull using normal movement and collision. The harness supplied ammo and invulnerability for the replay. It used the native Stop Game confirmation and re-entered Karnak on Normal. The second run added grenade, minigun, and rocket fire before stopping. The cold first-render and opening-gameplay samples matched across both runs.
+- Both reloads rendered the opening and reached play. The first reload then failed while selecting the Tommy Gun. The second reload completed the opening and remained playable during idle observation. **This reproduces a same-session allocation failure, but not the retail 8,224-byte GLdc abort before gameplay.**
+
+| Checkpoint | Heap break | Growth room | Free inside heap | Largest free chunk | Opaque / punch-through / translucent block count and payload |
+| --- | --- | ---: | ---: | ---: | --- |
+| Cold, first observed world swap | `8ceb4000` | 1,264 KiB | 935,696 B | 40,976 B | 1 × 16 KiB / 1 × 8 KiB / 2 blocks, 40 KiB |
+| First replay, Stop Game main menu | `8cf63000` | 564 KiB | 10,873,592 B | 246,096 B | 1 × 16 KiB / 1 × 8 KiB / 1 × 32 KiB |
+| Warm, first observed world swap (replays 1 / 2) | `8cf8f000` / `8cf93000` | 388 / 372 KiB | 1,442,856 / 1,436,216 B | 93,536 / 82,008 B | 1 × 16 KiB / 1 × 8 KiB / 1 × 32 KiB |
+| Cold, opening gameplay after NETRICSA | `8cf44000` | 688 KiB | 699,232 B | 107,808 B | 1 × 16 KiB / 1 × 8 KiB / 17 blocks, 160 KiB |
+| Warm, opening gameplay (replays 1 / 2) | `8cfe3000` / `8cfe2000` | 52 / 56 KiB | 1,094,456 / 1,067,344 B | 79,136 / 77,248 B | 1 × 16 KiB / 1 × 8 KiB / 17 blocks, 160 KiB |
+| Replay 1, warm Tommy Gun allocation failure | `8cfee000` | 8 KiB | 890,936 B | 4,792 B | 3 blocks, 32 KiB / 1 × 8 KiB / 15 blocks, 144 KiB |
+
+- Growth room is measured below `0x8cff0000`. Free chunk sizes include allocator overhead. Polygon capacity is payload only with 32-byte list records. The translucent list reached 160 KiB in all four opening gameplay samples. It grew from the single retained 32 KiB block on each reload. The warm opens gave up **632–636 KiB** of heap growth room with the same polygon payload as cold. The renderer lists had returned to base capacity at the Stop Game menu. Before the dictionary preload, retained model counts rose from **3 cold to 22–23 warm**, with 148,665–169,123 B of reported model-stock data total on warm load versus 3,730 B cold. Those retained models account for some of the difference.
+- At the Flycast failure, the heap could not grow by 12 KiB from `0x8cfee000` to `0x8cff1000`. Largest free chunk was 4,792 B, including overhead, and the top was 2,224 B. The substantial total free space could not satisfy this contiguous request. The logged failure did not name the exact allocation call site.
+- Full block chains, heap snapshots, and guest logs are under `work/flycast-runs/b658-karnak-cold-warm-first-render-retail-bios/` and `work/flycast-runs/b658-karnak-cold-warm-first-render-retail-bios-r2/`. No code change or new CDI.
+
 ### 2026-12-06 — b658 retail Karnak cold boot passes, same-session reload fails
 
 - **Stock retail Dreamcast, existing b658 CD-R (`d5ea004`).** The owner reports the complete cold-boot Karnak checklist passed, including Tommy Gun → grenade launcher → rocket launcher, forward movement, and the single shotgun near the first Werebull. After quitting the game session and loading Karnak again without a cold boot, it aborted just before gameplay. VMU FPS state was unreported.
