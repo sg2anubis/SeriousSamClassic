@@ -67,6 +67,16 @@ Luxor Gold Heart was collected through the authored switches and upper walkway. 
 - 16 MiB Flycast, Reios, fast reads off. Existing fixed GDI's matching Release ELF retains the d5ea004+ build stamp because it was compiled before the identical source was committed. This is an emulator-only comparison with a different build and recipe from the Makeover CDI. No new CDI.
 - Cold Karnak booted and passed the first render, then failed before the third-switch cutscene while loading minigun assets. The allocator rejected 8,192 B of growth from 0x8cfef000 to 0x8cff1000. The 5,056 B new request at 0x8c04ec44 resolves to ModelMipInfo::Read_t. Last complete heap walk at vblank 43363 had 33,696 B total free and largest 4,248 B (52 KiB growth left at that sample). The break reached 4 KiB growth room at the failure around 43444. The failing asset log named MiniGun.mdl, Barrels.mdl and Barrels.tex as not precached, but it does not identify the exact file entry associated with the failed model allocation. This route had a test ammo refill and grenade/rocket inputs near the first gate. The original SandFlow cutscene is still unverified on the fixed build.
 
+### Native Alley → Karnak retest
+
+The existing b658 + `3800fce` Stop Game GDI started from a copied Alley VMU checkpoint on 16 MiB Flycast with Reios and fast reads off. It cleared the four rune objectives and Lava Golem fight and fired the native exit into Karnak at vblank 127596, carrying the player into the load. This was a resumed leg, starting in a fresh emulator process.
+
+After releasing the previous world's unused stock, the transition still reported 84 live models and 2,519,445 B of model data. Karnak got to 75% of entity loading, compared with 25% on the earlier Makeover leg. The builds, data recipes, prior session state, and disc-read settings differed, so the percentage change cannot be attributed to the trim alone.
+
+At vblank 135832 the allocator rejected a 32 KiB heap growth from `0x8cfec000` to `0x8cff4000`. It had 16 KiB left to grow and needed 16 KiB more than the stock ceiling allowed. The last complete pre-failure heap walk, nine vblanks earlier, found 7,424 B free with a largest contiguous block of 6,672 B. The failed transition printed a missing-file message for `Models/IHVTest/CurvedSurfaces.mdl` after the allocator rejection. That same load had already logged compacting the model, and the exact failed allocation caller was unavailable. Karnak never reached gameplay and the engine began restoring Alley.
+
+The 7 a.m. Eastern cutoff passed with Karnak, Luxor, and The Great Pyramid still unfinished. Both secret-map exits were exercised. A second fixed-build cold run through the SandFlow cinematic remains pending. The benchmark covers 15 maps and 12 native exits across multiple legs.
+
 ## Campaign coverage on the existing Makeover CDI
 
 | Map | Result | Input-adjacent FPS | Minimum sampled stock heap growth room |
