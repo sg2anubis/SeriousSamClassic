@@ -2356,8 +2356,21 @@ void CEntity::HandleSentEvents(void)
 // DLL class interface
 
 /* Initialize for being virtual entity that is not rendered. */
+#ifdef PLATFORM_DREAMCAST
+static inline void InvalidateRayGeometry(CEntity::RenderType oldType)
+{
+  if (oldType == CEntity::RT_BRUSH || oldType == CEntity::RT_FIELDBRUSH ||
+      oldType == CEntity::RT_TERRAIN) {
+    DCVisRayWorldChanged();
+  }
+}
+#endif
+
 void CEntity::InitAsVoid(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   en_RenderType = RT_VOID;
   en_pbrBrush = NULL;
 }
@@ -2366,6 +2379,9 @@ void CEntity::InitAsVoid(void)
  */
 void CEntity::InitAsModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   // set render type to model
   en_RenderType = RT_MODEL;
   // create a model object
@@ -2378,6 +2394,9 @@ void CEntity::InitAsModel(void)
  */
 void CEntity::InitAsSkaModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   en_RenderType = RT_SKAMODEL;
   en_psiShadingInfo = new CShadingInfo;
   en_ulFlags &= ~ENF_VALIDSHADINGINFO;
@@ -2410,6 +2429,9 @@ void CEntity::InitAsTerrain(void)
  */
 void CEntity::InitAsEditorModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   // set render type to model
   en_RenderType = RT_EDITORMODEL;
   // create a model object
@@ -2422,6 +2444,9 @@ void CEntity::InitAsEditorModel(void)
  */
 void CEntity::InitAsSkaEditorModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   // set render type to model
   en_RenderType = RT_SKAEDITORMODEL;
   // create a model object
