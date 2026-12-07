@@ -128,6 +128,8 @@ static void DCInstallCrashHandlers(void)
 //               heap as soon as it empties) (DCSmallPool.c)
 //   sharedfilenames - filenames read with a level share one copy of each
 //               distinct name (DCFilenamePool.cpp)
+//   trimmenumemory - on Stop Game, free renderer scratch and cached entity
+//               component assets so the next level has more heap room
 //   weaponcachepressure - discard inactive weapon assets when stock RAM is nearly full
 //   karnakflatshadows - bake eligible Karnak static shadows to one color per polygon
 //   kosfpscr - leave the game thread with KallistiOS 2.2.2's FPSCR of 0 (DN
@@ -165,6 +167,7 @@ extern "C" int dc_bOptClipBrushBox = 0;     // "clipbrushbox" (WorldCollision.cp
 extern "C" int dc_bOptFastMarkerScan = 0;   // "fastmarkerscan" (Entities/Common/PathFinding.cpp)
 extern "C" int dc_bOptVisRayCache = 0;      // "visraycache" (WorldRayCasting.cpp)
 extern "C" int dc_bOptReuseGridQueries = 0;
+extern "C" int dc_bOptTrimMenuMemory = 0;   // "trimmenumemory" (Network.cpp StopGame)
 extern "C" int dc_bOptLogReads = 0;
 extern "C" int dc_bOptDiscSectors = 1;
 #if defined(DC_GLDC_BRUSH_TRIAL)
@@ -273,6 +276,7 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "fastmarkerscan") == 0) dc_bOptFastMarkerScan = 1;
     else if (strcmp(acLine, "visraycache") == 0) dc_bOptVisRayCache = 1;
     else if (strcmp(acLine, "reusegridqueries") == 0) dc_bOptReuseGridQueries = 1;
+    else if (strcmp(acLine, "trimmenumemory") == 0) dc_bOptTrimMenuMemory = 1;
     else if (strcmp(acLine, "logreads") == 0) dc_bOptLogReads = 1;
     else if (strcmp(acLine, "nodiscsectors") == 0) dc_bOptDiscSectors = 0;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;
