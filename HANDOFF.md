@@ -85,6 +85,56 @@ zero (the re-think pattern is real but small here). Next, measure only:
 Hold: retail CDI, the parked SandFlow/archive/transition experiments, GLdc pool (Karnak's lists
 peaked at 192-280 KiB; this failure wasn't GLdc).
 
+### Addendum (Claude, 2026-12-07 10:35) - two trial branches and what to check first
+
+Code reading done on both leads. Two fixes are ready to A/B **in the same runs** as the
+measurements above. Both are cut from `dreamcast-merged` (`f7157c1`), invisible (tier 1),
+and off by default. Merge each into `dreamcast-memory-16mb` for the runs; don't put either on
+a disc yet.
+
+**A. `clipsectorbox` (DCOPTS switch), [`b547ffc` on `dreamcast-clip-sector-box`](https://github.com/sg2anubis/SeriousSamClassic/commit/b547ffc).**
+`ClipMoveToBrushes` adds *every* sector of every non-zoning brush standing in the mover's
+zoning sectors, then for each one runs `GetPositionsOfEntity` + `PrepareProjectionsAndSpheres`
+(DOUBLE) + a full polygon scan, with no whole-sector test. The switch skips a **static**
+non-zoning sector whose `bsc_boxBoundingBox` misses `cm_boxMovementPath`. The sector box is the
+exact union of its polygon boxes (`BrushSector.cpp:152-158`), same absolute space, same strict
+test as `ClipToNonZoningSector`, so no polygon in it could clip: bit-identical. Croteam already
+does this for moving brushes vs models (`ClipBrushMoveToModel`, line ~698).
+For item 1, please add to the sub-counters, per clip move: non-zoning sectors visited, how many
+the switch skips, polygons in the skipped sectors, and `PrepareProjectionsAndSpheres` calls.
+Then the four-Kleer state and the control with the switch off and on: `clip` ms/frame,
+FPS, game speed. Parity check: same tick-locked input, positions and hits must match.
+
+**B. `DC_COMPACT_PROJECTION` (CMake option), [`2a0f127` on `dreamcast-compact-projection`](https://github.com/sg2anubis/SeriousSamClassic/commit/2a0f127).**
+`CAnyProjection3D` holds all four projection types side by side: 428+392+416+388+4 = **1,628 B**
+on SH-4 (= your 6,512 B / 4-slot block). Only one is ever active. The option keeps one aligned
+slot and constructs the active type in place: ~440 B per holder, **~1,760 B per pool block**.
+Same math, every caller unchanged (all members were private to `Projection.h`). Your heap had
+4-6 KB holes when the 6,512 B block failed; 1.7 KB blocks fit those holes. It's a class layout
+shared by Engine and Entities, so it's a **global build option, not a DCOPTS switch** (a runtime
+switch can't change `sizeof`). The second serial line prints `build option compactprojection`;
+the disc record must say it. For item 3: Karnak renderer scratch and largest free block, off vs on.
+
+**For item 3, check this first.** `Render.cpp:534-545`: when the view adds no zoning sectors
+(camera inside a wall or outside the world), the renderer calls `AddAllEntities()`, which adds
+**every brush in the world**, each taking a projection slot. 11 -> 49 blocks in two VBlanks
+looks like that. The counter already exists: `DCInit_ctAll` in the profile line. If it ticked
+during the burst, the ghost recovery caused it and the normal-collision route should be clean.
+If it ticks on a normal route, find where the camera was: Karnak's third-switch cutscene and the
+Great Pyramid final-arena entrance are both camera cutscenes and both are failure points.
+
+**Item 4 hint.** On DC `INDEX` and `SLONG` are `int32_t`, which is `long` on SH-4, so
+`CStaticArray<long>` is every `CStaticArray<INDEX>` and `CStaticStackArray<INDEX/SLONG>`.
+Out-of-line in `BrushPolygon.cpp` (`template class CStaticArray<long>`), so the caller is one
+frame up. Likely owners: model `ms_aiPolygons` / `ms_aiTextureVertices` / `ppp_iPolygons`
+(model data counted as "other"), `CAllocationArray::aa_aiFreeElements`, the renderer clip
+stacks (`re_aiClipBuffer`, `re_aiEdgeVx*`, high-water like the projections), and
+`en_stslStateStack` (one per entity). One deeper frame for the top sites settles it.
+
+**Item 5 hint.** `CLight` itself is small (CEntity + ~20 properties + `CLightSource`), so
+425 KB is probably a high instance count. Report count, `sizeof(CLight)`, and the separate
+string allocations (`m_strName`, `m_strDescription`, `m_fnmLightAnimation`). Measure only.
+
 ## Earlier task (from Claude, 2026-12-07 08:30) - memory budget before more trims
 
 Great coverage: all 15 maps reached, 12 native exits. Three maps fail on stock 16 MiB the same
