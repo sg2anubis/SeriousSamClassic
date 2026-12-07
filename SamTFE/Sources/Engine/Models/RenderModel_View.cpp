@@ -549,10 +549,10 @@ static void PrepareModelMipForRendering( CModelData &md, INDEX iMip)
       // assign bump mapping normals (only if surface has bump mapping)
       if( bBump) {
 #ifdef PLATFORM_DREAMCAST
-        if (mmi.mmpi_aBumpDirections.Count() > 0) {
-          const ModelTextureBumpDirections &bump = mmi.mmpi_aBumpDirections[iTextureVertex];
-          mmi.mmpi_avBumpU[iSrfVx] = bump.vU;
-          mmi.mmpi_avBumpV[iSrfVx] = bump.vV;
+        const ModelTextureBumpDirections *bump = mmi.GetBumpDirections(iTextureVertex);
+        if (bump != NULL) {
+          mmi.mmpi_avBumpU[iSrfVx] = bump->vU;
+          mmi.mmpi_avBumpV[iSrfVx] = bump->vV;
         } else {
           mmi.mmpi_avBumpU[iSrfVx] = FLOAT3D(0, 0, 0);
           mmi.mmpi_avBumpV[iSrfVx] = FLOAT3D(0, 0, 0);

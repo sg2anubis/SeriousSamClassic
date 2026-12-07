@@ -6,7 +6,7 @@ from copy import copy
 from pathlib import Path
 import re
 from shutil import copyfileobj
-from struct import pack, pack_into, unpack_from
+from struct import Struct, pack, pack_into, unpack_from
 from subprocess import run
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_STORED, ZipFile
@@ -336,10 +336,59 @@ def prepare_native_textures(original, worlds, pvrtex, legacy_karnak=False):
     return {entry: result[0] for entry, result in encoded.items()}
 
 
+SIZE = Struct("<I")
+VERTEX = 52
+BASE = 28
+ZERO_DIRECTIONS = bytes(VERTEX - BASE)
+
+
+def pack_sparse_model_bumps(data):
+    if not data.startswith(b'MDAT'):
+        return data, 0, 0
+    result = bytearray()
+    position = 0
+    converted = saved = 0
+    while (start := data.find(b"TXV2", position)) != -1:
+        result.extend(data[position:start])
+        position = start + 4
+        if start < 4 or start + 8 > len(data):
+            result.extend(b"TXV2")
+            continue
+        count = SIZE.unpack_from(data, start - 4)[0]
+        size = SIZE.unpack_from(data, start + 4)[0]
+        end = start + 8 + size
+        if not count or size != count * VERTEX or end > len(data):
+            result.extend(b"TXV2")
+            continue
+        vertices = [data[i:i + VERTEX] for i in range(start + 8, end, VERTEX)]
+        bump = [(i, vertex[BASE:]) for i, vertex in enumerate(vertices)
+                if vertex[BASE:] != ZERO_DIRECTIONS]
+        if not bump or len(bump) * (4 + len(ZERO_DIRECTIONS)) * 100 >= size * 22:
+            result.extend(data[start:end])
+            position = end
+            continue
+        records = b"".join(SIZE.pack(i) + value for i, value in bump)
+        bases = b"".join(vertex[:BASE] for vertex in vertices)
+        # Reconstruct the old chunk byte for byte before replacing it.
+        restored = [ZERO_DIRECTIONS] * count
+        for offset in range(0, len(records), 4 + len(ZERO_DIRECTIONS)):
+            i = SIZE.unpack_from(records, offset)[0]
+            restored[i] = records[offset + 4:offset + 4 + len(ZERO_DIRECTIONS)]
+        assert b"".join(bases[i * BASE:(i + 1) * BASE] + restored[i]
+                        for i in range(count)) == data[start + 8:end]
+        payload = SIZE.pack(len(bump)) + bases + records
+        result.extend(b"TXVS" + SIZE.pack(len(payload)) + payload)
+        position = end
+        converted += 1
+        saved += size - len(payload)
+    result.extend(data[position:])
+    return result, converted, saved
+
+
 def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False,
             karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False,
             karnak_world=None, pvrtex=None, adpcm_sounds=False, native_worlds=(),
-            model_lod_library=None, model_lod_enemy="headman"):
+            model_lod_library=None, model_lod_enemy="headman", sparse_model_bumps=False):
     normals = None
     converted_models = {}
     if model_frames_8bit:
@@ -377,6 +426,7 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
         textures = prepare_native_textures(original, worlds, pvrtex, bool(karnak_world))
         stored = 0
         adpcm_count = 0
+        sparse_mips = sparse_bytes = 0
         created = False
         try:
             with ZipFile(output, 'x') as result:
@@ -410,15 +460,25 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                             converted = preconvert_model_frames(baked, normals, name)
                             if converted is not None:
                                 baked = converted
+                        if sparse_model_bumps:
+                            baked, mips, saved = pack_sparse_model_bumps(baked)
+                            sparse_mips += mips
+                            sparse_bytes += saved
                         result.writestr(info, baked)
                         converted_models[entry] = (len(baked), crc32(baked))
                         continue
-                    if normals is not None and name.endswith('.mdl') and 'weapons' not in name:
-                        converted = preconvert_model_frames(original.read(entry), normals, name)
-                        if converted is not None:
-                            result.writestr(info, converted)
-                            converted_models[entry] = (len(converted), crc32(converted))
-                            continue
+                    convert_frames = normals is not None and 'weapons' not in name
+                    if name.endswith('.mdl') and (convert_frames or sparse_model_bumps):
+                        model = original.read(entry)
+                        if convert_frames:
+                            model = preconvert_model_frames(model, normals, name) or model
+                        if sparse_model_bumps:
+                            model, mips, saved = pack_sparse_model_bumps(model)
+                            sparse_mips += mips
+                            sparse_bytes += saved
+                        result.writestr(info, model)
+                        converted_models[entry] = (len(model), crc32(model))
+                        continue
                     with original.open(entry) as src, result.open(info, 'w') as dst:
                         copyfileobj(src, dst)
             with ZipFile(output) as result:
@@ -446,6 +506,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
             if created:
                 output.unlink(missing_ok=True)
             raise
+        if sparse_model_bumps:
+            print(f'Packed {sparse_mips} sparse model mips, saving {sparse_bytes} decoded bytes')
         if adpcm_sounds:
             print(f'Pre-encoded {adpcm_count} sounds to ADPCM in {output}')
         if model_frames_8bit:
@@ -474,6 +536,8 @@ def main():
                         help='Enemy to bake with --model-lod (default: headman)')
     parser.add_argument('--meshoptimizer-library', type=Path,
                         help='Host meshoptimizer shared library for --model-lod')
+    parser.add_argument('--sparse-model-bumps', action='store_true',
+                        help='Store only nonzero bump directions in suitable model mips for Dreamcast')
     native_group = parser.add_mutually_exclusive_group()
     native_group.add_argument('--karnak-textures', type=Path, metavar='12_KARNAK.WLD',
                               help='Bake an experimental PowerVR payload into selected Karnak world textures')
@@ -494,7 +558,7 @@ def main():
                     args.karnak_textures, args.pvrtex.resolve() if args.pvrtex else None,
                     args.adpcm_sounds, args.native_textures or (),
                     args.meshoptimizer_library.resolve() if args.model_lod else None,
-                    args.model_lod_enemy or "headman")
+                    args.model_lod_enemy or "headman", args.sparse_model_bumps)
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 

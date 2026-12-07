@@ -70,6 +70,8 @@ struct ENGINE_API ModelMipInfo
   CStaticStackArray<struct ModelPolygonVertex> mmpi_aPolygonVertices;
   // Empty when every texture vertex has the default zero bump vectors.
   CStaticArray<struct ModelTextureBumpDirections> mmpi_aBumpDirections;
+  CStaticArray<INDEX> mmpi_aiBumpVertices; // Empty for the original dense representation.
+  const struct ModelTextureBumpDirections *GetBumpDirections(INDEX iVertex) const;
   // Editor coordinates are needed only when writing a model.
   CModelEditorPositions mmpi_aEditorUVW;
   BOOL mmpi_bRenderPrepared = FALSE;
