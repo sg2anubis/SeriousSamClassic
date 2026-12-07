@@ -514,6 +514,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 16 MiB overnight campaign — Sacred Yards native exit
+
+The existing makeover CDI cold-started Sacred Yards. The route swam the normal underwater tunnel, pressed all four entrance statues, activated the three reversed-gravity switches and three water valves, and collected both Sphinxes. The native shrine exit fired at vblank 202856 and the Great Pyramid reached a playable start at 206878. God and giveall were used. Several test traversals used paired ghost recovery, including the raised first pedestal and some water ledges and return sections. Collision was restored before the relevant key/switch interactions and the native exit. The result verifies the exit and subsequent load with those recovery assists.
+
+Active-input-adjacent FPS was 11.50 on average. Lowest logged status was 3.3 FPS at 82% game speed. Minimum sampled growth room was 244 KiB below the stock application ceiling and no allocation failed in Sacred Yards. All 15 maps have now been reached in this campaign coverage. Karnak, Luxor and The Great Pyramid are the three unfinished maps on this image, and the original continuous campaign broke on the Alley → Karnak transition. Began the b658 + 3800fce Karnak retests on the existing fixed GDI. Still holding new CDI packaging.
+
 ### 16 MiB overnight campaign — Moon Mountains native exit
 
 The same makeover CDI started Moon Mountains in a fresh stock 16 MiB profile. The test cleared the lake and cave door into the last fight, then used the authored exit. The guest logged the transition to Oasis at vblank 91512 and the playable Oasis world at 95288. God and giveall were used. Several missed jumps and falls were recovered with paired ghost toggles, including an upper waterfall rim section and a lower ledge before the exit hall. Collision was restored for the native descent into the lake, the cave door, and the final Werebull and exit. The route therefore verifies the exit and carry into Oasis with recovery assists.
