@@ -80,8 +80,8 @@ void CModelObject::GetModelVertices( CStaticStackArray<FLOAT3D> &avVertices, FLO
   // set pFrame to point to last and next frames' vertices
   if( pmd->md_Flags & MF_COMPRESSED_16BIT)
   {
-    pFrame16_0 = &pmd->md_FrameVertices16[ iFrame0 * pmd->md_VerticesCt];
-    pFrame16_1 = &pmd->md_FrameVertices16[ iFrame1 * pmd->md_VerticesCt];
+    pFrame16_0 = pmd->GetFrameVertices16(iFrame0);
+    pFrame16_1 = pmd->GetFrameVertices16(iFrame1);
   } else {
     pFrame8_0 = pmd->GetFrameVertices8(iFrame0);
     pFrame8_1 = pmd->GetFrameVertices8(iFrame1);
@@ -222,8 +222,8 @@ void CModelObject::GetAttachmentMatrices( CAttachmentModelObject *pamo, FLOATmat
   if( pmdMain->md_Flags & MF_COMPRESSED_16BIT) {
     _b16Bit = TRUE;
     // set pFrame to point to last and next frames' vertices
-    _pFrame16_0 = &pmdMain->md_FrameVertices16[iFrame0 *ctVertices];
-    _pFrame16_1 = &pmdMain->md_FrameVertices16[iFrame1 *ctVertices];
+    _pFrame16_0 = pmdMain->GetFrameVertices16(iFrame0);
+    _pFrame16_1 = pmdMain->GetFrameVertices16(iFrame1);
   } else {
     _b16Bit = FALSE;
     // set pFrame to point to last and next frames' vertices
@@ -297,8 +297,8 @@ void CModelObject::GetAttachmentTransformations( INDEX iAttachment, FLOATmatrix3
   if( pmdMain->md_Flags & MF_COMPRESSED_16BIT) {
     _b16Bit = TRUE;
     // set pFrame to point to last and next frames' vertices
-    _pFrame16_0 = &pmdMain->md_FrameVertices16[iFrame0 *ctVertices];
-    _pFrame16_1 = &pmdMain->md_FrameVertices16[iFrame1 *ctVertices];
+    _pFrame16_0 = pmdMain->GetFrameVertices16(iFrame0);
+    _pFrame16_1 = pmdMain->GetFrameVertices16(iFrame1);
   } else {
     _b16Bit = FALSE;
     // set pFrame to point to last and next frames' vertices

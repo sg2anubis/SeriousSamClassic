@@ -119,6 +119,8 @@ static void DCInstallCrashHandlers(void)
 //   shadowmaskspu - store eligible static light masks in spare sound RAM
 //   coldmodelspu - store model coordinates used only for asset writing in spare sound RAM
 //   streamopaque - submit completed opaque draw batches during the scene
+//   pagedmodelframes - split large 16-bit animation arrays at whole-frame boundaries
+//   boundedtexscratch - downsample large texture strips using single rows
 //   streamtexframes - upload eligible animated textures one frame at a time
 //   smallblockpool[=4|16|64] - keep blocks of 64 bytes or less packed in their
 //               own pages so they don't split the heap's big holes; the number
@@ -189,6 +191,8 @@ extern "C" int dc_bOptShadowMaskSpu = 0;
 extern "C" int dc_bOptColdModelSpu = 0;
 extern "C" int dc_bOptStreamOpaque = 0;
 extern "C" int dc_bOptStreamTexFrames = 0;
+extern "C" int dc_bOptPagedModelFrames = 0;
+extern "C" int dc_bOptBoundedTextureScratch = 0;
 extern "C" int dc_bOptWeaponCachePressure = 0;
 extern "C" int dc_bOptKarnakFlatShadows = 0;
 extern "C" int dc_bOptSharedFilenames = 0;  // "sharedfilenames" (DCFilenamePool.cpp)
@@ -289,6 +293,8 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "shareglblocks") == 0) dc_bOptShareGLBlocks = 1;
     else if (strcmp(acLine, "streamaica") == 0) dc_bOptStreamAica = 1;
     else if (strcmp(acLine, "streamtexframes") == 0) dc_bOptStreamTexFrames = 1;
+    else if (strcmp(acLine, "pagedmodelframes") == 0) dc_bOptPagedModelFrames = 1;
+    else if (strcmp(acLine, "boundedtexscratch") == 0) dc_bOptBoundedTextureScratch = 1;
     else if (strcmp(acLine, "shadowmaskspu") == 0) dc_bOptShadowMaskSpu = 1;
     else if (strcmp(acLine, "coldmodelspu") == 0) dc_bOptColdModelSpu = 1;
     else if (strcmp(acLine, "streamopaque") == 0) dc_bOptStreamOpaque = 1;
