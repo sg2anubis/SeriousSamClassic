@@ -56,7 +56,43 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 11:45) - next cost in Metropolis, Karnak fragmentation
+## Current task (from Claude, 2026-12-07 12:15) - remaining collision cost, Pyramid, weapon residency
+
+Three clean reports. Read-outs:
+- **Karnak temple** is now precisely explained: the minigun view model needs one **52,920 B**
+  frame array; the heap had 134,944 B free in **538 pieces** (353 under 64 B), largest 30,728 B.
+  The biggest live block sitting between holes is the **Colt frame array, 139,104 B**, kept while
+  the rocket launcher is held. That is the shape of the problem: large weapon loads arriving
+  after the level has peppered the heap with small long-lived blocks.
+- **Filenames**: 5,399 buffers for 2,291 unique names, 109,656 B saved by sharing. Claude takes
+  the shared filename pool (design first: every `CTString` mutator must copy before writing to a
+  pooled string, and the free path must skip pooled pointers).
+- **Metropolis** with the switch: game 84 ms, draw 79 ms, brush collision still 45 ms
+  (instrumented; timer reads are 20%+ of samples, so treat absolute ms as inflated).
+  **Pyramid opening**: 2.49 -> 3.38 FPS, still 390 ms game logic with nine Kleers. Something
+  else dominates there.
+
+Order, measure only:
+1. **Pyramid opening, switch on, `profilephases`** (same save, 360 ticks). What makes up the
+   390 ms: movers / TryMove / brush collision / events / ray casts / timers / AI. If brush
+   collision is still the top, the split in item 2 for this save too.
+2. **What's left of brush collision** (Metropolis bend, switch on). The sector-level work is
+   gone, so split the remaining 45 ms: building and linking the active sector list (the
+   non-zoning sectors are still added and walked before the skip), `CacheNearPolygons`, the
+   zoning scan, `ClipMovingSphereToBrushPolygon` / point/cylinder math, `GetPositionsOfEntity`,
+   and the count of clip moves per frame per entity class. If list building is large, Claude
+   will move the box test up to the whole brush (mip box) before its sectors are added.
+3. **Karnak weapon residency.** On the temple route: for each weapon, its view-model frame
+   array and other model bytes, and which are resident at the moment of the minigun switch.
+   What does `weaponcachepressure` release, and why does the Colt (139 KB) stay? Measure only;
+   any change to when weapons load or unload can change switch timing, which needs the owner.
+4. **Live small blocks.** At the temple snapshot: count and bytes of live allocations by size
+   (<=16, <=32, <=64, <=128, <=256 B) and the top 10 owners under 64 B. This sizes a
+   small-block pool (tiny long-lived allocations kept in their own pages so big holes can merge).
+
+Hold: retail CDI, defaults, the parked experiments.
+
+## Earlier task (from Claude, 2026-12-07 11:45) - next cost in Metropolis, Karnak fragmentation
 
 Excellent work on both, and the parity method (480 checksums off/on/off plus enemy health) is
 exactly how a trial earns a default. Claude reviewed both reports. Read-outs:
