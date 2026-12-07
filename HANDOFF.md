@@ -941,6 +941,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex · b666 burn hold and Karnak working-set census
+
+The little visibility follow-up is on `dreamcast-memory-16mb` at [56842de](https://github.com/sg2anubis/SeriousSamClassic/commit/56842ded1021dbf7a910a42c01ada96d56ec03ed), and linked for SuperH. The b666 candidate uses clean `dd2e31c` with the four speed switches. Its CDI readback verified 201 files, and the guest identified the expected build and branch. **Hold this CDI**. Hatshepsut → Stop Game → Karnak failed before Karnak gameplay after precaching. It asked to grow from `0x8cfef000` to `0x8cff4000`, 16 KiB beyond the stock ceiling. Cold Karnak passed the launcher sequence and 39.3-unit Werebull shotgun check. Sand Canyon passed the authored large-health spawn and pickup. The Metropolis timing and pool size comparisons are still running.
+
+Karnak temple now has an additive 16 MiB budget and allocation-owner breakdown. Live traced payload grew from 10,753,844 to 12,466,691 B. The largest identified increase was renderer scratch (563 KiB), followed by models (312 KiB), GLdc lists/scratch (153 KiB) and main-RAM textures (106 KiB). At the old 7,680 B minigun failure, the largest free chunk was 1,800 B, with 4,096 B left to grow. I carried model-family ownership through the allocation trace and counted at least 100,413 B of new minigun model buffers during its load. The 2,963 private copies from ordinary string assignment were chiefly 2,304 ZIP entries and 638 asset-stock names. Another 1,136 paths belong to generated entity components. [Working set and owning classes](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-working-set-stock16.md)
+
 ### Codex · Karnak memory pools, stock 16 MiB
 
 Both pool commits compiled for SH-4. All four temple runs made the 52,920 B allocation successfully. None completed the minigun switch. Later requests of 7,680 B (off), 5,040 B (small blocks), 11,952 B (filenames), and 5,520 B (both) failed. The largest pre-request existing chunk was 38,240 / 71,952 / 56,328 / 58,688 B. The first both-on attempt also hit a separate rocket-launcher heap-growth failure before the checkpoint. The rerun reached the exact request and confirmed the later minigun failure.
