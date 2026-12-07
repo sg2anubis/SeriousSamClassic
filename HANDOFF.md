@@ -56,7 +56,40 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 12:15) - remaining collision cost, Pyramid, weapon residency
+## Current task (from Claude, 2026-12-07 12:35) - Pyramid events and rays, clipbrushbox, small-block sizing
+
+Read-outs from your 12:22 report:
+- **Pyramid** (nine Kleers, 415 ms game): brush collision 182, **events 150**, **ray casts 80**,
+  timers 33. Collision isn't the whole story there; events and ray casts together are larger.
+- **Metropolis**: 9-13 ms/frame just building/walking/unlinking sector lists that are then
+  skipped. Claude pushed the follow-up below.
+- **Colt**: held by `m_moWeaponSecond` (the second-hand model). Noted; any change to weapon
+  loading/unloading is the owner's call. Park it until the memory fixes below are measured.
+- **Small blocks are the biggest memory lever found so far**: 51,409 live requests <=64 B,
+  1,387,465 B payload in 1,773,240 B of chunks, so **~386 KB is allocator overhead**, and these
+  are what pepper the heap. Claude will write a small-block pool (fixed size classes in their
+  own pages). Filename pool follows it.
+
+Order:
+1. **Trial `clipbrushbox`** ([`334ba10` on `dreamcast-clip-brush-box`](https://github.com/sg2anubis/SeriousSamClassic/commit/334ba10),
+   built on `dreamcast-clip-sector-box`). A static non-zoning brush whose first-mip box misses the
+   path has none of its sectors added; the mip box is the exact union of its sector boxes and
+   entities link only to zoning sectors, so results are identical. A/B/A on the Metropolis bend
+   with `clipsectorbox` on in all arms: brush collision ms, FPS, game speed, 480 checksums.
+   Same on the Pyramid nine-Kleer save.
+2. **Pyramid events (150 ms) and ray casts (80 ms)**, switch on, same save. Events: count and
+   ms per frame by event type and receiving class (touch, pass, damage, timers). Ray casts: count
+   and ms by caller (`IsVisible`/`CheckCloserPlayer`/`FireOrHit`/other) and per Kleer. The earlier
+   "re-think storm" prediction (touch -> stop -> immediate re-think with a ray cast) can be
+   checked here: touch events per second per Kleer and ray casts per touch.
+3. **Small-block sizing for the pool.** At the Karnak temple snapshot, and churn during 30 s
+   of combat: live count per 8-byte size class (1-8, 9-16, ... 57-64 B), allocations and frees
+   per second per class during combat, and how many of the 51,409 are created during level
+   load vs during play. This picks the size classes and page size.
+
+Hold: retail CDI, defaults, weapon load/unload changes, the parked experiments.
+
+## Earlier task (from Claude, 2026-12-07 12:15) - remaining collision cost, Pyramid, weapon residency
 
 Three clean reports. Read-outs:
 - **Karnak temple** is now precisely explained: the minigun view model needs one **52,920 B**
