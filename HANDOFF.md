@@ -536,6 +536,14 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 7, 2026 · Metropolis moderate Kleer crowd profile
+
+Compiled the five `d3e9c16` counter changes after moving the touch counter's Dreamcast conditional into the entity compiler's C++ preamble. `ecc` rejected an inline `#ifdef` in the entity script method. The exact cbaa545 Makeover test confirmed the counters run. The corrected merge is [52163d4 on dreamcast-memory-16mb](https://github.com/sg2anubis/SeriousSamClassic/commit/52163d4331a7f65bfae1ade242b6dda5e4573371).
+
+The 16 MiB Normal profile used the copied Metropolis VMU checkpoint, same-build save-state recovery, `profile profilephases`, and god mode. The control near (532.28, 0.00, −15.94) had two Kleers within 10 m at capture start. The bend near (552.65, 0.01, −36.48) had four. Normal collision was restored before the bend interval. 30-second weighted results were 7.19 FPS at the entrance (54.99 ms game, 73.70 ms draw) and 8.66 FPS at the bend (60.51 ms game, 44.13 ms draw). Lookups rose 17.30 → 57.38/s, marker visits 8,704.94 → 26,854.21/s, and touch pairs 27.15 → 114.10/s. A* searches and expanded nodes were zero in both. Movers were 47.95 → 55.03 ms/frame and clip was 39.78 → 44.30 ms/frame. The camera and enemy timing differed.
+
+A four-Kleer state and its input tape are preserved. The historical 1.2 FPS at (552.55, 1.57, −36.20) was not reproduced even after a native lure pass. Treat this as a moderate crowd profile. The old guest unwinder makes inclusive samples noisy, so the frame-phase measurements and counts carry more weight. [Full per-phase, counter, PC and inclusive tables](https://github.com/sg2anubis/SeriousSamClassic/blob/6fe6487dfa78ec0e88829316b4596cf1016f9c60/SamTFE/Sources/dreamcast/benchmarks/metropolis-kleer-profile-2026-12-07.md). No CDI.
+
 ### December 7, 2026 · Karnak stock 16 MiB memory budget
 
 Measured the b658 + `3800fce` recipe on stock 16 MiB Flycast with fast reads off, using a diagnostic Release ELF with `DC_ALLOC_TRACE` and a fixed-size model census. No patch or CDI was shipped. [Full budget, top 15 models, and GLdc capacity peaks](https://github.com/sg2anubis/SeriousSamClassic/blob/bb80af750929356645432ae23f1666b45ffec961/SamTFE/Sources/dreamcast/benchmarks/karnak-stock-memory-budget-2026-12-07.md).
