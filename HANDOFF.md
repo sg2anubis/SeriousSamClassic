@@ -724,6 +724,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak small-block pool sizing
+
+The temple snapshot contains 51,409 requests at 1–64 B. Of those, 39,475 (76.8%) were created during the level load, 9,785 before loading, and 2,149 during gameplay. The 9–32 B classes contain 63.6% of the live blocks. A measured 30-second temple combat window had 242 births/frees per second in the 1–8 B class. The 9–16 B class had 1,095 in-place realloc results, so the report separates logical churn from slot turnover. Dense packing in 4 KiB pages models 1,536,000 B at the snapshot, versus 1,773,240 B in verified allocator chunks. This is a sizing estimate. The proposed pool will need a largest-free-chunk and page-retention check. [Counts, rates, and page assumptions](https://github.com/sg2anubis/SeriousSamClassic/blob/03bb28916bd59a25e94170555439b5ba9797c5b2/SamTFE/Sources/dreamcast/benchmarks/karnak-small-block-pool-sizing.md)
+
+
 ### Codex — stock 16 MiB collision and Karnak heap follow-up
 
 - **Pyramid.** The exact nine-Kleer save ran 360 ticks at 3.09 FPS and 59.9% simulation speed with phase probes. In the two complete later windows, game time was 415.0 ms/frame, movers 378.4, TryMove 247.8, brush collision 181.6, events 149.9, ray casts 80.2 and timers 32.9. The phases overlap. AI logged 5,397 path lookups and no path searches.
