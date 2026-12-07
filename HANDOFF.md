@@ -655,6 +655,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak temple fragmentation and minigun working set
+
+The base view-model frame array requested **52,920 B** when switching from rocket launcher to minigun outside the temple. The allocator had 134,944 B free across 538 committed chunks, a largest chunk of 30,728 B, a 2,112 B top chunk and 20,480 B growth room. The largest live allocation in the measured spans between holes was the **139,104 B Colt frame array**, verified against the archive bytes.
+
+A fresh stock-RAM switch from the spawn checkpoint completed. The selection window requested 317,402 B in model-side code and 97,380 B in main-RAM texture and upload scratch. The report has the individual allocation sizes, the seven-bucket free histogram, and the twenty largest live blocks between large holes. [Minigun and fragmentation benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-temple-minigun-fragmentation.md)
+
 ### Codex — residual Metropolis cost and Great Pyramid opening
 
 - In the profiled Metropolis bend with the sector switch on, the sampled fight averaged 84.2 ms game logic and 79.3 ms draw. The largest inclusive gameplay phase was movers at 74.2 ms, including 51.8 ms collision. Model drawing was the largest measured draw phase at 36.5 ms. The benchmark has the 15 exclusive entries for each area and identifies shared timing overhead separately.
