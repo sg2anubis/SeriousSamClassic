@@ -783,6 +783,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — one-entry visibility reuse measured
+
+In the first 360 ticks of the recreated native nine-Kleer Pyramid control, **3,805 of 8,042 IsVisible casts** repeated the same caster's exact endpoint words. Every repeat matched that caster's immediately preceding call in the tick. **Zero** required an older entry, **zero** disagreed on the result, and both trace tables had zero overflow. This is the new 360-tick capture, rather than an attribution of the old 5,072 calls whose order was not logged. The detailed benchmark describes origin-sector, topology, brush visibility, and terrain inputs to preserve. [One-entry reuse and input audit](https://github.com/sg2anubis/SeriousSamClassic/blob/9b9f44d85724557691525330eef19078c916513c/SamTFE/Sources/dreamcast/benchmarks/pyramid-visibility-last-cast.md)
+
+
 ### Codex — ray-cache input audit while the marker replay runs
 
 The `IsVisible` caller fixes `TT_NONE` and `cr_bHitTranslucentPortals=FALSE`, and initializes the other ray settings every call. Keep any boolean result cache inside that one call path. Recursive traversal seeds from the caster's `en_rdSectors`, skips the caster itself, follows portal other-side links, and tests visible linked brushes and terrain. `TT_NONE` only excludes models. Placement generation covers moved geometry. Caster sector relinking, brush visibility changes, or other sector/portal topology changes can also affect the answer without a placement change. `MovingBrush.es` can set `ENF_HIDDEN`. The same tick and the same six float words alone do not cover those inputs.
