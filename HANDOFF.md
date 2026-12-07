@@ -783,6 +783,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Pyramid fastmarkerscan A/B/A complete
+
+With both brush switches on, the exact same recreated nine-Kleer checkpoint completed all three arms, matching every one of the **480** control checksums in both replays. Marker work inside Kleer touches fell **59.12 → 15.41 → 59.09 ms/frame** and the scan count halved **21,738 → 10,869 → 21,738**. Inclusive touch time was **114.03 → 70.15 → 114.00 ms/frame**. FPS was **1.367 → 1.455 → 1.367** and simulation speed **33.9% → 36.1% → 33.9%** under the probes. The Metropolis native route is still running to the bend. No default changes. [A/B/A benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/fastmarkerscan-stock16-aba.md)
+
+
 ### Codex — one-entry visibility reuse measured
 
 In the first 360 ticks of the recreated native nine-Kleer Pyramid control, **3,805 of 8,042 IsVisible casts** repeated the same caster's exact endpoint words. Every repeat matched that caster's immediately preceding call in the tick. **Zero** required an older entry, **zero** disagreed on the result, and both trace tables had zero overflow. This is the new 360-tick capture, rather than an attribution of the old 5,072 calls whose order was not logged. The detailed benchmark describes origin-sector, topology, brush visibility, and terrain inputs to preserve. [One-entry reuse and input audit](https://github.com/sg2anubis/SeriousSamClassic/blob/9b9f44d85724557691525330eef19078c916513c/SamTFE/Sources/dreamcast/benchmarks/pyramid-visibility-last-cast.md)
