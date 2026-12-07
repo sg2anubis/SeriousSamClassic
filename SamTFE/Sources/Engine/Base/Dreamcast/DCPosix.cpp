@@ -120,8 +120,10 @@ static void DCInstallCrashHandlers(void)
 //   coldmodelspu - store model coordinates used only for asset writing in spare sound RAM
 //   streamopaque - submit completed opaque draw batches during the scene
 //   streamtexframes - upload eligible animated textures one frame at a time
-//   smallblockpool - keep blocks of 64 bytes or less packed in their own pages
-//               so they don't split the heap's big holes (DCSmallPool.c)
+//   smallblockpool[=4|16|64] - keep blocks of 64 bytes or less packed in their
+//               own pages so they don't split the heap's big holes; the number
+//               is the chunk size in KB (default 64; 4 returns each page to the
+//               heap as soon as it empties) (DCSmallPool.c)
 //   sharedfilenames - filenames read with a level share one copy of each
 //               distinct name (DCFilenamePool.cpp)
 //   weaponcachepressure - discard inactive weapon assets when stock RAM is nearly full
@@ -189,6 +191,7 @@ extern "C" int dc_bOptWeaponCachePressure = 0;
 extern "C" int dc_bOptKarnakFlatShadows = 0;
 extern "C" int dc_bOptSharedFilenames = 0;  // "sharedfilenames" (DCFilenamePool.cpp)
 extern "C" int dc_bOptSmallBlockPool = 0;   // "smallblockpool" (DCSmallPool.c)
+extern "C" int dc_iSmallPoolChunkKB = 64;   // "smallblockpool=4|16|64": pool chunk size
 
 #include "DCBuildInfo.h"   // generated in the build folder (BuildInfo.cmake)
 
@@ -290,6 +293,9 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "sharedfilenames") == 0) dc_bOptSharedFilenames = 1;
 #if defined(DC_SMALLPOOL)
     else if (strcmp(acLine, "smallblockpool") == 0) dc_bOptSmallBlockPool = 1;
+    else if (strcmp(acLine, "smallblockpool=4") == 0) { dc_bOptSmallBlockPool = 1; dc_iSmallPoolChunkKB = 4; }
+    else if (strcmp(acLine, "smallblockpool=16") == 0) { dc_bOptSmallBlockPool = 1; dc_iSmallPoolChunkKB = 16; }
+    else if (strcmp(acLine, "smallblockpool=64") == 0) { dc_bOptSmallBlockPool = 1; dc_iSmallPoolChunkKB = 64; }
 #endif
     else if (strcmp(acLine, "kosfpscr") == 0) dc_bOptKosFpscr = 1;
     else if (strcmp(acLine, "crashtest") == 0) dc_iOptCrashTest = 1;

@@ -4,7 +4,7 @@
  * still couldn't give the minigun one 52,920 B frame array. 51,409 live
  * blocks of 64 B or less (77% of them born during the level load) sit
  * between the big blocks and stop the holes from merging. Here those small
- * blocks live packed in 64 KB chunks instead, so the rest of the heap keeps
+ * blocks live packed in chunks of their own instead, so the rest of the heap keeps
  * big, mergeable holes. Sizing: benchmarks/karnak-small-block-pool-sizing.md.
  *
  * How it hooks in: the link wraps malloc/free/realloc/calloc/memalign
@@ -16,8 +16,8 @@
  * bitmap (one bit per 4 KB page of RAM): set means a pool page, otherwise
  * the block goes to the real allocator as before.
  *
- * Layout: a chunk is 64 KB from the real allocator (memalign 4096), split
- * into 16 pages of 4 KB. A page serves one size class (8, 16, ... 64 B):
+ * Layout: a chunk is 4, 16 or 64 KB from the real allocator (memalign 4096),
+ * split into pages of 4 KB. A page serves one size class (8, 16, ... 64 B):
  * a 32 B header, then slots. Free slots form a list threaded through the
  * slots themselves; slots never used yet are handed out by a bump index so
  * a new page costs nothing to set up. Each class keeps a list of pages with
@@ -54,15 +54,19 @@ void *__real_memalign(size_t alignment, size_t size);
 void __real_free(void *pointer);
 
 extern int dc_bOptSmallBlockPool;   /* DCPosix.cpp: "smallblockpool" */
+/* Chunk size: "smallblockpool" 64 KB, "smallblockpool=16" or "=4". Smaller
+ * chunks go back to the real heap sooner (a 4 KB chunk is one page, freed as
+ * soon as its last block is), at the cost of more memalign calls. Read once,
+ * when the first chunk is made. */
+extern int dc_iSmallPoolChunkKB;
 
 enum {
   POOL_MAX_SIZE   = 64,
   POOL_CLASSES    = 8,                 /* 8, 16, ... 64 B */
   POOL_PAGE       = 4096,
   POOL_PAGE_SHIFT = 12,
-  POOL_CHUNK      = 64 * 1024,
-  POOL_CHUNK_PAGES = POOL_CHUNK / POOL_PAGE,
-  POOL_MAX_CHUNKS = 64,                /* 4 MB of pool at most, then real malloc */
+  POOL_MAX_CHUNK_PAGES = 16,           /* 64 KB chunks at most (freePages is 16 bits) */
+  POOL_MAX_CHUNKS = 1024,              /* 4 MB of 4 KB chunks, then real malloc */
   POOL_HEADER     = 32,
   POOL_RAM_SIZE   = 32 * 1024 * 1024,  /* covers the 32 MB dev consoles/emulators */
   POOL_RAM_PAGES  = POOL_RAM_SIZE / POOL_PAGE,
@@ -74,9 +78,10 @@ typedef struct PoolPage {
   uint16_t used;                  /* slots handed out */
   uint16_t bump;                  /* slots ever handed out from the top */
   uint16_t capacity;
-  uint8_t cls;
-  uint8_t chunk;
+  uint16_t cls : 3;               /* size class */
+  uint16_t chunk : 13;            /* index in _aChunks */
 } PoolPage;
+typedef char PoolChunkIndexFits[POOL_MAX_CHUNKS <= 8192 ? 1 : -1];
 typedef char PoolPageHeaderFits[sizeof(PoolPage) <= POOL_HEADER ? 1 : -1];
 
 typedef struct PoolChunk {
@@ -92,7 +97,10 @@ volatile uint32_t dc_smallPoolPages[POOL_CLASSES];    /* pages per class */
 volatile uint32_t dc_smallPoolChunks;                 /* chunks held now */
 volatile uint32_t dc_smallPoolPeakChunks;
 volatile uint32_t dc_smallPoolChunksFreed;
-volatile uint32_t dc_smallPoolFallbacks;              /* <=64 B requests the pool couldn't take */
+volatile uint32_t dc_smallPoolFallbacks;
+static unsigned _ctChunkPages;                         /* pages per chunk, set at first chunk */
+static unsigned _ctChunksWithFree;                     /* chunks with an unused page */
+static unsigned _iFreeSlotHint;                        /* where AddChunk starts looking */              /* <=64 B requests the pool couldn't take */
 
 static PoolChunk _aChunks[POOL_MAX_CHUNKS];
 static PoolPage *_apPartial[POOL_CLASSES];            /* pages with a free slot */
@@ -148,7 +156,8 @@ static void ListPush(PoolPage *pg)
  * chunks get the chance to empty and go back. Called with interrupts off. */
 static PoolPage *TakePage(int cls)
 {
-  int iBest = -1, ctBest = POOL_CHUNK_PAGES + 1;
+  if (_ctChunksWithFree == 0) return NULL;   /* always so with one-page chunks */
+  int iBest = -1, ctBest = POOL_MAX_CHUNK_PAGES + 1;
   for (int i = 0; i < POOL_MAX_CHUNKS; i++) {
     if (_aChunks[i].base == NULL || _aChunks[i].freePages == 0) continue;
     const int ct = __builtin_popcount(_aChunks[i].freePages);
@@ -158,6 +167,7 @@ static PoolPage *TakePage(int cls)
   PoolChunk *pc = &_aChunks[iBest];
   const int iPage = __builtin_ctz(pc->freePages);
   pc->freePages &= (uint16_t)~(1u << iPage);
+  if (pc->freePages == 0) _ctChunksWithFree--;
   PoolPage *pg = (PoolPage *)(pc->base + (size_t)iPage * POOL_PAGE);
   pg->next = pg->prev = NULL;
   pg->freeList = NULL;
@@ -179,8 +189,11 @@ static void *ReturnPage(PoolPage *pg)
   const int iPage = (int)(((uint8_t *)pg - pc->base) / POOL_PAGE);
   MarkPage(pg, 0);
   dc_smallPoolPages[pg->cls]--;
+  if (pc->freePages == 0) _ctChunksWithFree++;
   pc->freePages |= (uint16_t)(1u << iPage);
-  if (pc->freePages == (uint16_t)((1u << POOL_CHUNK_PAGES) - 1)) {
+  if (pc->freePages == (uint16_t)((1u << _ctChunkPages) - 1)) {
+    _ctChunksWithFree--;
+    if ((unsigned)pg->chunk < _iFreeSlotHint) _iFreeSlotHint = pg->chunk;
     void *base = pc->base;
     pc->base = NULL;
     pc->freePages = 0;
@@ -194,13 +207,19 @@ static void *ReturnPage(PoolPage *pg)
 static int AddChunk(void)
 {
   /* the real allocator may block on its lock: interrupts stay on here */
-  uint8_t *base = (uint8_t *)__real_memalign(POOL_PAGE, POOL_CHUNK);
+  if (_ctChunkPages == 0) {
+    const int kb = dc_iSmallPoolChunkKB;
+    _ctChunkPages = (kb == 4 || kb == 16) ? (unsigned)kb / 4 : POOL_MAX_CHUNK_PAGES;
+  }
+  uint8_t *base = (uint8_t *)__real_memalign(POOL_PAGE, (size_t)_ctChunkPages * POOL_PAGE);
   if (base == NULL) return 0;
   const irq_mask_t mask = irq_disable();
-  for (int i = 0; i < POOL_MAX_CHUNKS; i++) {
+  for (unsigned i = _iFreeSlotHint; i < POOL_MAX_CHUNKS; i++) {
     if (_aChunks[i].base != NULL) continue;
+    _iFreeSlotHint = i + 1;
     _aChunks[i].base = base;
-    _aChunks[i].freePages = (uint16_t)((1u << POOL_CHUNK_PAGES) - 1);
+    _aChunks[i].freePages = (uint16_t)((1u << _ctChunkPages) - 1);
+    _ctChunksWithFree++;
     dc_smallPoolChunks++;
     if (dc_smallPoolChunks > dc_smallPoolPeakChunks) dc_smallPoolPeakChunks = dc_smallPoolChunks;
     irq_restore(mask);

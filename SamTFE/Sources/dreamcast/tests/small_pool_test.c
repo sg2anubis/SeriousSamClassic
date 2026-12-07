@@ -19,6 +19,7 @@
 
 uintptr_t dc_smallPoolRamBase;
 int dc_bOptSmallBlockPool;
+int dc_iSmallPoolChunkKB = 64;
 
 enum { RAM = 32 * 1024 * 1024, CH = 64 * 1024 };
 static uint8_t *_ram;
@@ -32,7 +33,7 @@ void *__real_calloc(size_t c, size_t n) { _ctRealMalloc++; return calloc(c, n); 
 void *__real_realloc(void *p, size_t n) { assert(!InRam(p)); return realloc(p, n); }
 void *__real_memalign(size_t a, size_t n)
 {
-  assert(a == 4096 && n == CH);
+  assert(a == 4096 && (n == 4096 || n == 16384 || n == CH));
   if (_ctFailChunks) return NULL;
   for (int i = 0; i < RAM / CH; i++) if (!_chunkUsed[i]) { _chunkUsed[i] = 1; return _ram + (size_t)i * CH; }
   return NULL;
@@ -72,8 +73,9 @@ static size_t RandSize(void)
 }
 static unsigned LiveTotal(void) { unsigned t = 0; for (int i = 0; i < 8; i++) t += dc_smallPoolLive[i]; return t; }
 
-int main(void)
+int main(int argc, char **argv)
 {
+  if (argc > 1) dc_iSmallPoolChunkKB = atoi(argv[1]);   /* 4, 16 or 64 */
   _ram = aligned_alloc(4096, RAM);
   dc_smallPoolRamBase = (uintptr_t)_ram;
   srand(1234);

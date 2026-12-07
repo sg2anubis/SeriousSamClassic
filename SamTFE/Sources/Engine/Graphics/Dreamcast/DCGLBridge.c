@@ -798,7 +798,7 @@ static void DCGL_MemoryReport(void)
 #if defined(DC_SMALLPOOL)
   {
     /* small-block pool (DCSmallPool.c): mallinfo counts its chunks as in use */
-    extern int dc_bOptSmallBlockPool;
+    extern int dc_bOptSmallBlockPool, dc_iSmallPoolChunkKB;
     extern volatile uint32_t dc_smallPoolLive[8], dc_smallPoolChunks,
         dc_smallPoolPeakChunks, dc_smallPoolChunksFreed, dc_smallPoolFallbacks;
     extern size_t DCPoolFreeBytes(void);
@@ -807,7 +807,7 @@ static void DCGL_MemoryReport(void)
       for (int i = 0; i < 8; i++) ctLive += dc_smallPoolLive[i];
       dbgio_printf("SSDC: small-block pool: %lu blocks, %lu KB in %lu chunks (peak %lu, %lu freed), "
                    "%lu KB spare inside, %lu fallbacks\n",
-                   ctLive, (unsigned long)dc_smallPoolChunks * 64, (unsigned long)dc_smallPoolChunks,
+                   ctLive, (unsigned long)dc_smallPoolChunks * (unsigned long)dc_iSmallPoolChunkKB, (unsigned long)dc_smallPoolChunks,
                    (unsigned long)dc_smallPoolPeakChunks, (unsigned long)dc_smallPoolChunksFreed,
                    (unsigned long)(DCPoolFreeBytes() / 1024), (unsigned long)dc_smallPoolFallbacks);
     }
