@@ -54,6 +54,15 @@ if(DC_PROFILE)
   add_compile_definitions(DC_PROFILE=1)
 endif()
 
+# CAnyProjection3D keeps one projection slot (~440 B) instead of all four
+# types side by side (1,628 B). Changes a class layout used by the engine
+# and the entities, so it must be defined for every target (not PRIVATE).
+# Same projection math; only memory differs. OFF until tested on hardware.
+option(DC_COMPACT_PROJECTION "One-slot CAnyProjection3D (saves ~1.2 KB per brush in view)" OFF)
+if(DC_COMPACT_PROJECTION)
+  add_compile_definitions(DC_COMPACT_PROJECTION=1)
+endif()
+
 # ---------------------------------------------------------------------------
 # Global flags
 # ---------------------------------------------------------------------------

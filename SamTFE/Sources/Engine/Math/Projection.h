@@ -24,6 +24,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Math/Plane.h>
 #include <Engine/Math/AABBox.h>
 #include <Engine/Math/Placement.h>
+#if defined(PLATFORM_DREAMCAST) && defined(DC_COMPACT_PROJECTION)
+#include <new>  // placement new for CAnyProjection3D's single slot
+#endif
 
 /*
  * Geometric projection of one 3D space onto another 3D space
@@ -422,19 +425,64 @@ public:
 /*
  * Holder for any kind of 3D projection.
  */
+#if defined(PLATFORM_DREAMCAST) && defined(DC_COMPACT_PROJECTION)
+// Dreamcast (build option DC_COMPACT_PROJECTION): the PC holder keeps all four
+// projection types side by side (1,628 B on SH-4) although only one is ever
+// active. The renderer keeps one holder per visible brush, so Karnak's pool
+// reached 319 KB and its 6,512 B blocks no longer fit the fragmented heap.
+// Here the holder has one slot sized for the largest type (~432 B) and
+// constructs the active type in place. The projection math is unchanged.
+#define DC_ANYPROJ_MAX2(a, b) ((a) > (b) ? (a) : (b))
+#define DC_ANYPROJ_SIZE DC_ANYPROJ_MAX2( \
+  DC_ANYPROJ_MAX2(sizeof(CSimpleProjection3D), sizeof(CIsometricProjection3D)), \
+  DC_ANYPROJ_MAX2(sizeof(CPerspectiveProjection3D), sizeof(CParallelProjection3D)))
+#define DC_ANYPROJ_ALIGN DC_ANYPROJ_MAX2( \
+  DC_ANYPROJ_MAX2(alignof(CSimpleProjection3D), alignof(CIsometricProjection3D)), \
+  DC_ANYPROJ_MAX2(alignof(CPerspectiveProjection3D), alignof(CParallelProjection3D)))
+#endif
+
 class ENGINE_API CAnyProjection3D {
 private:
+#if defined(PLATFORM_DREAMCAST) && defined(DC_COMPACT_PROJECTION)
+  enum { APT_NONE = 0, APT_SIMPLE, APT_ISOMETRIC, APT_PERSPECTIVE, APT_PARALLEL };
+  // aligned for the strictest type: the SH-4 faults on misaligned loads
+  alignas(DC_ANYPROJ_ALIGN) UBYTE ap_aubSlot[DC_ANYPROJ_SIZE];
+  CProjection3D *ap_CurrentProjection;
+  INDEX ap_iType;
+  // Make the slot hold type T. A fresh object is constructed only when the
+  // type changes, so repeated assignments of one type cost a plain copy.
+  // The projection types hold only floats, flags and a vtable, so the old
+  // object needs no destructor call.
+  template<class T> inline T &Become(INDEX iType) {
+    if (ap_iType != iType) {
+      T *pt = new(ap_aubSlot) T;
+      ap_CurrentProjection = pt;
+      ap_iType = iType;
+    }
+    return *static_cast<T *>(ap_CurrentProjection);
+  }
+#else
   CSimpleProjection3D ap_Simple;
   CIsometricProjection3D ap_Isometric;
   CPerspectiveProjection3D ap_Perspective;
   CParallelProjection3D ap_Parallel;
   CProjection3D *ap_CurrentProjection;
+#endif
 public:
+#if defined(PLATFORM_DREAMCAST) && defined(DC_COMPACT_PROJECTION)
+  /* Default constructor. */
+  inline CAnyProjection3D(void) : ap_CurrentProjection(NULL), ap_iType(APT_NONE) {};
+  void Clear() { ap_CurrentProjection = NULL; ap_iType = APT_NONE; }
+  /* Copy constructor. */
+  inline CAnyProjection3D(const CAnyProjection3D &apOriginal)
+    : ap_CurrentProjection(NULL), ap_iType(APT_NONE) { operator=(apOriginal);}
+#else
   /* Default constructor. */
   inline CAnyProjection3D(void) : ap_CurrentProjection(NULL) {};
   void Clear() { ap_CurrentProjection = NULL; }
   /* Copy constructor. */
   inline CAnyProjection3D(const CAnyProjection3D &apOriginal) { operator=(apOriginal);}
+#endif
   /* Start being CSimpleProjection3D. */
   inline void BeSimple(void);
   /* Test if CSimpleProjection3D. */
@@ -670,6 +718,58 @@ ENGINE_API inline const FLOAT &CIsometricProjection3D::ZoomFactorR(void) const {
 /////////////////////////////////////////////////////////////////////
 //  CAnyProjection3D
 /////////////////////////////////////////////////////////////////////
+#if defined(PLATFORM_DREAMCAST) && defined(DC_COMPACT_PROJECTION)
+
+ENGINE_API inline void CAnyProjection3D::BeSimple(void)      { Become<CSimpleProjection3D>(APT_SIMPLE); }
+ENGINE_API inline void CAnyProjection3D::BeIsometric(void)   { Become<CIsometricProjection3D>(APT_ISOMETRIC); }
+ENGINE_API inline void CAnyProjection3D::BePerspective(void) { Become<CPerspectiveProjection3D>(APT_PERSPECTIVE); }
+ENGINE_API inline void CAnyProjection3D::BeParallel(void)    { Become<CParallelProjection3D>(APT_PARALLEL); }
+
+ENGINE_API inline BOOL CAnyProjection3D::IsSimple(void)      { return ap_iType == APT_SIMPLE; }
+ENGINE_API inline BOOL CAnyProjection3D::IsIsometric(void)   { return ap_iType == APT_ISOMETRIC; }
+ENGINE_API inline BOOL CAnyProjection3D::IsPerspective(void) { return ap_iType == APT_PERSPECTIVE; }
+ENGINE_API inline BOOL CAnyProjection3D::IsParallel(void)    { return ap_iType == APT_PARALLEL; }
+
+ENGINE_API inline CProjection3D *CAnyProjection3D::operator->(void) { return ap_CurrentProjection; }
+ENGINE_API inline CAnyProjection3D::operator CProjection3D *(void) { return ap_CurrentProjection; }
+
+ENGINE_API inline void CAnyProjection3D::operator=(const CAnyProjection3D &prAny)
+{
+  if (&prAny == this) {
+    return;
+  }
+  switch (prAny.ap_iType) {
+  case APT_PERSPECTIVE:
+    Become<CPerspectiveProjection3D>(APT_PERSPECTIVE) =
+      *static_cast<const CPerspectiveProjection3D *>(prAny.ap_CurrentProjection);
+    break;
+  case APT_PARALLEL:
+    Become<CParallelProjection3D>(APT_PARALLEL) =
+      *static_cast<const CParallelProjection3D *>(prAny.ap_CurrentProjection);
+    break;
+  case APT_SIMPLE:
+    Become<CSimpleProjection3D>(APT_SIMPLE) =
+      *static_cast<const CSimpleProjection3D *>(prAny.ap_CurrentProjection);
+    break;
+  case APT_ISOMETRIC:
+    Become<CIsometricProjection3D>(APT_ISOMETRIC) =
+      *static_cast<const CIsometricProjection3D *>(prAny.ap_CurrentProjection);
+    break;
+  default:
+    ASSERTALWAYS("CAnyProjection3D::operator=() : Invalid source object");
+  }
+}
+
+ENGINE_API inline void CAnyProjection3D::operator=(const CSimpleProjection3D &prSimple)
+{ Become<CSimpleProjection3D>(APT_SIMPLE) = prSimple; }
+ENGINE_API inline void CAnyProjection3D::operator=(const CIsometricProjection3D &prIsometric)
+{ Become<CIsometricProjection3D>(APT_ISOMETRIC) = prIsometric; }
+ENGINE_API inline void CAnyProjection3D::operator=(const CPerspectiveProjection3D &prPerspective)
+{ Become<CPerspectiveProjection3D>(APT_PERSPECTIVE) = prPerspective; }
+ENGINE_API inline void CAnyProjection3D::operator=(const CParallelProjection3D &prParallel)
+{ Become<CParallelProjection3D>(APT_PARALLEL) = prParallel; }
+
+#else  // PC layout: all four types side by side
 /*
  * Start being CSimpleProjection3D.
  */
@@ -802,6 +902,7 @@ ENGINE_API inline void CAnyProjection3D::operator=(const CParallelProjection3D &
   ap_CurrentProjection = &ap_Parallel;
 }
 
+#endif  // DC_COMPACT_PROJECTION
 
 #endif  /* include-once check. */
 
