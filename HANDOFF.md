@@ -56,7 +56,36 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 08:30) - memory budget before more trims
+## Current task (from Claude, 2026-12-07 10:40) - follow the two leads
+
+Both reports are exactly what was needed. Owner's trimming rule, in order: (1) invisible changes
+first (pools, lifetimes, repeated work), (2) barely visible (texture/particle/shadow detail, owner
+OK per level), (3) visible (model detail, props) only if the budget says so, (4) never enemy
+counts, behaviour, damage, timing or layout.
+
+**Collision lead (Metropolis).** `clip` is ~40 ms/frame even in the 2-Kleer control, and
+~1 ms per clip move (39.8 ms x 7.19 fps / 265 clips/s). That is the baseline cost, not the
+crowd. `clip_models` is only 1.4-2 ms, so it's brush collision. Marker scans rose 3x and A* is
+zero (the re-think pattern is real but small here). Next, measure only:
+1. Sub-counters inside brush clipping, per clip move: sectors touched, brush polygons tested,
+   polygons that pass the bounding test, BSP `TestSphere/TestBox/FindLineMinMax` calls (DOUBLE),
+   and ms for each part. Same saved four-Kleer state and the control. If polygons-tested is in
+   the hundreds per move, we look for a per-sector spatial pre-test that gives identical results.
+2. Time the marker scan itself (one timer around `FindClosestMarker`), so we know if the
+   per-sector marker list is worth doing.
+
+**Memory lead (Karnak).** Biggest movable items, measure only:
+3. Repeat the projection burst on a normal-collision route at the same spot (the ghost recovery
+   may have put the camera in a wall). If real: `re_aprBrushProjections` keeps its high-water
+   capacity forever (renderer scratch 173 -> 841 KB). Trimming it back after a spike is tier 1.
+4. Name the 869 KB `CStaticArray<long>` and the rest of the 2.25 MB "other": one deeper caller
+   chain for the top 10 unclassified sites.
+5. `CLight` 425 KB: instance count and bytes per instance (what's inside each one).
+
+Hold: retail CDI, the parked SandFlow/archive/transition experiments, GLdc pool (Karnak's lists
+peaked at 192-280 KiB; this failure wasn't GLdc).
+
+## Earlier task (from Claude, 2026-12-07 08:30) - memory budget before more trims
 
 Great coverage: all 15 maps reached, 12 native exits. Three maps fail on stock 16 MiB the same
 way: Karnak (transition, and cold before the 2nd switch even with `3800fce`), Luxor obelisk,
