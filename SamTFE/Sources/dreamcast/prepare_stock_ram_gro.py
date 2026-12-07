@@ -18,6 +18,7 @@ from model_lod import MODEL_LOD_ENEMIES
 
 PROJECTILE = 'models/enemies/headman/projectile/texture.tex'
 TOMB_FIRE02 = 'models/effects/heatmaps/fire02.tex'
+COMBAT_STORE_PREFIXES = ('models/effects/', 'models/weapons/', 'sounds/weapons/')
 COMPRESSED_16BIT = 1 << 4
 MODEL_TEXTURE_DIMENSIONS = re.compile(rb'STXW\x04\0\0\0....STXH\x04\0\0\0....', re.DOTALL)
 METROPOLIS_ASSETS = {
@@ -385,10 +386,47 @@ def pack_sparse_model_bumps(data):
     return result, converted, saved
 
 
+def share_weapon_model_frames(data):
+    if (len(data) < 44 or data[:8] != b'MDATV010' or
+            data[12:20] != b'IVTX\x04\0\0\0' or
+            data[24:32] != b'IFRM\x04\0\0\0' or data[36:40] != b'AV17'):
+        return data, 0, 0
+    vertices = unpack_from('<I',data,20)[0]
+    count = unpack_from('<I',data,32)[0]
+    body_size = unpack_from('<I',data,40)[0]
+    stride = vertices*8
+    end = 44 + body_size
+    if (not stride or not 1 < count < 65536 or body_size < 32768 or
+            body_size != stride*count or end+4>len(data) or data[end:end+4]!=b'AFIN'):
+        return data, 0, 0
+    frame_ids = {}
+    unique_frames = []
+    indices = bytearray()
+    for pos in range(44,end,stride):
+        frame = bytes(data[pos:pos+stride])
+        if frame not in frame_ids:
+            frame_ids[frame] = len(unique_frames)
+            unique_frames.append(frame)
+        indices.extend(pack('<H',frame_ids[frame]))
+    if len(unique_frames) == count:
+        return data, 0, 0
+    frame_bytes = b''.join(unique_frames)
+    payload = pack('<I',len(unique_frames)) + indices + frame_bytes
+    if len(payload) >= body_size:
+        return data, 0, 0
+    restored = bytearray()
+    for i in range(count):
+        index = unpack_from('<H',indices,i*2)[0]
+        restored.extend(frame_bytes[index*stride:(index+1)*stride])
+    assert restored == data[44:end]
+    return data[:36] + b'AVD2' + pack('<I',len(payload)) + payload + data[end:], count-len(unique_frames), body_size-len(payload)
+
+
 def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=False,
             karnak_assets=False, karnak_combat_assets=False, model_frames_8bit=False,
             karnak_world=None, pvrtex=None, adpcm_sounds=False, native_worlds=(),
-            model_lod_library=None, model_lod_enemy="headman", sparse_model_bumps=False):
+            model_lod_library=None, model_lod_enemy="headman", sparse_model_bumps=False,
+            store_combat_assets=False, share_weapon_frames=False):
     normals = None
     converted_models = {}
     if model_frames_8bit:
@@ -427,6 +465,7 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
         stored = 0
         adpcm_count = 0
         sparse_mips = sparse_bytes = 0
+        shared_frames = shared_bytes = 0
         created = False
         try:
             with ZipFile(output, 'x') as result:
@@ -439,7 +478,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                         info.compress_type = ZIP_STORED
                         stored += 1
                     if ((metropolis_assets and name in METROPOLIS_ASSETS) or entry is fire02 or
-                            name in karnak_stored):
+                            name in karnak_stored or
+                            (store_combat_assets and name.startswith(COMBAT_STORE_PREFIXES))):
                         info.compress_type = ZIP_STORED
                     if entry is changed:
                         result.writestr(info, pixels)
@@ -468,7 +508,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                         converted_models[entry] = (len(baked), crc32(baked))
                         continue
                     convert_frames = normals is not None and 'weapons' not in name
-                    if name.endswith('.mdl') and (convert_frames or sparse_model_bumps):
+                    share_frames = share_weapon_frames and name.startswith('models/weapons/')
+                    if name.endswith('.mdl') and (convert_frames or sparse_model_bumps or share_frames):
                         model = original.read(entry)
                         if convert_frames:
                             model = preconvert_model_frames(model, normals, name) or model
@@ -476,6 +517,10 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                             model, mips, saved = pack_sparse_model_bumps(model)
                             sparse_mips += mips
                             sparse_bytes += saved
+                        if share_frames:
+                            model, frames, saved = share_weapon_model_frames(model)
+                            shared_frames += frames
+                            shared_bytes += saved
                         result.writestr(info, model)
                         converted_models[entry] = (len(model), crc32(model))
                         continue
@@ -490,9 +535,11 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
                         raise ValueError('Output archive changed entry order')
                     if before is fire02 and after.compress_type != ZIP_STORED:
                         raise ValueError('Fire02.tex was not stored uncompressed')
-                    if (normalized(before.filename) in karnak_stored and
+                    name = normalized(before.filename)
+                    if ((name in karnak_stored or
+                         (store_combat_assets and name.startswith(COMBAT_STORE_PREFIXES))) and
                             after.compress_type != ZIP_STORED):
-                        raise ValueError(f'Karnak asset was not stored uncompressed: {before.filename}')
+                        raise ValueError(f'Combat asset was not stored uncompressed: {before.filename}')
                     if before is changed:
                         if result.read(after) != pixels:
                             raise ValueError('Projectile texture verification failed')
@@ -506,6 +553,8 @@ def prepare(source, output, projectile, metropolis_assets=False, tomb_fire02=Fal
             if created:
                 output.unlink(missing_ok=True)
             raise
+        if share_weapon_frames:
+            print(f'Shared {shared_frames} exact weapon frames, saving {shared_bytes} decoded bytes')
         if sparse_model_bumps:
             print(f'Packed {sparse_mips} sparse model mips, saving {sparse_bytes} decoded bytes')
         if adpcm_sounds:
@@ -538,6 +587,10 @@ def main():
                         help='Host meshoptimizer shared library for --model-lod')
     parser.add_argument('--sparse-model-bumps', action='store_true',
                         help='Store only nonzero bump directions in suitable model mips for Dreamcast')
+    parser.add_argument('--store-combat-assets', action='store_true',
+                        help='Store weapon models, combat effects and weapon sounds without ZIP compression')
+    parser.add_argument('--share-weapon-frames', action='store_true',
+                        help='Store byte-identical 16-bit weapon frames once for Dreamcast')
     native_group = parser.add_mutually_exclusive_group()
     native_group.add_argument('--karnak-textures', type=Path, metavar='12_KARNAK.WLD',
                               help='Bake an experimental PowerVR payload into selected Karnak world textures')
@@ -558,7 +611,8 @@ def main():
                     args.karnak_textures, args.pvrtex.resolve() if args.pvrtex else None,
                     args.adpcm_sounds, args.native_textures or (),
                     args.meshoptimizer_library.resolve() if args.model_lod else None,
-                    args.model_lod_enemy or "headman", args.sparse_model_bumps)
+                    args.model_lod_enemy or "headman", args.sparse_model_bumps, args.store_combat_assets,
+                    args.share_weapon_frames)
     print(f'Stored {count} NETRICSA textures in {args.output}')
 
 

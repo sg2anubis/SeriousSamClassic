@@ -176,6 +176,7 @@ public:
 #ifdef PLATFORM_DREAMCAST
   CStaticArray<CStaticArray<struct ModelFrameVertex16>> md_aFramePages16;
   INDEX md_ctFramesPerPage16 = 0;
+  CStaticArray<UWORD> md_auwFrameIndices16;
   void ClearFramePages16();
 #endif
 

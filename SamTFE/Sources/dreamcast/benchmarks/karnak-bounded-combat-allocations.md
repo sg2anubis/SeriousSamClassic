@@ -26,4 +26,15 @@ Stored 189 additional effects, weapon models and weapon sound entries without ZI
 
 The cold run reached the temple, fired 29 minigun rounds and began cycling toward the Double Shotgun. The harness initially treated a rejected heap-growth request as fatal even though the guest recovered and advanced. Restoring the temple checkpoint in the exact same GDI and requiring a real guest fatal signal reproduced play past the warning. On that replay the minigun fired 24 rounds, the Double Shotgun equipped, and a later allocation failed before a shotgun shot was verified. The last memory sample after the stop had 83,144 B in the committed heap, a 14,280 B largest free block, and 8,192 B nominal distance to the stock ceiling. KallistiOS rejects growth whose resulting break equals the ceiling.
 
-A further opt-in candidate shares byte-identical weapon frames. It is undergoing a fresh both-pools-off replay.
+### Lossless shared weapon frames
+
+The optional archive mode `--share-weapon-frames` stores byte-identical 16-bit weapon frames once and keeps the original logical frame indices. It shares 23 frames across five models and reduces their decoded payload plus frame-map size by 34,132 B. The Colt, minigun and Double Shotgun save 10,396 B, 1,438 B and 10,490 B respectively. Every converted animation was reconstructed byte for byte. The loader reads the unique frames into the paged representation and the model writer emits the original AV17 layout. The rebuilt loader validated on SH-4 after adding stricter header bounds. The gameplay tests used the preceding executable with the same valid-data path.
+
+The production tool emitted matching names, sizes, CRCs and storage methods with `--sparse-model-bumps --store-combat-assets --share-weapon-frames`. Both final cold runs verified pool modes 0,0 and allocation tracing compiled out.
+
+| Cold replay with stored and shared assets, both pools off | Result |
+| --- | --- |
+| Run 1 | Minigun fired 29 rounds. A fatal allocation stopped the cycle during the Tommy Gun body load at frame 3922. There were 54,472 B free in the committed heap, a 5,688 B largest block and 16 KiB nominal distance to the stock boundary. |
+| Run 2 | Minigun fired 28 rounds and the Double Shotgun equipped. An allocation failed during the Double Shotgun handle load at frame 3227, before a shot was verified. There were 46,368 B free inside the heap, the largest block was 2,760 B and the nominal distance to the stock boundary was 8 KiB. |
+
+The **16 KiB pool plus bounded scratch and frame pages** is the configuration that fired both weapons and continued on stock Flycast RAM in this test. With both pools off, the route still fails under late combat memory pressure. Engine and archive switches remain opt-in. No hardware run or replacement CDI was made.

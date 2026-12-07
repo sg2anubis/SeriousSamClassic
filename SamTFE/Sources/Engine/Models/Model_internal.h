@@ -166,6 +166,7 @@ inline ModelFrameVertex16 *CModelData::GetFrameVertices16(INDEX iFrame)
 {
 #ifdef PLATFORM_DREAMCAST
   if (md_ctFramesPerPage16 > 0) {
+    if (md_auwFrameIndices16.Count()) iFrame = md_auwFrameIndices16[iFrame];
     const auto &page = md_aFramePages16[iFrame / md_ctFramesPerPage16];
     return page.sa_Array + (iFrame % md_ctFramesPerPage16) * md_VerticesCt;
   }

@@ -677,6 +677,7 @@ void CModelData::ClearFramePages8()
 void CModelData::ClearFramePages16()
 {
   md_aFramePages16.Clear();
+  md_auwFrameIndices16.Clear();
   md_ctFramesPerPage16 = 0;
 }
 #endif
@@ -691,6 +692,7 @@ SLONG CModelData::GetUsedMemory(void)
 #ifdef PLATFORM_DREAMCAST
   slUsed += md_aFramePages8.Count() * sizeof(md_aFramePages8[0]);
   slUsed += md_auwFrameIndices8.Count() * sizeof(UWORD);
+  slUsed += md_auwFrameIndices16.Count() * sizeof(UWORD);
   slUsed += md_aFramePages16.Count() * sizeof(md_aFramePages16[0]);
   for (INDEX page = 0; page < md_aFramePages16.Count(); ++page) {
     slUsed += md_aFramePages16[page].Count() * sizeof(ModelFrameVertex16);
@@ -1831,9 +1833,8 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
     if (md_ctFramesPerPage16 > 0) {
       pFile->WriteID_t("AV17");
       pFile->WriteSize_t(md_FramesCt * md_VerticesCt * sizeof(ModelFrameVertex16));
-      for (INDEX page = 0; page < md_aFramePages16.Count(); ++page) {
-        const auto &vertices = md_aFramePages16[page];
-        pFile->Write_t(vertices.sa_Array, vertices.Count() * sizeof(ModelFrameVertex16));
+      for (INDEX frame = 0; frame < md_FramesCt; ++frame) {
+        pFile->Write_t(GetFrameVertices16(frame), md_VerticesCt * sizeof(ModelFrameVertex16));
       }
     } else
 #endif
@@ -2122,9 +2123,12 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
   {
     CChunkID cidVerticesChunk = pFile->PeekID_t();
 #ifdef PLATFORM_DREAMCAST
-    const int64_t totalBytes = int64_t(md_VerticesCt) * md_FramesCt * sizeof(ModelFrameVertex16);
-    const BOOL paged = dc_bOptPagedModelFrames && md_FramesCt > 1 && md_VerticesCt > 0 &&
-        totalBytes >= 32 * 1024 && cidVerticesChunk == CChunkID("AV17");
+    const int64_t wideFrameBytes = int64_t(md_VerticesCt) * sizeof(ModelFrameVertex16);
+    const int64_t totalBytes = md_FramesCt > 0 && wideFrameBytes > 0 &&
+        wideFrameBytes <= INT32_MAX / md_FramesCt ? wideFrameBytes * md_FramesCt : 0;
+    const BOOL sharedFrames = cidVerticesChunk == CChunkID("AVD2");
+    const BOOL paged = sharedFrames || (dc_bOptPagedModelFrames && md_FramesCt > 1 && md_VerticesCt > 0 &&
+        totalBytes >= 32 * 1024 && cidVerticesChunk == CChunkID("AV17"));
     if (!paged)
 #endif
       md_FrameVertices16.New( md_VerticesCt * md_FramesCt);
@@ -2147,18 +2151,45 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
       }
     }
     // load new 16-bit compressed format (normals use 2 byte) model
-    else if( cidVerticesChunk == CChunkID("AV17"))
+    else if( cidVerticesChunk == CChunkID("AV17")
+#ifdef PLATFORM_DREAMCAST
+          || sharedFrames
+#endif
+    )
     {
 #ifdef PLATFORM_DREAMCAST
       if (paged) {
-        pFile->ExpectID_t(CChunkID("AV17"));
-        if (pFile->GetSize_t() != totalBytes) {
+        pFile->ExpectID_t(cidVerticesChunk);
+        const SLONG chunkBytes = pFile->GetSize_t();
+        INDEX storedFrames = md_FramesCt;
+        if (sharedFrames) {
+          if (chunkBytes < SLONG(sizeof(INDEX)) || md_FramesCt <= 1 ||
+              md_FramesCt >= 65536 || totalBytes <= 0) {
+            ThrowF_t(TRANS("Invalid shared 16-bit frame header"));
+          }
+          *pFile >> storedFrames;
+          if (storedFrames <= 0 || storedFrames >= md_FramesCt) {
+            ThrowF_t(TRANS("Invalid shared 16-bit frame count"));
+          }
+          const int64_t expected = sizeof(INDEX) + int64_t(md_FramesCt) * sizeof(UWORD) +
+              int64_t(storedFrames) * wideFrameBytes;
+          if (expected != chunkBytes) {
+            ThrowF_t(TRANS("Invalid shared 16-bit frame count"));
+          }
+          md_auwFrameIndices16.New(md_FramesCt);
+          pFile->Read_t(md_auwFrameIndices16.sa_Array, md_FramesCt * sizeof(UWORD));
+          for (INDEX i = 0; i < md_FramesCt; ++i) {
+            if (md_auwFrameIndices16[i] >= storedFrames) {
+              ThrowF_t(TRANS("Invalid shared 16-bit frame index"));
+            }
+          }
+        } else if (chunkBytes != totalBytes) {
           ThrowF_t(TRANS("Chunk size not equal as expected size"));
         }
         const INDEX frameBytes = md_VerticesCt * sizeof(ModelFrameVertex16);
         md_ctFramesPerPage16 = Max((INDEX)1, (INDEX)(8192 / frameBytes));
-        md_aFramePages16.New(1 + (md_FramesCt - 1) / md_ctFramesPerPage16);
-        INDEX framesLeft = md_FramesCt;
+        md_aFramePages16.New(1 + (storedFrames - 1) / md_ctFramesPerPage16);
+        INDEX framesLeft = storedFrames;
         for (INDEX page = 0; page < md_aFramePages16.Count(); ++page) {
           auto &vertices = md_aFramePages16[page];
           const INDEX frames = Min(framesLeft, md_ctFramesPerPage16);
