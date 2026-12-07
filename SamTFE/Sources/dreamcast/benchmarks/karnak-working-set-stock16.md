@@ -47,9 +47,9 @@ The weapon-switch interval confirmed the new 52,920 B minigun frame array and a 
 
 ### Model-family graph
 
-This independent pointer walk follows each `CModelData` in the stock to its frames, geometry, animation and related allocations. It reaches buffers whose generic callers appear outside the model category above. Do not add these rows to the allocator table. The failure column is the last readable stock snapshot just before the cold minigun switch (VBlank 40020); the switch's newly loaded assets appear in the interval above. The first column's stock snapshot was taken during the opening at gameplay frame 555.
+This independent pointer walk follows each `CModelData` in the stock to its frames, geometry, animation and related allocations. It reaches buffers whose generic callers appear outside the model category above. Do not add these rows to the allocator table. The last readable model-stock snapshot was before the cold switch at VBlank 40020. Every attributed pointer in that snapshot survived through the failure at VBlank 40119 without a free or replacement allocation. The right column carries those verified bytes forward and shows the directly named new minigun model allocations separately. The first column's stock snapshot was taken during the opening at gameplay frame 555.
 
-| Model family | Opening resident bytes | Before minigun resident bytes |
+| Model family | Opening resident bytes | Verified resident bytes at failure |
 | --- | ---: | ---: |
 | Enemies | 605,761 | 705,894 |
 | Editor models | 338,411 | 338,411 |
@@ -64,10 +64,10 @@ This independent pointer walk follows each `CModelData` in the stock to its fram
 | Colt | 0 | 270,558 |
 | Knife | 143,042 | 0 |
 | Laser | 0 | 30,381 |
-| Minigun | 333,111 | 1,439 |
+| Minigun | 333,111 | At least 101,852 (1,439 existing + 100,413 new) |
 | Rocket launcher | 25,271 | 212,079 |
 | Single shotgun | 2,633 | 2,633 |
-| **Unique reachable payload** | **2,292,978** | **2,505,411** |
+| **Unique reachable payload** | **2,292,978** | **At least 2,605,824** |
 
 Other weapon families had no tracked `CModelData` payload in these snapshots. That does not include weapon textures, sounds, or gameplay entities.
 
