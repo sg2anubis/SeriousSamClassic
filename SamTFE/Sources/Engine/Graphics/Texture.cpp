@@ -734,6 +734,8 @@ static bool DCUseSmallerMapBackground(CTStream &stream)
 // copy is what pushed RAM over 16 MB. Instead, read the picture a strip of
 // rows at a time and box-average it straight down to the size that will be
 // kept. Same result as making mipmaps and dropping the top ones.
+extern "C" int dc_bOptBoundedTextureScratch;
+
 static void DCReadShrunkFrame_t( CTStream *inFile, ULONG *pulDst, PIX pixW, PIX pixH,
                                  INDEX ctSkip, BOOL bAlpha)
 {
@@ -741,17 +743,43 @@ static void DCReadShrunkFrame_t( CTStream *inFile, ULONG *pulDst, PIX pixW, PIX 
   const PIX pixDstW = pixW>>ctSkip;
   const PIX pixDstH = pixH>>ctSkip;
   const INDEX ctBpp = bAlpha ? 4 : 3;
-  const SLONG slStrip = pixW*ctBlock*ctBpp;
-  UBYTE *pubStrip = (UBYTE*)AllocMemory( slStrip);
+  const SLONG rowBytes = pixW*ctBpp;
+  const SLONG slStrip = rowBytes*ctBlock;
+  // Large downsample strips need only one source row plus channel sums.
+  const BOOL smallRows = dc_bOptBoundedTextureScratch && slStrip > 4096 &&
+      rowBytes + pixDstW*ctBpp*sizeof(ULONG) < (size_t)slStrip;
+  CStaticArray<UBYTE> source;
+  source.New(smallRows ? rowBytes : slStrip);
+  UBYTE *pubStrip = source.sa_Array;
+  CStaticArray<ULONG> rowSums;
+  if (smallRows) rowSums.New(pixDstW*ctBpp);
   const ULONG ulCount = ctBlock*ctBlock;
   for( PIX pixRow=0; pixRow<pixDstH; pixRow++) {
-    inFile->Read_t( pubStrip, slStrip);
+    if (smallRows) {
+      memset(rowSums.sa_Array, 0, rowSums.Count() * sizeof(ULONG));
+      for (INDEX row = 0; row < ctBlock; ++row) {
+        inFile->Read_t(pubStrip, rowBytes);
+        const UBYTE *pixel = pubStrip;
+        for (PIX col = 0; col < pixDstW; ++col) {
+          ULONG *sum = rowSums.sa_Array + col*ctBpp;
+          for (INDEX x = 0; x < ctBlock; ++x, pixel += ctBpp) {
+            for (INDEX ch = 0; ch < ctBpp; ++ch) sum[ch] += pixel[ch];
+          }
+        }
+      }
+    } else {
+      inFile->Read_t(pubStrip, slStrip);
+    }
     for( PIX pixCol=0; pixCol<pixDstW; pixCol++) {
       ULONG aulSum[4] = {0,0,0,0};
-      for( INDEX iY=0; iY<ctBlock; iY++) {
-        const UBYTE *pub = pubStrip + (iY*pixW + pixCol*ctBlock)*ctBpp;
-        for( INDEX iX=0; iX<ctBlock; iX++, pub+=ctBpp) {
-          for( INDEX iC=0; iC<ctBpp; iC++) aulSum[iC] += pub[iC];
+      if (smallRows) {
+        memcpy(aulSum, rowSums.sa_Array + pixCol*ctBpp, ctBpp*sizeof(ULONG));
+      } else {
+        for( INDEX iY=0; iY<ctBlock; iY++) {
+          const UBYTE *pub = pubStrip + (iY*pixW + pixCol*ctBlock)*ctBpp;
+          for( INDEX iX=0; iX<ctBlock; iX++, pub+=ctBpp) {
+            for( INDEX iC=0; iC<ctBpp; iC++) aulSum[iC] += pub[iC];
+          }
         }
       }
       UBYTE *pubOut = (UBYTE*)(pulDst + pixRow*pixDstW + pixCol);
@@ -766,7 +794,6 @@ static void DCReadShrunkFrame_t( CTStream *inFile, ULONG *pulDst, PIX pixW, PIX 
       }
     }
   }
-  FreeMemory( pubStrip);
 }
 
 // Optional PowerVR payload prepared by prepare_stock_ram_gro.py.

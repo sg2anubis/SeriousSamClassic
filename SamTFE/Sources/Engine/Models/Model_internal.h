@@ -162,6 +162,17 @@ inline ModelFrameVertex8 *CModelData::GetFrameVertices8(INDEX iFrame)
   return &md_FrameVertices8[iFrame * md_VerticesCt];
 }
 
+inline ModelFrameVertex16 *CModelData::GetFrameVertices16(INDEX iFrame)
+{
+#ifdef PLATFORM_DREAMCAST
+  if (md_ctFramesPerPage16 > 0) {
+    const auto &page = md_aFramePages16[iFrame / md_ctFramesPerPage16];
+    return page.sa_Array + (iFrame % md_ctFramesPerPage16) * md_VerticesCt;
+  }
+#endif
+  return &md_FrameVertices16[iFrame * md_VerticesCt];
+}
+
 struct ENGINE_API ModelFrameInfo {
 	FLOATaabbox3D mfi_Box;													// bounding box info for each frame
 };

@@ -485,8 +485,8 @@ void CModelObject::SetupModelRendering( CRenderModel &rm)
   const INDEX ctVertices = rm.rm_pmdModelData->md_VerticesCt;
   if( rm.rm_pmdModelData->md_Flags & MF_COMPRESSED_16BIT) {
     // set pFrame to point to last and next frames' vertices
-    rm.rm_pFrame16_0 = &rm.rm_pmdModelData->md_FrameVertices16[rm.rm_iFrame0 *ctVertices];
-    rm.rm_pFrame16_1 = &rm.rm_pmdModelData->md_FrameVertices16[rm.rm_iFrame1 *ctVertices];
+    rm.rm_pFrame16_0 = rm.rm_pmdModelData->GetFrameVertices16(rm.rm_iFrame0);
+    rm.rm_pFrame16_1 = rm.rm_pmdModelData->GetFrameVertices16(rm.rm_iFrame1);
   } else {
     // set pFrame to point to last and next frames' vertices
     rm.rm_pFrame8_0 = rm.rm_pmdModelData->GetFrameVertices8(rm.rm_iFrame0);

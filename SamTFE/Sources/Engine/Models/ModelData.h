@@ -117,6 +117,7 @@ public:
   void ClearFramePages8();
 #endif
   struct ModelFrameVertex8 *GetFrameVertices8(INDEX iFrame);
+  struct ModelFrameVertex16 *GetFrameVertices16(INDEX iFrame);
   CStaticArray<struct ModelFrameInfo> md_FrameInfos;					// bounding box info [FramesCt]
   CStaticArray<FLOAT3D> md_MainMipVertices;				// global array with coordinates of all vertices of main mip-model, used for creating mip-models [VerticesCt]
 #ifdef PLATFORM_DREAMCAST
@@ -171,6 +172,12 @@ public:
 	CModelData();
 	~CModelData();
   DECLARE_NOCOPYING(CModelData);
+
+#ifdef PLATFORM_DREAMCAST
+  CStaticArray<CStaticArray<struct ModelFrameVertex16>> md_aFramePages16;
+  INDEX md_ctFramesPerPage16 = 0;
+  void ClearFramePages16();
+#endif
 
   // reference counting (override from CAnimData)
   void RemReference_internal(void);

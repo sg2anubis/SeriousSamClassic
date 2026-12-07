@@ -27,6 +27,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <dc/sound/sound.h>
 #include <dc/spu.h>
 extern "C" int dc_bOptColdModelSpu;
+extern "C" int dc_bOptPagedModelFrames;
 long DCShadowMaskPendingSoundReservation();
 #endif
 #endif
@@ -633,6 +634,7 @@ void CModelData::Clear(void)
   md_FrameVertices8.Clear();
 #ifdef PLATFORM_DREAMCAST
   ClearFramePages8();
+  ClearFramePages16();
 #endif
   md_FrameInfos.Clear();
   md_MainMipVertices.Clear();
@@ -671,6 +673,12 @@ void CModelData::ClearFramePages8()
   md_auwFrameIndices8.Clear();
   md_ctFramesPerPage8 = 0;
 }
+
+void CModelData::ClearFramePages16()
+{
+  md_aFramePages16.Clear();
+  md_ctFramesPerPage16 = 0;
+}
 #endif
 
 // get amount of memory used by this object
@@ -683,6 +691,10 @@ SLONG CModelData::GetUsedMemory(void)
 #ifdef PLATFORM_DREAMCAST
   slUsed += md_aFramePages8.Count() * sizeof(md_aFramePages8[0]);
   slUsed += md_auwFrameIndices8.Count() * sizeof(UWORD);
+  slUsed += md_aFramePages16.Count() * sizeof(md_aFramePages16[0]);
+  for (INDEX page = 0; page < md_aFramePages16.Count(); ++page) {
+    slUsed += md_aFramePages16[page].Count() * sizeof(ModelFrameVertex16);
+  }
   for (INDEX page = 0; page < md_aFramePages8.Count(); ++page) {
     slUsed += md_aFramePages8[page].Count() * sizeof(ModelFrameVertex8);
   }
@@ -739,6 +751,7 @@ void CModelData::ClearAnimations(void)
   md_FrameVertices8.Clear();
 #ifdef PLATFORM_DREAMCAST
   ClearFramePages8();
+  ClearFramePages16();
 #endif
 	md_FrameInfos.Clear();
   md_FramesCt = 0;
@@ -1814,6 +1827,16 @@ void CModelData::Write_t( CTStream *pFile)  // throw char *
   // write array of 8-bit or 16-bit compressed vertices
   if( md_Flags & MF_COMPRESSED_16BIT)
   {
+#ifdef PLATFORM_DREAMCAST
+    if (md_ctFramesPerPage16 > 0) {
+      pFile->WriteID_t("AV17");
+      pFile->WriteSize_t(md_FramesCt * md_VerticesCt * sizeof(ModelFrameVertex16));
+      for (INDEX page = 0; page < md_aFramePages16.Count(); ++page) {
+        const auto &vertices = md_aFramePages16[page];
+        pFile->Write_t(vertices.sa_Array, vertices.Count() * sizeof(ModelFrameVertex16));
+      }
+    } else
+#endif
     pFile->WriteFullChunk_t( CChunkID("AV17"), &md_FrameVertices16[ 0], md_VerticesCt * md_FramesCt *
                            sizeof(struct ModelFrameVertex16));
   }
@@ -2097,8 +2120,14 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
 #endif
   if( md_Flags & MF_COMPRESSED_16BIT)
   {
-    md_FrameVertices16.New( md_VerticesCt * md_FramesCt);
     CChunkID cidVerticesChunk = pFile->PeekID_t();
+#ifdef PLATFORM_DREAMCAST
+    const int64_t totalBytes = int64_t(md_VerticesCt) * md_FramesCt * sizeof(ModelFrameVertex16);
+    const BOOL paged = dc_bOptPagedModelFrames && md_FramesCt > 1 && md_VerticesCt > 0 &&
+        totalBytes >= 32 * 1024 && cidVerticesChunk == CChunkID("AV17");
+    if (!paged)
+#endif
+      md_FrameVertices16.New( md_VerticesCt * md_FramesCt);
     // if we are loading model in old 16-bit compressed format (normals use 1 byte)
     if( cidVerticesChunk == CChunkID("AV16"))
     {
@@ -2120,6 +2149,25 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
     // load new 16-bit compressed format (normals use 2 byte) model
     else if( cidVerticesChunk == CChunkID("AV17"))
     {
+#ifdef PLATFORM_DREAMCAST
+      if (paged) {
+        pFile->ExpectID_t(CChunkID("AV17"));
+        if (pFile->GetSize_t() != totalBytes) {
+          ThrowF_t(TRANS("Chunk size not equal as expected size"));
+        }
+        const INDEX frameBytes = md_VerticesCt * sizeof(ModelFrameVertex16);
+        md_ctFramesPerPage16 = Max((INDEX)1, (INDEX)(8192 / frameBytes));
+        md_aFramePages16.New(1 + (md_FramesCt - 1) / md_ctFramesPerPage16);
+        INDEX framesLeft = md_FramesCt;
+        for (INDEX page = 0; page < md_aFramePages16.Count(); ++page) {
+          auto &vertices = md_aFramePages16[page];
+          const INDEX frames = Min(framesLeft, md_ctFramesPerPage16);
+          vertices.New(frames * md_VerticesCt);
+          pFile->Read_t(vertices.sa_Array, frames * frameBytes);
+          framesLeft -= frames;
+        }
+      } else
+#endif
       pFile->ReadFullChunk_t( CChunkID("AV17"), &md_FrameVertices16[ 0], md_VerticesCt * md_FramesCt *
                              sizeof(struct ModelFrameVertex16));
 
@@ -2392,7 +2440,7 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
 
     // loop thru vertices
     for( INDEX iVtx=0; iVtx<ctVtx; iVtx++) { 
-      ModelFrameVertex16 &mfv16 = md_FrameVertices16[iVtx];
+      ModelFrameVertex16 &mfv16 = GetFrameVertices16(iVtx / md_VerticesCt)[iVtx % md_VerticesCt];
       ModelFrameVertex8  &mfv8  = md_FrameVertices8[iVtx];
       // convert vertex coordinate
       mfv8.mfv_SBPoint(1) = mfv16.mfv_SWPoint(1) >>8;
@@ -2407,6 +2455,9 @@ void CModelData::Read_t( CTStream *pFile) // throw char *
     // done with conversion
     md_Stretch *= 256.0f;
     md_FrameVertices16.Clear();
+#ifdef PLATFORM_DREAMCAST
+    ClearFramePages16();
+#endif
     md_Flags &= ~MF_COMPRESSED_16BIT;
   }
 
@@ -3288,7 +3339,7 @@ void CModelObject::ProjectFrameVertices( CProjection3D *pProjection, INDEX iMipM
 
   if( pMD->md_Flags & MF_COMPRESSED_16BIT)
   {
-    ModelFrameVertex16 *pFrame = &pMD->md_FrameVertices16[ iCurrentFrame * pMD->md_VerticesCt];
+    ModelFrameVertex16 *pFrame = pMD->GetFrameVertices16(iCurrentFrame);
     for( INDEX i=0; i<pMD->md_VerticesCt; i++)
     {
       if( pMD->md_VertexMipMask[ i] & ulVtxMask)
@@ -3402,7 +3453,7 @@ void CModelObject::UnpackVertex(INDEX iFrame, INDEX iVertex, FLOAT3D &vVertex)
 
   if( pmd->md_Flags & MF_COMPRESSED_16BIT)
   {
-    struct ModelFrameVertex16 *pFrame16 = &pmd->md_FrameVertices16[iFrame * pmd->md_VerticesCt];
+    struct ModelFrameVertex16 *pFrame16 = pmd->GetFrameVertices16(iFrame);
     vVertex(1) = (pFrame16[iVertex].mfv_SWPoint(1)-vOffset(1))*vStretch(1);
     vVertex(2) = (pFrame16[iVertex].mfv_SWPoint(2)-vOffset(2))*vStretch(2);
     vVertex(3) = (pFrame16[iVertex].mfv_SWPoint(3)-vOffset(3))*vStretch(3);
@@ -3666,7 +3717,7 @@ INDEX CModelObject::PickVertexIndex( CDrawPort *pDP, CProjection3D *pProjection,
       FLOAT3D vUncompressedVertex;
       if( pMD->md_Flags & MF_COMPRESSED_16BIT)
       {
-        ModelFrameVertex16 *pFrame = &pMD->md_FrameVertices16[ iCurrentFrame * pMD->md_VerticesCt];
+        ModelFrameVertex16 *pFrame = pMD->GetFrameVertices16(iCurrentFrame);
         vUncompressedVertex(1) = (float) pFrame[ iVertex].mfv_SWPoint(1);
         vUncompressedVertex(2) = (float) pFrame[ iVertex].mfv_SWPoint(2);
         vUncompressedVertex(3) = (float) pFrame[ iVertex].mfv_SWPoint(3);
