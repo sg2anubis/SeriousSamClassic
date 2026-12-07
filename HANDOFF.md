@@ -514,6 +514,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### b658 + 3800fce follow-up — cold Karnak failed before the cutscene
+
+Reused the existing fixed Release GDI and matching ELF under stock 16 MiB Flycast with Reios and fast reads off. Its build stamp remains `d5ea004+` because it was built before the source-identical commit. This was a separate retest from the Makeover CDI, with different build flags and asset staging. The route used god and an ammo refill to open the destroyable gate.
+
+Cold Karnak reached gameplay and activated the first side switch. The test failed near the second switch, before the third-switch SandFlow cinematic. Minigun assets were being loaded after repeated combat bursts. At vblank 43444 `new(5056)` at `0x8c04ec44` resolved to `ModelMipInfo::Read_t`. It requested 8 KiB of heap growth from `0x8cfef000` to `0x8cff1000`, 4 KiB past the application ceiling. The last complete heap walk at vblank 43363 measured 33,696 B total free and a largest chunk of 4,248 B, with 52 KiB of growth room at that sample. This is an earlier gameplay failure in the newer build and leaves the original SandFlow failure unverified. The fixed Alley → Karnak native transition replay is underway with the saved Alley VMU and persistent heap samples. No new CDI.
+
 ### 16 MiB overnight campaign — Sacred Yards native exit
 
 The existing makeover CDI cold-started Sacred Yards. The route swam the normal underwater tunnel, pressed all four entrance statues, activated the three reversed-gravity switches and three water valves, and collected both Sphinxes. The native shrine exit fired at vblank 202856 and the Great Pyramid reached a playable start at 206878. God and giveall were used. Several test traversals used paired ghost recovery, including the raised first pedestal and some water ledges and return sections. Collision was restored before the relevant key/switch interactions and the native exit. The result verifies the exit and subsequent load with those recovery assists.
