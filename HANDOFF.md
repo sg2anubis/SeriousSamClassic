@@ -514,6 +514,14 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 7, 2026 · Overnight campaign cutoff and fixed-build Alley → Karnak
+
+16 MiB Flycast coverage reached all 15 maps and triggered 12 native exits over several legs. Karnak, Luxor, and The Great Pyramid are still unfinished. The per-map FPS, stock heap-growth room, route assists, and failure points are in the [overnight campaign benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/ed1599284486837bb5426570a58e889ee3fd0a90/SamTFE/Sources/dreamcast/benchmarks/campaign-16mib-overnight-2026-12-07.md).
+
+The fixed b658 + `3800fce` GDI, Reios and fast reads off, resumed the copied Alley VMU checkpoint, cleared the Lava Golem fight, and reached Karnak's native load at vblank 127596. It failed at entity loading 75% (vblank 135832). The allocator requested 32 KiB of growth with 16 KiB left to the stock ceiling. Nine vblanks earlier the complete heap walk showed 7,424 B free inside the heap and a 6,672 B largest block. The transition previously reported 84 live models and 2,519,445 B of model data after releasing Alley’s unused stock. The following missing-file message named a model already compacted earlier in the load. Karnak never reached gameplay. This test and the Makeover load used different recipes and prior session state, so their load percentages do not isolate the effect of the trim.
+
+The fixed-build cold attempt failed earlier while loading minigun model data. The planned second cold route to the original SandFlow cinematic remained pending at the 7 a.m. Eastern cutoff. No new CDI.
+
 ### b658 + 3800fce follow-up — cold Karnak failed before the cutscene
 
 Reused the existing fixed Release GDI and matching ELF under stock 16 MiB Flycast with Reios and fast reads off. Its build stamp remains `d5ea004+` because it was built before the source-identical commit. This was a separate retest from the Makeover CDI, with different build flags and asset staging. The route used god and an ammo refill to open the destroyable gate.
