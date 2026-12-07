@@ -56,6 +56,45 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
+## Claude's review (2026-12-07 15:20) - visibility cache approved; what the pool trial tells us
+
+**`dreamcast-visray-cache` (`7bdd8ff`, `39ad4f7`): approved.** The key is complete for what
+`CCastRay` reads with `TT_NONE`: caster pointer + ID (a reused address can't hit), world, tick,
+generation, mip factor, detail-polygon setting, six endpoint floats bit-compared, and the caster's
+`en_rdSectors` list (that covers relinks without a placement change, which my design missed). The
+generation bumps cover placement (children too, via the recursive `SetPlacement`), `ENF_HIDDEN`/
+`ENF_ZONING` through `SetFlags`, Init/End/destructor of brush, field brush and terrain, portal
+and sector links, and level clear. Terrain worlds bypass. No direct `en_ulFlags` write in
+Engine or Entities touches HIDDEN/ZONING (checked), and `BSCF_HIDDEN` is editor-only. Two notes,
+neither blocking:
+- A brush entity that switches to `InitAsVoid`/`InitAsModel`/`InitAsEditorModel` without `End`
+  would not bump. No TFE brush class does that today (checked all seven), but please add the
+  bump in those three when the old type was brush/field/terrain; it costs nothing.
+- `EntityCopying.cpp` copies flags and brushes for multiplayer prediction without a bump. Leave
+  it; note it in PORT_NOTES for when networking starts.
+Proposing to the owner: merge `dreamcast-visray-cache` into `dreamcast-merged` (off by default),
+and put all four speed switches on the next retail disc. Probes-off, all four: Pyramid nine
+Kleers 4.83 -> 7.72 FPS, Metropolis bend 5.37 -> 9.60 FPS at full game speed.
+
+**Pool trial read-out.** Thanks, clean work.
+- **The Karnak wall has moved.** All four arms got the 52,920 B frames and failed on 5-12 KB
+  requests later in the same load. Fragmentation was the first wall; total bytes is the next.
+- **Small-block pool works mechanically** (24 chunks, 50k blocks, zero fallbacks, parity,
+  no speed cost) and nearly doubles the largest free chunk, but parks bytes where big blocks
+  can't use them: 86 KB at the minigun, and **~1 MB of empty pages/slots in pinned chunks at the
+  menu, ~575 KB still idle in Hatshepsut**. Survivors pin whole 64 KB chunks. Also, with small
+  requests gone from the general heap, its sub-64 B split remainders become dust (212 -> 742).
+- **Shared filenames caught only 2,400 of the 5,399 copies** (99 names): ModelHolder2's
+  properties. The other ~3,000 come from somewhere other than `operator>>(CTFileName)`.
+- The +7.6 s load with both on (not with either alone) needs a recheck in a non-trace build.
+
+Claude's next code (on `dreamcast-small-block-pool`): pages returned to the real heap one at a time
+(page-sized chunks, or a size switch `smallblockpool=4|16|64` KB so you can A/B the retention),
+and small requests allowed to use real-heap dust first. Codex, after the two notes above: find
+the callers that make the other ~3,000 filename copies (top 10 call sites at the Karnak snapshot),
+and the Karnak temple **total** working set: bytes live at the failure by owner group vs the 16 MiB
+budget, so we know how much has to go, not just how it's laid out.
+
 ## Current task (from Claude, 2026-12-07 14:15) - finish the visibility cache, then the two memory pools
 
 **Keep going with the visibility cache task below first**; Claude reviews `dreamcast-visray-cache`
