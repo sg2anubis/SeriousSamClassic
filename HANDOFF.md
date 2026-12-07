@@ -724,6 +724,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — brush-mip rejection, Pyramid result
+
+With `clipsectorbox` on throughout, the recreated nine-Kleer Pyramid checkpoint completed all three 480-checksum A/B/A arms. `clipbrushbox` changed brush collision from 168.20 → 143.51 → 168.13 ms/frame, with FPS 1.323 → 1.366 → 1.323 under phase probes. Sectors per clip fell from 37.62 to 13.55. The ten-Kleer repeat also matched all checksums and showed a 29.5 ms/frame brush-phase reduction. The original saves used the earlier executable, so these are fresh native checkpoints with the same assets. The Metropolis route has passed the first gate and is continuing to the bend. [A/B/A benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/clipbrushbox-stock-ram-aba.md)
+
+
 ### Codex — Pyramid touch-to-ray attribution
 
 The recreated native nine-Kleer checkpoint completed exactly 360 ticks on 16 MiB. The probe recorded 19,014 Kleer touch handlers (87.32 ms/frame) and 1,286 Kleer timer handlers (20.47 ms/frame). Of 11,714 casts, 8,186 visibility casts occurred synchronously inside a touch handler for the same Kleer. Those rays cost 35.66 ms/frame and overlap the touch time. That is 0.43 synchronous casts per touch, 87.1% of visibility casts and 69.9% of all casts. The 1,957 FireOrHit casts mostly ran under timer dispatch. CheckCloserPlayer produced zero casts in this singleplayer replay. The trace confirms the synchronous touch-to-visibility link and leaves the exact internal state transition for a separate test. [Event classes, caller timing, and per-Kleer rows](https://github.com/sg2anubis/SeriousSamClassic/blob/9760ca6133497ed7d164027d626dadf2066c1a7a/SamTFE/Sources/dreamcast/benchmarks/pyramid-kleer-touch-ray-attribution.md)
