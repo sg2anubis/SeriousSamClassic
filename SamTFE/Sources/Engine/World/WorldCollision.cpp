@@ -916,6 +916,7 @@ void CClipMove::CacheNearPolygons(void)
 extern "C" int dc_bOptInlineBrushBounds;
 extern "C" int dc_bOptSnapshotBrushBounds;
 extern "C" int dc_bOptInlineZoningBounds;
+extern "C" int dc_bOptClipSectorBox;
 
 // Spell out the three axes so SH-4 can keep the movement bounds in registers.
 // Use HasContactWith's strict comparisons and axis order, including for touching boxes.
@@ -1198,6 +1199,20 @@ void CClipMove::ClipMoveToBrushes(void)
     ASSERT(pbrBrush!=NULL);
     CEntity *penBrush = pbrBrush->br_penEntity;
     ASSERT(penBrush!=NULL);
+#ifdef PLATFORM_DREAMCAST
+    // "clipsectorbox": a static non-zoning sector whose box misses the
+    // movement path can't clip it. Its box is the union of its polygons'
+    // boxes (CBrushSector, same absolute space), and ClipToNonZoningSector
+    // only clips polygons whose box touches the path with this same strict
+    // test, so none of them would. Skips the projections and the polygon scan;
+    // the result is identical. Movable brushes keep the full path because
+    // their boxes are updated as they move.
+    if (dc_bOptClipSectorBox && !(penBrush->en_ulFlags&ENF_ZONING)
+     && !(penBrush->en_ulPhysicsFlags&EPF_MOVABLE)
+     && !BrushBoundsHaveContact(itbsc->bsc_boxBoundingBox, cm_boxMovementPath)) {
+      continue;
+    }
+#endif
 
     // remember currently tested entity
     cm_penTested = penBrush;
