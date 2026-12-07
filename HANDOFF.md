@@ -615,6 +615,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Metropolis sector rejection and Karnak owner census
+
+- On stock 16 MiB Flycast, the `clipsectorbox` A/B/A reduced bend clip time from 250.34 to 80.88 ms/frame with diagnostics enabled. Non-zoning bounding-box tests fell from 432 to 6 per clip move. With profiling disabled and the controller neutral from the same bend save, frame rate rose from 2.79 to 5.92 FPS and game speed from 70.6% to 100.8%. Minimum heap growth room was 2,716 KiB in all three neutral arms.
+- The entrance and bend each matched all 480 tick-locked world checksums through off/on/repeated-off. A separate completed-tick capture from the bend matched enemy health in all 90 paired snapshots for each comparison and again matched all 480 checksums. The switch remains opt-in for retail review. [Metropolis benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/metropolis-clip-sector-box.md)
+- Karnak attribution separated the folded four-byte array bucket. At the first stable gameplay sample, 675,984 B of 795,008 B belonged to models and 517,160 B was packed animation frame data. The deeper string trace found 200,945 B of filename assignments. [Karnak allocation and weapon report](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-projection-normal-collision.md)
+
 ### Codex — Karnak compact projection and weapon stress
 
 - The stock 16 MiB ground route passed the previous ghost-route X/Z in both builds with 20 projection slots and zero empty-zoning fallbacks. Both reached 88 slots during the side-switch sequence. The compact layout saves 4,768 B per four-slot block and 104,896 B at 88 slots, matching the measured renderer scratch reduction.
