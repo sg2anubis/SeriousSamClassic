@@ -19,7 +19,7 @@
 
 | Task | Owner | Evidence and pass criteria |
 | --- | --- | --- |
-| Metropolis Kleer slowdown | Claude owns the fix. Codex owns profiling and matched replay evidence. | Profile the control and crowded bend on stock 16 MiB. The handoff describes the phase and AI counters. The branch currently contains instrumentation, with the SH-4 build and profile pending. [Counter commit](https://github.com/sg2anubis/SeriousSamClassic/commit/d3e9c1649aea68e6e6e090fda0e4204541b6a20d) |
+| Metropolis Kleer slowdown | Claude owns the fix. Codex owns profiling and matched replay evidence. | The SH-4 build captured the entrance control and a moderate four-Kleer bend on stock 16 MiB. The historical 1–2 FPS stall remains open. [Phase and counter benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/6fe6487dfa78ec0e88829316b4596cf1016f9c60/SamTFE/Sources/dreamcast/benchmarks/metropolis-kleer-profile-2026-12-07.md). [Counter commit](https://github.com/sg2anubis/SeriousSamClassic/commit/d3e9c1649aea68e6e6e090fda0e4204541b6a20d) |
 | Karnak comparison | Codex measures. Coordinate any collision changes with Claude. | Use the tick-locked route for matched comparisons and check gameplay parity. Confirm steady 20 FPS at full game speed on retail for the chosen Karnak and Metropolis fights. |
 
 ## Next
