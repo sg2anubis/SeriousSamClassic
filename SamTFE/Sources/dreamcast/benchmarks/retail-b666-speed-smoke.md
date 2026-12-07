@@ -16,3 +16,18 @@
 | Metropolis bend, probes off | 7.97 FPS at 99% game speed over 490 guest ticks with all four speed switches. A VMU checkpoint was used to resume traversal before the bend. This live encounter is separate from the earlier matched-state benchmark. |
 
 The render-type visibility invalidation follow-up was built separately on the memory integration branch. The retail artifact uses the approved base commit.
+
+
+## Warm-load fix on the same game data
+
+The b666 executable was built from a base that lacked the opt-in Stop Game renderer trim and the component-asset cleanup. The Flycast retest used `dd2e31c` plus those two existing fixes (`3d91438`, `4dd95dd`). Its emulator-only GDI retained the original b666 game data and boot sector. It enabled `trimmenumemory` alongside the same four speed switches. The integrated memory branch already had renderer trim, so the only new change there restores the opt-in component cleanup ([commit 486040a](https://github.com/sg2anubis/SeriousSamClassic/commit/486040ae4addcb1976953e5bac9e3c67ca19427d)). The guard remains Dreamcast single-player with the existing switch enabled.
+
+| Stock 16 MiB Flycast leg | Result | Heap growth room after the opening camera |
+| --- | --- | ---: |
+| Cold Karnak | Gameplay confirmed at VBlank 13281 | 764 KiB |
+| Hatshepsut → Stop Game → Custom Level Karnak (Normal) | Gameplay confirmed at VBlank 23531 | 276 KiB |
+| Karnak → Stop Game → VMU Continue | VMU reported the Karnak checkpoint. Gameplay confirmed at VBlank 35431 | 236 KiB |
+
+After Hatshepsut, Stop Game returned 756,168 B of renderer scratch and 2,239,280 B from entity-class components and unreferenced stocks. The model count fell from 21 to zero. After Karnak, it returned 270,248 B and 2,627,664 B respectively, with models falling from 53 to zero. These are net live-heap releases. Growth room in the table is the distance to the stock break ceiling and excludes already committed free blocks.
+
+The original b666 CDI remains on burn hold. This retest verified cold entry and the warm reload/Continue path in Flycast. Retail validation and the separate late Karnak combat allocation issue remain open.
