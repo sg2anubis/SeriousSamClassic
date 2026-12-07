@@ -16,6 +16,6 @@ The three non-trace comparison arms share ELF SHA-256 `e34bb3293ef7e4e961400669a
 | --- | --- |
 | Both options on, 16 KiB pool plus shared filenames | Minigun fired 30 rounds and Double Shotgun fired four shells. The controller later met a doorway obstruction while the guest kept rendering. Gameplay advanced from frame 3507 after the shotgun shots through frame 4508 with no allocation failure. Minimum sampled uncommitted heap was 4 KiB. |
 | Both options on, both pools off | The minigun model, barrels and body textures loaded. The first shot was not verified. Heap growth failed at frame 3496, requesting break `0x8cff2000` from `0x8cfeb000`. The last sample showed 176,192 B free inside the heap with a 25,152 B largest chunk and 20 KiB of growth room. The last named asset was `MiniGunItem.mdl`; the failed caller and exact requested payload are unknown in this non-trace arm. |
-| Both options off, both pools off | Matched executable and data control in progress. |
+| Both options off, both pools off | Minigun fired 24 rounds. The following weapon cycle stopped at frame 5794 while loading `Models/Weapons/TommyGun/TommyGun.mdl`. A 6,456 B request failed with 5,720 B in the largest free block and 4 KiB of available growth. The route never reached the Double Shotgun. |
 
 A separate pools-off replay with the two options enabled uses a losslessly stored combat group to test the remaining ZIP pressure. No retail CDI has been built. Keep the original b666 image on hold.
