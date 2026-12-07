@@ -783,9 +783,9 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
-### Codex — Pyramid fastmarkerscan A/B/A complete
+### Codex — fastmarkerscan A/B/A complete on both maps
 
-With both brush switches on, the exact same recreated nine-Kleer checkpoint completed all three arms, matching every one of the **480** control checksums in both replays. Marker work inside Kleer touches fell **59.12 → 15.41 → 59.09 ms/frame** and the scan count halved **21,738 → 10,869 → 21,738**. Inclusive touch time was **114.03 → 70.15 → 114.00 ms/frame**. FPS was **1.367 → 1.455 → 1.367** and simulation speed **33.9% → 36.1% → 33.9%** under the probes. The Metropolis native route is still running to the bend. No default changes. [A/B/A benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/fastmarkerscan-stock16-aba.md)
+With both brush switches on, the exact same recreated nine-Kleer checkpoint completed all three arms, matching every one of the **480** control checksums in both replays. Marker work inside Kleer touches fell **59.12 → 15.41 → 59.09 ms/frame** and the scan count halved **21,738 → 10,869 → 21,738**. Inclusive touch time was **114.03 → 70.15 → 114.00 ms/frame**. FPS was **1.367 → 1.455 → 1.367** and simulation speed **33.9% → 36.1% → 33.9%** under the probes. Metropolis completed too. Both 480-tick replays matched every control checksum, with identical sampled final position and health. Marker scans inside touches were 276 → 138 → 276 and cost 0.564 → 0.144 → 0.560 ms/frame. Frame rate was effectively unchanged at 2.009 → 2.011 → 2.009 FPS under the probes. Of 129 same-caster visibility repeats in the first 360 Metropolis ticks, 127 hit the immediately preceding call and two needed an older entry. No default changes. [A/B/A benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/fastmarkerscan-stock16-aba.md)
 
 
 ### Codex — one-entry visibility reuse measured
