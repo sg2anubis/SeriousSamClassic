@@ -211,6 +211,7 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Sound/Dreamcast/DCAicaSound.c     # sounds in sound RAM as ADPCM, AICA channels
   ${SRC}/Engine/Sound/Dreamcast/DCVoices.cpp      # playing sounds -> AICA channels (no mixer)
   ${SRC}/Engine/Base/Dreamcast/DCPosix.cpp          # access() - missing from KOS
+  ${SRC}/Engine/Base/Dreamcast/DCFilenamePool.cpp   # "sharedfilenames": one copy per distinct filename
   ${SRC}/Engine/Base/Dreamcast/DCGameAgent.cpp      # no online server browsing
   ${SRC}/Engine/Base/Dreamcast/DCVmu.cpp            # flat RAM disk paths, settings and checkpoints on the VMU
   ${SRC}/Engine/Graphics/Dreamcast/DCOpenGL.cpp     # GL "context" on GLdc
@@ -421,6 +422,27 @@ if(DC_ALLOC_TRACE)
   target_link_options(serioussam PRIVATE
     -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc
     -Wl,--wrap=memalign)
+endif()
+# Small-block pool (DCSmallPool.c): blocks of 1-64 bytes packed in their own
+# pages so they stop splitting the heap's big holes. Built in by default but
+# only used with "smallblockpool" in DCOPTS.TXT; off, every call passes
+# straight through to the real allocator. It wraps malloc and friends, so it
+# can't be combined with the heap guard (which has its own wrappers); with
+# the allocation trace, the trace's wrappers call the pool.
+option(DC_SMALLPOOL "Build the opt-in small-block pool (smallblockpool switch)" ON)
+if(DC_SMALLPOOL AND NOT DC_HEAPGUARD)
+  target_sources(serioussam PRIVATE ${SRC}/Engine/Base/Dreamcast/DCSmallPool.c)
+  if(DC_ALLOC_TRACE)
+    set_source_files_properties(${SRC}/Engine/Base/Dreamcast/DCSmallPool.c
+      PROPERTIES COMPILE_DEFINITIONS DC_SMALLPOOL_NO_WRAPPERS)
+    set_source_files_properties(${SRC}/Engine/Base/Dreamcast/DCAllocTrace.c
+      PROPERTIES COMPILE_DEFINITIONS DC_SMALLPOOL)
+  else()
+    target_link_options(serioussam PRIVATE
+      -Wl,--wrap=malloc -Wl,--wrap=free -Wl,--wrap=realloc -Wl,--wrap=calloc
+      -Wl,--wrap=memalign)
+  endif()
+  target_compile_definitions(Engine PRIVATE DC_SMALLPOOL)
 endif()
 # The static symbol table references every entity class, shader and
 # GAME_Create, which pulls those objects out of the archives. The archives

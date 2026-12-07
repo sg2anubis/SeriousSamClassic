@@ -267,7 +267,14 @@ void CTFileName::RemoveApplicationPath_t(void) // throws char *
     INDEX iFileName;
     strmStream>>iFileName;
     // get that file from the dictionary
+#ifdef PLATFORM_DREAMCAST
+    // "sharedfilenames": the same as the copy below, but sharing the text
+    const CTFileName &fnmEntry = strmStream.strm_afnmDictionary[iFileName];
+    fnmFileName.AssignShared(fnmEntry);
+    fnmFileName.fnm_pserPreloaded = fnmEntry.fnm_pserPreloaded;
+#else
     fnmFileName = strmStream.strm_afnmDictionary[iFileName];
+#endif
 
   // if dictionary is processing or not active
   } else {
@@ -281,7 +288,11 @@ void CTFileName::RemoveApplicationPath_t(void) // throws char *
 #else
     CTString ctstr;
     strmStream>>ctstr;
+#ifdef PLATFORM_DREAMCAST
+    fnmFileName.AssignShared(CTFileName::convertFromWin32(ctstr));  // converts from win32 paths
+#else
     fnmFileName = CTString(CTFileName::convertFromWin32(ctstr));  // converts from win32 paths.
+#endif
 #endif
 
     fnmFileName.fnm_pserPreloaded = NULL;
