@@ -174,7 +174,7 @@ static PoolPage *TakePage(int cls)
   pg->used = 0;
   pg->bump = 0;
   pg->cls = (uint8_t)cls;
-  pg->chunk = (uint8_t)iBest;
+  pg->chunk = (uint16_t)iBest;   /* 13-bit field: up to 1024 chunks (a uint8_t cast wrapped at 256) */
   pg->capacity = (uint16_t)((POOL_PAGE - POOL_HEADER) / ClassSize(cls));
   MarkPage(pg, 1);
   dc_smallPoolPages[cls]++;

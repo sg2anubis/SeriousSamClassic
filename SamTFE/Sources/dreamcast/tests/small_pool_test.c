@@ -117,6 +117,19 @@ int main(int argc, char **argv)
   DCPoolFree(NULL);
   assert(LiveTotal() == 0);
 
+  /* more than 256 chunks: the chunk index must not wrap (Codex, c6e1d84) */
+  {
+    enum { M = 30000 };
+    static uint8_t *ap[M];
+    for (int i = 0; i < M; i++) { ap[i] = DCPoolMalloc(64); memset(ap[i], (uint8_t)i, 64); }
+    if (dc_iSmallPoolChunkKB == 4) assert(dc_smallPoolChunks > 256);
+    for (int i = 0; i < M; i++) {
+      for (int k = 0; k < 64; k++) assert(ap[i][k] == (uint8_t)i);
+      DCPoolFree(ap[i]);
+    }
+    assert(LiveTotal() == 0 && dc_smallPoolChunks <= 8);   /* one kept empty page per class */
+  }
+
   /* random workload */
   for (long step = 0; step < 3000000; step++) {
     int i = rand() % N;
