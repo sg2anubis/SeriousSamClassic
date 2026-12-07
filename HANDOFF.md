@@ -615,6 +615,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Karnak compact projection and weapon stress
+
+- The stock 16 MiB ground route passed the previous ghost-route X/Z in both builds with 20 projection slots and zero empty-zoning fallbacks. Both reached 88 slots during the side-switch sequence. The compact layout saves 4,768 B per four-slot block and 104,896 B at 88 slots, matching the measured renderer scratch reduction.
+- Outside the temple, the control stopped with a cold `GrenadeLauncher.mdl` and an attempted heap break of `0x8cff1000`. The compact build selected and fired the grenade launcher there. Its later weapon sweep ran through a cold minigun load and stopped after reporting `MiniGun/Body.mdl` at a requested `0x8cff2000`. Both runs ended before the third switch. The compact layout stays opt-in.
+- The light census measured 1,155 × 368 B, plus 28,717 B of separate description, name and light-animation filename payload. SH-4 link-time folding also grouped 14 four-byte array instantiations at the earlier `CStaticArray<long>` address. Owner tagging separates those types in the follow-up census.
+- The opt-in patches are on `dreamcast-memory-16mb` at `7f467bc` and `b406838`. Detailed memory results and exact test images are identified in the [Karnak benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-projection-normal-collision.md).
+
 ### December 7, 2026 · Metropolis moderate Kleer crowd profile
 
 Compiled the five `d3e9c16` counter changes after moving the touch counter's Dreamcast conditional into the entity compiler's C++ preamble. `ecc` rejected an inline `#ifdef` in the entity script method. The exact cbaa545 Makeover test confirmed the counters run. The corrected merge is [52163d4 on dreamcast-memory-16mb](https://github.com/sg2anubis/SeriousSamClassic/commit/52163d4331a7f65bfae1ade242b6dda5e4573371).
