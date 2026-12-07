@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include "Engine/StdH.h"
+#include <Engine/Base/Dreamcast/DCVisRayCache.h>
 
 #include <Engine/Brushes/Brush.h>
 #include <Engine/World/World.h>
@@ -125,6 +126,7 @@ void CBrushMip::SelectAllSectors(CBrushSectorSelection &selbscAll)
  */
 void CBrushMip::DeleteSelectedSectors(CBrushSectorSelectionForCSG &selbscToDelete)
 {
+  DC_VISRAY_WORLD_CHANGED();
   // for each sector in the selection
   {FOREACHINDYNAMICCONTAINER(selbscToDelete, CBrushSector, itbsc) {
     // delete it from the brush mip
@@ -194,6 +196,7 @@ void CBrushMip::Copy(CBrushMip &bmOther, FLOAT fStretch, BOOL bMirrorX)
  */
 void CBrushMip::Clear(void)
 {
+  DC_VISRAY_WORLD_CHANGED();
   // clear the sectors
   bm_abscSectors.Clear();
 }
@@ -281,6 +284,7 @@ void CBrushMip::Reoptimize(void)
 /* Find all portals that have no links and kill their portal flag. */
 void CBrushMip::RemoveDummyPortals(BOOL bClearPortalFlags)
 {
+  DC_VISRAY_WORLD_CHANGED();
   // for all sectors in the brush mip
   {FOREACHINDYNAMICARRAY(bm_abscSectors, CBrushSector, itbsc) {
     // for each portal polygon in sector
@@ -349,6 +353,7 @@ void CBrushMip::SpreadFurtherMips(void)
 /* Set mip factor of this mip, spread all that are further. */
 void CBrushMip::SetMipDistance(FLOAT fMaxDistance)
 {
+  DC_VISRAY_WORLD_CHANGED();
   // set the factor
   bm_fMaxDistance = fMaxDistance;
   // spread all brush mips after this one

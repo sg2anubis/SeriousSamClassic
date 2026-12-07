@@ -198,6 +198,44 @@ static void ClearPath(CEntity *penThis)
 #endif
 }
 
+#ifdef PLATFORM_DREAMCAST
+// "fastmarkerscan" (DCOPTS.TXT): the Great Pyramid Kleer pileup spent ~47 ms
+// a frame in FindClosestMarker, two scans per path start, each doing a
+// strcmp per entity in the Kleer's sectors. The fast path compares the class
+// pointer instead (same exact-class test: one class has that name) and finds
+// the source and destination markers in one pass over the same entities in
+// the same order with the same strict '<', so both picks are identical.
+extern "C" int dc_bOptFastMarkerScan;
+
+static inline BOOL DCIsNavigationMarker(CEntity *pen)
+{
+  return pen->GetClass()->ec_pdecDLLClass == &CNavigationMarker_DLLClass;
+}
+
+static void DCFindClosestMarkers(CEntity *penThis,
+  const FLOAT3D &vSrc, CNavigationMarker *&pnmSrc,
+  const FLOAT3D &vDst, CNavigationMarker *&pnmDst)
+{
+  pnmSrc = NULL;
+  pnmDst = NULL;
+  FLOAT fMinSrc = UpperLimit(0.0f);
+  FLOAT fMinDst = UpperLimit(0.0f);
+  {FOREACHSRCOFDST(penThis->en_rdSectors, CBrushSector, bsc_rsEntities, pbsc)
+    {FOREACHDSTOFSRC(pbsc->bsc_rsEntities, CEntity, en_rdSectors, pen)
+      if (!DCIsNavigationMarker(pen)) {
+        continue;
+      }
+      CNavigationMarker &nm = (CNavigationMarker&)*pen;
+      const FLOAT3D &vMarker = nm.GetPlacement().pl_PositionVector;
+      FLOAT fSrc = (vSrc-vMarker).Length();
+      if (fSrc<fMinSrc) { fMinSrc = fSrc; pnmSrc = &nm; }
+      FLOAT fDst = (vDst-vMarker).Length();
+      if (fDst<fMinDst) { fMinDst = fDst; pnmDst = &nm; }
+    ENDFOR}
+  ENDFOR}
+}
+#endif
+
 // find marker closest to a given position
 static void FindClosestMarker(
     CEntity *penThis, const FLOAT3D &vSrc, CEntity *&penMarker, FLOAT3D &vPath)
@@ -209,7 +247,11 @@ static void FindClosestMarker(
     // for each navigation marker in that sector
     {FOREACHDSTOFSRC(pbsc->bsc_rsEntities, CEntity, en_rdSectors, pen)
       DC_PATH_COUNT(DC_MOVE_MARKER_SCAN);
+#ifdef PLATFORM_DREAMCAST
+      if (dc_bOptFastMarkerScan ? !DCIsNavigationMarker(pen) : !IsOfClass(pen, "NavigationMarker")) {
+#else
       if (!IsOfClass(pen, "NavigationMarker")) {
+#endif
         continue;
       }
       CNavigationMarker &nm = (CNavigationMarker&)*pen;
@@ -245,10 +287,20 @@ void PATH_FindFirstMarker(CEntity *penThis, const FLOAT3D &vSrc, const FLOAT3D &
   // find closest markers to source and destination positions
   CNavigationMarker *pnmSrc;
   FLOAT3D vSrcPath;
-  FindClosestMarker(penThis, vSrc, (CEntity*&)pnmSrc, vSrcPath);
   CNavigationMarker *pnmDst;
   FLOAT3D vDstPath;
+#ifdef PLATFORM_DREAMCAST
+  if (dc_bOptFastMarkerScan) {
+    DCFindClosestMarkers(penThis, vSrc, pnmSrc, vDst, pnmDst);
+    // same outputs FindClosestMarker gives (only vSrcPath is used below)
+    vSrcPath = (pnmSrc!=NULL) ? pnmSrc->GetPlacement().pl_PositionVector : vSrc;
+    vDstPath = (pnmDst!=NULL) ? pnmDst->GetPlacement().pl_PositionVector : vDst;
+  } else
+#endif
+  {
+  FindClosestMarker(penThis, vSrc, (CEntity*&)pnmSrc, vSrcPath);
   FindClosestMarker(penThis, vDst, (CEntity*&)pnmDst, vDstPath);
+  }
 
   // if at least one is not found, or if they are same
   if (pnmSrc==NULL || pnmDst==NULL || pnmSrc==pnmDst) {

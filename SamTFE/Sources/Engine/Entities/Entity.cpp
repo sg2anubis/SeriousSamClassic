@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include "Engine/StdH.h"
+#include <Engine/Base/Dreamcast/DCVisRayCache.h>
 
 #ifdef PLATFORM_DREAMCAST
 #include <Engine/Base/Dreamcast/DCPhaseTiming.h>
@@ -240,6 +241,10 @@ CEntity::CEntity(void)
  */
 CEntity::~CEntity(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  if (en_RenderType == RT_BRUSH || en_RenderType == RT_FIELDBRUSH || en_RenderType == RT_TERRAIN)
+    DCVisRayWorldChanged();
+#endif
   ReleaseParentPlacement();
   ASSERT(en_ctReferences==0);
   ASSERT(en_ulID!=0);
@@ -853,6 +858,10 @@ void CEntity::End(void)
 void CEntity::End_internal(void)
 {
   ASSERT(GetFPUPrecision()==FPT_24BIT);
+#ifdef PLATFORM_DREAMCAST
+  const bool rayGeometry = en_RenderType == RT_BRUSH || en_RenderType == RT_FIELDBRUSH ||
+                           en_RenderType == RT_TERRAIN;
+#endif
 
   // let derived class clean-up after itself
   OnEnd();
@@ -914,6 +923,9 @@ void CEntity::End_internal(void)
   }
   // clear entity type
   en_RenderType = RT_NONE;
+#ifdef PLATFORM_DREAMCAST
+  if (rayGeometry) DCVisRayWorldChanged();
+#endif
 }
 
 /*
@@ -1117,6 +1129,10 @@ void CEntity::SetPlacement_internal(const CPlacement3D &plNew, const FLOATmatrix
    BOOL bNear)
 {
   ASSERT(GetFPUPrecision()==FPT_24BIT);
+#ifdef PLATFORM_DREAMCAST
+  if (en_RenderType == RT_BRUSH || en_RenderType == RT_FIELDBRUSH || en_RenderType == RT_TERRAIN)
+    DCVisRayWorldChanged();
+#endif
   _pfPhysicsProfile.StartTimer(CPhysicsProfile::PTI_SETPLACEMENT);
   _pfPhysicsProfile.IncrementTimerAveragingCounter(CPhysicsProfile::PTI_SETPLACEMENT);
 
@@ -1254,6 +1270,12 @@ CPlacement3D CEntity::GetLerpedPlacement(void) const
 
 void CEntity::SetFlags(ULONG ulFlags)
 {
+#ifdef PLATFORM_DREAMCAST
+  if (((en_ulFlags ^ ulFlags) & (ENF_HIDDEN | ENF_ZONING)) &&
+      (en_RenderType == RT_BRUSH || en_RenderType == RT_FIELDBRUSH || en_RenderType == RT_TERRAIN)) {
+    DCVisRayWorldChanged();
+  }
+#endif
   en_ulFlags = ulFlags;
 }
 
@@ -2337,8 +2359,21 @@ void CEntity::HandleSentEvents(void)
 // DLL class interface
 
 /* Initialize for being virtual entity that is not rendered. */
+#ifdef PLATFORM_DREAMCAST
+static inline void InvalidateRayGeometry(CEntity::RenderType oldType)
+{
+  if (oldType == CEntity::RT_BRUSH || oldType == CEntity::RT_FIELDBRUSH ||
+      oldType == CEntity::RT_TERRAIN) {
+    DCVisRayWorldChanged();
+  }
+}
+#endif
+
 void CEntity::InitAsVoid(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   en_RenderType = RT_VOID;
   en_pbrBrush = NULL;
 }
@@ -2347,6 +2382,9 @@ void CEntity::InitAsVoid(void)
  */
 void CEntity::InitAsModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   // set render type to model
   en_RenderType = RT_MODEL;
   // create a model object
@@ -2359,6 +2397,9 @@ void CEntity::InitAsModel(void)
  */
 void CEntity::InitAsSkaModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   en_RenderType = RT_SKAMODEL;
   en_psiShadingInfo = new CShadingInfo;
   en_ulFlags &= ~ENF_VALIDSHADINGINFO;
@@ -2369,6 +2410,7 @@ void CEntity::InitAsSkaModel(void)
  */
 void CEntity::InitAsTerrain(void)
 {
+  DC_VISRAY_WORLD_CHANGED();
   en_RenderType = RT_TERRAIN;
   // if there is no existing terrain
   if(en_ptrTerrain == NULL) {
@@ -2390,6 +2432,9 @@ void CEntity::InitAsTerrain(void)
  */
 void CEntity::InitAsEditorModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   // set render type to model
   en_RenderType = RT_EDITORMODEL;
   // create a model object
@@ -2402,6 +2447,9 @@ void CEntity::InitAsEditorModel(void)
  */
 void CEntity::InitAsSkaEditorModel(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  InvalidateRayGeometry(en_RenderType);
+#endif
   // set render type to model
   en_RenderType = RT_SKAEDITORMODEL;
   // create a model object
@@ -2413,6 +2461,7 @@ void CEntity::InitAsSkaEditorModel(void)
  */
 void CEntity::InitAsBrush(void)
 {
+  DC_VISRAY_WORLD_CHANGED();
   ASSERT(GetFPUPrecision()==FPT_24BIT);
 
   // set render type to brush
@@ -2438,6 +2487,7 @@ void CEntity::InitAsBrush(void)
  */
 void CEntity::InitAsFieldBrush(void)
 {
+  DC_VISRAY_WORLD_CHANGED();
   ASSERT(GetFPUPrecision()==FPT_24BIT);
 
   // set render type to brush

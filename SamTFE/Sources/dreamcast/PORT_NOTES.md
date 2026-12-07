@@ -526,3 +526,8 @@ such as shz_dce_project_vertices). Useful for us:
   ends the TA list early; misaligned 4-byte access stops the SH-4.
 - SH4ZAM / SH4ZAM-DCE for the engine's matrix and vector maths.
 - The fault catcher idea: a crash report drawn on screen (no serial needed).
+
+- The Dreamcast visibility cache generation advances when an entity leaves a
+  brush, field-brush, or terrain render type. Prediction copies in
+  `Engine/Entities/EntityCopying.cpp` do not bump the generation. Revisit
+  prediction-copy invalidation when networking starts.
