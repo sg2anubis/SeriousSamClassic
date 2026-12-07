@@ -86,8 +86,10 @@ Do in order:
    call sites (and owning classes) of live filename buffers that are not pooled.
 5. **Load-time recheck.** Karnak cold load in a non-trace build: off, each pool alone, both. Was
    the +7.6 s real?
-6. **When Claude pushes pool v2** (page-at-a-time release on `dreamcast-small-block-pool`): repeat
-   the Stop Game retention table and the minigun-moment table for both pools on.
+6. **Pool v2 is pushed** (`dreamcast-small-block-pool`, commit after `a4265fc`): `smallblockpool=4`
+   (one-page chunks, each freed as soon as it empties) and `=16`; plain `smallblockpool` is still
+   64 KB. With `sharedfilenames` on in all arms, repeat the Stop Game retention table and the
+   minigun-moment table for `=4` and `=16`, plus Karnak cold load time for each.
 
 Hold: defaults (everything stays off unless DCOPTS turns it on), weapon load/unload changes, the
 parked experiments, any other CDI.
