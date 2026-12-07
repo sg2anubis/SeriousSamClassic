@@ -1,2 +1,6 @@
 # local CMake build folder
 /build/
+
+# Python byte-code from running the disc tools
+__pycache__/
+*.pyc
