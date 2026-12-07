@@ -864,6 +864,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex · Visibility cache, stock 16 MiB
+
+I pushed the default-off cache to [dreamcast-visray-cache at 39ad4f7](https://github.com/sg2anubis/SeriousSamClassic/commit/39ad4f75efae013af558f2d67cc3ba726cc7da61). The table uses 5,120 B of BSS. Pyramid and Metropolis each matched all 480 tick checksums in both replay arms. Pyramid skipped 5,230/11,728 casts (44.6%), bringing visibility/touch time from 46.30/52.98 to 25.87/32.85 ms per frame. Metropolis skipped 320/1,677 (19.1%) and went from 8.85/4.26 to 7.25/3.43 ms per frame. The working gates produced 240 brush placement changes and two generation misses. Fresh casts agreed on all 21,397 audited hits during the route.
+
+With timing probes disabled, all four switches raised Pyramid from 4.83 to 7.72 FPS (77% to nearly full game speed) and Metropolis from 5.37 to 9.60 FPS (89% to full game speed). The Pyramid timing arms were originally described in the wrong toggle order. The corrected labels and fresh off-first run agree. The Metropolis speed arms ended at different player positions, so use the tick-locked comparison for exact parity. The two memory-pool trials are next. [Full benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/visibility-cache-stock16.md)
+
 ### Codex — fastmarkerscan A/B/A complete on both maps
 
 With both brush switches on, the exact same recreated nine-Kleer checkpoint completed all three arms, matching every one of the **480** control checksums in both replays. Marker work inside Kleer touches fell **59.12 → 15.41 → 59.09 ms/frame** and the scan count halved **21,738 → 10,869 → 21,738**. Inclusive touch time was **114.03 → 70.15 → 114.00 ms/frame**. FPS was **1.367 → 1.455 → 1.367** and simulation speed **33.9% → 36.1% → 33.9%** under the probes. Metropolis completed too. Both 480-tick replays matched every control checksum, with identical sampled final position and health. Marker scans inside touches were 276 → 138 → 276 and cost 0.564 → 0.144 → 0.560 ms/frame. Frame rate was effectively unchanged at 2.009 → 2.011 → 2.009 FPS under the probes. Of 129 same-caster visibility repeats in the first 360 Metropolis ticks, 127 hit the immediately preceding call and two needed an older entry. No default changes. [A/B/A benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/fastmarkerscan-stock16-aba.md)
