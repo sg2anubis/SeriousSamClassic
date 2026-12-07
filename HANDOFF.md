@@ -514,6 +514,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 16 MiB overnight campaign — Moon Mountains native exit
+
+The same makeover CDI started Moon Mountains in a fresh stock 16 MiB profile. The test cleared the lake and cave door into the last fight, then used the authored exit. The guest logged the transition to Oasis at vblank 91512 and the playable Oasis world at 95288. God and giveall were used. Several missed jumps and falls were recovered with paired ghost toggles, including an upper waterfall rim section and a lower ledge before the exit hall. Collision was restored for the native descent into the lake, the cave door, and the final Werebull and exit. The route therefore verifies the exit and carry into Oasis with recovery assists.
+
+Active-input-adjacent FPS averaged 14.39, and the lowest status was 3.4 FPS at 62% game speed. Minimum sampled growth room was 4,424 KiB to the application ceiling. No rejected allocation observed. Began Sacred Yards on the same image in a fresh 16 MiB profile.
+
 ### 16 MiB overnight campaign — Great Pyramid final arena allocation failure
 
 The same makeover CDI cold-started The Great Pyramid and cleared the full opening arena through the native gate, then reached the top of the native boss chase. The timed door opened and the cutscene entered the final arena at y=192. God and giveall were enabled during testing, and a single ghost recovery freed Sam from a Kleer pileup inside the opening arena. Collision was restored in the same arena before clearing the waves. A Fire/Use press skipped the rest of the entrance cutscene.
