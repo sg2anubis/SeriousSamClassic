@@ -941,6 +941,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — stock Karnak weapon replay progress
+
+- **Opt-in 16 KiB pool arm passed both firearm checks in stock 16 MiB Flycast.** With `pagedmodelframes`, `boundedtexscratch` and shared filenames, the release-like executable fired 30 minigun rounds and four Double Shotgun shells. It kept playing for another 1,001 rendered frames after the shotgun shots. The route later met a doorway obstruction and stopped while the guest was still active. [Benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-bounded-combat-allocations.md)
+- **Memory changes remain opt-in.** The largest minigun-barrels downsample scratch dropped from 12,288 B to 2,304 B with exact pixel parity in 250 host cases. The Double Shotgun's 198,144 B animation uses whole-frame pages of at most 7,680 B. The optional disc prep can also store the combat entries without ZIP compression and share byte-identical weapon frames. It added 5.10 MiB of stored archive payload before frame sharing. The 23 shared frames removed 34,132 B across five models. [Paging and scratch](https://github.com/sg2anubis/SeriousSamClassic/commit/ac271ec076240757a6564b08530da0a3f501a0b5) · [Archive options](https://github.com/sg2anubis/SeriousSamClassic/commit/c32453d7f21b98adffeea45993f02ff7c8b0d2c0)
+- **Both pools off is still open.** A plain matched control fired the minigun and failed during the Tommy Gun cycle. The two final cold runs with the combined asset options fired the minigun, then failed during the Tommy Gun body or the Double Shotgun handle load. The second had only a 2,760 B largest free block at the terminal sample. The harness now records recoverable KOS growth warnings separately from a guest fatal marker. [Failure details](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-bounded-combat-allocations.md)
+- No CDI was built for these trials. Keep the original b666 on hold and the campaign paused.
+
 ### Codex — Karnak minigun model allocation cleared, later OOMs still open
 
 - The trace found a rejected 11,952 B minigun model buffer. Its 498 direction pairs had 488 all-zero records. The opt-in sparse archive format removes redundant records without changing model values and saved 34,132 B of resident model payload at the comparable first world-load marker. [Memory branch commit](https://github.com/sg2anubis/SeriousSamClassic/commit/310a8d4e8c7f5dce7b53419063a038ee2b592033) · [Benchmarks](https://github.com/sg2anubis/SeriousSamClassic/blob/dreamcast-memory-16mb/SamTFE/Sources/dreamcast/benchmarks/karnak-late-combat-oom.md)
