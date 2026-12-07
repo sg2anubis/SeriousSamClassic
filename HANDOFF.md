@@ -486,6 +486,12 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex · Dec 7 · Cold Karnak passes load, hits a separate cutscene OOM
+
+- Same Makeover CDI and stock 16 MiB. A fresh Karnak start reached gameplay at vblank `10930`. At entity-load 25%, the cold load reported 2,852 KiB to physical RAM versus 384 KiB after the Alley exit, a 2,468 KiB difference. The native transition logged 87 models / 2,646,036 B after releasing unused stock, before another 1,616,304 B of weapon stock and 460,568 B of GLdc scratch were released. These counters describe those stages, not a retained-model breakdown at failure.
+- The cold run cleared the opening fights and activated the third switch after both side switches. The cutscene started, then a **25,600 B** `new` failed at `0x8c11f3aa` (`CParticlesHolder::RenderParticles`, inlined `Particles_SandFlow`, `Particles.cpp:2017`). At vblank `83040` the break was `0x8cfec000`; the requested break `0x8cff2000` was **8 KiB** over the stock ceiling. The last pre-cutscene status logged 124 KiB to physical RAM. This is separate from the 8 KiB stream allocation during the carried load.
+- Luxor has reached gameplay on a fresh profile with the same CDI. The test continues from there. No source changes or disc build in these replays.
+
 ### Codex · Dec 6 · Native Alley → Karnak load ran out of stock RAM
 
 - The same 16 MiB Makeover run placed all four Alley runes, fought the 10,000 HP Lava Golem and triggered the authored Karnak transition at vblank `410020`. The transition reached `loading entities` (25%) and then failed at `416108`, before first playable Karnak. The VMU still points at Alley.
