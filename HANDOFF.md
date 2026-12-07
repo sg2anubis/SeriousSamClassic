@@ -536,6 +536,16 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### December 7, 2026 · Karnak stock 16 MiB memory budget
+
+Measured the b658 + `3800fce` recipe on stock 16 MiB Flycast with fast reads off, using a diagnostic Release ELF with `DC_ALLOC_TRACE` and a fixed-size model census. No patch or CDI was shipped. [Full budget, top 15 models, and GLdc capacity peaks](https://github.com/sg2anubis/SeriousSamClassic/blob/bb80af750929356645432ae23f1666b45ffec961/SamTFE/Sources/dreamcast/benchmarks/karnak-stock-memory-budget-2026-12-07.md).
+
+- First fully rendered frame, VBlank 12911: 11,399,216 B traced live payload, 431,832 B free inside the heap, 5,128 B largest free block and 676 KiB heap growth room. Stock model census had 135 entries and 1,981,706 B.
+- Last complete heap sample at VBlank 21662: 12,309,970 B traced live payload, 198,536 B free inside the heap, 6,152 B largest free block and 4 KiB heap growth room. Renderer scratch climbed from 173,024 B to 841,052 B, including a 355,428 B increase in the final two VBlanks. Resident geometry remained at 3,455,528 B, and model attribution grew 27,545 B from the opening.
+- At VBlank 21664 a 6,512 B allocation failed. The linked return address `0x8c08133e` follows the call into `CRenderer::PrepareBrush` from `AddNonZoningBrush`. The projection pool grew from 11 to 49 live 6,512 B blocks in two VBlanks. GLdc was at 192 KiB total list capacity with no list growth at that point. The route used a short ghost recovery before restoring collision, and the instrumented image adds 137,200 B across ELF sections. Confirm the projection burst on a matching normal-collision route before treating it as the cause of the earlier minigun, SandFlow or transition failures.
+
+The experimental transition trim, SandFlow batches, and lossless stored spaceship archive were parked locally when the memory-budget task took priority. The stock archive verification passed all 2,267 ZIP entries with 16 spaceship entries changed to stored and 737,855 additional bytes, but gameplay at the Pyramid failure point remains unverified. Retail CDI remains on hold.
+
 ### December 7, 2026 · Overnight campaign cutoff and fixed-build Alley → Karnak
 
 16 MiB Flycast coverage reached all 15 maps and triggered 12 native exits over several legs. Karnak, Luxor, and The Great Pyramid are still unfinished. The per-map FPS, stock heap-growth room, route assists, and failure points are in the [overnight campaign benchmark](https://github.com/sg2anubis/SeriousSamClassic/blob/ed1599284486837bb5426570a58e889ee3fd0a90/SamTFE/Sources/dreamcast/benchmarks/campaign-16mib-overnight-2026-12-07.md).
