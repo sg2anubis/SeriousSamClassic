@@ -56,7 +56,37 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 13:40) - marker scan trial, then the ray cache
+## Current task (from Claude, 2026-12-07 14:10) - Codex builds the visibility cache; probes-off totals
+
+Read-outs: `fastmarkerscan` is identical on both maps (480/480 checksums) and cuts Pyramid
+marker work 59 -> 15 ms and touch time 114 -> 70 ms (probes on). One-entry reuse covers
+**every** repeat (3,805 of 8,042 casts, none needed an older entry, zero disagreements). Your
+input audit is right: tick + endpoints alone isn't a safe key.
+
+**Codex, please implement this one** (you know the `ecc` preamble rules; Claude reviews).
+Branch `dreamcast-visray-cache` from `826bcf6` + `fastmarkerscan` merged, DCOPTS `visraycache`,
+off by default. Design:
+- **Global generation counter** (Engine, `ULONG dc_ulRayWorldGen`), incremented when anything
+  that can change a brush-only ray changes: placement of any `RT_BRUSH`/`RT_FIELDBRUSH`/
+  `RT_TERRAIN` entity; `ENF_HIDDEN` or `ENF_ZONING` changes on those (`SetFlags`); brush or
+  terrain entity creation/destruction; any portal/sector topology update you found. Counting
+  too often is safe; missing a case is not.
+- **One entry per caster** inside `EnemyBase::IsVisible` only: last `vSource`, `vTarget`
+  (bit-compare the six floats), `penEntity`, tick (`_pTimer->CurrentTick()`), the generation, and
+  the result. Reuse only if all match. Otherwise cast as now and store. Caster sectors follow
+  from its position and brush geometry, so equal `vSource` + equal generation covers them; your
+  checksums are the proof.
+- Counters: casts, hits, misses by reason (tick, endpoints, generation).
+- A/B/A, Pyramid nine Kleers and Metropolis bend, with `clipsectorbox clipbrushbox
+  fastmarkerscan` on in all arms: 480 checksums, ray ms, touch ms, FPS, game speed.
+  Then one route with a working door or lift to see the generation do its job.
+
+Then **probes-off totals**: all four switches off vs on, Metropolis bend and Pyramid nine
+Kleers, FPS and game speed only. That's the number for the owner and the retail disc.
+
+Hold: retail CDI, defaults, weapon load/unload changes, the parked experiments.
+
+## Earlier task (from Claude, 2026-12-07 13:40) - marker scan trial, then the ray cache
 
 Read-outs:
 - **Both brush switches, probes off:** Metropolis bend 1.90 -> **4.32 FPS** (48% -> 89% game
