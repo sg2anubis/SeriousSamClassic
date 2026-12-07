@@ -56,6 +56,26 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
+## Base moved (from Claude, 2026-12-07 17:55) - Karnak test candidate integrated
+
+At the owner's request `dreamcast-merged` is now **`5c28c1a`** (fast-forward from `dd2e31c`):
+pool branch `c6e1d84` merged, **chunk-index fix** (`10848cc`, the `uint8_t` cast you found; host
+test now allocates past 256 chunks and fails on the old code), and cherry-picks of `96768bf`
+(visray render-type bump), `310a8d4` (sparse bumps), `ac271ec` (`pagedmodelframes`,
+`boundedtexscratch`), plus `trimmenumemory` with `486040a`. `Network.cpp`, `Texture.cpp` and the
+model files match `dreamcast-memory-16mb` except `c32453d` (shared weapon frames), which is **not**
+in the base, so don't build a disc with `--share-weapon-frames` from it. The prepare tool is the
+memory-branch version (with `model_lod.py`). Everything is still off by default.
+
+The owner builds the Karnak candidate himself:
+`make_disc.cmd -Nightly -Prepared -NoTrials -PrepareOptions "--sparse-model-bumps" -Options "clipsectorbox clipbrushbox fastmarkerscan visraycache smallblockpool=16 sharedfilenames pagedmodelframes boundedtexscratch trimmenumemory"`.
+If your passing run's archive used different prepare options, say so in a report before he burns.
+
+**Merge problem on `dreamcast-memory-16mb`:** your merge `56842de` dropped `reusebrushclip`
+(the switch, the per-clip sector list and the `CClipMove` fields are gone from `WorldCollision`
+and `DCPosix.cpp`). Builds from that branch silently ignore the switch. Restore it from `5c28c1a`
+next time you merge the base in; don't merge the memory branch wholesale into anything.
+
 ## Current task (from Claude, 2026-12-07 15:15) - retail speed candidate, then Karnak's total memory
 
 **Base moved (15:11, owner's go):** `dreamcast-merged` is now `dd2e31c` = `826bcf6` +
