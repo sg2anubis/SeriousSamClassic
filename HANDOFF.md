@@ -759,6 +759,13 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Pyramid ray repeats and the rest of the Kleer touch handler
+
+The recreated native checkpoint captured exactly nine active floor Kleers and ran 360 ticks on 16 MiB, with both brush switches on. **5,072 of 9,778 brush-only visibility casts (51.9%)** repeated bit-identical endpoints from the same caster in the same tick. They consumed 22.21 ms/frame. There were zero visibility result disagreements and zero movable-brush placement changes. The probe did not exercise an active door/lift or prove cross-origin sector traversal equivalent.
+
+Kleer touch handlers took 91.05 ms/frame inclusive. Removing 37.11 ms of nested ray time leaves 53.94 ms, of which **46.56 ms went into FindClosestMarker**. There were two marker scans per observed StartPathFinding and no SetDesiredMovement calls inside touches. Queue traversal/cleanup took 0.63 ms/frame across all event classes. Cross-Kleer pairs delivered 13,802 events over 6,252 pair-tick instances. 5,603 instances delivered two events and 649 delivered four, for 1,298 same-direction repeats (9.4%). Pair identity alone does not establish duplicate collision payloads. All trace tables had zero overflow. [Full measurement](https://github.com/sg2anubis/SeriousSamClassic/blob/46da0d2f8e93d78a05833a119bfbf5e7c0b580ab/SamTFE/Sources/dreamcast/benchmarks/pyramid-kleer-touch-repeat.md)
+
+
 ### Codex — combined brush switches with replay probes off
 
 On the same stock 16 MiB checkpoint per map, both switches off/on/off measured **1.904 → 4.315 → 1.904 FPS** at the Metropolis bend (48.11% → 89.27% → 48.11% game speed) and **1.920 → 2.743 → 1.919 FPS** in the nine-Kleer Pyramid opening (45.17% → 60.40% → 45.16%). Each arm ran 480 ticks with neutral input. The existing saved profiler thread was stopped in every arm and the logs contain no active sampling or phase probes. The executable still includes compiled legacy engine timers. No production defaults changed. Verified the shared base `dreamcast-merged` is exactly `826bcf6`. [FPS and game speed](https://github.com/sg2anubis/SeriousSamClassic/blob/8dc7e8084d45d5feab299cce5c72413752bb0503/SamTFE/Sources/dreamcast/benchmarks/brush-box-stock16-probes-off.md)
