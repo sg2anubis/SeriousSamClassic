@@ -669,6 +669,30 @@ extern void FreeUnusedStock(void)
 }
 
 #ifdef PLATFORM_DREAMCAST
+static void DCReleaseMenuComponentAssets(void)
+{
+  const long before = mallinfo().uordblks;
+  const INDEX modelsBefore = _pModelStock->GetUsedCount();
+  // Projectile/effect classes can keep each other alive after the world is
+  // gone. Drop their asset caches without releasing class links or assets
+  // held by another owner. Component lookup reloads them on the next use.
+  FOREACHINDYNAMICCONTAINER(_pEntityClassStock->st_ctObjects, CEntityClass, itClass) {
+    CDLLEntityClass *table = itClass->ec_pdecDLLClass;
+    if (table == NULL) continue;
+    for (INDEX i = 0; i < table->dec_ctComponents; ++i) {
+      CEntityComponent &component = table->dec_aecComponents[i];
+      if (component.ec_ectType == ECT_MODEL || component.ec_ectType == ECT_TEXTURE ||
+          component.ec_ectType == ECT_SOUND) {
+        component.Release();
+      }
+    }
+  }
+  FreeUnusedStock();
+  const long released = before - mallinfo().uordblks;
+  dbgio_printf("SSDC: Stop Game component stock release: %ld B, models %ld -> %ld\n",
+               released, (long)modelsBefore, (long)_pModelStock->GetUsedCount());
+}
+
 void DCReleaseUnusedWeaponStock(void)
 {
   extern CDLLEntityClass CPlayerWeapons_DLLClass, CPlayerAnimator_DLLClass;
@@ -1638,6 +1662,12 @@ void CNetworkLibrary::StopGame(void)
   ga_aplsPlayers.New(NET_MAXLOCALPLAYERS);
   // remember the world pointer
   _pShell->SetCurrentWorld(NULL);
+
+#ifdef PLATFORM_DREAMCAST
+  if (dc_bOptTrimMenuMemory && !_bMultiPlayer) {
+    DCReleaseMenuComponentAssets();
+  }
+#endif
 
   // rewind the timer
   _pTimer->SetCurrentTick(0.0f);
