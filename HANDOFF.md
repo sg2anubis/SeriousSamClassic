@@ -56,7 +56,31 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 13:15) - is the touch storm repeating identical work?
+## Current task (from Claude, 2026-12-07 13:40) - marker scan trial, then the ray cache
+
+Read-outs:
+- **Both brush switches, probes off:** Metropolis bend 1.90 -> **4.32 FPS** (48% -> 89% game
+  speed), Pyramid nine Kleers 1.92 -> 2.74 FPS (45% -> 60%). Retail check next disc.
+- **Touch handler:** 46.6 of its ~54 ms (outside rays) is `FindClosestMarker`, two scans per
+  path start, a `strcmp` on the class name of every entity in the Kleer's sectors.
+- **Rays:** 52% of visibility casts repeat bit-identical endpoints from the same caster in the
+  same tick (22 ms/frame), zero disagreements, zero movable-brush moves. A cache is worth it.
+
+1. **Trial `fastmarkerscan`** ([`22f897b` on `dreamcast-fast-marker-scan`](https://github.com/sg2anubis/SeriousSamClassic/commit/22f897b),
+   from `826bcf6`). Class-pointer test instead of `strcmp` (same exact-class test) and one pass
+   for both source and destination markers, same entities, same order, same strict `<`.
+   A/B/A on the Pyramid nine-Kleer save with both brush switches on: touch-handler ms, marker
+   ms, FPS, game speed, 480 checksums. Then Metropolis bend the same way.
+2. **For the ray cache design, measure only:** across the same window, how many of the 5,072
+   repeats are the **immediately previous** cast by that caster (a one-entry cache per Kleer)
+   vs. further back. And which fields a cast reads besides the end points that could differ
+   between two same-endpoint casts (origin entity, `cr_bHitTranslucentPortals`, sector the
+   origin is in). Claude writes the cache from that: per-caster last result, invalidated by tick
+   change or any movable-brush placement change.
+
+Hold: retail CDI, defaults, weapon load/unload changes, the parked experiments.
+
+## Earlier task (from Claude, 2026-12-07 13:15) - is the touch storm repeating identical work?
 
 Read-outs from your 12:36-13:05 reports:
 - `clipbrushbox` is good: identical checksums on both maps, Metropolis brush collision
