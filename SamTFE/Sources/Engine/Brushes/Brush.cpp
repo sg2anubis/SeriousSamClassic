@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include "Engine/StdH.h"
+#include <Engine/Base/Dreamcast/DCVisRayCache.h>
 
 #include <Engine/Brushes/Brush.h>
 #include <Engine/World/World.h>
@@ -227,6 +228,7 @@ void CBrush3D::CalculateBoundingBoxes(void)
 }
 void CBrush3D::CalculateBoundingBoxesForOneMip(CBrushMip *pbmOnly)  // for only one mip
 {
+  DC_VISRAY_WORLD_CHANGED();
   // set FPU to double precision
   CSetFPUPrecision FPUPrecision(FPT_53BIT);
 

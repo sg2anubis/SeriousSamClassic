@@ -14,6 +14,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <Engine/StdH.h>
+#include <Engine/Base/Dreamcast/DCVisRayCache.h>
 
 #include <Engine/Base/Console.h>
 #include <Engine/Math/Float.h>
@@ -148,6 +149,7 @@ CWorld::~CWorld()
  */
 void CWorld::Clear(void)
 {
+  DC_VISRAY_WORLD_CHANGED();
   // detach worldbase class
   if (wo_pecWorldBaseClass!=NULL) {
     if ( wo_pecWorldBaseClass->ec_pdecDLLClass!=NULL
@@ -823,6 +825,7 @@ void CWorld::FilterEntitiesBySpawnFlags(ULONG ulFlags)
 // create links between zoning-brush sectors and non-zoning entities in sectors
 void CWorld::LinkEntitiesToSectors(void)
 {
+  DC_VISRAY_WORLD_CHANGED();
   _pfWorldEditingProfile.StartTimer(CWorldEditingProfile::PTI_LINKENTITIESTOSECTORS);
   // must be in 24bit mode when managing entities
   CSetFPUPrecision FPUPrecision(FPT_24BIT);

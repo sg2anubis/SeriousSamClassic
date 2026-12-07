@@ -494,6 +494,7 @@ unsigned DCPhase_depth[DC_PHASE_COUNT];
 extern int dc_bOptProfilePhases;
 extern int dc_iModelBudgetMode;
 unsigned DCMove_counts[DC_MOVE_COUNTER_COUNT];
+extern void DCVisRayReport(void);
 static uint64_t _usGLDrawStart = 0, _usGLUpload = 0;
 static unsigned long _ulUploadBytes = 0;
 
@@ -767,6 +768,7 @@ static void DCGL_TimingReport(uint64_t usNow)
       DCMove_counts[DC_MOVE_ATTEMPTS], DCMove_counts[DC_MOVE_RETRIES],
       DCMove_counts[DC_MOVE_WORLD_CLIPS]);
   }
+  DCVisRayReport();
   memset(DCMove_counts, 0, sizeof(DCMove_counts));
   memset(DCPhase_us, 0, sizeof(DCPhase_us));
   memset(DCPhase_glUs, 0, sizeof(DCPhase_glUs));
