@@ -21,6 +21,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include <Engine/Base/Memory.h>
 #include <Engine/Base/Assert.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Base/Dreamcast/DCFilenamePool.h>
+#endif
 
 inline char *CTString::DuplicateStorage(const char *text)
 {
@@ -34,9 +37,20 @@ inline void CTString::FreeStorage()
 {
 #ifdef PLATFORM_DREAMCAST
   if (str_String == str_Empty) return;
+  if (DCFilenamePool_Maybe(str_String) && DCFilenamePool_Release(str_String)) return;
 #endif
   FreeMemory(str_String);
 }
+
+#ifdef PLATFORM_DREAMCAST
+inline void CTString::MakeWritable()
+{
+  if (str_String == str_Empty || !DCFilenamePool_Maybe(str_String)) return;
+  char *strCopy = StringDuplicate(str_String);   // private copy
+  FreeStorage();                                 // drops the pooled reference if it is one
+  str_String = strCopy;
+}
+#endif
 
 inline void CTString::GrowStorage(INDEX size)
 {
@@ -46,6 +60,7 @@ inline void CTString::GrowStorage(INDEX size)
     str_String[0] = 0;
     return;
   }
+  MakeWritable();
 #endif
   GrowMemory(reinterpret_cast<void **>(&str_String), size);
 }
@@ -58,6 +73,7 @@ inline void CTString::ShrinkStorage(INDEX size)
     str_String = str_Empty;
     return;
   }
+  // callers write first and shrink after, so they made it writable already
 #endif
   ShrinkMemory(reinterpret_cast<void **>(&str_String), size);
 }

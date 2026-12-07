@@ -32,6 +32,11 @@ private:
   static char str_Empty[1];  // only the terminator is shared
 #endif
   static inline char *DuplicateStorage(const char *text);
+#ifdef PLATFORM_DREAMCAST
+  // a filename shared through the "sharedfilenames" pool is read-only: take
+  // a private copy before writing into the buffer (DCFilenamePool.h)
+  inline void MakeWritable();
+#endif
   inline void FreeStorage();
   inline void GrowStorage(INDEX size);
   inline void ShrinkStorage(INDEX size);
@@ -55,6 +60,11 @@ public:
   /* Assignment. */
   inline CTString &operator=(const char *strCharString);
   inline CTString &operator=(const CTString &strOther);
+#ifdef PLATFORM_DREAMCAST
+  /* Assignment that may share one copy of the text with other strings
+     ("sharedfilenames"); for filenames read from a stream. */
+  void AssignShared(const char *strCharString);
+#endif
 
   /* Check if string data is valid. */
   BOOL IsValid(void) const;

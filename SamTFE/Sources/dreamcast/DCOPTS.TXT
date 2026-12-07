@@ -26,4 +26,5 @@ streamopaque         # opaque batches sent to the PowerVR during the scene
 # showalllevels      # Custom Level lists every level
 # profile            # log where the game spends its time every 30 s
 # verbose            # more detail in the log
+# sharedfilenames    # one copy of each filename a level reads (Karnak heap trial)
 # smallblockpool     # blocks of 64 bytes or less in their own pages (Karnak heap trial)

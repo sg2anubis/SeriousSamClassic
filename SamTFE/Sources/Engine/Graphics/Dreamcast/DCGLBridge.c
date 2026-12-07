@@ -813,6 +813,17 @@ static void DCGL_MemoryReport(void)
     }
   }
 #endif
+  {
+    /* shared filenames (DCFilenamePool.cpp) */
+    extern int dc_bOptSharedFilenames;
+    extern unsigned dc_ctFilenamePoolEntries, dc_ctFilenamePoolRefs,
+        dc_ctFilenamePoolBytes, dc_ctFilenamePoolTableBytes;
+    if (dc_bOptSharedFilenames) {
+      dbgio_printf("SSDC: shared filenames: %u names for %u uses, %u B + %u B table\n",
+                   dc_ctFilenamePoolEntries, dc_ctFilenamePoolRefs,
+                   dc_ctFilenamePoolBytes, dc_ctFilenamePoolTableBytes);
+    }
+  }
   if (dc_bVerboseLog) DCTexture_ReportMainMemory();
 }
 

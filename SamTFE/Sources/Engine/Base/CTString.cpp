@@ -72,6 +72,20 @@ BOOL CTString::operator!=(const char *strOther) const
 
 #ifdef PLATFORM_DREAMCAST
 char CTString::str_Empty[1] = {0};
+
+// "sharedfilenames": share one copy of the text if the pool takes it,
+// otherwise the ordinary assignment
+void CTString::AssignShared(const char *strCharString)
+{
+  ASSERT(IsValid());
+  char *strShared = DCFilenamePool_Acquire(strCharString);   // before freeing: may alias
+  if (strShared == NULL) {
+    operator=(strCharString);
+    return;
+  }
+  FreeStorage();
+  str_String = strShared;
+}
 #endif
 
 /*
@@ -167,6 +181,9 @@ INDEX CTString::TrimLeft( INDEX ctCharacters)
   INDEX lenPrefix = lenOriginal-ctCharacters;
   // if nothing needs to be removed
   if( lenPrefix<=0) return 0;
+#ifdef PLATFORM_DREAMCAST
+  MakeWritable();
+#endif
   // crop
   memmove( str_String, &str_String[ lenPrefix], ctCharacters+1);
   ShrinkStorage(ctCharacters+1);
@@ -183,6 +200,9 @@ INDEX CTString::TrimRight( INDEX ctCharacters)
   INDEX lenPrefix = lenOriginal-ctCharacters;
   // if nothing needs to be removed
   if( lenPrefix<=0) return 0;
+#ifdef PLATFORM_DREAMCAST
+  MakeWritable();
+#endif
   // crop
   str_String[ctCharacters] = '\0';
   ShrinkStorage(ctCharacters+1);
@@ -616,6 +636,9 @@ void CTString::DeleteChar( INDEX iPos)
   }
   if( iPos>ctChars) iPos=ctChars - 1;
   else if( iPos<0)  iPos=0;
+#ifdef PLATFORM_DREAMCAST
+  MakeWritable();
+#endif
   // copy part of string
   memmove( &str_String[iPos], &str_String[iPos+1], ctChars-iPos);
   // shrink memory used by string over deleted char
