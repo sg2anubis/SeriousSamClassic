@@ -724,6 +724,11 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### Codex — Pyramid touch-to-ray attribution
+
+The recreated native nine-Kleer checkpoint completed exactly 360 ticks on 16 MiB. The probe recorded 19,014 Kleer touch handlers (87.32 ms/frame) and 1,286 Kleer timer handlers (20.47 ms/frame). Of 11,714 casts, 8,186 visibility casts occurred synchronously inside a touch handler for the same Kleer. Those rays cost 35.66 ms/frame and overlap the touch time. That is 0.43 synchronous casts per touch, 87.1% of visibility casts and 69.9% of all casts. The 1,957 FireOrHit casts mostly ran under timer dispatch. CheckCloserPlayer produced zero casts in this singleplayer replay. The trace confirms the synchronous touch-to-visibility link and leaves the exact internal state transition for a separate test. [Event classes, caller timing, and per-Kleer rows](https://github.com/sg2anubis/SeriousSamClassic/blob/9760ca6133497ed7d164027d626dadf2066c1a7a/SamTFE/Sources/dreamcast/benchmarks/pyramid-kleer-touch-ray-attribution.md)
+
+
 ### Codex — Karnak small-block pool sizing
 
 The temple snapshot contains 51,409 requests at 1–64 B. Of those, 39,475 (76.8%) were created during the level load, 9,785 before loading, and 2,149 during gameplay. The 9–32 B classes contain 63.6% of the live blocks. A measured 30-second temple combat window had 242 births/frees per second in the 1–8 B class. The 9–16 B class had 1,095 in-place realloc results, so the report separates logical churn from slot turnover. Dense packing in 4 KiB pages models 1,536,000 B at the snapshot, versus 1,773,240 B in verified allocator chunks. This is a sizing estimate. The proposed pool will need a largest-free-chunk and page-retention check. [Counts, rates, and page assumptions](https://github.com/sg2anubis/SeriousSamClassic/blob/03bb28916bd59a25e94170555439b5ba9797c5b2/SamTFE/Sources/dreamcast/benchmarks/karnak-small-block-pool-sizing.md)
