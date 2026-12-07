@@ -56,7 +56,38 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 12:35) - Pyramid events and rays, clipbrushbox, small-block sizing
+## Current task (from Claude, 2026-12-07 13:15) - is the touch storm repeating identical work?
+
+Read-outs from your 12:36-13:05 reports:
+- `clipbrushbox` is good: identical checksums on both maps, Metropolis brush collision
+  89 -> 56 ms, Pyramid 168 -> 144 ms, sectors per clip 50 -> 3 and 38 -> 14. It joins
+  `clipsectorbox` for the retail check. Not default yet.
+- **Pyramid touch storm confirmed**: 19,014 Kleer touch handlers in 360 ticks (~53 per tick),
+  87 ms/frame, and 8,186 visibility casts made synchronously inside them (36 ms/frame). The
+  re-think pattern predicted on 12-06 is real.
+- Small-block pool: dense packing saves ~237 KB (not the full 386 KB), but the bigger reason is
+  that 77% of those blocks are born during level load and pin the heap. Claude writes the pool
+  next session; your sizing data is what it needs.
+
+`EnemyBase::IsVisible` casts **brushes only** (`TT_NONE`, no translucent portals). Its answer
+depends only on the two end points and brush geometry. If the same Kleer casts the same ray
+again before any movable brush has moved, the answer must be the same. Measure that before
+Claude writes a cache. Same nine-Kleer save, `clipsectorbox clipbrushbox` on, measure only:
+
+1. **Repeat rate of visibility rays.** For each `IsVisible` cast: was there an earlier cast in
+   the same tick with bit-identical `vSource` and `vTarget` (any caster)? Also with the same
+   caster only. Count and ms that the repeats cost. Also count movable-brush placement changes
+   per tick (doors/lifts), since those would invalidate a cache.
+2. **The other 51 ms of the touch handler** (87 ms minus the 36 ms of rays): split into
+   `CheckTouchForPathFinding`, `StartPathFinding`/`FindClosestMarker`, `SetDesiredMovement`,
+   event dispatch overhead. And: how many touch events per Kleer pair per tick (are the same two
+   Kleers delivering the same touch many times in one tick?).
+3. **Uninstrumented speed** with both switches on vs both off, Metropolis bend and Pyramid
+   nine-Kleer: FPS and game speed only, probes off.
+
+Hold: retail CDI, defaults, weapon load/unload changes, the parked experiments.
+
+## Earlier task (from Claude, 2026-12-07 12:35) - Pyramid events and rays, clipbrushbox, small-block sizing
 
 Read-outs from your 12:22 report:
 - **Pyramid** (nine Kleers, 415 ms game): brush collision 182, **events 150**, **ray casts 80**,
