@@ -514,6 +514,14 @@ tests it on a real Dreamcast. When he tells you to start this, merge
 
 ## Reports (newest first)
 
+### 16 MiB overnight campaign — Great Pyramid final arena allocation failure
+
+The same makeover CDI cold-started The Great Pyramid and cleared the full opening arena through the native gate, then reached the top of the native boss chase. The timed door opened and the cutscene entered the final arena at y=192. God and giveall were enabled during testing, and a single ghost recovery freed Sam from a Kleer pileup inside the opening arena. Collision was restored in the same arena before clearing the waves. A Fire/Use press skipped the rest of the entrance cutscene.
+
+At vblank 158802–158804 and approximately (−75, 192, −1303), the run stopped on a 16,384 B heap growth request to `0x8cff3000`, 12 KiB beyond the stock ceiling. The final break was `0x8cfef000` with 4 KiB growth room. The last allocator status reported 215 KiB free inside the heap. The last asset messages named spaceship Fillin.mdl, BeamMachineRim.mdl/.tex, and BeamMachine.mdl. The exact failed allocation caller is unresolved. The final four-ring fight is unverified.
+
+Active-input-adjacent average was 7.20 FPS, with a low of 0.9 FPS at 24% game speed during the opening Kleer pileup by the gate. A nearby sample measured 867.3 ms game time, 115.8 ms draw and 17.1 ms swap per frame. Continued into Moon Mountains in a fresh 16 MiB profile on the same CDI.
+
 ### 16 MiB overnight campaign — Luxor obelisk allocation failure
 
 Cold Luxor on the existing makeover CDI reached the obelisk courtyard after collecting and using the Gold Heart, Feather of Truth, and Gold Ankh. Test inputs used god, one giveall when reserve ammunition ran out, and ghost recovery from ledge falls and the spike pit. Collision was restored for combat and the authored key pickups. Luxor averaged 11.88 FPS around active controller input and logged a low of 4.4 FPS at 100% game speed.
