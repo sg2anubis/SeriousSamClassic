@@ -711,6 +711,7 @@ SLONG CModelData::GetUsedMemory(void)
     slUsed += md_MipInfos[i].mmpi_TextureVertices.Count()*sizeof(struct ModelTextureVertex);
 #ifdef PLATFORM_DREAMCAST
     slUsed += md_MipInfos[i].mmpi_aBumpDirections.Count() * sizeof(ModelTextureBumpDirections);
+    slUsed += md_MipInfos[i].mmpi_aiBumpVertices.Count() * sizeof(INDEX);
     const ModelMipInfo &mmi = md_MipInfos[i];
     slUsed += mmi.mmpi_aEditorUVW.HeapBytes();
     slUsed += mmi.mmpi_auwMipToMdl.Count() * sizeof(UWORD);
@@ -1346,6 +1347,25 @@ ModelMipInfo::ModelMipInfo(void)
  * This is write function of one mip-model. It saves all mip's arrays eather by saving
  * them really or calling their write functions.
  */
+#ifdef PLATFORM_DREAMCAST
+const ModelTextureBumpDirections *ModelMipInfo::GetBumpDirections(INDEX iVertex) const
+{
+  const INDEX count = mmpi_aiBumpVertices.Count();
+  if (count == 0) {
+    return mmpi_aBumpDirections.Count() > 0 ? &mmpi_aBumpDirections[iVertex] : NULL;
+  }
+  INDEX first = 0;
+  INDEX last = count;
+  while (first < last) {
+    const INDEX middle = first + (last - first) / 2;
+    if (mmpi_aiBumpVertices[middle] < iVertex) first = middle + 1;
+    else last = middle;
+  }
+  return first < count && mmpi_aiBumpVertices[first] == iVertex
+      ? &mmpi_aBumpDirections[first] : NULL;
+}
+#endif
+
 void ModelMipInfo::Write_t( CTStream *pFile)  // throw char *
 {
   INDEX iMembersCt;
@@ -1370,8 +1390,9 @@ void ModelMipInfo::Write_t( CTStream *pFile)  // throw char *
     const ModelTextureVertex &vertex = mmpi_TextureVertices[i];
     pFile->Write_t(uvw + i * sizeof(FLOAT3D), sizeof(FLOAT3D));
     *pFile << vertex.mtv_UV << vertex.mtv_iSurfaceVx << vertex.mtv_iTransformedVertex;
-    if (mmpi_aBumpDirections.Count() > 0) {
-      *pFile << mmpi_aBumpDirections[i].vU << mmpi_aBumpDirections[i].vV;
+    const ModelTextureBumpDirections *bump = GetBumpDirections(i);
+    if (bump != NULL) {
+      *pFile << bump->vU << bump->vV;
     } else {
       *pFile << vZero << vZero;
     }
@@ -1453,8 +1474,19 @@ void ModelMipInfo::Read_t(CTStream *pFile,
   if (!bReadPolygonsPerSurface && cidVertices != CChunkID("TXVT")) {
     ThrowF_t(TRANS("Invalid texture vertex chunk in model"));
   }
-  pFile->GetSize_t();
+  const SLONG slVertexChunkBytes = pFile->GetSize_t();
   const BOOL bBumpDirections = bReadPolygonsPerSurface && cidVertices == CChunkID("TXV2");
+  const BOOL bSparseBump = bReadPolygonsPerSurface && cidVertices == CChunkID("TXVS");
+  INDEX sparseCount = 0;
+  if (bSparseBump) {
+    *pFile >> sparseCount;
+    const uint64_t expectedBytes = sizeof(INDEX) + uint64_t(iMembersCt) * 28
+        + uint64_t(sparseCount) * (sizeof(INDEX) + sizeof(ModelTextureBumpDirections));
+    if (iMembersCt < 0 || sparseCount <= 0 || sparseCount > iMembersCt ||
+        slVertexChunkBytes < 0 || expectedBytes != uint64_t(slVertexChunkBytes)) {
+      ThrowF_t(TRANS("Invalid sparse bump directions in model"));
+    }
+  }
   CStaticArray<FLOAT3D> uvw;
   uvw.New(iMembersCt);
   const FLOAT3D vZero(0, 0, 0);
@@ -1475,6 +1507,20 @@ void ModelMipInfo::Read_t(CTStream *pFile,
         }
       }
       if (mmpi_aBumpDirections.Count() > 0) mmpi_aBumpDirections[i] = bump;
+    }
+  }
+  if (bSparseBump) {
+    mmpi_aiBumpVertices.New(sparseCount);
+    mmpi_aBumpDirections.New(sparseCount);
+    INDEX previous = -1;
+    for (INDEX i = 0; i < sparseCount; ++i) {
+      INDEX vertexIndex;
+      *pFile >> vertexIndex >> mmpi_aBumpDirections[i].vU >> mmpi_aBumpDirections[i].vV;
+      if (vertexIndex <= previous || vertexIndex >= iMembersCt) {
+        ThrowF_t(TRANS("Invalid sparse bump direction index in model"));
+      }
+      mmpi_aiBumpVertices[i] = vertexIndex;
+      previous = vertexIndex;
     }
   }
   DCPackModelPositions(uvw, mmpi_aEditorUVW);
@@ -2591,6 +2637,7 @@ void ModelMipInfo::Clear()
   mmpi_bRenderPrepared = FALSE;
   mmpi_aPolygonVertices.Clear();
   mmpi_aBumpDirections.Clear();
+  mmpi_aiBumpVertices.Clear();
   mmpi_aEditorUVW.Clear();
 #endif
   mmpi_TextureVertices.Clear();
