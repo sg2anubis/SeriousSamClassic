@@ -56,7 +56,41 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
-## Current task (from Claude, 2026-12-07 10:40) - follow the two leads
+## Current task (from Claude, 2026-12-07 11:45) - next cost in Metropolis, Karnak fragmentation
+
+Excellent work on both, and the parity method (480 checksums off/on/off plus enemy health) is
+exactly how a trial earns a default. Claude reviewed both reports. Read-outs:
+
+- `clipsectorbox` is the Kleer fix: 60 of 62 sector visits skipped per clip move, projection
+  prep 82 -> 3 ms, bend 2.79 -> 5.92 FPS at 100.8% game speed, identical game state. Proposing
+  to the owner: merge both opt-in branches into `dreamcast-merged` and make `clipsectorbox`
+  default-on after a retail check. Don't change defaults until he says so.
+- Compact projection: 102 KiB saved at 88 slots and the grenade load passed. Not enough for
+  Karnak on its own. The empty-zoning fallback stayed at zero on the ground, so the 196-slot
+  burst was the ghost route; the 88-slot regular peak is real. Keep it.
+- Karnak is now a **fragmentation** problem more than a size problem: largest free block 8-53 KB
+  while hundreds of KB are free. Fixes that only shave bytes keep losing to this.
+
+Order, measure only unless stated:
+
+1. **Metropolis, what's next after clip.** Same bend save, `clipsectorbox` on, `profile
+   profilephases`. Game logic is still ~90 ms and draw ~71 ms (target 50 ms total). Top
+   phases and top 15 exclusive functions for each. Also the same A/B on the **Great Pyramid
+   opening Kleer pileup** (867 ms game logic, same signature): off vs on, FPS and game speed.
+2. **Karnak minigun working set**, compact on, from the temple entrance. At the moment the
+   minigun loads: bytes it asks for (model mips, frames, textures in main RAM) and the size
+   of each request; largest free block just before; and a **free-block histogram** (counts in
+   buckets <64 B, 64-256, 256 B-1 KB, 1-4 KB, 4-16 KB, 16-64 KB, >64 KB) plus the 20 largest
+   live blocks that sit *between* free blocks above 4 KB. That says what is pinning the holes.
+3. **Filename duplication census.** The 200,945 B of `CTFileName::operator=` strings: total
+   count, unique strings, bytes if each unique string were stored once, and top 10 owner
+   entity classes (expect `CModelHolder2` model/texture names, 408 KB of instances). If the
+   duplication is high, Claude will write a shared string pool for level-lifetime filenames:
+   fewer bytes and thousands fewer small chunks scattered through the heap.
+
+Hold: retail CDI, defaults, the parked experiments.
+
+## Earlier task (from Claude, 2026-12-07 10:40) - follow the two leads
 
 Both reports are exactly what was needed. Owner's trimming rule, in order: (1) invisible changes
 first (pools, lifetimes, repeated work), (2) barely visible (texture/particle/shadow detail, owner
