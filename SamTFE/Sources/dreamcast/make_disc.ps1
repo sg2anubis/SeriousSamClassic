@@ -81,11 +81,14 @@ if ($Prepared) {
     } catch { }
   }
   if (-not $pyExe) { throw "-Prepared needs Python 3 for Windows (py or python on PATH)" }
-  $options = @()
+  # $prepArgs, not $options: PowerShell names ignore case, and $options would
+  # overwrite the -Options parameter (that dropped every -Options switch from
+  # -Prepared discs until b676)
+  $prepArgs = @()
   if ($PrepareOptions) {
-    $options = $PrepareOptions -split '\s+' | Where-Object { $_ }
+    $prepArgs = $PrepareOptions -split '\s+' | Where-Object { $_ }
   } else {
-    $options = @('--adpcm-sounds', '--model-frames-8bit')
+    $prepArgs = @('--adpcm-sounds', '--model-frames-8bit')
     if (-not $PvrTex) {
       $found = Get-ChildItem -Path (Join-Path $DreamSDK 'opt\toolchains\dc') -Recurse -Filter 'pvrtex.exe' `
                -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -95,7 +98,7 @@ if ($Prepared) {
     $worlds = @(Get-ChildItem -Path (Join-Path $Data 'Levels') -Filter '*.wld' -ErrorAction SilentlyContinue |
                 Sort-Object Name | ForEach-Object { $_.FullName })
     if ($PvrTex -and (Test-Path -LiteralPath $PvrTex) -and $worlds.Count -gt 0) {
-      $options += @('--native-textures') + $worlds + @('--pvrtex', $PvrTex)
+      $prepArgs += @('--native-textures') + $worlds + @('--pvrtex', $PvrTex)
     } else {
       Write-Host "== No pvrtex.exe or no Levels\*.wld: textures stay as they are (use -PvrTex)"
     }
@@ -112,16 +115,16 @@ if ($Prepared) {
   if ($PvrTex) { $dllDirs = @(Split-Path -Parent $PvrTex) + $dllDirs }
   $savedPath = $env:PATH
   $env:PATH = (($dllDirs + @($env:PATH)) -join ';')
-  Write-Host "== Preparing 1_00c.gro: $($options -join ' ')"
+  Write-Host "== Preparing 1_00c.gro: $($prepArgs -join ' ')"
   try {
-    & $pyExe @($pyArgs + @((Join-Path $here 'prepare_stock_ram_gro.py'), (Join-Path $Data '1_00c.gro'), $preparedGro) + $options)
+    & $pyExe @($pyArgs + @((Join-Path $here 'prepare_stock_ram_gro.py'), (Join-Path $Data '1_00c.gro'), $preparedGro) + $prepArgs)
     $prepExit = $LASTEXITCODE
   } finally {
     $env:PATH = $savedPath
   }
   if ($prepExit -ne 0) { throw "prepare_stock_ram_gro.py failed (exit code $prepExit)" }
   $preparedEnv = "PREPARED_GRO='$(ConvertTo-MsysPath $preparedGro)' "
-  $preparedNote = "`r`nPrepared 1_00c.gro: $($options -join ' ')"
+  $preparedNote = "`r`nPrepared 1_00c.gro: $($prepArgs -join ' ')"
   if (-not $NoTrials) {
     $trials = 'brushstrips directbrushes inlinebrushbounds reuseindexeddefaults packedbitmapblur fusemodelpack batchscancounters'
     $extraOpts += @($trials -split ' ')
@@ -155,6 +158,13 @@ if ($Name) {
   Copy-Item -LiteralPath (Join-Path $here 'build\serioussam.elf') -Destination (Join-Path $out "$Name.elf") -Force
   $commit = git -C $here log -1 --format='%h %s (%cd)' --date=format:'%Y-%m-%d %H:%M'
   $branch = git -C $here rev-parse --abbrev-ref HEAD
-  "Build $buildNumber`r`n$branch $commit`r`nData: $Data$preparedNote" | Out-File -LiteralPath (Join-Path $out "$Name-commit.txt") -Encoding ascii
+  # the switches as they ended up on the disc, so a lost switch shows here
+  $discOpts = Join-Path $here 'build\disc_root\DCOPTS.TXT'
+  $optsNote = ''
+  if (Test-Path -LiteralPath $discOpts) {
+    $active = @(Get-Content -LiteralPath $discOpts | ForEach-Object { ($_ -replace '#.*', '').Trim() } | Where-Object { $_ })
+    $optsNote = "`r`nDCOPTS.TXT on the disc: $($active -join ' ')"
+  }
+  "Build $buildNumber`r`n$branch $commit`r`nData: $Data$preparedNote$optsNote" | Out-File -LiteralPath (Join-Path $out "$Name-commit.txt") -Encoding ascii
   Write-Host "== Copied $Name.cdi and $Name.elf to $out (build $buildNumber, $branch $commit)"
 }
