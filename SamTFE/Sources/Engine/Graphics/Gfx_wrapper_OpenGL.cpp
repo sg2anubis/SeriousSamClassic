@@ -710,6 +710,38 @@ static void ogl_DepthFunc( GfxComp eFunc)
 
 
     
+#ifdef PLATFORM_DREAMCAST
+// GLdc keeps glDepthRange's values but never applies them: every vertex's
+// depth is its 1/w. The renderer draws the background world (the sky viewer's
+// small world) in depth range 0.9-1 and the level in 0-0.9, so that the level
+// always covers the background. Without the range, background polygons a few
+// metres from their viewer were nearer than the level's distant walls and hid
+// them (Hatshepsut's canyon cliffs). Scaling the whole perspective projection
+// matrix by S gives the same screen positions and texture perspective, and
+// depth 1/(S*w): with S = 2^24 a background polygon past 0.01 m stays behind
+// level geometry nearer than 100000 m (the engine's own far limit). The power
+// of two keeps the scaling exact. Orthographic projections are left alone:
+// GLdc takes w == 1 as orthographic.
+static const FLOAT _fDCBackgroundDepthScale = 16777216.0f;
+static FLOAT _fDCDepthScale = 1.0f;     // scale the projection matrix has now
+static BOOL  _bDCPerspective = FALSE;   // last projection set was a frustum
+
+static void DC_SyncDepthScale(void)
+{
+  const FLOAT fWanted = (_bDCPerspective && GFX_fMinDepthRange>0.0f)
+                      ? _fDCBackgroundDepthScale : 1.0f;
+  if (fWanted==_fDCDepthScale) return;
+  const FLOAT f = fWanted/_fDCDepthScale;
+  const FLOAT afScale[16] = { f,0,0,0,  0,f,0,0,  0,0,f,0,  0,0,0,f };
+  GLint iMode = GL_MODELVIEW;
+  pglGetIntegerv( GL_MATRIX_MODE, &iMode);
+  pglMatrixMode( GL_PROJECTION);
+  pglMultMatrixf( afScale);
+  pglMatrixMode( (GLenum)iMode);
+  _fDCDepthScale = fWanted;
+}
+#endif
+
 // set depth buffer range
 static void ogl_DepthRange( FLOAT fMin, FLOAT fMax)
 {
@@ -731,6 +763,9 @@ static void ogl_DepthRange( FLOAT fMin, FLOAT fMax)
 
   pglDepthRange( fMin, fMax); 
   OGL_CHECKERROR;
+#ifdef PLATFORM_DREAMCAST
+  DC_SyncDepthScale();
+#endif
 
   _sfStats.StopTimer(CStatForm::STI_GFXAPI);
 }
@@ -886,6 +921,10 @@ static void ogl_SetOrtho( const FLOAT fLeft,   const FLOAT fRight, const FLOAT f
   pglLoadIdentity();
   pglOrtho( fLeft, fRight, fBottom, fTop, fNear, fFar);
   OGL_CHECKERROR;
+#ifdef PLATFORM_DREAMCAST
+  _fDCDepthScale = 1.0f;
+  _bDCPerspective = FALSE;
+#endif
 
   _sfStats.StopTimer(CStatForm::STI_GFXAPI);
 }
@@ -913,6 +952,11 @@ static void ogl_SetFrustum( const FLOAT fLeft, const FLOAT fRight,
   pglLoadIdentity();
   pglFrustum( fLeft, fRight, fBottom, fTop, fNear, fFar);
   OGL_CHECKERROR;
+#ifdef PLATFORM_DREAMCAST
+  _fDCDepthScale = 1.0f;
+  _bDCPerspective = TRUE;
+  DC_SyncDepthScale();
+#endif
 
   _sfStats.StopTimer(CStatForm::STI_GFXAPI);
 }
