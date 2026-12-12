@@ -2175,6 +2175,9 @@ static CStaticStackArray<CSentEvent> _aseSentEvents;  // delayed events
 void CEntity::SendEvent(const CEntityEvent &ee)
 {
   ASSERT(this!=NULL);
+#ifdef PLATFORM_DREAMCAST
+  DCCountMove(DC_MOVE_EVENTS);
+#endif
   CSentEvent &se = _aseSentEvents.Push();
   se.se_penEntity = this;
   se.se_peeEvent = ((CEntityEvent&)ee).MakeCopy();  // discard const qualifier

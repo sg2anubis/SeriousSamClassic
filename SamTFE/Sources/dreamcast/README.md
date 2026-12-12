@@ -160,8 +160,9 @@ Dreamcast build also defaults to no entity precaching (`gam_iPrecachePolicy`
 | `clipsectorbox` | Trial: in collision, skip a static non-zoning brush sector whose bounding box misses the movement path (no projections, no polygon scan). Its box is the union of its polygons' boxes, so no polygon could have clipped: bit-identical results |
 | `clipbrushbox` | Trial, use with `clipsectorbox`: test a static non-zoning brush's whole box before its sectors are listed for collision. The brush box is the union of its sector boxes, so a miss means none of them could clip: bit-identical results |
 | `fastmarkerscan` | Trial: enemy path starts find the nearest navigation markers with a class-pointer test instead of a string compare, and find the source and destination markers in one pass. Same entities, same order, same comparison: identical picks |
-- `visraycache` reuses the immediately previous brush visibility result for a caster within the same simulation tick when the endpoints, target, ordered caster sectors, and world generation still match. Default off. Uses a fixed 64-entry table, with the original cast for terrain worlds and oversized sector lists. Use `profilephases` for hits, casts, and miss reasons.
+| `visraycache` | Reuses a caster's previous brush visibility result within a tick when the ray, caster sectors, and geometry still match. Default off; `profilephases` reports hits and misses. |
 | `reusegridqueries` | Trial reuse of ordered model collision candidates for repeated grid ranges with unchanged membership |
+| `loadrefresh500` | Trial 500 ms loading redraw interval with immediate first and final updates |
 | `nomodelpreload` | Load world-state models on first reference to measure model residency |
 | `fullmodelvertices` | Disable animation vertex compaction for comparison |
 | `crashtest` | 5 s after the first frame, crash on purpose to try the crash screen (`crashtest=halt` goes through `abort()`) |
@@ -1281,6 +1282,23 @@ Per-level model limits and the selection of retained vertices still run
 when the level loads. The Karnak Flycast test loaded about 65 seconds
 earlier and its `1_00c.gro` was about 9.8 MiB smaller. See the
 [load-time measurements](benchmarks/flycast-16mib-transition-9cd550f.md#load-time-experiments).
+
+The optional DCOPTS.TXT `trimmenumemory` switch releases renderer scratch
+after stopping a single-player game. It was tested on the Hatshepsut → Stop
+Game → Custom Level Karnak route on stock 16 MiB Flycast.
+[Warm-load and launcher benchmark](benchmarks/flycast-b652-karnak-hardware-crashes.md)
+
+For the Headman body trial, pass `--model-lod --meshoptimizer-library PATH`
+when preparing the main archive. Build the host library with
+`-DMESHOPT_BUILD_SHARED_LIBS=ON`. The trial uses the source animation samples,
+protected texture seams and part borders, and the original collision boxes
+and attachment positions. It can be combined with `--model-frames-8bit`.
+The [Headman benchmark](benchmarks/flycast-b652-headman-model-lod.md) has the
+visual comparison and stock-memory measurements.
+
+Add `--model-lod-enemy kleer` to bake just the Kleer instead. The
+[Kleer benchmark](benchmarks/flycast-b652-kleer-model-lod.md) records the
+matched in-game captures and stock-RAM measurements.
 
 Add `--adpcm-sounds` as well to store the WAV sounds already encoded to
 the AICA's 4-bit ADPCM. The console then copies them straight into sound

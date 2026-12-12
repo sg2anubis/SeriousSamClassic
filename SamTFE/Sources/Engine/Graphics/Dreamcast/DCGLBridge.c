@@ -767,6 +767,10 @@ static void DCGL_TimingReport(uint64_t usNow)
       DCMove_counts[DC_MOVE_PASSES], DCMove_counts[DC_MOVE_ENTITIES],
       DCMove_counts[DC_MOVE_ATTEMPTS], DCMove_counts[DC_MOVE_RETRIES],
       DCMove_counts[DC_MOVE_WORLD_CLIPS]);
+    dbgio_printf("SSDC: ai counters: events=%u touches=%u path_lookups=%u path_searches=%u path_nodes=%u marker_scan=%u\n",
+      DCMove_counts[DC_MOVE_EVENTS], DCMove_counts[DC_MOVE_TOUCHES],
+      DCMove_counts[DC_MOVE_PATH_LOOKUPS], DCMove_counts[DC_MOVE_PATH_SEARCHES],
+      DCMove_counts[DC_MOVE_PATH_NODES], DCMove_counts[DC_MOVE_MARKER_SCAN]);
   }
   DCVisRayReport();
   memset(DCMove_counts, 0, sizeof(DCMove_counts));

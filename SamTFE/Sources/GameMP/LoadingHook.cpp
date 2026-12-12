@@ -17,6 +17,29 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "StdAfx.h"
 #include "LCDDrawing.h"
 #include <locale.h>
+#ifdef PLATFORM_DREAMCAST
+#include <arch/timer.h>
+#include <kos/dbgio.h>
+
+extern "C" int dc_bOptLoadRefresh500;
+extern "C" int dc_bOptProfilePhases;
+static unsigned dcLoadDraws, dcLoadForcedDraws;
+static uint64_t dcLoadDrawUs;
+
+struct DCLoadRedrawScope {
+  uint64_t start = dc_bOptProfilePhases ? timer_us_gettime64() : 0;
+  bool drawn = false;
+  bool forced;
+  explicit DCLoadRedrawScope(bool force) : forced(force) {}
+  ~DCLoadRedrawScope()
+  {
+    if (!start || !drawn) return;
+    ++dcLoadDraws;
+    if (forced) ++dcLoadForcedDraws;
+    dcLoadDrawUs += timer_us_gettime64() - start;
+  }
+};
+#endif
 
 #define USECUSTOMTEXT 0
 
@@ -59,9 +82,14 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
   static CTimerValue tvLast((__int64) 0);
   CTimerValue tvNow = _pTimer->GetHighPrecisionTimer();
 
-  // if not first or final update, and not enough time passed
-  if (pphi->phi_fCompleted!=0 && pphi->phi_fCompleted!=1 &&
-     (tvNow-tvLast).GetSeconds() < REFRESHTIME) {
+  const bool forcedUpdate = pphi->phi_fCompleted == 0 || pphi->phi_fCompleted == 1;
+#ifdef PLATFORM_DREAMCAST
+  const FLOAT refreshTime = dc_bOptLoadRefresh500 ? 0.5f : REFRESHTIME;
+#else
+  const FLOAT refreshTime = REFRESHTIME;
+#endif
+  // Always show the first and final update.
+  if (!forcedUpdate && (tvNow-tvLast).GetSeconds() < refreshTime) {
     // do nothing
     return;
   }
@@ -71,10 +99,17 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
   CDrawPort *pdp = _pdpLoadingHook;                           
   ASSERT(pdp!=NULL);
   CDrawPort dpHook(pdp, TRUE);
+#ifdef PLATFORM_DREAMCAST
+  DCLoadRedrawScope redraw(forcedUpdate);
+#endif
   if(!dpHook.Lock()) {
     // do nothing
     return;
   }
+
+#ifdef PLATFORM_DREAMCAST
+  redraw.drawn = true;
+#endif
 
   // clear screen
   dpHook.Fill(C_BLACK|255);
@@ -240,12 +275,23 @@ static void LoadingHook_t(CProgressHookInfo *pphi)
 // loading hook functions
 void CGame::EnableLoadingHook(CDrawPort *pdpDrawport)
 {
+#ifdef PLATFORM_DREAMCAST
+  dcLoadDraws = dcLoadForcedDraws = 0;
+  dcLoadDrawUs = 0;
+#endif
   _pdpLoadingHook = pdpDrawport;
   SetProgressHook(LoadingHook_t);
 }
 
 void CGame::DisableLoadingHook(void)
 {
+#ifdef PLATFORM_DREAMCAST
+  if (dcLoadDraws) {
+    dbgio_printf("SSDC: load redraws count=%u forced=%u total_us=%llu refresh_ms=%u\n",
+      dcLoadDraws, dcLoadForcedDraws, (unsigned long long)dcLoadDrawUs,
+      dc_bOptLoadRefresh500 ? 500 : 200);
+  }
+#endif
   SetProgressHook(NULL);
   _pdpLoadingHook = NULL;
 }
