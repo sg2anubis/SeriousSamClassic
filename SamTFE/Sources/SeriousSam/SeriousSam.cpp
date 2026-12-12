@@ -922,6 +922,13 @@ BOOL Init( HINSTANCE hInstance, int nCmdShow, CTString strCmdLine)
     _pShell->SetString("net_strConnectPassword", cmd_strPassword);
   }
 
+#ifdef PLATFORM_DREAMCAST
+  // "startlevel=<world>" in DCOPTS.TXT: start that world, as +level does
+  {
+    extern char dc_acOptStartLevel[];
+    if (dc_acOptStartLevel[0] != '\0') cmd_strWorld = dc_acOptStartLevel;
+  }
+#endif
   // if connecting to server from command line
   if (cmd_strServer!="") {
     CTString strPort = "";

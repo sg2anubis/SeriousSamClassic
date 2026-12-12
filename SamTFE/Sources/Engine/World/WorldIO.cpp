@@ -16,6 +16,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/StdH.h>
 
 #include <Engine/Base/Stream.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Graphics/Dreamcast/DCNewRenderer.h>
+#endif
 #include <Engine/Math/Float.h>
 #include <Engine/World/World.h>
 #include <Engine/World/WorldEditingProfile.h>
@@ -207,6 +210,10 @@ void CWorld::Load_t(const CTFileName &fnmWorld) // throw char *
 
   // close the file
   strmFile.Close();
+#ifdef PLATFORM_DREAMCAST
+  // "newrenderer": NewRenderer draws the static world if it has a .dch
+  DCNR_WorldLoaded(this, fnmWorld);
+#endif
 
   // if reinit is needed
   if (bNeedsReinit) {

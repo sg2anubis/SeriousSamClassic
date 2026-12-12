@@ -2771,6 +2771,22 @@ static void update_data_pointer(void* src, void* dst, void* data) {
     }
 }
 
+/* Video memory for a renderer drawing beside GLdc (NewRenderer's hosted
+   world): taken from GLdc's pool and never moved by defragmenting. */
+GLAPI GLvoid* APIENTRY glKosAllocPinnedVRAM(GLsizei size) {
+    void* ret = alloc_malloc(ALLOC_BASE, size);
+    if(!ret) {
+        glDefragmentTextureMemory_KOS();
+        ret = alloc_malloc(ALLOC_BASE, size);
+    }
+    if(ret) alloc_pin(ALLOC_BASE, ret);
+    return ret;
+}
+
+GLAPI GLvoid APIENTRY glKosFreePinnedVRAM(GLvoid* ptr) {
+    if(ptr) alloc_free(ALLOC_BASE, ptr);
+}
+
 GLAPI GLvoid APIENTRY glDefragmentTextureMemory_KOS(void) {
     alloc_run_defrag(ALLOC_BASE, update_data_pointer, 5, NULL);
 }

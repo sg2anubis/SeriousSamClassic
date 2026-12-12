@@ -216,6 +216,7 @@ set(DC_PLATFORM_SRCS
   ${SRC}/Engine/Base/Dreamcast/DCVmu.cpp            # flat RAM disk paths, settings and checkpoints on the VMU
   ${SRC}/Engine/Graphics/Dreamcast/DCOpenGL.cpp     # GL "context" on GLdc
   ${SRC}/Engine/Graphics/Dreamcast/DCGLBridge.c     # engine GL function table -> GLdc
+  ${SRC}/Engine/Graphics/Dreamcast/DCNewRenderer.cpp # "newrenderer": NewRenderer draws the static world
 )
 # (sound: the AICA backend lives in Engine/Sound/SoundLibrary.cpp)
 
@@ -303,6 +304,19 @@ add_custom_target(dc_buildinfo
   BYPRODUCTS ${DC_BUILDINFO_H} ${CMAKE_CURRENT_BINARY_DIR}/buildinfo.txt
   COMMENT "Build number")
 
+# NewRenderer (External/NewRenderer, MIT licence): draws a level's static
+# world in "newrenderer" mode (DCOPTS). It needs our GLdc: the list hook and
+# the pinned video memory are our changes there.
+if(DC_OWN_GLDC)
+  add_library(NewRendererHosted STATIC
+    ${SRC}/External/NewRenderer/core/rw_scene.c
+    ${SRC}/External/NewRenderer/dc/rb_dc.c)
+  set_target_properties(NewRendererHosted PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+  target_include_directories(NewRendererHosted PUBLIC ${SRC}/External/NewRenderer/core)
+  target_compile_options(NewRendererHosted PRIVATE -fno-lto -O2 -ffast-math -mfsca)
+  set(DC_NEWRENDERER_LIB NewRendererHosted)
+endif()
+
 add_library(Engine STATIC
   ${ENGINE_ENTITIES_CPP}
   ${ENGINE_SRCS}
@@ -319,6 +333,8 @@ if(DC_OWN_GLDC)
   # our GLdc's headers before kos-ports' copy (same revision, but keep them
   # matched to the library we link)
   target_include_directories(Engine BEFORE PRIVATE ${SRC}/External/GLdc/include)
+  target_include_directories(Engine PRIVATE ${SRC}/External/NewRenderer/core)
+  target_compile_definitions(Engine PRIVATE DC_NEWRENDERER)
   if(DC_GLDC_SEGMENTED_LISTS AND DC_GLDC_COMPACT_VERTICES)
     target_compile_definitions(Engine PRIVATE DC_GLDC_BRUSH_TRIAL)
   endif()
@@ -466,5 +482,5 @@ endif()
 # serioussam.map lists every function and global with its size (in build/)
 target_link_options(serioussam PRIVATE -Wl,-Map=serioussam.map)
 target_link_libraries(serioussam
-  -Wl,--start-group Engine Entities Game Shaders engine_safemath -Wl,--end-group
+  -Wl,--start-group Engine Entities Game Shaders engine_safemath ${DC_NEWRENDERER_LIB} -Wl,--end-group
   ${DC_GL_LIB} m)  # GLdc: External/GLdc (DC_OWN_GLDC) or kos-ports' libGL

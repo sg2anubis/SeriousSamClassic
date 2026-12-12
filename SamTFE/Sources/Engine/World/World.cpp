@@ -17,6 +17,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include <Engine/Base/Dreamcast/DCVisRayCache.h>
 
 #include <Engine/Base/Console.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Graphics/Dreamcast/DCNewRenderer.h>
+#endif
 #include <Engine/Math/Float.h>
 #include <Engine/World/World.h>
 #include <Engine/World/WorldEditingProfile.h>
@@ -150,6 +153,9 @@ CWorld::~CWorld()
 void CWorld::Clear(void)
 {
   DC_VISRAY_WORLD_CHANGED();
+#ifdef PLATFORM_DREAMCAST
+  DCNR_WorldCleared(this);
+#endif
   // detach worldbase class
   if (wo_pecWorldBaseClass!=NULL) {
     if ( wo_pecWorldBaseClass->ec_pdecDLLClass!=NULL

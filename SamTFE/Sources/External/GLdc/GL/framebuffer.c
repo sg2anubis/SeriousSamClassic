@@ -22,6 +22,14 @@ static NamedArray FRAMEBUFFERS;
 static GLboolean FBO_SCENE_OPEN = GL_FALSE;
 static GLboolean FBO_SCENE_IS_RTT = GL_FALSE;
 
+GLboolean _glFramebufferSceneIsRTT(void) {
+#ifdef _arch_dreamcast
+    return FBO_SCENE_OPEN && FBO_SCENE_IS_RTT;
+#else
+    return GL_FALSE;
+#endif
+}
+
 GLboolean _glFramebufferBeginScene(void) {
 #ifdef _arch_dreamcast
     if(!FBO_SCENE_OPEN) {

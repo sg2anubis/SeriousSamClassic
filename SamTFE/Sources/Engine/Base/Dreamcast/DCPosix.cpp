@@ -128,6 +128,10 @@ static void DCInstallCrashHandlers(void)
 //               heap as soon as it empties) (DCSmallPool.c)
 //   sharedfilenames - filenames read with a level share one copy of each
 //               distinct name (DCFilenamePool.cpp)
+//   newrenderer - draw a level's static world with NewRenderer when the
+//               level has a <level>.dch beside its .wld (DCNewRenderer.cpp)
+//   startlevel=<world> - start that world at boot, as +level does on the PC
+//               (e.g. startlevel=Levels\01_Hatshepsut.wld)
 //   trimmenumemory - on Stop Game, free renderer scratch and cached entity
 //               component assets so the next level has more heap room
 //   weaponcachepressure - discard inactive weapon assets when stock RAM is nearly full
@@ -169,6 +173,8 @@ extern "C" int dc_bOptVisRayCache = 0;      // "visraycache" (WorldRayCasting.cp
 extern "C" int dc_bOptReuseGridQueries = 0;
 extern "C" int dc_bOptLoadRefresh500 = 0;  // "loadrefresh500" (LoadingHook.cpp)
 extern "C" int dc_bOptTrimMenuMemory = 0;   // "trimmenumemory" (Network.cpp StopGame)
+extern "C" int dc_bOptNewRenderer = 0;      // "newrenderer" (DCNewRenderer.cpp)
+char dc_acOptStartLevel[96] = "";            // "startlevel=<world>" (SeriousSam.cpp Init)
 extern "C" int dc_bOptLogReads = 0;
 extern "C" int dc_bOptDiscSectors = 1;
 #if defined(DC_GLDC_BRUSH_TRIAL)
@@ -279,6 +285,10 @@ static void DCReadSwitches(void)
     else if (strcmp(acLine, "reusegridqueries") == 0) dc_bOptReuseGridQueries = 1;
     else if (strcmp(acLine, "loadrefresh500") == 0) dc_bOptLoadRefresh500 = 1;
     else if (strcmp(acLine, "trimmenumemory") == 0) dc_bOptTrimMenuMemory = 1;
+    else if (strcmp(acLine, "newrenderer") == 0) dc_bOptNewRenderer = 1;
+    else if (strncmp(acLine, "startlevel=", 11) == 0 && strlen(acLine + 11) < sizeof(dc_acOptStartLevel)) {
+      strcpy(dc_acOptStartLevel, acLine + 11);
+    }
     else if (strcmp(acLine, "logreads") == 0) dc_bOptLogReads = 1;
     else if (strcmp(acLine, "nodiscsectors") == 0) dc_bOptDiscSectors = 0;
     else if (strcmp(acLine, "nomodelpreload") == 0) dc_bOptNoModelPreload = 1;

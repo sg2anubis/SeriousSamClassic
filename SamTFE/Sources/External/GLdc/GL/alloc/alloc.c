@@ -73,6 +73,7 @@ struct AllocEntry {
     void* pointer;
     size_t size;
     struct AllocEntry* next;
+    bool pinned;    /* never moved by defrag (memory GLdc does not track) */
 };
 
 
@@ -351,6 +352,7 @@ static void* alloc_malloc_internal(void* pool, size_t size, bool for_defrag) {
         new_entry->pointer = ret;
         new_entry->size = size;
         new_entry->next = NULL;
+        new_entry->pinned = false;
 
         struct AllocEntry* it = pool_header.allocations;
         struct AllocEntry* last = NULL;
@@ -428,6 +430,16 @@ static void alloc_release_blocks(struct AllocEntry* it) {
     }
 }
 
+void alloc_pin(void* pool, void* p) {
+    (void) pool;
+    for(struct AllocEntry* it = pool_header.allocations; it; it = it->next) {
+        if(it->pointer == p) {
+            it->pinned = true;
+            return;
+        }
+    }
+}
+
 void alloc_free(void* pool, void* p) {
     (void) pool;
 
@@ -468,7 +480,7 @@ void alloc_run_defrag(void* pool, defrag_address_move callback, int max_iteratio
         }
 
         while(it) {
-            void* potential_dest = alloc_next_available(pool, it->size);
+            void* potential_dest = it->pinned ? NULL : alloc_next_available(pool, it->size);
             if(potential_dest && potential_dest < it->pointer) {
                 potential_dest = alloc_malloc_internal(pool, it->size, true);
                 memcpy(potential_dest, it->pointer, it->size);

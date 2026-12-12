@@ -14,6 +14,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include <Engine/StdH.h>
+#ifdef PLATFORM_DREAMCAST
+#include <Engine/Graphics/Dreamcast/DCNewRenderer.h>
+#endif
 
 #ifdef PLATFORM_DREAMCAST
 #include <Engine/Base/Dreamcast/DCPhaseTiming.h>
@@ -1143,6 +1146,11 @@ void RenderView(CWorld &woWorld, CEntity &enViewer,
   SetTBufferEffect(TRUE);
   re.Render();
   SetTBufferEffect(FALSE);
+#ifdef PLATFORM_DREAMCAST
+  // "newrenderer": NewRenderer draws the static world with this camera (the
+  // renderer's own copy of the projection: Render() prepared that one)
+  DCNR_SetView(&woWorld, re.re_prProjection, dpDrawport, re.re_bBackgroundEnabled);
+#endif
 }
 
 

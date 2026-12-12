@@ -837,6 +837,15 @@ void CRenderer::AddPolygonToScene( CScreenPolygon *pspo)
     return;
   }
   CBrushSector &bsc  = *pbpo->bpo_pbscSector;
+#ifdef PLATFORM_DREAMCAST
+  // "newrenderer": NewRenderer draws the static brushes; the polygon stays
+  // empty (no triangles), so RenderScene drops it before binding anything
+  if (DCNR_IsActive(re_pwoWorld)
+   && DCNR_SkipBrushPolygon(bsc.bsc_pbmBrushMip->bm_pbrBrush->br_penEntity)) {
+    DCNR_MarkSector(&bsc);
+    return;
+  }
+#endif
   ScenePolygon &sppo = pspo->spo_spoScenePolygon;
 #ifndef PLATFORM_DREAMCAST
   const CViewVertex *pvvx0 = &re_avvxViewVertices[bsc.bsc_ivvx0];

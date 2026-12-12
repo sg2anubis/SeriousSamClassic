@@ -192,6 +192,12 @@ GLAPI void APIENTRY glKosReleaseFrameScratch(void);
 
 /* Memory allocation extension (GL_KOS_texture_memory_management) */
 GLAPI GLvoid APIENTRY glDefragmentTextureMemory_KOS(void);
+GLAPI GLvoid* APIENTRY glKosAllocPinnedVRAM(GLsizei size);
+GLAPI GLvoid APIENTRY glKosFreePinnedVRAM(GLvoid* ptr);
+/* Called while each PVR list of the default framebuffer's scene is open:
+   0 opaque (after GLdc's polygons), 1 punch-through (after), 2 translucent
+   (before GLdc's polygons). */
+extern void (*glKosExternalListHook)(int list);
 
 /* glGet extensions */
 #define GL_FREE_TEXTURE_MEMORY_KOS                  0xEF3D

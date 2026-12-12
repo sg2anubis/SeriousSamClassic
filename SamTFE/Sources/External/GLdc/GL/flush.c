@@ -214,28 +214,46 @@ void APIENTRY glKosInit() {
     glKosInitEx(&config);
 }
 
-static void submit_list(PolyList* list) {
+void (*glKosExternalListHook)(int list) = NULL;
+extern GLboolean _glFramebufferSceneIsRTT(void);
+
+static void (*list_hook(void))(int) {
+    return (glKosExternalListHook && !_glFramebufferSceneIsRTT()) ? glKosExternalListHook : NULL;
+}
+
+unsigned int glKosLastSceneBytes;   /* GLdc's own list bytes, last scene */
+
+static void submit_list(PolyList* list, int which) {
 #ifdef GLDC_SEGMENTED_LISTS
     const uint32_t size = polylist_size(list);
 #else
     const uint32_t size = aligned_vector_size(&list->vector);
 #endif
-    if(size > 2) {
+    glKosLastSceneBytes += size * 32;
+    void (*hook)(int) = list_hook();
+    if(size > 2 || hook) {
         SceneListBegin(list->list_type);
+        if(hook && which == 2) hook(which);
+        if(size > 2) {
 #ifdef GLDC_SEGMENTED_LISTS
-        SceneListSubmitBlocks(list->first, size);
+            SceneListSubmitBlocks(list->first, size);
 #else
-        SceneListSubmit(aligned_vector_front(&list->vector), size);
+            SceneListSubmit(aligned_vector_front(&list->vector), size);
 #endif
+        }
+        if(hook && which != 2) hook(which);
         SceneListFinish();
     }
 }
 
 void _glSubmitQueuedScene(void) {
+    glKosLastSceneBytes = 0;
 #if defined(_arch_dreamcast) && defined(GLDC_COMPACT_VERTICES)
     if(OPAQUE_STREAM_OPEN) {
+        glKosLastSceneBytes += polylist_size(&OP_LIST) * 32;
         SceneListResume();
         SceneListSubmitBlocks(OP_LIST.first, polylist_size(&OP_LIST));
+        if(list_hook()) list_hook()(0);
         SceneListFinish();
         OPAQUE_STREAM_OPEN = false;
 #ifdef GLDC_BRUSH_TRIAL
@@ -244,10 +262,10 @@ void _glSubmitQueuedScene(void) {
     } else
 #endif
     {
-        submit_list(&OP_LIST);
+        submit_list(&OP_LIST, 0);
     }
-    submit_list(&PT_LIST);
-    submit_list(&TR_LIST);
+    submit_list(&PT_LIST, 1);
+    submit_list(&TR_LIST, 2);
 }
 
 bool _glBeginQueuedScene(void) {
