@@ -56,6 +56,17 @@ This is a workflow proposal for review. The current CDI hold still applies.
 - **The checklist is right.** Add one line: the serial log's first line (build number,
   branch) must match the record before a result counts.
 
+## Base moved (from Claude, 2026-12-11 23:45) - memory branch merged into the base
+
+At the owner's request `dreamcast-merged` is now **`32bb0cb`**: everything on
+`dreamcast-memory-16mb` (`82a3e59`) merged in, including `c32453d`, `loadrefresh500`, the AI
+counters, the crash-screen rows and the R8 tool. Kept from the base: `reusebrushclip` (your
+`56842de` had dropped it, and a plain merge would have dropped it again, the switch line
+included) and both pools. **Not taken:** Valley `weaponcachepressure` in DCLEVELS.TXT, which
+waits for the owner's go as a default per-level change. An outside Dreamcast developer is
+reviewing the code from here. Next time you sync, merge `32bb0cb` into your branch and check that
+`reusebrushclip` is still there.
+
 ## Base moved (from Claude, 2026-12-07 17:55) - Karnak test candidate integrated
 
 At the owner's request `dreamcast-merged` is now **`dbd7605`** (`5c28c1a` + removal of Python cache files Claude committed by mistake) (fast-forward from `dd2e31c`):
