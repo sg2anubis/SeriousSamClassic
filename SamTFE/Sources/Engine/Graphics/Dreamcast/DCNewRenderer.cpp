@@ -293,6 +293,17 @@ void DCNR_SetView(const CWorld *pwo, CAnyProjection3D &prProjection, CDrawPort &
   view.cx = pr.pr_ScreenCenter(1) + dp.dp_MinI;
   view.cy = pr.pr_ScreenCenter(2) + dp.dp_MinJ;
   view.no_background = !bBackground;
+  // the background is drawn around the world's current background viewer,
+  // like the renderer's background pass: levels switch viewers (Hatshepsut's
+  // intro looks at Earth around a second viewer, the level at the desert
+  // around the first), and the .dch only has the one the level starts with
+  if (bBackground) {
+    CEntity *penViewer = ((CWorld *)pwo)->GetBackgroundViewer();
+    if (penViewer != NULL) {
+      const FLOAT3D vViewer = penViewer->GetLerpedPlacement().pl_PositionVector;
+      g_bg_pos[0] = vViewer(1); g_bg_pos[1] = vViewer(2); g_bg_pos[2] = vViewer(3);
+    }
+  }
   // cutscenes draw into a letterboxed part of the screen
   view.clip[0] = view.clip[1] = view.clip[2] = view.clip[3] = 0;
   if (dp.GetWidth() < 640 || dp.GetHeight() < 480) {

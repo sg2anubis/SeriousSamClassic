@@ -62,7 +62,22 @@ def read_tex(data, load_base=None):
                     out[3::4] = b'\xff' * (w * h)
                     rgba = bytes(out)
             else:
-                rgba = bytes(data[p:p + w * h * 4]).ljust(w * h * 4, b'\0')
+                # version 3 keeps 16-bit texels, unpacked like the engine's
+                # Convert(): RGBA4444 with an alpha channel, else RGB in the
+                # top 15 bits (5:5:5) and opaque
+                n = w * h
+                raw = bytes(data[p:p + n * 2]).ljust(n * 2, b'\0')
+                px = struct.unpack('<%dH' % n, raw)
+                out = bytearray(n * 4)
+                for i, u in enumerate(px):
+                    if alpha:
+                        r, g, b, a = (u & 0xF000) >> 8, (u & 0x0F00) >> 4, u & 0x00F0, (u & 0x000F) << 4
+                        r |= r >> 4; g |= g >> 4; b |= b >> 4; a |= a >> 4
+                    else:
+                        r, g, b, a = (u & 0xF800) >> 8, (u & 0x07C0) >> 3, (u & 0x003E) << 2, 0xFF
+                        r |= r >> 5; g |= g >> 5; b |= b >> 5
+                    out[i * 4:i * 4 + 4] = bytes((r, g, b, a))
+                rgba = bytes(out)
             return dict(w=w, h=h, rgba=rgba, alpha=alpha, frames=info['frames'],
                         mex_w=info['mex_w'], mex_h=info['mex_h'])
         elif c == b'ANIM':

@@ -653,10 +653,14 @@ static void pass_translucent(const camera_t *cam, int show_hud, const shot_t *sh
             if (g_storm > 0.0f)
                 s_rb->draw_batch_mod(b, bgdrawn[i].cache_at, RB_MOD_FADE, b->d1, UV_D1,
                                      ((uint32_t)(g_storm * 255.0f) << 24) | 0xffffff, bgdrawn[i].noclip);
-        } else if (g_detail) {
-            s_rb->draw_batch_mod(b, bgdrawn[i].cache_at, RB_MOD_SHADE, b->d1, UV_D1,
-                                 0xffffffff, bgdrawn[i].noclip);
+        } else if (g_detail && b->d1 >= 0) {
+            s_rb->draw_batch_mod(b, bgdrawn[i].cache_at, (b->flags & FL_D1_ADD) ? RB_MOD_ADD : RB_MOD_SHADE,
+                                 b->d1, UV_D1, 0xffffffff, bgdrawn[i].noclip);
         }
+        /* layer 2 (a space sky's "Add" frame over its masked stars) */
+        if (g_detail && b->d2 >= 0)
+            s_rb->draw_batch_mod(b, bgdrawn[i].cache_at, (b->flags & FL_D2_ADD) ? RB_MOD_ADD : RB_MOD_SHADE,
+                                 b->d2, UV_D2, 0xffffffff, bgdrawn[i].noclip);
     }
     draw_translucent(1);
 
@@ -683,14 +687,18 @@ static void pass_translucent(const camera_t *cam, int show_hud, const shot_t *sh
     if (g_detail) {
         for (uint32_t i = 0; i < ndrawn; i++) {
             const batch_t *b = drawn[i].b;
-            if (b->d1 >= 0 && !(b->flags & FL_D1_FADE) && (drawn[i].d2 < b->dd2[0] || (b->flags & FL_D1_STORM)))
-                s_rb->draw_batch_mod(b, drawn[i].cache_at, RB_MOD_SHADE, b->d1, UV_D1,
+            /* shade layers are near-only detail; "Add" layers show at every distance */
+            if (b->d1 >= 0 && !(b->flags & FL_D1_FADE)
+             && (drawn[i].d2 < b->dd2[0] || (b->flags & (FL_D1_STORM | FL_D1_ADD))))
+                s_rb->draw_batch_mod(b, drawn[i].cache_at, (b->flags & FL_D1_ADD) ? RB_MOD_ADD : RB_MOD_SHADE,
+                                     b->d1, UV_D1,
                                      (b->flags & FL_D1_STORM) ? fr_shade_argb : 0xffffffff, drawn[i].noclip);
         }
         for (uint32_t i = 0; i < ndrawn; i++) {
             const batch_t *b = drawn[i].b;
-            if (b->d2 >= 0 && (drawn[i].d2 < b->dd2[1] || (b->flags & FL_D2_STORM)))
-                s_rb->draw_batch_mod(b, drawn[i].cache_at, RB_MOD_SHADE, b->d2, UV_D2,
+            if (b->d2 >= 0 && (drawn[i].d2 < b->dd2[1] || (b->flags & (FL_D2_STORM | FL_D2_ADD))))
+                s_rb->draw_batch_mod(b, drawn[i].cache_at, (b->flags & FL_D2_ADD) ? RB_MOD_ADD : RB_MOD_SHADE,
+                                     b->d2, UV_D2,
                                      (b->flags & FL_D2_STORM) ? fr_shade_argb : 0xffffffff, drawn[i].noclip);
         }
     }

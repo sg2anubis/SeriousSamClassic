@@ -42,6 +42,7 @@ FL_D1_STORM, FL_D2_STORM, FL_LM_STORM, FL_LM_ADD, FL_D1_FADE, FL_STORM_ALPHA = 1
 FL_TWOSIDED = 64      # seen from both sides: never back-face culled
 FL_FLIPBOOK = 128     # texture holds FIRE_FRAMES frames side by side
 FL_UNLIT = 256        # model part drawn at full brightness (additive effects)
+FL_D1_ADD, FL_D2_ADD = 512, 1024   # layer 1/2 is added (texture blending 3 "Add")
 FIRE_FRAMES = 4
 BPOF_DOUBLESIDED = 1 << 3
 BPOF_PASSABLE = 1 << 11
@@ -576,11 +577,12 @@ def convert(data_root, wld_name, out_base, lm_scale=1):
                         floors.append((po, verts, rot, pos, mv, sm, step, lw, lh, rgb))
                 tcol = t0['color']
                 # shade layers (texture blendings 1 "Shade", 4 "Shade
-                # pulsating", 9 "Stormy sky shade"): 2x modulate passes
+                # pulsating", 9 "Stormy sky shade"): 2x modulate passes;
+                # 3 "Add": added on top (a space sky's Earth and nebulae)
                 details = []
                 for li in (1, 2):
                     tx = po['tex'][li]
-                    ok = tx['blend'] in (1, 4, 9) or (li == 1 and tx['blend'] == 8)
+                    ok = tx['blend'] in (1, 3, 4, 9) or (li == 1 and tx['blend'] == 8)
                     did = tex_id(tx['name']) if tx['name'] and ok else -1
                     details.append((did, tx))
                 # clamped mapping (BPTF_CLAMPU/V): the panorama frames
@@ -599,6 +601,10 @@ def convert(data_root, wld_name, out_base, lm_scale=1):
                 # faded in by the storm ("Stormy sky blend")
                 if details[0][0] >= 0 and details[0][1]['blend'] == 8:
                     dflags |= FL_D1_FADE
+                if details[0][0] >= 0 and details[0][1]['blend'] == 3:
+                    dflags |= FL_D1_ADD
+                if details[1][0] >= 0 and details[1][1]['blend'] == 3:
+                    dflags |= FL_D2_ADD
                 # bit 2/3: lightmap darkened by the storm / added, not multiplied
                 if po['shadow_blend'] == 9 and not (fl & BPOF_FULLBRIGHT):
                     dflags |= FL_LM_STORM

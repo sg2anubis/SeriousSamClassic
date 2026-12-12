@@ -24,7 +24,7 @@ static uint32_t s_ntextures, s_npages;
 static uint32_t s_tex_count, s_page_count;
 
 static pvr_poly_hdr_t hdr_flat, hdr_glow;
-static pvr_poly_hdr_t *hdr_op, *hdr_pt, *hdr_tr, *hdr_add, *hdr_lm, *hdr_lm_add, *hdr_shade, *hdr_fade;
+static pvr_poly_hdr_t *hdr_op, *hdr_pt, *hdr_tr, *hdr_add, *hdr_lm, *hdr_lm_add, *hdr_shade, *hdr_fade, *hdr_tadd;
 
 /* SH-4 camera transform state */
 static float view_m[3][3];
@@ -104,6 +104,7 @@ static void dc_finalize_resources(void) {
     hdr_shade = malloc(sizeof(pvr_poly_hdr_t) * (s_ntextures + 1));
     hdr_fade = malloc(sizeof(pvr_poly_hdr_t) * (s_ntextures + 1));
     hdr_lm_add = malloc(sizeof(pvr_poly_hdr_t) * (s_npages + 1));
+    hdr_tadd = malloc(sizeof(pvr_poly_hdr_t) * (s_ntextures + 1));
 
     for (uint32_t i = 0; i < s_ntextures; i++) {
         dc_texture_t *t = &s_textures[i];
@@ -147,6 +148,11 @@ static void dc_finalize_resources(void) {
         cxt.blend.src = PVR_BLEND_DESTCOLOR;
         cxt.blend.dst = PVR_BLEND_DESTCOLOR;
         pvr_poly_compile(&hdr_shade[i], &cxt);
+
+        /* "Add" layer: the texture added on the polygon's own depth */
+        cxt.blend.src = PVR_BLEND_ONE;
+        cxt.blend.dst = PVR_BLEND_ONE;
+        pvr_poly_compile(&hdr_tadd[i], &cxt);
     }
 
     for (uint32_t i = 0; i < s_npages; i++) {
@@ -465,7 +471,8 @@ static void dc_draw_batch_mod(const batch_t *b, uint32_t cache_at, rb_mod_mode_t
         return;
     const pvr_poly_hdr_t *hdr = (mode == RB_MOD_LIGHTMAP) ? &hdr_lm[tex_idx] :
                                 (mode == RB_MOD_LIGHTMAP_ADD) ? &hdr_lm_add[tex_idx] :
-                                (mode == RB_MOD_FADE) ? &hdr_fade[tex_idx] : &hdr_shade[tex_idx];
+                                (mode == RB_MOD_FADE) ? &hdr_fade[tex_idx] :
+                                (mode == RB_MOD_ADD) ? &hdr_tadd[tex_idx] : &hdr_shade[tex_idx];
     s_cull_bits = batch_cull_bits(b);
     send_hdr(hdr);
     s_cull_bits = 0;
@@ -772,9 +779,9 @@ void rb_dc_free_resources(void) {
     for (uint32_t i = 0; s_pages && i < s_npages; i++) if (s_pages[i].ptr) fr(s_pages[i].ptr);
     free(s_textures); free(s_pages);
     free(hdr_op); free(hdr_pt); free(hdr_tr); free(hdr_add);
-    free(hdr_lm); free(hdr_shade); free(hdr_fade); free(hdr_lm_add);
+    free(hdr_lm); free(hdr_shade); free(hdr_fade); free(hdr_lm_add); free(hdr_tadd);
     s_textures = s_pages = NULL;
-    hdr_op = hdr_pt = hdr_tr = hdr_add = hdr_lm = hdr_shade = hdr_fade = hdr_lm_add = NULL;
+    hdr_op = hdr_pt = hdr_tr = hdr_add = hdr_lm = hdr_shade = hdr_fade = hdr_lm_add = hdr_tadd = NULL;
     s_ntextures = s_npages = s_tex_count = s_page_count = 0;
 }
 

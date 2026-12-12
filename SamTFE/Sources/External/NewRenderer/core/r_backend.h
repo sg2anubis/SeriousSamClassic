@@ -15,7 +15,8 @@ typedef enum {
     RB_MOD_LIGHTMAP = 0,
     RB_MOD_LIGHTMAP_ADD,
     RB_MOD_SHADE,
-    RB_MOD_FADE
+    RB_MOD_FADE,
+    RB_MOD_ADD          /* texture added on top (texture blending "Add") */
 } rb_mod_mode_t;
 
 typedef struct {

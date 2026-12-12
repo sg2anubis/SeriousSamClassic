@@ -17,7 +17,10 @@
 #define SCREEN_H 480
 #define NEAR_D 0.25f
 #define FOCAL 320.0f            /* 90 degree horizontal field of view */
-#define BG_DEPTH_SCALE 0.00001f /* keeps the background behind the world */
+/* keeps the background behind the world: 2^-24, the scale the hosting
+   engine gives its own background pass (Gfx_wrapper_OpenGL.cpp), so its
+   background models and these background brushes sort by true distance */
+#define BG_DEPTH_SCALE (1.0f / 16777216.0f)
 
 enum { BLEND_OPAQUE, BLEND_ALPHATEST, BLEND_BLEND, BLEND_ADD };
 enum { LAYER_WORLD, LAYER_BACKGROUND, LAYER_PROP_NEAR, LAYER_PROP_FAR };
@@ -35,6 +38,8 @@ enum { LAYER_WORLD, LAYER_BACKGROUND, LAYER_PROP_NEAR, LAYER_PROP_FAR };
 #define FL_TWOSIDED    64
 #define FL_FLIPBOOK    128      /* FIRE_FRAMES frames side by side in the texture */
 #define FL_UNLIT       256
+#define FL_D1_ADD      512      /* layer 1/2 is added ("Add"), not a shade layer */
+#define FL_D2_ADD      1024
 #define FIRE_FRAMES    4
 
 typedef struct {
