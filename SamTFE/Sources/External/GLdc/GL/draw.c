@@ -1185,24 +1185,52 @@ static GLboolean brushPairIndices(const GLuint *tris, GLuint *strip) {
     return GL_FALSE;
 }
 
-static bool directBrushVertices(ListVertex* vertices, const GLuint* indices, unsigned count) {
-    bool in_front = true;
+enum {
+    DIRECT_BRUSH_ALL_BEHIND = 0,
+    DIRECT_BRUSH_CLIP = 1,
+    DIRECT_BRUSH_ALL_IN_FRONT = 2
+};
+
+static unsigned directBrushVertices(ListVertex* vertices, const GLuint* indices, unsigned count) {
+    bool all_in_front = true;
+    bool any_in_front = false;
+    const GLubyte* const v_ptr = (const GLubyte*)ATTRIB_LIST.vertex.ptr;
+    const GLsizei v_stride = ATTRIB_LIST.vertex.stride;
+    const GLubyte* const uv_ptr = (const GLubyte*)ATTRIB_LIST.uv.ptr;
+    const GLsizei uv_stride = ATTRIB_LIST.uv.stride;
+    const GLubyte* const c_ptr = (const GLubyte*)ATTRIB_LIST.colour.ptr;
+    const GLsizei c_stride = ATTRIB_LIST.colour.stride;
+
     for(unsigned i = 0; i < count; ++i) {
         const GLuint index = indices[i];
-        const float* pos = (const float*)(ATTRIB_LIST.vertex.ptr + index * ATTRIB_LIST.vertex.stride);
-        const float* uv = (const float*)(ATTRIB_LIST.uv.ptr + index * ATTRIB_LIST.uv.stride);
-        const GLubyte* rgba = ATTRIB_LIST.colour.ptr + index * ATTRIB_LIST.colour.stride;
+        const float* pos = (const float*)(v_ptr + index * v_stride);
+        const float* uv = (const float*)(uv_ptr + index * uv_stride);
+        const GLubyte* rgba = c_ptr + index * c_stride;
         ListVertex* vertex = &vertices[i];
 
         TransformVertex(pos[0], pos[1], pos[2], 1.0f, vertex->xyz, &vertex->w);
-        in_front &= vertex->xyz[2] >= -vertex->w;
+        const bool in_front = (vertex->xyz[2] >= -vertex->w);
+        all_in_front &= in_front;
+        any_in_front |= in_front;
         vertex->uv[0] = uv[0];
         vertex->uv[1] = uv[1];
-        vertex->argb = (uint32_t)rgba[3] << 24 | (uint32_t)rgba[0] << 16 |
-                       (uint32_t)rgba[1] << 8 | rgba[2];
-        vertex->flags = i + 1 == count ? GPU_CMD_VERTEX_EOL : GPU_CMD_VERTEX;
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+        if((((uintptr_t)rgba) & 3u) == 0u) {
+            uint32_t c;
+            memcpy(&c, rgba, sizeof(c));
+            vertex->argb = (c & 0xFF00FF00u) |
+                           ((c & 0x00FF0000u) >> 16) |
+                           ((c & 0x000000FFu) << 16);
+        } else
+#endif
+        {
+            vertex->argb = ((uint32_t)rgba[3] << 24) | ((uint32_t)rgba[0] << 16) |
+                           ((uint32_t)rgba[1] << 8) | (uint32_t)rgba[2];
+        }
+        vertex->flags = (i + 1 == count) ? GPU_CMD_VERTEX_EOL : GPU_CMD_VERTEX;
     }
-    return in_front;
+    if(all_in_front) return DIRECT_BRUSH_ALL_IN_FRONT;
+    return any_in_front ? DIRECT_BRUSH_CLIP : DIRECT_BRUSH_ALL_BEHIND;
 }
 
 static void submitDirectBrushBlock(DirectBrushBuffer* buffer, bool header, bool clip) {
@@ -1224,7 +1252,6 @@ static bool submitDirectBrush(PolyList* list, const GLuint* indices, GLuint coun
         PolyHeader poly;
         apply_poly_header(&poly, GL_FALSE, list, 0);
         memcpy(buffer.records, &poly, sizeof(ListVertex));
-        _glGPUStateMarkClean();
     }
 
     _glTnlLoadMatrix();
@@ -1232,32 +1259,92 @@ static bool submitDirectBrush(PolyList* list, const GLuint* indices, GLuint coun
     for(GLuint i = 0; i < count;) {
         // Leave space for two ordinary triangles if their strip crosses Z.
         if(buffer.block.size + 6 > DIRECT_BRUSH_VERTICES) {
-            submitDirectBrushBlock(&buffer, header, clip);
-            buffer.block.size = 0;
-            clip = header = false;
+            if(buffer.block.size > (unsigned)header) {
+                submitDirectBrushBlock(&buffer, header, clip);
+                if(header) _glGPUStateMarkClean();
+                buffer.block.size = 0;
+                clip = header = false;
+            }
         }
 
         ListVertex* out = buffer.records + buffer.block.size;
         GLuint strip[4];
         if(i + 6 <= count && brushPairIndices(indices + i, strip)) {
-            if(directBrushVertices(out, strip, 4)) {
+            const unsigned vis = directBrushVertices(out, strip, 4);
+            if(vis == DIRECT_BRUSH_ALL_IN_FRONT) {
                 buffer.block.size += 4;
                 BRUSH_COUNTS.pairs++;
-            } else {
-                directBrushVertices(out, indices + i, 3);
-                directBrushVertices(out + 3, indices + i + 3, 3);
-                buffer.block.size += 6;
+            } else if(vis == DIRECT_BRUSH_CLIP) {
+                /* Reuse the 4 already-transformed strip vertices {p, a, b, d}
+                   as the two original-winding triangles (p, a, b) and (b, a, d),
+                   avoiding 6 redundant TransformVertex calls. */
+                ListVertex vp = out[0], va = out[1], vb = out[2], vd = out[3];
+                if(!clip && buffer.block.size > (unsigned)header) {
+                    /* Flush accumulated unclipped vertices on the fast path
+                       before submitting near-clipped triangles. */
+                    submitDirectBrushBlock(&buffer, header, false);
+                    if(header) _glGPUStateMarkClean();
+                    buffer.block.size = 0;
+                    header = false;
+                    out = buffer.records;
+                }
+                const bool p_in = (vp.xyz[2] >= -vp.w);
+                const bool a_in = (va.xyz[2] >= -va.w);
+                const bool b_in = (vb.xyz[2] >= -vb.w);
+                const bool d_in = (vd.xyz[2] >= -vd.w);
+                if(p_in || a_in || b_in) {
+                    vp.flags = GPU_CMD_VERTEX;
+                    va.flags = GPU_CMD_VERTEX;
+                    vb.flags = GPU_CMD_VERTEX_EOL;
+                    out[0] = vp;
+                    out[1] = va;
+                    out[2] = vb;
+                    out += 3;
+                    buffer.block.size += 3;
+                }
+                if(b_in || a_in || d_in) {
+                    vb.flags = GPU_CMD_VERTEX;
+                    va.flags = GPU_CMD_VERTEX;
+                    vd.flags = GPU_CMD_VERTEX_EOL;
+                    out[0] = vb;
+                    out[1] = va;
+                    out[2] = vd;
+                    buffer.block.size += 3;
+                }
                 BRUSH_COUNTS.near_pairs++;
                 clip = true;
             }
             i += 6;
         } else {
-            clip |= !directBrushVertices(out, indices + i, 3);
-            buffer.block.size += 3;
+            const unsigned vis = directBrushVertices(out, indices + i, 3);
+            if(vis == DIRECT_BRUSH_ALL_IN_FRONT) {
+                buffer.block.size += 3;
+            } else if(vis == DIRECT_BRUSH_CLIP) {
+                if(!clip && buffer.block.size > (unsigned)header) {
+                    ListVertex t0 = out[0], t1 = out[1], t2 = out[2];
+                    submitDirectBrushBlock(&buffer, header, false);
+                    if(header) _glGPUStateMarkClean();
+                    buffer.block.size = 0;
+                    header = false;
+                    buffer.records[0] = t0;
+                    buffer.records[1] = t1;
+                    buffer.records[2] = t2;
+                }
+                buffer.block.size += 3;
+                clip = true;
+            }
             i += 3;
         }
     }
-    submitDirectBrushBlock(&buffer, header, clip);
+    if(buffer.block.size > (unsigned)header) {
+        submitDirectBrushBlock(&buffer, header, clip);
+        if(header) _glGPUStateMarkClean();
+        header = false;
+    } else if(header) {
+        /* Every primitive was culled behind the near plane, so the header was
+           not emitted; keep GPU state dirty for the next draw. */
+        _glGPUStateMarkDirty();
+    }
     DIRECT_BRUSH_COUNTS.draws++;
     _glEndDirectOpaque();
     return true;
@@ -1415,7 +1502,7 @@ GL_FORCE_INLINE void submitVertices(GLenum mode, GLsizei first, GLuint count, GL
        _glGetPolygonMode() == GL_FILL && _glGetShadeModel() == GL_SMOOTH &&
        !_glIsAlphaTestEnabled() && !_glIsBlendingEnabled() && !_glIsLightingEnabled() &&
        !_glIsFogEnabled() && !_glIsScissorTestEnabled() &&
-       _glIsIdentity(_glGetTextureMatrix()) && _glIsIdentity(_glGetColorMatrix())) {
+       _glIsTextureMatrixIdentity() && _glIsColorMatrixIdentity()) {
         const TextureObject* texture = _glGetTexture0();
         if((!texture || (!texture->isStrided && !texture->isRTT)) &&
            submitDirectBrush(target->output, indices, count)) return;

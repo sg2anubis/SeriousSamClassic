@@ -47,39 +47,6 @@ typedef struct {
   GLint upWidth, upHeight;               /* size actually uploaded (>= 8x8) */
 } DCTexInfo;
 
-static DCTexInfo *_atiTextures = NULL;
-static int _ctTextures = 0, _ctTexturesAllocated = 0;
-static GLuint _uiBoundTexture = 0;
-
-static DCTexInfo *FindTexInfo(GLuint name, int bCreate)
-{
-  int i;
-  for (i = 0; i < _ctTextures; i++) {
-    if (_atiTextures[i].name == name) return &_atiTextures[i];
-  }
-  if (!bCreate) return NULL;
-  if (_ctTextures == _ctTexturesAllocated) {
-    _ctTexturesAllocated = _ctTexturesAllocated ? _ctTexturesAllocated * 2 : 256;
-    _atiTextures = (DCTexInfo *) realloc(_atiTextures, _ctTexturesAllocated * sizeof(DCTexInfo));
-  }
-  _atiTextures[_ctTextures].name = name;
-  _atiTextures[_ctTextures].width = 0;
-  _atiTextures[_ctTextures].height = 0;
-  _atiTextures[_ctTextures].internalFormat = GL_RGB;
-  _atiTextures[_ctTextures].upWidth = 0;
-  _atiTextures[_ctTextures].upHeight = 0;
-  return &_atiTextures[_ctTextures++];
-}
-
-/* GLdc bug workaround. In OpenGL, binding a texture name that doesn't exist
-   (never generated, or deleted) creates the texture. GLdc tries to, but a
-   shadowed variable in its glBindTexture leaves the texture unit pointing at
-   NULL, and its assert then fails (or, without the assert, it reads and
-   frees garbage - heap corruption). Serious Engine does this all the time:
-   it deletes textures and binds the same name again before re-uploading.
-   So create the texture object first: glGenTextures always hands out the
-   lowest free name, so generate names until we get the one wanted, then give
-   back the extras. */
 /* GLdc has a fixed table of texture names (MAX_TEXTURE_COUNT in its
    config.h: 1088, name 0 reserved) and asserts when it runs out. Serious
    Engine takes a name per texture, per animation frame and per lightmap in
@@ -89,8 +56,30 @@ static DCTexInfo *FindTexInfo(GLuint name, int bCreate)
    (ShadowMap.cpp asks DCGL_TextureNamesLow()). */
 #define DCGL_MAX_TEXTURE_NAMES 1087
 #define DCGL_TEXTURE_NAMES_SPARE 8
+#define DCGL_TEX_TABLE_SIZE (DCGL_MAX_TEXTURE_NAMES + 1)
+
+static DCTexInfo _atiTextures[DCGL_TEX_TABLE_SIZE];
+static unsigned char _abTexValid[DCGL_TEX_TABLE_SIZE];
+static GLuint _uiBoundTexture = 0;
+
 int DCGL_ctLiveTextures = 0;
 static int _ctRefusedTextures = 0;
+
+static DCTexInfo *FindTexInfo(GLuint name, int bCreate)
+{
+  if (name == 0 || name >= DCGL_TEX_TABLE_SIZE) return NULL;
+  if (!_abTexValid[name]) {
+    if (!bCreate) return NULL;
+    _abTexValid[name] = 1;
+    _atiTextures[name].name = name;
+    _atiTextures[name].width = 0;
+    _atiTextures[name].height = 0;
+    _atiTextures[name].internalFormat = GL_RGB;
+    _atiTextures[name].upWidth = 0;
+    _atiTextures[name].upHeight = 0;
+  }
+  return &_atiTextures[name];
+}
 
 int DCGL_TextureNamesLow(void)
 {
@@ -114,31 +103,21 @@ static void APIENTRY dc_glGenTextures(GLsizei n, GLuint *textures)
   }
 }
 
-static void EnsureTextureExists(GLuint texture)
-{
-  static GLuint aTemp[1024];
-  int ctTemp = 0;
-  if (texture == 0 || glIsTexture(texture)) return;
-  for (;;) {
-    GLuint id = 0;
-    glGenTextures(1, &id);
-    if (id == texture) { DCGL_ctLiveTextures++; break; }
-    if (id == 0 || id > texture || ctTemp == 1024) {
-      /* can't get there (shouldn't happen); give up without binding garbage */
-      if (id != 0) glDeleteTextures(1, &id);
-      printf("DCGL: could not create texture name %u\n", (unsigned) texture);
-      break;
-    }
-    aTemp[ctTemp++] = id;
-  }
-  if (ctTemp > 0) glDeleteTextures(ctTemp, aTemp);
-}
-
 static void APIENTRY dc_glBindTexture(GLenum target, GLuint texture)
 {
   _ctBinds++;
+  if (texture > DCGL_MAX_TEXTURE_NAMES) {
+    printf("DCGL: texture name %u out of range (max %u)\n",
+           (unsigned) texture, (unsigned) DCGL_MAX_TEXTURE_NAMES);
+    texture = 0;
+  }
   if (target == GL_TEXTURE_2D) _uiBoundTexture = texture;
-  EnsureTextureExists(texture);
+  /* GLdc's glBindTexture now reserves ungenerated/deleted texture names
+     directly (shadowed-variable bug fixed in GLdc/GL/texture.c); keep our
+     live texture counter in sync when a name is auto-created on bind. */
+  if (texture != 0 && !glIsTexture(texture)) {
+    DCGL_ctLiveTextures++;
+  }
   glBindTexture(target, texture);
 }
 
@@ -149,6 +128,13 @@ static void APIENTRY dc_glBindTexture(GLenum target, GLuint texture)
 /* bytes per pixel of client data, or 0 if we don't know the format */
 static int BytesPerPixel(GLenum format, GLenum type)
 {
+  /* packed 16-bit pixels are 2 bytes whatever the format (plain
+     GL_UNSIGNED_SHORT is 2 bytes per component, so not listed here) */
+  if (type == GL_UNSIGNED_SHORT_5_6_5 ||
+      type == GL_UNSIGNED_SHORT_4_4_4_4 || type == GL_UNSIGNED_SHORT_4_4_4_4_REV ||
+      type == GL_UNSIGNED_SHORT_5_5_5_1 || type == GL_UNSIGNED_SHORT_1_5_5_5_REV) {
+    return 2;
+  }
   if (type != GL_UNSIGNED_BYTE) return 0;
   switch (format) {
     case GL_RGBA:            return 4;
@@ -177,7 +163,13 @@ static const GLvoid *UpscaleTiny(const GLvoid *data, GLsizei w, GLsizei h, int b
   size_t needed = (size_t) nw * nh * bpp;
   GLsizei x, y;
   if (needed > _slUpscaleBuffer) {
-    _pubUpscaleBuffer = (unsigned char *) realloc(_pubUpscaleBuffer, needed);
+    unsigned char *pNew = (unsigned char *) realloc(_pubUpscaleBuffer, needed);
+    if (pNew == NULL) {
+      *pw = w;
+      *ph = h;
+      return data;
+    }
+    _pubUpscaleBuffer = pNew;
     _slUpscaleBuffer = needed;
   }
   for (y = 0; y < nh; y++) {
@@ -257,10 +249,11 @@ static void APIENTRY dc_glDeleteTextures(GLsizei n, const GLuint *textures)
 {
   int i;
   for (i = 0; i < n; i++) {
-    if (textures[i] != 0 && glIsTexture(textures[i])) DCGL_ctLiveTextures--;
-    DCTexInfo *pti = FindTexInfo(textures[i], 0);
-    if (pti != NULL) {
-      *pti = _atiTextures[--_ctTextures];  /* swap-remove */
+    if (textures[i] != 0 && glIsTexture(textures[i]) && DCGL_ctLiveTextures > 0) {
+      DCGL_ctLiveTextures--;
+    }
+    if (textures[i] < DCGL_TEX_TABLE_SIZE) {
+      _abTexValid[textures[i]] = 0;
     }
   }
   glDeleteTextures(n, (GLuint *) textures);  /* GLdc's prototype isn't const */
@@ -535,7 +528,11 @@ static void APIENTRY dc_glTexImage2D_timed(GLenum target, GLint level, GLint int
   uint64_t us = timer_us_gettime64();
   dc_glTexImage2D(target, level, internalFormat, width, height, border, format, type, data);
   _usGLUpload += timer_us_gettime64() - us;
-  _ulUploadBytes += (unsigned long) width * height * 4;
+  if (level == 0) {
+    int bpp = BytesPerPixel(format, type);
+    if (bpp <= 0) bpp = 2;
+    _ulUploadBytes += (unsigned long) width * height * (unsigned long) bpp;
+  }
 }
 static void APIENTRY dc_glTexSubImage2D_timed(GLenum target, GLint level, GLint xoffset, GLint yoffset,
     GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *data)
@@ -543,7 +540,11 @@ static void APIENTRY dc_glTexSubImage2D_timed(GLenum target, GLint level, GLint 
   uint64_t us = timer_us_gettime64();
   dc_glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, data);
   _usGLUpload += timer_us_gettime64() - us;
-  _ulUploadBytes += (unsigned long) width * height * 4;
+  if (level == 0) {
+    int bpp = BytesPerPixel(format, type);
+    if (bpp <= 0) bpp = 2;
+    _ulUploadBytes += (unsigned long) width * height * (unsigned long) bpp;
+  }
 }
 
 #define E(n)       { #n, (void *) &n }
@@ -668,8 +669,6 @@ void DCGL_Init(void)
     _bGLInitialized = 1;
   }
 }
-
-static int _bGLInitialized;   /* defined below */
 
 /* free / used texture memory in KB, for the loading log */
 void DCGL_TextureMemoryKB(int *piFree, int *piUsed)

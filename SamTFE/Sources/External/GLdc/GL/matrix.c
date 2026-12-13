@@ -28,6 +28,7 @@ static struct {
 static GLenum MATRIX_MODE = GL_MODELVIEW;
 static Stack* MATRIX_CUR;
 static GLboolean NORMAL_DIRTY, PROJECTION_DIRTY;
+static GLboolean MATRIX_IS_IDENTITY[4] = { GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE };
 
 static const Matrix4x4 __attribute__((aligned(32))) IDENTITY = {
     1.0f, 0.0f, 0.0f, 0.0f,
@@ -62,6 +63,14 @@ GLboolean _glIsIdentity(const Matrix4x4* m) {
     return memcmp(m, IDENTITY, sizeof(Matrix4x4)) == 0;
 }
 
+GLboolean _glIsTextureMatrixIdentity(void) {
+    return MATRIX_IS_IDENTITY[GL_TEXTURE & 0xF];
+}
+
+GLboolean _glIsColorMatrixIdentity(void) {
+    return MATRIX_IS_IDENTITY[GL_COLOR & 0xF];
+}
+
 void _glGetViewport(GLint* x, GLint* y, GLsizei* width, GLsizei* height) {
     if(x) {
         *x = VIEWPORT_STATE.x;
@@ -90,6 +99,11 @@ void _glInitMatrices() {
     stack_push(&MATRIX_STACKS[1], IDENTITY);
     stack_push(&MATRIX_STACKS[2], IDENTITY);
     stack_push(&MATRIX_STACKS[3], IDENTITY);
+
+    MATRIX_IS_IDENTITY[0] = GL_TRUE;
+    MATRIX_IS_IDENTITY[1] = GL_TRUE;
+    MATRIX_IS_IDENTITY[2] = GL_TRUE;
+    MATRIX_IS_IDENTITY[3] = GL_TRUE;
 
     MEMCPY4(NORMAL_MATRIX, IDENTITY, sizeof(Matrix4x4));
 
@@ -188,11 +202,13 @@ void APIENTRY glPushMatrix() {
 
 void APIENTRY glPopMatrix() {
     stack_pop(MATRIX_CUR);
+    MATRIX_IS_IDENTITY[MATRIX_MODE & 0xF] = _glIsIdentity((const Matrix4x4*) stack_top(MATRIX_CUR));
     OnMatrixChanged();
 }
 
 void APIENTRY glLoadIdentity() {
     stack_replace(MATRIX_CUR, IDENTITY);
+    MATRIX_IS_IDENTITY[MATRIX_MODE & 0xF] = GL_TRUE;
     OnMatrixChanged();
 }
 
@@ -202,6 +218,7 @@ void GL_FORCE_INLINE _glMultMatrix(const Matrix4x4* mat) {
     UploadMatrix4x4(top);
     MultiplyMatrix4x4(mat);
     DownloadMatrix4x4(top);
+    MATRIX_IS_IDENTITY[MATRIX_MODE & 0xF] = _glIsIdentity((const Matrix4x4*) top);
     OnMatrixChanged();
 }
 
@@ -274,6 +291,7 @@ void APIENTRY glLoadMatrixf(const GLfloat *m) {
 
     memcpy(TEMP, m, sizeof(float) * 16);
     stack_replace(MATRIX_CUR, TEMP);
+    MATRIX_IS_IDENTITY[MATRIX_MODE & 0xF] = _glIsIdentity(&TEMP);
     OnMatrixChanged();
 }
 
@@ -352,17 +370,18 @@ void glLoadTransposeMatrixf(const GLfloat *m) {
     TEMP[M6] = m[9];
     TEMP[M7] = m[13];
 
-    TEMP[M8] = m[3];
+    TEMP[M8] = m[2];
     TEMP[M9] = m[6];
     TEMP[M10] = m[10];
     TEMP[M11] = m[14];
 
-    TEMP[M12] = m[4];
+    TEMP[M12] = m[3];
     TEMP[M13] = m[7];
     TEMP[M14] = m[11];
     TEMP[M15] = m[15];
 
     stack_replace(MATRIX_CUR, TEMP);
+    MATRIX_IS_IDENTITY[MATRIX_MODE & 0xF] = _glIsIdentity(&TEMP);
     OnMatrixChanged();
 }
 
@@ -380,12 +399,12 @@ void glMultTransposeMatrixf(const GLfloat *m) {
     tmp[M6] = m[9];
     tmp[M7] = m[13];
 
-    tmp[M8] = m[3];
+    tmp[M8] = m[2];
     tmp[M9] = m[6];
     tmp[M10] = m[10];
     tmp[M11] = m[14];
 
-    tmp[M12] = m[4];
+    tmp[M12] = m[3];
     tmp[M13] = m[7];
     tmp[M14] = m[11];
     tmp[M15] = m[15];
@@ -492,8 +511,11 @@ void gluLookAt(GLdouble eyex, GLdouble eyey, GLdouble eyez, GLdouble centerx,
     // Does not modify internal Modelview matrix
     UploadMatrix4x4((const Matrix4x4*) &m);
     MultiplyMatrix4x4((const Matrix4x4*) &trn);
-    MultiplyMatrix4x4(stack_top(MATRIX_STACKS + (GL_MODELVIEW & 0xF)));
-    DownloadMatrix4x4(stack_top(MATRIX_STACKS + (GL_MODELVIEW & 0xF)));
+    void* mv = stack_top(MATRIX_STACKS + (GL_MODELVIEW & 0xF));
+    MultiplyMatrix4x4(mv);
+    DownloadMatrix4x4(mv);
+    MATRIX_IS_IDENTITY[GL_MODELVIEW & 0xF] = _glIsIdentity((const Matrix4x4*) mv);
+    NORMAL_DIRTY = true;
 }
 
 void _glMatrixLoadModelView() {

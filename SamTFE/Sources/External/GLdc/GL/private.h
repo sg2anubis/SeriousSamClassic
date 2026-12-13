@@ -342,6 +342,8 @@ Matrix4x4* _glGetTextureMatrix();
 Matrix4x4* _glGetColorMatrix();
 GLenum _glGetMatrixMode();
 GLboolean _glIsIdentity(const Matrix4x4* m);
+GLboolean _glIsTextureMatrixIdentity(void);
+GLboolean _glIsColorMatrixIdentity(void);
 void _glGetViewport(GLint* x, GLint* y, GLsizei* width, GLsizei* height);
 void _glGetScissor(GLint* x, GLint* y, GLsizei* width, GLsizei* height);
 

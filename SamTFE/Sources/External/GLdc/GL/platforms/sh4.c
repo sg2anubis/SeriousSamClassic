@@ -104,7 +104,7 @@ void ShutdownGPU() {
 }
 
 GL_FORCE_INLINE float _glFastInvert(float x) {
-    return (1.0f / __builtin_sqrtf(x * x));
+    return MATH_fsrra(x * x);
 }
 
 GL_FORCE_INLINE void _glPerspectiveDivideVertex(ListVertex* vertex, int count) {
@@ -158,7 +158,8 @@ static inline void _glPushVertex(ListVertex* v, size_t count)  {
 static inline void _glClipEdge(const ListVertex* const v1, const ListVertex* const v2, ListVertex* vout) {
     const float d0 = v1->w + v1->xyz[2];
     const float d1 = v2->w + v2->xyz[2];
-    const float t = (fabsf(d0) * (1.0f / sqrtf((d1 - d0) * (d1 - d0))));
+    const float diff = d1 - d0;
+    const float t = (diff != 0.0f) ? (fabsf(d0) * MATH_fsrra(diff * diff)) : 0.0f;
     const float invt = 1.0f - t;
 
     vout->xyz[0] = invt * v1->xyz[0] + t * v2->xyz[0];
@@ -226,19 +227,51 @@ void SceneListSubmit(ListVertex* vertices, int n) {
 #endif
     TRACE();
 
-    /* You need at least a header, and 3 vertices to render anything */
+    if(n <= 0) {
+        return;
+    }
+
+#ifdef GLDC_SEGMENTED_LISTS
+    while(block && !block->size) block = block->next;
+    if(!block) return;
+    ListVertex* vertices = block->vertices;
+#endif
+
+    /* Even when fewer than minimum records are queued (e.g. a lone
+       GPU_CMD_USERCLIP written by _glApplyScissor before a direct brush
+       flush), still emit any user-clip commands so scissor state is not lost. */
 #ifdef GLDC_SEGMENTED_LISTS
     if(n < minimum) {
 #else
     if(n < 4) {
 #endif
+        bool pushed_clip = false;
+        ListVertex* cur = vertices;
+#ifdef GLDC_SEGMENTED_LISTS
+        PolyListBlock* cur_block = block;
+#endif
+        for(int i = 0; i < n; ++i) {
+            if(cur->flags == GPU_CMD_USERCLIP) {
+                if(!pushed_clip) {
+                    PVR_SET(SPAN_SORT_CFG, 0x0);
+                    *PVR_LMMODE0 = 0;
+                    *PVR_LMMODE1 = 0;
+                    sq_dest_addr = (uintptr_t)SQ_MASK_DEST(PVR_TA_INPUT);
+                    pushed_clip = true;
+                }
+                _glPushHeader(cur, 1);
+            }
+#ifdef GLDC_SEGMENTED_LISTS
+            if(i + 1 < n) cur = next_list_vertex(&cur_block, cur);
+#else
+            ++cur;
+#endif
+        }
+        if(pushed_clip) {
+            sq_wait();
+        }
         return;
     }
-
-#ifdef GLDC_SEGMENTED_LISTS
-    while(!block->size) block = block->next;
-    ListVertex* vertices = block->vertices;
-#endif
 
     PVR_SET(SPAN_SORT_CFG, 0x0);
 
@@ -284,10 +317,11 @@ void SceneListSubmit(ListVertex* vertices, int n) {
     sq_dest_addr = (uintptr_t)SQ_MASK_DEST(PVR_TA_INPUT);
 
     ListVertex* v0 = vertices;
+    int i;
 #ifdef GLDC_SEGMENTED_LISTS
-    for(int i = 0; i < n - 1; ++i, v0 = next_list_vertex(&block, v0)) {
+    for(i = 0; i < n - 1; ++i, v0 = next_list_vertex(&block, v0)) {
 #else
-    for(int i = 0; i < n - 1; ++i, ++v0) {
+    for(i = 0; i < n - 1; ++i, ++v0) {
 #endif
         if(v0->flags == GPU_CMD_USERCLIP) {
             SUBMIT_QUEUED_VERTEX(GPU_CMD_VERTEX_EOL);
@@ -518,6 +552,12 @@ void SceneListSubmit(ListVertex* vertices, int n) {
 
     SUBMIT_QUEUED_VERTEX(GPU_CMD_VERTEX_EOL);
 
+    /* If the final record is a trailing GPU_CMD_USERCLIP, the i < n - 1 loop
+       exited without visiting it; emit it now so scissor changes take effect. */
+    if(i == n - 1 && v0->flags == GPU_CMD_USERCLIP) {
+        _glPushHeader(v0, 1);
+    }
+
     sq_wait();
 }
 
@@ -531,6 +571,9 @@ void SceneListSubmitBlocks(PolyListBlock* block, int n) {
 void SceneListSubmitDirectBrush(PolyListBlock* block, bool header, bool clip) {
     ListVertex* vertices = block->vertices;
     int count = block->size;
+    if(count <= (header ? 1 : 0)) {
+        return;
+    }
     if(clip) {
         // The ordinary clipper expects the stride metadata in words 6 and 7.
         if(header) {
