@@ -48,8 +48,12 @@ if(DC_HW_SOUND)
 endif()
 
 # The engine's own profiling timers (render / model / gfx), reported to the
-# serial log every 20 s. Costs some speed itself; for test builds.
-option(DC_PROFILE "Engine profiling timers in the serial log" ON)
+# serial log every 20 s. Off by default: every timer start and stop reads the
+# clock with interrupts held, which cost 15-25% of the frame rate on
+# Hatshepsut in Flycast. -DDC_PROFILE=ON for builds that need the "engine
+# profile" report; the "profile" (PC sampling) and "profilephases" DCOPTS
+# switches work without it.
+option(DC_PROFILE "Engine profiling timers in the serial log" OFF)
 if(DC_PROFILE)
   add_compile_definitions(DC_PROFILE=1)
 endif()
